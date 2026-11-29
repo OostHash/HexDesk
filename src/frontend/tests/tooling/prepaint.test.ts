@@ -30,7 +30,8 @@ const MEDIA: MediaState[] = [
 
 const STORED: Array<Record<string, string>> = [
   {},
-  { [PREFERENCE_KEYS.theme]: "light", [PREFERENCE_KEYS.density]: "compact" },
+  { [PREFERENCE_KEYS.theme]: "light", [PREFERENCE_KEYS.density]: "comfortable" },
+  { [PREFERENCE_KEYS.density]: "compact" },
   { [PREFERENCE_KEYS.theme]: "dark", [PREFERENCE_KEYS.contrast]: "high", [PREFERENCE_KEYS.cvd]: "true" },
   { [PREFERENCE_KEYS.theme]: "bogus", [PREFERENCE_KEYS.density]: "huge", [PREFERENCE_KEYS.contrast]: "x" },
   { [PREFERENCE_KEYS.accent]: "teal" },

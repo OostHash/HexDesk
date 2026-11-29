@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import "../theme/index.css";
 import { cvdHighContrastThemes, highContrastThemes, themes } from "../theme/tokens";
-import { availableChoices, PREFERENCE_KEYS, getPreferences, setPreferences, startPreferenceSync } from "./preferences";
+import {
+  availableChoices,
+  DENSITY_CHOICES,
+  PREFERENCE_KEYS,
+  getPreferences,
+  parsePreferences,
+  setPreferences,
+  startPreferenceSync,
+} from "./preferences";
 
 const root = document.documentElement;
 
@@ -20,13 +28,13 @@ describe("preference store", () => {
   });
 
   it("writes attributes to <html> and persists to localStorage", () => {
-    setPreferences({ density: "compact", cvd: true, contrast: "high" });
-    expect(root.getAttribute("data-density")).toBe("compact");
+    setPreferences({ density: "comfortable", cvd: true, contrast: "high" });
+    expect(root.getAttribute("data-density")).toBe("comfortable");
     expect(root.getAttribute("data-cvd")).toBe("on");
     expect(root.getAttribute("data-resolved-contrast")).toBe("high");
-    expect(localStorage.getItem(PREFERENCE_KEYS.density)).toBe("compact");
+    expect(localStorage.getItem(PREFERENCE_KEYS.density)).toBe("comfortable");
     expect(localStorage.getItem(PREFERENCE_KEYS.cvd)).toBe("true");
-    expect(getPreferences().density).toBe("compact");
+    expect(getPreferences().density).toBe("comfortable");
   });
 
   it("renders the light theme and high contrast", () => {
@@ -57,5 +65,15 @@ describe("available choices", () => {
   });
   it("matches the sets that exist now", () => {
     expect(availableChoices()).toEqual({ themes: ["system", "dark", "light"], contrasts: ["system", "normal", "high"] });
+  });
+});
+
+describe("density", () => {
+  it("offers Normal and Comfortable", () => {
+    expect(DENSITY_CHOICES).toEqual(["normal", "comfortable"]);
+  });
+  it("starts a stored density that is no longer offered on Normal", () => {
+    const prefs = parsePreferences((key) => (key === PREFERENCE_KEYS.density ? "compact" : null));
+    expect(prefs.density).toBe("normal");
   });
 });

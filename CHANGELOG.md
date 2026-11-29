@@ -34,6 +34,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   size, and looks like one card like the relic overlays, without an empty
   see-through area under it.
 
+### Removed
+
+- The Compact density in Settings → General. It was hardly different from
+  Normal. If you had chosen it, HexDesk now starts on Normal.
+
 ### Fixed
 
 - HexDesk opens again on the monitor where it was closed, at the same

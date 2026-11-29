@@ -213,9 +213,9 @@ it("stores the colour-blind palette and density as preferences", async () => {
   await page.getByRole("switch", { name: "Colour-blind palette" }).click();
   expect(localStorage.getItem("ff-colorblind")).toBe("true");
   expect(document.documentElement.dataset.cvd).toBe("on");
-  await page.getByText("Compact", { exact: true }).click();
-  expect(localStorage.getItem("ff-density")).toBe("compact");
-  expect(document.documentElement.dataset.density).toBe("compact");
+  await page.getByText("Comfortable", { exact: true }).click();
+  expect(localStorage.getItem("ff-density")).toBe("comfortable");
+  expect(document.documentElement.dataset.density).toBe("comfortable");
   await page.getByRole("group", { name: "Theme" }).getByText("Light", { exact: true }).click();
   expect(localStorage.getItem("ff-theme")).toBe("light");
   expect(document.documentElement.dataset.resolvedTheme).toBe("light");

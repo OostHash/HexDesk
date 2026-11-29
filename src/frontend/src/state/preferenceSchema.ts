@@ -160,6 +160,6 @@ export const ACCENT_CHOICES = ACCENTS;
 export type { AccentName };
 export const OVERLAY_THEME_LABEL: Readonly<Record<OverlayThemeChoice, string>> = { app: "Same as app", dark: "Dark", light: "Light" };
 export const CONTRAST_LABEL: Readonly<Record<ContrastChoice, string>> = { system: "System", normal: "Normal", high: "High" };
-export const DENSITY_LABEL: Readonly<Record<DensityName, string>> = { compact: "Compact", normal: "Normal", comfortable: "Comfortable" };
+export const DENSITY_LABEL: Readonly<Record<DensityName, string>> = { normal: "Normal", comfortable: "Comfortable" };
 export const DENSITY_CHOICES = Object.keys(densities) as DensityName[];
 export type { DensityName };
