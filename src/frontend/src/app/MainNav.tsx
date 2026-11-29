@@ -1,12 +1,15 @@
 import { Bug, PanelLeftClose, PanelLeftOpen, Settings, type LucideIcon } from "lucide-react";
-import type { ComponentProps } from "react";
-import { usePendingUpdate } from "../api/app";
+import { useEffect, useRef, type ComponentProps } from "react";
+import { setMainWindowMinHeight, usePendingUpdate } from "../api/app";
+import { isTauri } from "../api/env";
 import { openExternal } from "../api/links";
 import { cn } from "../primitives/cn";
 import { Icon, type IconSize } from "../primitives/display";
 import { SidebarItem } from "../primitives/navigation";
 import { Tooltip, type TooltipTriggerProps } from "../primitives/overlay";
 import { HexDeskMark } from "../patterns/HexDeskMark";
+import { usePreferences } from "../state/preferences";
+import { navFitHeight } from "./navFitHeight";
 import { useNavCollapsed } from "./navCollapsed";
 
 export type NavScreen = { id: string; label: string; icon: LucideIcon };
@@ -67,12 +70,43 @@ type Props = {
 };
 
 /** The main window's sidebar: screens, then support and settings at the bottom. */
+/**
+ * Keeps the window tall enough for the whole navigation: measured from the
+ * navigation itself and times the text size, since the text size zooms the
+ * window. Measured again when the navigation or the window changes.
+ */
+function useNavMinHeight() {
+  const ref = useRef<HTMLElement>(null);
+  const { textScale } = usePreferences();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !isTauri()) return;
+    let last = 0;
+    const fit = () => {
+      const height = Math.ceil(navFitHeight(el) * textScale);
+      if (height === last) return;
+      last = height;
+      void setMainWindowMinHeight(height).catch(() => undefined);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    for (const child of el.children) observer.observe(child);
+    return () => {
+      observer.disconnect();
+    };
+  }, [textScale]);
+  return ref;
+}
+
 export function MainNav({ screens, current, onSelect, settingsOpen, onOpenSettings }: Props) {
   const [collapsed, setCollapsed] = useNavCollapsed();
   const update = usePendingUpdate();
   const toggleLabel = collapsed ? "Expand navigation" : "Collapse navigation";
+  const nav = useNavMinHeight();
   return (
     <nav
+      ref={nav}
       aria-label="Main"
       data-collapsed={collapsed || undefined}
       className={cn("flex w-20 shrink-0 flex-col gap-4 border-e border-border bg-nav p-2", !collapsed && "md:w-64")}

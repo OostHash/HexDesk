@@ -1,42 +1,74 @@
 //! Main and pop-out window geometry, kept in settings.json.
+//!
+//! The geometry comes from the operating system's window placement
+//! (`src/backend/crates/platform/src/window_placement.rs`): its normal
+//! rectangle stays right while the window is maximized, and restoring it
+//! before maximizing puts the window back on the monitor it was closed on.
 
 use hexdesk_persist::Settings;
-use tracing::warn;
+use hexdesk_platform::window_placement::{self, Monitor, Rect};
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use tracing::{debug, warn};
 
-/// Stores the geometry of `window` under keys starting with `prefix`.
+/// The window's native handle, where the platform has one.
+fn native_handle(window: &tauri::WebviewWindow) -> Option<isize> {
+    let handle = window.window_handle().ok()?;
+    match handle.as_raw() {
+        RawWindowHandle::Win32(win32) => Some(win32.hwnd.get()),
+        _ => None,
+    }
+}
+
+/// Stores the geometry of `window` under keys starting with `prefix`: its
+/// normal rectangle and whether it is maximized.
 pub(crate) fn save_window_state(window: &tauri::WebviewWindow, settings: &Settings, prefix: &str) {
-    let maximized = window.is_maximized().unwrap_or(false);
-    let minimized = window.is_minimized().unwrap_or(false);
-    let pos = window.outer_position().ok();
-    let size = window.outer_size().ok();
-
-    let result = settings.merge(|map| {
-        map.insert(format!("{}Maximized", prefix), maximized.into());
-        // Only overwrite position/size when not maximised/minimised.
-        // Also guard against the Windows minimized sentinel (-32000,-32000) and dummy size (160×28)
-        // which can slip through when is_minimized() is unreliable at CloseRequested time.
-        if !maximized && !minimized {
-            if let Some(p) = pos {
-                if p.x > -10_000 && p.y > -10_000 {
-                    map.insert(format!("{}X", prefix), p.x.into());
-                    map.insert(format!("{}Y", prefix), p.y.into());
-                }
-            }
-            if let Some(s) = size {
-                if s.width >= 100 && s.height >= 50 {
-                    map.insert(format!("{}Width", prefix), (s.width as i64).into());
-                    map.insert(format!("{}Height", prefix), (s.height as i64).into());
-                }
-            }
+    let Some(hwnd) = native_handle(window) else {
+        return;
+    };
+    let placement = match window_placement::get(hwnd) {
+        Ok(placement) => placement,
+        Err(e) => {
+            debug!(error = %e, "window placement not read; not saving window state");
+            return;
         }
+    };
+    let normal = placement.normal;
+    let result = settings.merge(|map| {
+        map.insert(format!("{prefix}Maximized"), placement.maximized.into());
+        map.insert(format!("{prefix}X"), normal.x.into());
+        map.insert(format!("{prefix}Y"), normal.y.into());
+        map.insert(format!("{prefix}Width"), normal.width.into());
+        map.insert(format!("{prefix}Height"), normal.height.into());
     });
     if let Err(e) = result {
         warn!(error = %e, "not saving window state");
     }
 }
 
-/// Restores the geometry saved by [`save_window_state`], kept on a connected
-/// monitor.
+/// The connected monitors' work areas, for [`window_placement::fit`].
+fn monitors(app: &tauri::AppHandle) -> Vec<Monitor> {
+    let primary = app.primary_monitor().ok().flatten().map(|m| *m.position());
+    app.available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(|m| {
+            let work = m.work_area();
+            Monitor {
+                work: Rect {
+                    x: work.position.x,
+                    y: work.position.y,
+                    width: work.size.width as i32,
+                    height: work.size.height as i32,
+                },
+                primary: primary == Some(*m.position()),
+            }
+        })
+        .collect()
+}
+
+/// Restores the geometry saved by [`save_window_state`]: the normal rectangle,
+/// kept fully on a connected monitor and at least `min_w` by `min_h`
+/// physical pixels, then maximized when it was.
 pub(crate) fn restore_window_state(
     app: &tauri::AppHandle,
     window: &tauri::WebviewWindow,
@@ -49,83 +81,36 @@ pub(crate) fn restore_window_state(
         return;
     };
     let map = snapshot.map();
-
+    let number = |key: &str| {
+        map.get(&format!("{prefix}{key}"))
+            .and_then(|v| v.as_i64())
+            .and_then(|v| i32::try_from(v).ok())
+    };
     let maximized = map
-        .get(&format!("{}Maximized", prefix))
+        .get(&format!("{prefix}Maximized"))
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
+
+    if let (Some(x), Some(y), Some(width), Some(height), Some(hwnd)) = (
+        number("X"),
+        number("Y"),
+        number("Width"),
+        number("Height"),
+        native_handle(window),
+    ) {
+        let saved = Rect {
+            x,
+            y,
+            width: width.max(min_w as i32),
+            height: height.max(min_h as i32),
+        };
+        if let Some(normal) = window_placement::fit(saved, &monitors(app)) {
+            if let Err(e) = window_placement::set(hwnd, normal) {
+                warn!(error = %e, "window placement not restored");
+            }
+        }
+    }
     if maximized {
         let _ = window.maximize();
-        return;
-    }
-
-    let x = map.get(&format!("{}X", prefix)).and_then(|v| v.as_i64());
-    let y = map.get(&format!("{}Y", prefix)).and_then(|v| v.as_i64());
-    let w = map
-        .get(&format!("{}Width", prefix))
-        .and_then(|v| v.as_i64())
-        .map(|v| v as u32);
-    let h = map
-        .get(&format!("{}Height", prefix))
-        .and_then(|v| v.as_i64())
-        .map(|v| v as u32);
-
-    if let (Some(x), Some(y)) = (x, y) {
-        // Guard against Windows' minimized-window sentinel (-32000, -32000) and positions
-        // that fall outside every connected monitor (e.g. secondary unplugged since last run).
-        if x > -10_000 && y > -10_000 {
-            let monitors = app.available_monitors().unwrap_or_default();
-            let on_screen = monitors.iter().any(|m| {
-                let mp = m.position();
-                let ms = m.size();
-                x >= mp.x as i64
-                    && x < (mp.x as i64 + ms.width as i64)
-                    && y >= mp.y as i64
-                    && y < (mp.y as i64 + ms.height as i64)
-            });
-            if on_screen {
-                let _ = window.set_position(tauri::PhysicalPosition::new(x as i32, y as i32));
-            }
-            // If off-screen, leave the window at its default centered position.
-        }
-    }
-    if let (Some(w), Some(h)) = (w, h) {
-        if w >= min_w && h >= min_h {
-            // Clamp to the monitor that contains the window's top-left corner so the
-            // bottom edge never ends up off-screen (e.g. a session saved on a 1440p monitor
-            // restored on a 768p monitor would otherwise put the bottom 432px off-screen,
-            // making the scrollbar unreachable and the bottom of every page inaccessible).
-            let monitors = app.available_monitors().unwrap_or_default();
-            let wx = x.unwrap_or(0);
-            let wy = y.unwrap_or(0);
-            let max_h = monitors
-                .iter()
-                .find(|m| {
-                    let mp = m.position();
-                    let ms = m.size();
-                    wx >= mp.x as i64
-                        && wx < (mp.x as i64 + ms.width as i64)
-                        && wy >= mp.y as i64
-                        && wy < (mp.y as i64 + ms.height as i64)
-                })
-                .map(|m| {
-                    // Leave 60px for the Windows taskbar (physical pixels, before DPI scale).
-                    m.size().height.saturating_sub(60)
-                });
-            let clamped_h = if let Some(max) = max_h { h.min(max) } else { h };
-            let max_w = monitors
-                .iter()
-                .find(|m| {
-                    let mp = m.position();
-                    let ms = m.size();
-                    wx >= mp.x as i64
-                        && wx < (mp.x as i64 + ms.width as i64)
-                        && wy >= mp.y as i64
-                        && wy < (mp.y as i64 + ms.height as i64)
-                })
-                .map(|m| m.size().width);
-            let clamped_w = if let Some(max) = max_w { w.min(max) } else { w };
-            let _ = window.set_size(tauri::PhysicalSize::new(clamped_w, clamped_h));
-        }
     }
 }
