@@ -23,6 +23,22 @@ async function renderScreen(search = "", mastery: Record<string, number> = MASTE
   return screen;
 }
 
+/** Saves the current filters as a preset through the Presets popover. */
+async function savePreset(name: string) {
+  await userEvent.click(page.getByRole("button", { name: "Presets" }));
+  await userEvent.click(page.getByRole("button", { name: "Save current filters" }));
+  await userEvent.fill(page.getByRole("textbox", { name: "Preset name" }), name);
+  await userEvent.click(page.getByRole("button", { name: "Save", exact: true }));
+  await userEvent.keyboard("{Escape}");
+}
+
+/** Applies a saved preset from the Presets popover. */
+async function applyPreset(name: string) {
+  await userEvent.click(page.getByRole("button", { name: "Presets" }));
+  await userEvent.click(page.getByRole("button", { name, exact: true }));
+  await userEvent.keyboard("{Escape}");
+}
+
 describe("FoundryScreen — syndicates", () => {
   afterEach(() => {
     clearMocks();
@@ -50,12 +66,22 @@ describe("FoundryScreen — syndicates", () => {
     await expect.element(card("Justice Blades")).toBeVisible();
   });
 
-  it("filters to missing items and resets with Show all", async () => {
+  it("filters to missing items and resets with Clear filters", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("button", { name: "Missing only", pressed: false }));
     await expect.element(card("Scattered Justice")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Show all" }));
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     await expect.element(card("Scattered Justice")).toBeVisible();
+  });
+
+  it("saves and applies a Syndicates preset", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("button", { name: "Missing only", pressed: false }));
+    await savePreset("Missing");
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await expect.element(card("Scattered Justice")).toBeVisible();
+    await applyPreset("Missing");
+    await expect.element(card("Scattered Justice")).not.toBeInTheDocument();
   });
 
   it("searches name and category", async () => {

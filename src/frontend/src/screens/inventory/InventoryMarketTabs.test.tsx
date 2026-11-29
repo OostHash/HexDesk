@@ -32,6 +32,22 @@ async function renderScreen(search = "") {
 
 const setCard = (name: string) => page.getByRole("article").filter({ has: page.getByRole("heading", { name, exact: true }) });
 
+/** Saves the current filters as a preset through the Presets popover. */
+async function savePreset(name: string) {
+  await userEvent.click(page.getByRole("button", { name: "Presets" }));
+  await userEvent.click(page.getByRole("button", { name: "Save current filters" }));
+  await userEvent.fill(page.getByRole("textbox", { name: "Preset name" }), name);
+  await userEvent.click(page.getByRole("button", { name: "Save", exact: true }));
+  await userEvent.keyboard("{Escape}");
+}
+
+/** Applies a saved preset from the Presets popover. */
+async function applyPreset(name: string) {
+  await userEvent.click(page.getByRole("button", { name: "Presets" }));
+  await userEvent.click(page.getByRole("button", { name, exact: true }));
+  await userEvent.keyboard("{Escape}");
+}
+
 describe("Inventory: Prime Sets and Mods & Arcanes", () => {
   beforeEach(() => {
     sessionStorage.removeItem("ff-mock-settings");
@@ -72,7 +88,8 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await expect.element(setCard("Paris Prime")).toBeVisible();
     await userEvent.click(page.getByRole("group", { name: "Parts" }).getByRole("button", { name: "Trade for ducats" }));
     await expect.element(screen.getByRole("button", { name: "Filters (2)" })).toBeInTheDocument();
-    await userEvent.click(page.getByRole("button", { name: "Clear filters" }));
+    // The Filters menu has its own Clear filters, next to the one of the presets.
+    await userEvent.click(page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Clear filters" }));
     await expect.element(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await userEvent.fill(screen.getByRole("searchbox", { name: "Search sets" }), "ash, loki");
@@ -161,6 +178,29 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     stop();
     clearRivenFocus();
     expect(opened).toHaveBeenCalledWith("rivens");
+  });
+
+  it("saves and applies a Prime Sets preset", async () => {
+    const screen = await renderScreen();
+    const dupes = screen.getByRole("group", { name: "Show" }).getByRole("button", { name: "Dupes" });
+    await userEvent.click(dupes);
+    await savePreset("Dupes only");
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await expect.element(dupes).toHaveAttribute("aria-pressed", "false");
+    await applyPreset("Dupes only");
+    await expect.element(dupes).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("saves and applies a Mods & Arcanes preset", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
+    const owned = screen.getByRole("button", { name: "Owned", exact: true });
+    await userEvent.click(owned);
+    await savePreset("Owned mods");
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await expect.element(owned).toHaveAttribute("aria-pressed", "false");
+    await applyPreset("Owned mods");
+    await expect.element(owned).toHaveAttribute("aria-pressed", "true");
   });
 
   it("shows the empty state", async () => {

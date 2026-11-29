@@ -8,6 +8,7 @@ import {
   ducatTotals,
   queueOrder,
   SET_GROUPS,
+  setPresetCodec,
   setGroupCounts,
   visibleSets,
   type PrimeSet,
@@ -25,6 +26,8 @@ import { cn } from "../../primitives/cn";
 import { Badge, Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
 import { SearchInput, Select } from "../../primitives/forms";
 import { DucatBadge, fmt } from "../../patterns/MarketBadges";
+import { useFilterPresets } from "../../api/presets";
+import { PresetBar } from "../../patterns/PresetBar";
 import { SetFiltersPopover } from "./SetFiltersPopover";
 import { openPartInfo, openSetInfo, setImage, SetPartsTable, SetValueLine, useSetData, type RelicLookup } from "./SetParts";
 
@@ -119,6 +122,7 @@ export function SetsTab() {
   const crafting = useCrafting();
   const baseUrl = useImageBaseUrl();
   const [filters, setFilters] = useState<SetFilters>(DEFAULT_SET_FILTERS);
+  const presets = useFilterPresets(setPresetCodec, filters, setFilters, DEFAULT_SET_FILTERS);
 
   // Re-queues only when the slug order changes (useQueuePrices compares the joined list).
   const queue = useMemo(() => (lookup.size > 0 ? queueOrder(sets, { own, lookup }) : []), [sets, lookup, own]);
@@ -217,6 +221,7 @@ export function SetsTab() {
                 </Chip>
               </div>
               <SetFiltersPopover filters={filters} onChange={set} />
+              <PresetBar model={presets} label="Prime Sets" />
               <label className="flex items-center gap-2 text-xs text-muted">
                 Sort
                 <Select

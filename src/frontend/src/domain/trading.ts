@@ -2,6 +2,8 @@
  * warframe.market trading (Market part 2).
  */
 
+import { decodeFields, isString, type PresetCodec } from "./filterPresets.ts";
+
 export type WfmStatus = "online" | "ingame" | "invisible" | "offline";
 export const SETTABLE_STATUSES = ["online", "ingame", "invisible"] as const;
 export type SettableStatus = (typeof SETTABLE_STATUSES)[number];
@@ -240,3 +242,15 @@ export const revertHint = (r: RevertInfo) =>
   r.newQty > 0 ? `WFM quantity ${String(r.originalQty)} → ${String(r.newQty)}` : `WFM listing sold (was ×${String(r.originalQty)})`;
 
 export const MAX_CHANGES = 50;
+
+/** What Market → Listings filters on. */
+export type ListingFilters = { search: string };
+
+export const DEFAULT_LISTING_FILTERS: ListingFilters = { search: "" };
+
+/** Market → Listings presets, under the stored module name "market". */
+export const listingPresetCodec: PresetCodec<ListingFilters> = {
+  module: "market",
+  decode: (v) => decodeFields(v, DEFAULT_LISTING_FILTERS, { search: isString }),
+  encode: (f) => f,
+};

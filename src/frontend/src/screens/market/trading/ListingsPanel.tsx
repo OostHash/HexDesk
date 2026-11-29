@@ -16,12 +16,17 @@ import {
   useTradingAction,
 } from "../../../api/trading";
 import { normalizeForWfm } from "../../../domain/market";
+import { useFilterPresets } from "../../../api/presets";
+import { PresetBar } from "../../../patterns/PresetBar";
 import {
   auctionName,
   auctionPrice,
+  DEFAULT_LISTING_FILTERS,
   isRivenOrder,
+  listingPresetCodec,
   orderName,
   type ListingChange,
+  type ListingFilters,
   type WfmAuction,
   type WfmManagedOrder,
 } from "../../../domain/trading";
@@ -74,7 +79,9 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
   const wfmItems = useWfmItems().data;
   const changes = useListingChanges();
   const action = useTradingAction();
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<ListingFilters>(DEFAULT_LISTING_FILTERS);
+  const { search } = filters;
+  const presets = useFilterPresets(listingPresetCodec, filters, setFilters, DEFAULT_LISTING_FILTERS);
   const [confirm, setConfirm] = useState<Row | null>(null);
   const [editingAuction, setEditingAuction] = useState<WfmAuction | null>(null);
 
@@ -298,7 +305,19 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
         }
       >
         <p className="text-xs text-muted">To post a new listing, open a set or part in the Prime Sets tab.</p>
-        <SearchInput label="Search listings" placeholder="Search listings…" value={search} onValueChange={setSearch} size="sm" className="w-64" />
+        <div className="flex flex-wrap items-center gap-3">
+          <SearchInput
+            label="Search listings"
+            placeholder="Search listings…"
+            value={search}
+            onValueChange={(next) => {
+              setFilters({ search: next });
+            }}
+            size="sm"
+            className="w-64"
+          />
+          <PresetBar model={presets} label="Listings" />
+        </div>
         <Table
           label="Active listings"
           columns={orderColumns}

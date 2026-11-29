@@ -1,4 +1,5 @@
 import type { Ownership } from "./completionist.ts";
+import { decodeFields, isBool, isString, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
 import type { RecipeComponent } from "./foundry.ts";
 import { sellFromFor, type ModCounts, type ModRankFilter, type SellFrom } from "./inventory.ts";
 import { matchMod } from "./modSearch.ts";
@@ -156,6 +157,25 @@ export const DEFAULT_SET_FILTERS: SetFilters = {
 
 /** Filters in the Filters menu that are set; the toolbar chips are not counted. */
 export const activeSetFilterCount = (f: SetFilters) => (f.missingOne ? 1 : 0) + (f.ducatSpares ? 1 : 0) + f.built.length + f.vault.length;
+
+/** Prime Sets presets keep every filter and the sort. */
+export const setPresetCodec: PresetCodec<SetFilters> = {
+  module: "sets",
+  decode: (v) =>
+    decodeFields(v, DEFAULT_SET_FILTERS, {
+      group: oneOf(SET_GROUPS.map((g) => g.id)),
+      search: isString,
+      hasParts: isBool,
+      complete: isBool,
+      dupes: isBool,
+      missingOne: isBool,
+      ducatSpares: isBool,
+      built: listOf(oneOf(["owned", "notowned"])),
+      vault: listOf(oneOf(["vaulted", "unvaulted"])),
+      sort: oneOf(["value", "plat", "ducats", "az", "za"]),
+    }),
+  encode: (f) => f,
+};
 
 export const toggleIn = <T>(list: readonly T[], value: T): T[] => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
@@ -450,6 +470,24 @@ export const DEFAULT_MOD_FILTERS: ModFilters = {
   polarity: [],
   traits: [],
   ranks: [],
+};
+
+/** Mods & Arcanes presets keep every filter and the sort. */
+export const modPresetCodec: PresetCodec<ModFilters> = {
+  module: "mods",
+  decode: (v) =>
+    decodeFields(v, DEFAULT_MOD_FILTERS, {
+      search: isString,
+      group: isString,
+      owned: isBool,
+      incomplete: isBool,
+      sort: oneOf(["qty", "plat", "az", "za"]),
+      rarity: listOf(isString),
+      polarity: listOf(isString),
+      traits: listOf(oneOf(["augment", "exilus"])),
+      ranks: listOf((r) => r === "unranked" || (typeof r === "number" && Number.isInteger(r) && r >= 0)),
+    }),
+  encode: (f) => f,
 };
 
 /** How many of the popover filters (rarity, polarity, traits, ranks) are set. */

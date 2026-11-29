@@ -247,6 +247,8 @@ it("picks a custom accent colour with the keyboard, the picker and as hex", asyn
   await userEvent.keyboard("{ArrowLeft}");
   expect(JSON.parse(localStorage.getItem("hex-accent-custom") ?? "null")).toMatchObject({ color });
   await userEvent.keyboard("{Escape}");
+  // A closed picker is hidden, so it is no longer an accessible dialog.
+  await expect.element(picker).not.toBeInTheDocument();
   expect(document.documentElement.style.getPropertyValue("--hex-custom-accent-dark")).not.toBe("");
   await expect.element(page.getByText(/so text in this colour stays readable/)).toBeVisible();
   await accents.getByRole("radio", { name: "Amber" }).click();

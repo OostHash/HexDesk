@@ -3,16 +3,21 @@ import { useMemo, useState } from "react";
 import { useDropData } from "../../api/relics";
 import type { Ownership } from "../../domain/completionist";
 import {
+  DEFAULT_PLANNER_FILTERS,
   DROP_RATES,
   ERAS,
+  plannerPresetCodec,
   plannerRows,
   REFINEMENTS,
   REFINEMENT_LABEL,
   type CatalogIndex,
+  type PlannerFilters,
   type PlannerOptions,
   type PlannerRow,
   type Refinement,
 } from "../../domain/relics";
+import { useFilterPresets } from "../../api/presets";
+import { PresetBar } from "../../patterns/PresetBar";
 import { Button } from "../../primitives/actions";
 import { Table, type SortingState, type TableColumn } from "../../primitives/data";
 import { Badge, Chip, EmptyState, Skeleton, domainTone } from "../../primitives/display";
@@ -86,11 +91,14 @@ type Props = { index: CatalogIndex; own: Ownership; prices: ReadonlyMap<string, 
 /** Expected value per refinement, for deciding what to refine and run. */
 export function PlannerTab({ index, own, prices }: Props) {
   const drops = useDropData();
-  const [options, setOptions] = useState<PlannerOptions>({ metric: "plat", squad: 1, eras: [], vault: "all", ownedOnly: true });
-  const [sorting, setSorting] = useState<SortingState>([{ id: "radiant", desc: true }]);
+  const [filters, setFilters] = useState<PlannerFilters>(DEFAULT_PLANNER_FILTERS);
+  // The filters are the planner's options plus the table sort.
+  const options: PlannerOptions = filters;
+  const sorting: SortingState = filters.sort ? [filters.sort] : [];
+  const presets = useFilterPresets(plannerPresetCodec, filters, setFilters, DEFAULT_PLANNER_FILTERS);
   const [detail, setDetail] = useState<PlannerRow | null>(null);
   const set = (patch: Partial<PlannerOptions>) => {
-    setOptions({ ...options, ...patch });
+    setFilters({ ...filters, ...patch });
   };
 
   const rows = useMemo(() => plannerRows(drops.data ?? [], options, { index, own, prices }), [drops.data, options, index, own, prices]);
@@ -244,6 +252,7 @@ export function PlannerTab({ index, own, prices }: Props) {
         >
           Owned only
         </Chip>
+        <PresetBar model={presets} label="Planner" />
         <p aria-live="polite" className="ms-auto text-xs text-muted tabular-nums">
           {rows.length} relics
         </p>
@@ -255,7 +264,10 @@ export function PlannerTab({ index, own, prices }: Props) {
         data={rows}
         getRowId={(r) => r.drop.fullName}
         sorting={sorting}
-        onSortingChange={setSorting}
+        onSortingChange={(next) => {
+          const [first] = next;
+          setFilters({ ...filters, sort: first ? { id: first.id, desc: first.desc } : null });
+        }}
         className="min-h-0 flex-1 rounded-none border-0"
         empty={<EmptyState title="No relics match." description="Try turning off Owned only." />}
       />
