@@ -148,6 +148,7 @@ export const overlayFixtures = {
   park_overlay_status_window: noResult(),
   overlay_window_ready: noResult(),
   hide_riven_window: noResult(),
+  overlay_dropped: noResult<{ fromX: number; fromY: number }>(),
   overlay_closed: noResult(),
   overlay_rendered: noResult<{ overlay: "relic_pick" | "relic_reward" | "riven"; view: number; summary: string }>(),
 };

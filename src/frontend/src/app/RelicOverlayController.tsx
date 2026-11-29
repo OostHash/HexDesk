@@ -5,7 +5,6 @@ import { onEvent } from "../api/events";
 import { hideRewardStrip, logRelic, overlayPrefsFrom, setOverlayStatus, showRewardStrip, syncOverlaySwitches } from "../api/overlays";
 import { useSettings } from "../api/settings";
 import { STRIP } from "../domain/relicReward";
-import { getPreferences } from "../state/preferences";
 
 /** How long a backend status line stays in the header. */
 export const STATUS_MS = 4000;
@@ -94,7 +93,7 @@ export function RelicOverlayController() {
     const place = (strip: { top: number; height: number }, label: string) => {
       const mine = ++run;
       const isCurrent = () => mine === run && current.current.overlaysEnabled;
-      void showRewardStrip(strip, getPreferences().textScale, isCurrent, label)
+      void showRewardStrip(strip, current.current.scales.relic, isCurrent, label)
         .then((shown) => {
           if (shown) visible = true;
         })

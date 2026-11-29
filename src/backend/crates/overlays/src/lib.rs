@@ -13,6 +13,7 @@
 pub mod ee_log;
 pub mod feedback;
 pub mod flow;
+pub mod layout;
 pub mod read;
 pub mod screen;
 pub mod signal;

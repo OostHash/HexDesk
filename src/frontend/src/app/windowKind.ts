@@ -1,5 +1,6 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isTauri } from "../api/env";
+import type { OffsetTarget } from "../domain/overlayOffsets";
 
 export type WindowKind = "main" | "overlay" | "modular" | "changelog" | "riven-overlay" | "relic-pick-overlay" | "overlay-status";
 
@@ -35,4 +36,16 @@ export function resolveWindowKind(location: Pick<Location, "search" | "hash"> = 
     if (kind) return kind;
   }
   return "main";
+}
+
+const OVERLAY_TARGET: Readonly<Partial<Record<WindowKind, OffsetTarget>>> = {
+  overlay: "relic",
+  "relic-pick-overlay": "relicPick",
+  "riven-overlay": "riven",
+  "overlay-status": "status",
+};
+
+/** The overlay a window draws, keyed like its saved offset and size; null for the app's own windows. */
+export function overlayTargetOf(kind: WindowKind): OffsetTarget | null {
+  return OVERLAY_TARGET[kind] ?? null;
 }

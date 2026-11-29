@@ -10,9 +10,11 @@ use std::sync::atomic::Ordering;
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use hexdesk_overlays::layout;
+use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 use crate::app_state::AppState;
+use crate::events;
 
 /// The Relic Reward window.
 pub(crate) const RELIC_REWARD: &str = "relic-overlay";
@@ -244,6 +246,78 @@ fn close_all(app: &tauri::AppHandle) {
     }
 }
 
+/// The key prefix of an overlay's offset in the settings file.
+fn offset_prefix(label: &str) -> Option<&'static str> {
+    match label {
+        RELIC_REWARD => Some("relic"),
+        RELIC_PICK => Some("relicPick"),
+        RIVEN => Some("riven"),
+        STATUS => Some("status"),
+        _ => None,
+    }
+}
+
+/// The player dropped the overlay in `window` after dragging it from
+/// `from_x`, `from_y` (physical pixels). Puts it on the grid of the game
+/// window, inside the game window, and saves how far it moved as its offset,
+/// so it comes back there. The Relic Reward overlay only moves up or down:
+/// its cards line up with the game's reward cards.
+#[tauri::command]
+pub(crate) fn overlay_dropped(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    from_x: i32,
+    from_y: i32,
+) -> Result<(), String> {
+    let label = window.label().to_string();
+    let prefix =
+        offset_prefix(&label).ok_or_else(|| format!("{label} is not an overlay window"))?;
+    let position = window.outer_position().map_err(|e| e.to_string())?;
+    let size = window.outer_size().map_err(|e| e.to_string())?;
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let (game, _) = game_area(&window)?;
+    let keep_x = (label == RELIC_REWARD).then_some(from_x);
+    let (x, y) = layout::snap(
+        [
+            position.x,
+            position.y,
+            size.width as i32,
+            size.height as i32,
+        ],
+        game,
+        scale,
+        keep_x,
+    );
+    let _ = window.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y }));
+
+    let state = app.state::<AppState>();
+    let mut offset = (0.0, 0.0);
+    state.settings.merge(|settings| {
+        let offsets = settings
+            .entry("overlayOffsets")
+            .or_insert_with(|| serde_json::json!({}));
+        if !offsets.is_object() {
+            *offsets = serde_json::json!({});
+        }
+        let axis = |key: &str| offsets.get(key).and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let saved = (axis(&format!("{prefix}X")), axis(&format!("{prefix}Y")));
+        offset = layout::moved_offset(saved, (from_x, from_y), (x, y), scale);
+        offsets[format!("{prefix}X")] = serde_json::json!(offset.0);
+        offsets[format!("{prefix}Y")] = serde_json::json!(offset.1);
+    })?;
+    let _ = app.emit(events::SETTINGS_UPDATED, ());
+    hexdesk_diag::info!(
+        overlay,
+        window = %label,
+        x,
+        y,
+        offset_x = offset.0,
+        offset_y = offset.1,
+        "Overlay moved by the player"
+    );
+    Ok(())
+}
+
 /// Takes an overlay off screen. While the game runs the window stays, off
 /// screen or hidden, so it shows again at once; otherwise it is closed.
 pub(crate) fn release(app: &tauri::AppHandle, label: &str) -> Result<(), String> {
@@ -263,9 +337,9 @@ pub(crate) fn release(app: &tauri::AppHandle, label: &str) -> Result<(), String>
     .map_err(|e| e.to_string())
 }
 
-/// The riven window's width at text size 100 % when it is created; the
-/// window then sizes itself to its content and the text size chosen in the
-/// app (`fitRivenWindow` in src/frontend/src/api/overlays.ts).
+/// The riven window's width at overlay size 100 % when it is created; the
+/// window then sizes itself to its content and the size set for it in
+/// Settings (`fitRivenWindow` in src/frontend/src/api/overlays.ts).
 const RIVEN_WIDTH: f64 = 300.0;
 /// Gap between the Relic Pick window and the monitor's right edge, in
 /// logical pixels.
@@ -296,7 +370,7 @@ pub(crate) fn saved_offset(app: &tauri::AppHandle, prefix: &str) -> (f64, f64) {
 
 /// Left edge of the Relic Pick window, in logical pixels: its right edge
 /// sits `PICK_RIGHT_MARGIN` from the monitor's right edge, whatever width
-/// the window has (it follows the text size), then the user's offset.
+/// the window has (it follows the overlay size), then the user's offset.
 pub(crate) fn pick_x(monitor_width: f64, window_width: f64, offset_x: f64) -> f64 {
     (monitor_width - PICK_RIGHT_MARGIN - window_width + offset_x).round()
 }
@@ -375,14 +449,15 @@ pub(crate) fn show_riven(app: &tauri::AppHandle) -> Result<(), String> {
     win.show().map_err(|e| e.to_string())
 }
 
-/// Physical bounds for the status line, centred 16 logical pixels below the
-/// top of the game client area.
+/// Physical bounds for the status line window, centred over the game client
+/// area. Its card sits 24 logical pixels below the top; the window starts 16
+/// pixels higher, the room the page leaves above the card for its shadow.
 fn status_bounds(game: [i32; 4], scale: f64, offset: (f64, f64)) -> (i32, i32, u32, u32) {
     let scale = if scale > 0.0 { scale } else { 1.0 };
     let width = (STATUS_WIDTH * scale).round() as u32;
     let height = (STATUS_HEIGHT * scale).round() as u32;
     let x = game[0] + ((game[2] - width as i32) as f64 / 2.0 + offset.0 * scale).round() as i32;
-    let y = game[1] + ((16.0 + offset.1) * scale).round() as i32;
+    let y = game[1] + ((8.0 + offset.1) * scale).round() as i32;
     (x, y, width, height)
 }
 
@@ -562,7 +637,7 @@ mod tests {
     fn the_pick_window_keeps_its_right_edge_off_the_monitor_edge() {
         // 460 px wide on a 1920 px monitor: right edge 100 px from the edge.
         assert_eq!(pick_x(1920.0, 460.0, 0.0), 1360.0);
-        // Twice as wide at a larger text size: it moves left, not off screen.
+        // Twice as wide at a larger overlay size: it moves left, not off screen.
         assert_eq!(pick_x(1920.0, 920.0, 0.0), 900.0);
         // The user's offset still applies.
         assert_eq!(pick_x(2560.0, 460.0, -40.0), 1960.0);
@@ -586,11 +661,11 @@ mod tests {
     fn the_status_line_is_centred_at_the_top_of_the_game_window() {
         assert_eq!(
             status_bounds([100, 50, 1920, 1080], 1.0, (0.0, 0.0)),
-            (840, 66, 440, 52)
+            (840, 58, 440, 52)
         );
         assert_eq!(
             status_bounds([1920, 0, 2560, 1440], 1.5, (20.0, -10.0)),
-            (2900, 9, 660, 78)
+            (2900, -3, 660, 78)
         );
     }
 }

@@ -254,6 +254,8 @@ export interface CommandMap {
   show_riven_window: { args: undefined; result: null };
   /** Takes the riven window off screen; outside the game it is closed. */
   hide_riven_window: { args: undefined; result: null };
+  /** The player dropped this overlay window after dragging it from here (physical px): snap it and save its offset. */
+  overlay_dropped: { args: { fromX: number; fromY: number }; result: null };
   /** Appends "[FE] msg" to the overlay session log (Settings → Debugging → Overlay log). */
   log_relic_fe: { args: { msg: string }; result: null };
   // ── Diagnostics (Settings → Debugging, Settings → Console) ──

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { isTauri } from "../../api/env";
+import { useOverlayDrag } from "../../api/overlayDrag";
 import { onEvent, type RelicRewards } from "../../api/events";
 import { invoke } from "../../api/invoke";
 import {
@@ -176,6 +177,7 @@ export function RelicRewardOverlay() {
   }, [session]);
   const prefs = useOverlayPrefs();
   const width = useWindowWidth();
+  useOverlayDrag();
 
   useEffect(() => {
     if (!isTauri()) return;

@@ -1,9 +1,10 @@
 import { Check, Lock, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isTauri } from "../../api/env";
+import { useOverlayDrag } from "../../api/overlayDrag";
 import { onEvent } from "../../api/events";
 import { invoke } from "../../api/invoke";
-import { fitPickWindow, reportOverlayReady, useOverlayPrefs } from "../../api/overlays";
+import { fitPickWindow, reportOverlayReady, useOverlayPrefs, useOverlayScale } from "../../api/overlays";
 import {
   eraLabel,
   pickSummary,
@@ -21,7 +22,6 @@ import {
 import { IconButton } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
 import { Badge, domainTone, Icon } from "../../primitives/display";
-import { usePreferences } from "../../state/preferences";
 import { OVERLAY_DIVIDER, OVERLAY_HEADING, OVERLAY_INSET, OVERLAY_PANEL } from "./overlayStyles";
 
 type Source = "idle" | "preview" | "live";
@@ -102,7 +102,8 @@ export function RelicPickOverlay() {
   const [source, setSource] = useState<Source>("idle");
   const [pick, setPick] = useState<RelicPick | null>(null);
   const { pickPriority, pickLines } = useOverlayPrefs();
-  const { textScale } = usePreferences();
+  const overlayScale = useOverlayScale("relicPick");
+  useOverlayDrag();
 
   const hide = useCallback(() => {
     setSource("idle");
@@ -163,14 +164,14 @@ export function RelicPickOverlay() {
     };
   }, [source, pick, pickPriority]);
 
-  // The window follows the content height (and the text size).
+  // The window follows the content height (and the overlay size).
   const root = useRef<HTMLElement | null>(null);
   const observer = useRef<ResizeObserver | null>(null);
-  const scale = useRef(textScale);
+  const scale = useRef(overlayScale);
   useEffect(() => {
-    scale.current = textScale;
-    if (root.current && isTauri()) void fitPickWindow(Math.ceil(root.current.offsetHeight), textScale).catch(() => undefined);
-  }, [textScale]);
+    scale.current = overlayScale;
+    if (root.current && isTauri()) void fitPickWindow(Math.ceil(root.current.offsetHeight), overlayScale).catch(() => undefined);
+  }, [overlayScale]);
   const measure = useCallback((el: HTMLElement | null) => {
     observer.current?.disconnect();
     root.current = el;

@@ -101,7 +101,7 @@ export function savedRollLabel(weapon: string, rollCount: number, date: Date): s
 
 // ── Window ──────────────────────────────────────────────────────────────────
 
-/** The window's width at text size 100 %; its height follows the content. */
+/** The window's width at overlay size 100 %; its height follows the content. */
 export const RIVEN_WIDTH = 300;
 
 // ── Preview ─────────────────────────────────────────────────────────────────

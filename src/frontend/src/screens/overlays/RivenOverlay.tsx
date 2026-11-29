@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowUp, Check, Equal, RefreshCw, Save, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isTauri } from "../../api/env";
+import { useOverlayDrag } from "../../api/overlayDrag";
 import { emitEvent, onEvent } from "../../api/events";
 import { invoke } from "../../api/invoke";
-import { fitRivenWindow, hideRivenWindow, reportOverlayReady, requestRivenCheck } from "../../api/overlays";
+import { fitRivenWindow, hideRivenWindow, reportOverlayReady, requestRivenCheck, useOverlayScale } from "../../api/overlays";
 import { useRollActions } from "../../api/rivens";
 import {
   classifyOriginal,
@@ -22,7 +23,6 @@ import {
   type RivenView,
   type StatClass,
 } from "../../domain/rivenOverlay";
-import { usePreferences } from "../../state/preferences";
 import { verdictLevel, type RollStat, type VerdictLevel } from "../../domain/rivens";
 import { Button, IconButton } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
@@ -223,16 +223,17 @@ export function RivenOverlay() {
     };
   }, [saved]);
 
-  // The window follows the content height and the text size, so nothing
+  // The window follows the content height and the overlay size, so nothing
   // empty or see-through sits around or under the card.
-  const { textScale } = usePreferences();
+  const overlayScale = useOverlayScale("riven");
+  useOverlayDrag();
   const root = useRef<HTMLElement | null>(null);
   const observer = useRef<ResizeObserver | null>(null);
-  const scale = useRef(textScale);
+  const scale = useRef(overlayScale);
   useEffect(() => {
-    scale.current = textScale;
-    if (root.current && isTauri()) void fitRivenWindow(Math.ceil(root.current.offsetHeight), textScale).catch(() => undefined);
-  }, [textScale]);
+    scale.current = overlayScale;
+    if (root.current && isTauri()) void fitRivenWindow(Math.ceil(root.current.offsetHeight), overlayScale).catch(() => undefined);
+  }, [overlayScale]);
   const measure = useCallback((el: HTMLElement | null) => {
     observer.current?.disconnect();
     root.current = el;

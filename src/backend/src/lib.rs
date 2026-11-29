@@ -671,6 +671,7 @@ pub fn run() {
             overlays::window::overlay_window_ready,
             overlays::window::park_overlay_status_window,
             overlays::window::hide_riven_window,
+            overlays::window::overlay_dropped,
             image_cache::get_img_cache_dir,
             image_cache::prewarm_image_cache,
             diagnostics::export_diagnostics,
