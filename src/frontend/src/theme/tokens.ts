@@ -291,7 +291,7 @@ export const densities = {
     "control-lg": "40px",
     "cell-y": "6px",
     "cell-x": "8px",
-    "font-size-list": "12px",
+    "font-size-list": "13px",
   },
   comfortable: {
     "control-sm": "28px",
@@ -299,7 +299,7 @@ export const densities = {
     "control-lg": "44px",
     "cell-y": "8px",
     "cell-x": "10px",
-    "font-size-list": "13px",
+    "font-size-list": "14px",
   },
 } as const satisfies Record<string, Record<string, string>>;
 

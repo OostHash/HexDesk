@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::gear::{CompanionDetails, FrameDetails, WeaponDetails};
+
 /// The few facts an item card shows next to the name.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CardMeta {
@@ -103,6 +105,9 @@ pub struct ArcaneDetails {
 pub enum ItemDetails {
     Mod(ModDetails),
     Arcane(ArcaneDetails),
+    Weapon(WeaponDetails),
+    Frame(FrameDetails),
+    Companion(CompanionDetails),
 }
 
 impl ItemDetails {
@@ -110,11 +115,15 @@ impl ItemDetails {
         match self {
             ItemDetails::Mod(m) => &m.unique_name,
             ItemDetails::Arcane(a) => &a.unique_name,
+            ItemDetails::Weapon(w) => &w.unique_name,
+            ItemDetails::Frame(f) => &f.unique_name,
+            ItemDetails::Companion(c) => &c.unique_name,
         }
     }
 
-    pub fn card_meta(&self) -> CardMeta {
-        match self {
+    /// The card facts of a mod or arcane; other items show no facts on a card.
+    pub fn card_meta(&self) -> Option<CardMeta> {
+        Some(match self {
             ItemDetails::Mod(m) => CardMeta {
                 rarity: m.rarity.clone(),
                 polarity: m.polarity.clone(),
@@ -135,7 +144,10 @@ impl ItemDetails {
                 effect: max_rank_effect(&a.stats_by_rank),
                 ..CardMeta::default()
             },
-        }
+            ItemDetails::Weapon(_) | ItemDetails::Frame(_) | ItemDetails::Companion(_) => {
+                return None
+            }
+        })
     }
 }
 

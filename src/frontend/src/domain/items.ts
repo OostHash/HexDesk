@@ -69,8 +69,125 @@ export type ArcaneDetails = {
   wiki_url: string | null;
 };
 
+/** What crafting an item takes, from its blueprint. */
+export type Crafting = {
+  /** Parts and resources by unique name; the catalogue names them. */
+  components: Array<{ unique_name: string; count: number }>;
+  /** Credits. */
+  build_price: number | null;
+  /** Seconds. */
+  build_time: number | null;
+  /** How many one build makes; null for one. */
+  build_quantity: number | null;
+};
+
+export type DamageShare = { damage_type: string; amount: number };
+
+export type WeaponDetails = {
+  kind: "weapon";
+  unique_name: string;
+  name: string;
+  /** "Rifle", "Melee", "Arch-Gun", ... */
+  type_name: string;
+  description: string | null;
+  mastery_req: number | null;
+  polarities: string[];
+  exilus_polarity: string | null;
+  /** fire_rate is the attack speed for melee weapons. */
+  melee: boolean;
+  /** Fractions: 0.3 is 30%. */
+  critical_chance: number | null;
+  critical_multiplier: number | null;
+  status_chance: number | null;
+  fire_rate: number | null;
+  magazine_size: number | null;
+  /** Seconds. */
+  reload_time: number | null;
+  multishot: number | null;
+  trigger: string | null;
+  total_damage: number | null;
+  /** Base damage per type, physical first. */
+  damage: DamageShare[];
+  /** Riven disposition, 1 to 5. */
+  disposition: number | null;
+  tradable: boolean;
+  crafting: Crafting | null;
+  wiki_url: string | null;
+};
+
+/** A warframe, necramech or archwing. */
+export type FrameDetails = {
+  kind: "frame";
+  unique_name: string;
+  name: string;
+  type_name: string;
+  description: string | null;
+  /** Left out when WFCD's text has placeholders instead of values. */
+  passive: string | null;
+  mastery_req: number | null;
+  health: number | null;
+  shield: number | null;
+  armor: number | null;
+  energy: number | null;
+  sprint_speed: number | null;
+  /** Aura slot polarities. */
+  aura: string[];
+  polarities: string[];
+  abilities: Array<{ name: string; description: string | null }>;
+  tradable: boolean;
+  crafting: Crafting | null;
+  wiki_url: string | null;
+};
+
+/** A pet or a sentinel. */
+export type CompanionDetails = {
+  kind: "companion";
+  unique_name: string;
+  name: string;
+  type_name: string;
+  description: string | null;
+  mastery_req: number | null;
+  health: number | null;
+  shield: number | null;
+  armor: number | null;
+  energy: number | null;
+  polarities: string[];
+  tradable: boolean;
+  crafting: Crafting | null;
+  wiki_url: string | null;
+};
+
 /** Details of one item (get_item_details); null for items without details. */
-export type ItemDetails = ModDetails | ArcaneDetails;
+export type ItemDetails = ModDetails | ArcaneDetails | WeaponDetails | FrameDetails | CompanionDetails;
+
+/** Mods and arcanes: the items with ranks, rarity and drop tables. */
+export const isRanked = (d: ItemDetails | null): d is ModDetails | ArcaneDetails => d?.kind === "mod" || d?.kind === "arcane";
+
+/** The highest rank; 0 for items without ranks. */
+export const maxRankOf = (d: ItemDetails | null): number => (isRanked(d) ? d.max_rank : 0);
+
+/** Where the item drops; empty for items without a drop table. */
+export const dropsOf = (d: ItemDetails | null): readonly Drop[] => (isRanked(d) ? d.drops : []);
+
+/** A fraction as a percentage: 0.3 is "30%", 0.125 is "12.5%". */
+export function formatPercent(fraction: number): string {
+  return `${(fraction * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
+}
+
+/** A number with at most two decimals: 1.2, 15, 3.33. */
+export const formatNumber = (n: number): string => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+/** A build time: "3 days", "12 hours", "1 minute". */
+export function formatDuration(seconds: number): string {
+  const unit = (n: number, word: string) => `${formatNumber(n)} ${word}${n === 1 ? "" : "s"}`;
+  if (seconds >= 86_400) return unit(seconds / 86_400, "day");
+  if (seconds >= 3_600) return unit(seconds / 3_600, "hour");
+  if (seconds >= 60) return unit(Math.round(seconds / 60), "minute");
+  return unit(seconds, "second");
+}
+
+/** A polarity as the game names it: "madurai" is "Madurai". */
+export const polarityName = (polarity: string): string => polarity.charAt(0).toUpperCase() + polarity.slice(1);
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

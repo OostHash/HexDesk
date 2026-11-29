@@ -1,13 +1,15 @@
 import { BookOpen } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { imageSources, useImageBaseUrl } from "../api/catalog";
 import { openExternal } from "../api/links";
 import { prioritisePrice, useCatalogList, useWfmLookup } from "../api/market";
 import { normalizeForWfm, type MarketTarget } from "../domain/market";
 import { wikiUrl } from "../domain/wiki";
 import { ItemImage } from "../patterns/ItemImage";
+import { TableScaleProvider, TableScaleStepper, useTableScale } from "../patterns/TableScale";
 import { fmt } from "../patterns/MarketBadges";
 import { Button } from "../primitives/actions";
+import { Badge, Skeleton } from "../primitives/display";
 import { Tab, TabList, TabPanel, Tabs } from "../primitives/navigation";
 import { Modal } from "../primitives/overlay";
 import { SetPartStrip, setTarget, useSetData } from "../screens/inventory/SetParts";
@@ -57,60 +59,116 @@ function useResolved(request: ItemWindowRequest | null): { item: ItemInfoTarget 
   }, [request, catalog.data, sets, lookup]);
 }
 
-function WindowTabs({ info, market, requested }: { info: ItemInfoData | null; market: MarketTarget | null; requested: ItemWindowTab | null }) {
-  const available = ITEM_WINDOW_TABS.filter((tab) => {
-    if (tab === "market") return market !== null && (info?.tradable ?? true);
-    if (!info) return false;
-    if (tab === "info") return true;
-    return info.byTab[tab].length > 0;
-  });
+/** What an empty tab says, so a tab never just disappears. */
+function emptyText(tab: ItemWindowTab, name: string): string {
+  switch (tab) {
+    case "market":
+      return `${name} is not traded on warframe.market.`;
+    case "relics":
+      return `${name} does not drop from relics.`;
+    case "drops":
+      return `No drop locations are known for ${name}.`;
+    case "info":
+      return "Nothing more is known about this item.";
+  }
+}
+
+const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm text-muted">{children}</p>;
+
+/**
+ * Market, Info, Relics and Drops, the same four for every item, so the window
+ * looks alike from every screen. A tab without data says so.
+ */
+function WindowTabs({
+  info,
+  market,
+  requested,
+  name,
+}: {
+  info: ItemInfoData | null;
+  market: MarketTarget | null;
+  requested: ItemWindowTab | null;
+  name: string;
+}) {
   const [chosen, setChosen] = useState<ItemWindowTab>(() => requested ?? lastItemWindowTab());
   // A ranked mod's market follows a rank picked on the Info tab; until then it shows the rank it was opened at.
   const marketTarget = market && info?.rankPicked && info.maxRank > 0 ? { ...market, rank: info.ctx.rank } : market;
-  // Until the item's details load, a remembered Relics or Drops tab may not be known yet.
-  const selected = available.includes(chosen) ? chosen : (available[0] ?? "info");
+  const tradableTarget = (info?.tradable ?? true) ? marketTarget : null;
   useEffect(() => {
     if (market) prioritisePrice(market.slug);
   }, [market]);
-  if (available.length === 0) return <p className="text-sm text-muted">Nothing more is known about this item.</p>;
+  const panel = (tab: ItemWindowTab): ReactNode => {
+    if (info?.pending) return <Skeleton lines={5} />;
+    if (tab === "market") {
+      const sections = info && info.byTab.market.length > 0 ? <ItemInfoTab data={info} tab="market" /> : null;
+      return (
+        <div className="flex flex-col gap-4">
+          {sections}
+          {tradableTarget ? (
+            <MarketPanel key={`${tradableTarget.slug}-${String(tradableTarget.rank)}`} target={tradableTarget} onClose={closeItemWindow} />
+          ) : (
+            <Empty>{emptyText(tab, name)}</Empty>
+          )}
+        </div>
+      );
+    }
+    const hasRank = tab === "info" && (info?.maxRank ?? 0) > 0;
+    if (!info || (info.byTab[tab].length === 0 && !hasRank)) return <Empty>{emptyText(tab, name)}</Empty>;
+    return <ItemInfoTab data={info} tab={tab} />;
+  };
   return (
     <Tabs
-      selectedKey={selected}
+      selectedKey={chosen}
       onSelectionChange={(tab: ItemWindowTab) => {
         setChosen(tab);
         rememberItemWindowTab(tab);
       }}
     >
       <TabList label="Item">
-        {available.map((tab) => (
+        {ITEM_WINDOW_TABS.map((tab) => (
           <Tab key={tab} id={tab}>
             {TAB_LABEL[tab]}
           </Tab>
         ))}
       </TabList>
-      {available.map((tab) => (
+      {ITEM_WINDOW_TABS.map((tab) => (
         <TabPanel key={tab} id={tab}>
-          {tab === "market" ? (
-            marketTarget && <MarketPanel key={`${marketTarget.slug}-${String(marketTarget.rank)}`} target={marketTarget} onClose={closeItemWindow} />
-          ) : info && info.byTab[tab].length === 0 && info.maxRank === 0 && !info.pending ? (
-            <p className="text-sm text-muted">Nothing more is known about this item.</p>
-          ) : (
-            info && <ItemInfoTab data={info} tab={tab} />
-          )}
+          {panel(tab)}
         </TabPanel>
       ))}
     </Tabs>
   );
 }
 
-function Header({ info, name }: { info: ItemInfoData | null; name: string }) {
+/** The table size of the item window, set in its header. */
+type TableSize = { tableScale: number; onTableScaleChange: (scale: number) => void };
+
+/** The item at a glance: a large image (or its first letter), what it is, how many you own and whether it trades. */
+function Header({
+  info,
+  name,
+  image,
+  tableScale,
+  onTableScaleChange,
+}: { info: ItemInfoData | null; name: string; image: readonly string[] } & TableSize) {
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-      {info && <span className="text-muted">{info.kind}</span>}
-      {info && info.owned !== null && <span className="tabular-nums">{info.owned > 0 ? `${fmt(info.owned)} owned` : "Not owned"}</span>}
-      <Button size="sm" variant="ghost" leadingIcon={BookOpen} className="ms-auto" onClick={() => void openExternal(info?.wikiUrl ?? wikiUrl(name))}>
-        Wiki
-      </Button>
+    <div className="flex items-start gap-4">
+      <ItemImage size="xl" sources={image} name={name} className="bg-surface-sunken p-1" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2 text-sm">
+        {info && <p className="text-muted">{info.kind}</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          {info && info.owned !== null && (
+            <Badge tone={info.owned > 0 ? "success" : "neutral"}>{info.owned > 0 ? `${fmt(info.owned)} owned` : "Not owned"}</Badge>
+          )}
+          {info && !info.tradable && <Badge>Not tradable</Badge>}
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <TableScaleStepper value={tableScale} onChange={onTableScaleChange} />
+        <Button size="sm" variant="ghost" leadingIcon={BookOpen} onClick={() => void openExternal(info?.wikiUrl ?? wikiUrl(name))}>
+          Wiki
+        </Button>
+      </div>
     </div>
   );
 }
@@ -120,18 +178,22 @@ function CatalogItemBody({
   market,
   requested,
   extraSections,
+  image,
+  tableScale,
+  onTableScaleChange,
 }: {
   item: ItemInfoTarget;
   market: MarketTarget | null;
   requested: ItemWindowTab | null;
   extraSections: readonly InfoSection[];
-}) {
+  image: readonly string[];
+} & TableSize) {
   const info = useItemInfo(item, extraSections);
   return (
     <div className="flex flex-col gap-4">
-      <Header info={info} name={item.name} />
+      <Header info={info} name={item.name} image={image} tableScale={tableScale} onTableScaleChange={onTableScaleChange} />
       <SetPartStrip target={item} />
-      <WindowTabs info={info} market={market} requested={requested} />
+      <WindowTabs info={info} market={market} requested={requested} name={item.name} />
     </div>
   );
 }
@@ -149,36 +211,30 @@ export function ItemWindowHost({ extraSections = NO_SECTIONS }: { extraSections?
   const baseUrl = useImageBaseUrl();
   const name = item?.name ?? market?.name ?? "";
   const imageName = item?.imageName ?? market?.imageName ?? null;
+  const image = imageSources(imageName ?? undefined, baseUrl);
+  const [tableScale, setTableScale] = useTableScale("item-window");
   return (
-    <Modal
-      open={request !== null}
-      onClose={closeItemWindow}
-      size="xl"
-      placement="top"
-      title={
-        request && (
-          <span className="flex items-center gap-2">
-            <ItemImage size="sm" sources={imageSources(imageName ?? undefined, baseUrl)} name={name} />
-            {name}
-          </span>
-        )
-      }
-    >
-      {request &&
-        (item ? (
-          <CatalogItemBody
-            key={`${item.uniqueName}-${market?.slug ?? ""}-${String(market?.rank ?? "")}`}
-            item={item}
-            market={market}
-            requested={request.tab}
-            extraSections={extraSections}
-          />
-        ) : (
-          <div key={market?.slug} className="flex flex-col gap-4">
-            <Header info={null} name={name} />
-            <WindowTabs info={null} market={market} requested={request.tab} />
-          </div>
-        ))}
+    <Modal open={request !== null} onClose={closeItemWindow} size="xl" placement="top" title={request && name}>
+      <TableScaleProvider scale={tableScale}>
+        {request &&
+          (item ? (
+            <CatalogItemBody
+              key={`${item.uniqueName}-${market?.slug ?? ""}-${String(market?.rank ?? "")}`}
+              item={item}
+              market={market}
+              requested={request.tab}
+              extraSections={extraSections}
+              image={image}
+              tableScale={tableScale}
+              onTableScaleChange={setTableScale}
+            />
+          ) : (
+            <div key={market?.slug} className="flex flex-col gap-4">
+              <Header info={null} name={name} image={image} tableScale={tableScale} onTableScaleChange={setTableScale} />
+              <WindowTabs info={null} market={market} requested={request.tab} name={name} />
+            </div>
+          ))}
+      </TableScaleProvider>
     </Modal>
   );
 }

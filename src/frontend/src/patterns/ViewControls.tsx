@@ -4,6 +4,7 @@ import { Switch } from "../primitives/forms";
 import { Popover } from "../primitives/overlay";
 import { cn } from "../primitives/cn";
 import { CardScaleStepper } from "./CardScale";
+import { TableScaleStepper } from "./TableScale";
 import { PageSizeSelect, type PageSizeScreen } from "./PageSize";
 
 export type View = "cards" | "list";
@@ -52,6 +53,9 @@ type Props = {
   onViewChange?: (view: View) => void;
   scale: number;
   onScaleChange: (scale: number) => void;
+  /** Table size for the list view; leave out on screens that only have cards. */
+  tableScale?: number;
+  onTableScaleChange?: (scale: number) => void;
   pageSize: number;
   onPageSizeChange: (size: number) => void;
   images: boolean;
@@ -65,7 +69,7 @@ const segment = "inline-flex h-control-sm w-8 items-center justify-center rounde
 
 /**
  * End of a screen's toolbar: Cards/List as icons and a settings popover with
- * card size, items per page and images. Every list screen uses it, so the
+ * card size (table size in the list view), items per page and images. Every list screen uses it, so the
  * controls look and sit the same everywhere.
  */
 export function ViewControls({
@@ -74,6 +78,8 @@ export function ViewControls({
   onViewChange,
   scale,
   onScaleChange,
+  tableScale,
+  onTableScaleChange,
   pageSize,
   onPageSizeChange,
   images,
@@ -133,6 +139,12 @@ export function ViewControls({
             <div className="flex items-center justify-between gap-2 text-xs text-muted">
               <span aria-hidden="true">Card size</span>
               <CardScaleStepper value={scale} onChange={onScaleChange} />
+            </div>
+          )}
+          {!showScale && tableScale !== undefined && onTableScaleChange && (
+            <div className="flex items-center justify-between gap-2 text-xs text-muted">
+              <span aria-hidden="true">Table size</span>
+              <TableScaleStepper value={tableScale} onChange={onTableScaleChange} />
             </div>
           )}
           <PageSizeSelect screen={screen} value={pageSize} onChange={onPageSizeChange} className="justify-between" />

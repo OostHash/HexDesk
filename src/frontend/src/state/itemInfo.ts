@@ -23,7 +23,7 @@ export const closeItemInfo = closeItemWindow;
 /** What every section gets to work with. */
 export type SectionContext = {
   target: ItemInfoTarget;
-  /** Null for items without details (anything but mods and arcanes). */
+  /** Null for items without details: anything but mods, arcanes, weapons, warframes and companions. */
   details: ItemDetails | null;
   rank: number;
   setRank: (rank: number) => void;
@@ -41,7 +41,10 @@ export type SectionContext = {
 export type InfoSection = {
   id: string;
   title: string;
-  tab: Exclude<ItemWindowTab, "market">;
+  /** Market sections sit above the order book; the other tabs hold only sections. */
+  tab: ItemWindowTab;
+  /** Takes the full width where the window shows sections side by side (tables, long text). */
+  wide?: boolean;
   appliesTo: (ctx: SectionContext) => boolean;
   render: (ctx: SectionContext) => ReactNode;
 };

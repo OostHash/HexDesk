@@ -48,22 +48,34 @@ const stepButton =
   "inline-flex h-full w-7 items-center justify-center text-muted transition-colors motion-reduce:transition-none hover:bg-hover hover:text-text " +
   "disabled:opacity-50 disabled:hover:bg-transparent";
 
-/** "− 100% +" stepper for a screen's toolbar, next to Per page. */
-export function CardScaleStepper({ value, onChange }: { value: number; onChange: (scale: number) => void }) {
+type StepperProps = {
+  value: number;
+  onChange: (scale: number) => void;
+  /** "Card size", "Table size". */
+  label: string;
+  smaller: string;
+  larger: string;
+  min: number;
+  max: number;
+  step: number;
+};
+
+/** "− 100% +" stepper for a size in percent. */
+export function ScaleStepper({ value, onChange, label, smaller, larger, min, max, step }: StepperProps) {
   return (
     <div
       role="group"
-      aria-label="Card size"
-      title="Card size"
+      aria-label={label}
+      title={label}
       className="inline-flex h-control-sm items-center overflow-hidden rounded-md border border-border bg-surface text-xs"
     >
       <button
         type="button"
-        aria-label="Smaller cards"
+        aria-label={smaller}
         className={stepButton}
-        disabled={value <= MIN}
+        disabled={value <= min}
         onClick={() => {
-          onChange(value - STEP);
+          onChange(value - step);
         }}
       >
         <Minus aria-hidden="true" className="size-3.5" />
@@ -73,15 +85,22 @@ export function CardScaleStepper({ value, onChange }: { value: number; onChange:
       </output>
       <button
         type="button"
-        aria-label="Larger cards"
+        aria-label={larger}
         className={stepButton}
-        disabled={value >= MAX}
+        disabled={value >= max}
         onClick={() => {
-          onChange(value + STEP);
+          onChange(value + step);
         }}
       >
         <Plus aria-hidden="true" className="size-3.5" />
       </button>
     </div>
+  );
+}
+
+/** "− 100% +" card size for a screen's view settings, next to Per page. */
+export function CardScaleStepper({ value, onChange }: { value: number; onChange: (scale: number) => void }) {
+  return (
+    <ScaleStepper value={value} onChange={onChange} label="Card size" smaller="Smaller cards" larger="Larger cards" min={MIN} max={MAX} step={STEP} />
   );
 }

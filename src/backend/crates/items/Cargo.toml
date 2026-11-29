@@ -1,7 +1,7 @@
 [package]
 name = "hexdesk-items"
 version.workspace = true
-description = "HexDesk item details: what a mod or arcane is and does, from the WFCD item data"
+description = "HexDesk item details: what an item is and does, from the WFCD item data"
 authors = ["HexDesk contributors"]
 edition = "2021"
 license = "GPL-3.0-only"

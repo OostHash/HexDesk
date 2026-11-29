@@ -38,6 +38,7 @@ import { Badge, Card, Chip, EmptyState, Skeleton } from "../../primitives/displa
 import { SearchInput, Select } from "../../primitives/forms";
 import { Button } from "../../primitives/actions";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
+import { TableScaleProvider, useTableScale } from "../../patterns/TableScale";
 import { ItemImagesContext } from "../../patterns/ItemImage";
 import { useShowImages, ViewControls, type View } from "../../patterns/ViewControls";
 import { Popover } from "../../primitives/overlay";
@@ -100,6 +101,7 @@ export function ItemsTab() {
   const [fallbackSort, setFallbackSort] = useState<SortMode>("qty-desc");
   const [view, setView] = useState<View>(readView);
   const [cardScale, setCardScale] = useCardScale("inventory");
+  const [tableScale, setTableScale] = useTableScale("inventory");
   const [showImages, setShowImages] = useShowImages("inventory");
   const presets = useFilterPresets(inventoryPresetCodec, filters, setFilters, DEFAULT_INVENTORY_FILTERS);
   const set = (patch: Partial<InventoryFilters>) => {
@@ -179,6 +181,7 @@ export function ItemsTab() {
     {
       id: "favorite",
       header: "Favourite",
+      width: "xs",
       hideHeader: true,
       cell: (r) => (
         <FavoriteButton
@@ -218,11 +221,13 @@ export function ItemsTab() {
     {
       id: "category",
       header: "Category",
+      width: "md",
       cell: (r) => <span className="text-muted">{r.item.category}</span>,
     },
     {
       id: "values",
       header: "Value",
+      width: "sm",
       cell: (r) => (
         <span className="flex gap-1">
           <PriceBadges plat={r.plat} ducats={r.ducats} />
@@ -232,6 +237,7 @@ export function ItemsTab() {
     {
       id: "qty",
       header: "Quantity",
+      width: "md",
       align: "end",
       cell: (r) => (
         <span className="inline-flex items-center gap-2">
@@ -413,6 +419,8 @@ export function ItemsTab() {
                 }}
                 scale={cardScale}
                 onScaleChange={setCardScale}
+                tableScale={tableScale}
+                onTableScaleChange={setTableScale}
                 pageSize={pageSize}
                 onPageSizeChange={(next) => {
                   pager.setPage(pageAfterResize(pager.page, pageSize, next));
@@ -449,14 +457,16 @@ export function ItemsTab() {
                 ))}
               </ul>
             ) : (
-              <Table
-                label="Inventory"
-                className="flex-1 rounded-none border-0"
-                scrollTopKey={pager.page}
-                columns={columns}
-                data={pageRows}
-                getRowId={(r) => r.item.unique_name}
-              />
+              <TableScaleProvider scale={tableScale}>
+                <Table
+                  label="Inventory"
+                  className="flex-1 rounded-none border-0"
+                  scrollTopKey={pager.page}
+                  columns={columns}
+                  data={pageRows}
+                  getRowId={(r) => r.item.unique_name}
+                />
+              </TableScaleProvider>
             )}
           </div>
         </div>
