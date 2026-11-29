@@ -132,6 +132,8 @@ export type SetFilters = {
   complete: boolean;
   dupes: boolean;
   missingOne: boolean;
+  /** Only sets with a spare part that is better traded for ducats than sold. */
+  ducatSpares: boolean;
   /** Both or neither selected: no filter. */
   built: Array<"owned" | "notowned">;
   /** Both or neither selected: no filter. */
@@ -146,13 +148,14 @@ export const DEFAULT_SET_FILTERS: SetFilters = {
   complete: false,
   dupes: false,
   missingOne: false,
+  ducatSpares: false,
   built: [],
   vault: [],
   sort: "value",
 };
 
 /** Filters in the Filters menu that are set; the toolbar chips are not counted. */
-export const activeSetFilterCount = (f: SetFilters) => (f.missingOne ? 1 : 0) + f.built.length + f.vault.length;
+export const activeSetFilterCount = (f: SetFilters) => (f.missingOne ? 1 : 0) + (f.ducatSpares ? 1 : 0) + f.built.length + f.vault.length;
 
 export const toggleIn = <T>(list: readonly T[], value: T): T[] => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
@@ -168,10 +171,23 @@ export type SetContext = {
 const qty = (own: Ownership, id: string) => own.quantities[id] ?? 0;
 const need = (ctx: SetContext, id: string) => ctx.required.get(id) ?? 1;
 
+/**
+ * Whether a copy of a part is better sold or traded for ducats: sold once its
+ * price reaches the sell-from price for its ducat value. `better` is null when
+ * the price or ducats are unknown.
+ */
+function betterDeal(item: PrimeSet["parts"][number], price: number | null, ctx: SetContext) {
+  const sellFrom = item.ducats != null && item.ducats > 0 ? sellFromFor(item.ducats, ctx.sellFrom) : null;
+  const better = price === null || sellFrom === null ? null : price >= sellFrom ? ("plat" as const) : ("ducats" as const);
+  return { sellFrom, better };
+}
+
 export type SetSummary = {
   owned: number;
   complete: boolean;
   dupes: boolean;
+  /** A copy above what the set needs is better traded for ducats than sold. */
+  ducatSpares: boolean;
   itemOwned: boolean;
   vaulted: boolean;
   ducats: number;
@@ -186,6 +202,11 @@ export function summarizeSet(set: PrimeSet, ctx: SetContext): SetSummary {
     owned,
     complete: owned === set.parts.length,
     dupes: set.parts.some((p) => qty(ctx.own, p.unique_name) > need(ctx, p.unique_name)),
+    ducatSpares: set.parts.some(
+      (p) =>
+        qty(ctx.own, p.unique_name) > need(ctx, p.unique_name) &&
+        betterDeal(p, priceOf(ctx.prices, slugFor(ctx.lookup, p.name)), ctx).better === "ducats",
+    ),
     itemOwned: set.parent !== null && qty(ctx.own, set.parent.unique_name) > 0,
     vaulted: set.parent ? set.parent.vaulted === true : set.parts.some((p) => p.vaulted === true),
     ducats: set.parts.reduce((s, p) => s + (p.ducats ?? 0) * qty(ctx.own, p.unique_name), 0),
@@ -265,6 +286,7 @@ export function visibleSets(sets: readonly PrimeSet[], f: SetFilters, ctx: SetCo
       if (f.complete && !s.complete) return false;
       if (f.dupes && !s.dupes) return false;
       if (f.missingOne && s.owned !== set.parts.length - 1) return false;
+      if (f.ducatSpares && !s.ducatSpares) return false;
       if (f.built.length === 1 && (f.built[0] === "owned") !== s.itemOwned) return false;
       if (f.vault.length === 1 && (f.vault[0] === "vaulted") !== s.vaulted) return false;
       return true;
@@ -348,7 +370,7 @@ export function setParts(set: PrimeSet, ctx: SetContext) {
     .map((item) => {
       const slug = slugFor(ctx.lookup, item.name);
       const price = priceOf(ctx.prices, slug);
-      const sellFrom = item.ducats != null && item.ducats > 0 ? sellFromFor(item.ducats, ctx.sellFrom) : null;
+      const { sellFrom, better } = betterDeal(item, price, ctx);
       return {
         item,
         label: partLabel(item.name, set.name),
@@ -359,7 +381,7 @@ export function setParts(set: PrimeSet, ctx: SetContext) {
         /** Price from which this part is better sold; null without ducats. */
         sellFrom,
         /** The better way to get rid of a copy; null when the price or ducats are unknown. */
-        better: price === null || sellFrom === null ? null : price >= sellFrom ? ("plat" as const) : ("ducats" as const),
+        better,
       };
     })
     .sort((a, b) => partRank(a.label) - partRank(b.label) || a.label.localeCompare(b.label));

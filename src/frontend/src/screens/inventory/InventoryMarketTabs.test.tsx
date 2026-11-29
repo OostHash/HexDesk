@@ -70,7 +70,10 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await userEvent.click(page.getByRole("group", { name: "Built item" }).getByRole("button", { name: "Owned" }));
     await expect.element(screen.getByText(/ 1 shown$/)).toBeVisible();
     await expect.element(setCard("Paris Prime")).toBeVisible();
+    await userEvent.click(page.getByRole("group", { name: "Parts" }).getByRole("button", { name: "Trade for ducats" }));
+    await expect.element(screen.getByRole("button", { name: "Filters (2)" })).toBeInTheDocument();
     await userEvent.click(page.getByRole("button", { name: "Clear filters" }));
+    await expect.element(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await userEvent.fill(screen.getByRole("searchbox", { name: "Search sets" }), "ash, loki");
     await expect.element(screen.getByText(/ 2 shown$/)).toBeVisible();
