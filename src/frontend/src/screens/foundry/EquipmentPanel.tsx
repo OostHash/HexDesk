@@ -92,7 +92,6 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const { own, crafting, baseUrl, infoFor, toggleTrack, ctx } = useCraftInfo(onOpen);
   const { data: settings } = useSettings();
 
-  const [building, setBuilding] = useState(false);
   const [page, setPage] = useState(0);
   const [view, setView] = useState<View>(readView);
   const [sort, setSort] = useState<FoundrySort>(() => foundrySortFrom(localStorage.getItem(SORT_KEY)));
@@ -106,9 +105,8 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const set = (patch: Partial<FoundryFilters>) => {
     onFiltersChange(patchFilters(filters, patch));
   };
-  const status = statusOf(filters, building);
+  const status = statusOf(filters);
   const setStatus = (next: FoundryStatus) => {
-    setBuilding(next === "building");
     setPage(0);
     onFiltersChange(withStatus(filters, next));
   };
@@ -124,37 +122,45 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const [showImages, setShowImages] = useShowImages("foundry");
   const [showRecipes, setShowRecipes] = useShowRecipes("foundry");
 
-  // "Ready" and "Building" need recipes; fetch them for every candidate, not only visited pages.
-  const needsRecipes = filters.filterReady || building;
+  // "Ready" and "Building", and their counts, need the recipe of every item. They are fetched once for all
+  // craftable items, so the counts stay known while the category or search changes.
+  const needsRecipes = filters.filterReady || filters.filterBuilding;
+  const allIds = useMemo(() => items.map((i) => i.unique_name), [items]);
+  const allRecipes = useRecipes(allIds);
   const candidates = useMemo(() => filterItems(items, filters, own), [items, filters, own]);
-  const candidateIds = useMemo(() => (needsRecipes ? candidates.map((i) => i.unique_name) : []), [candidates, needsRecipes]);
-  const allRecipes = useRecipes(candidateIds, needsRecipes);
   const visible = useMemo(() => {
     if (!needsRecipes) return sortItems(candidates, sort, own);
     if (!allRecipes) return [];
     const ready = applyReadyFilter(candidates, filters, allRecipes, own);
-    return sortItems(building ? applyBuildingFilter(ready, allRecipes, crafting) : ready, sort, own);
-  }, [candidates, filters, allRecipes, own, building, crafting, needsRecipes, sort]);
+    return sortItems(applyBuildingFilter(ready, filters, allRecipes, crafting), sort, own);
+  }, [candidates, filters, allRecipes, own, crafting, needsRecipes, sort]);
   const checking = needsRecipes && allRecipes === null;
 
-  // Counts on the pills that need no recipes; Ready and Building show theirs once known.
+  // Every pill counts what its list would show with the current category and search; Ready and Building
+  // once the recipes are known.
   const pillCounts = useMemo((): Partial<Record<FoundryStatus, number>> => {
     const base = withStatus(filters, "all");
+    const inView = filterItems(items, base, own);
     return {
-      all: filterItems(items, base, own).length,
+      all: inView.length,
       missing: filterItems(items, withStatus(base, "missing"), own).length,
       unmastered: filterItems(items, withStatus(base, "unmastered"), own).length,
-      building: crafting.length,
-      ...(status === "ready" && !checking ? { ready: visible.length } : {}),
+      ...(allRecipes
+        ? {
+            ready: applyReadyFilter(inView, withStatus(base, "ready"), allRecipes, own).length,
+            building: applyBuildingFilter(inView, withStatus(base, "building"), allRecipes, crafting).length,
+          }
+        : {}),
     };
-  }, [items, filters, own, crafting.length, status, checking, visible.length]);
+  }, [items, filters, own, crafting, allRecipes]);
 
   const pageCount = Math.ceil(visible.length / pageSize);
   const current = Math.min(page, Math.max(0, pageCount - 1));
   const scroller = useScrollTopOn(current);
   const pageItems = useMemo(() => visible.slice(current * pageSize, (current + 1) * pageSize), [visible, current, pageSize]);
   const pageIds = useMemo(() => pageItems.map((i) => i.unique_name), [pageItems]);
-  const pageRecipes = useRecipes(pageIds, !needsRecipes);
+  // The page's recipes come first while the recipes of every item still load.
+  const pageRecipes = useRecipes(pageIds, allRecipes === null);
 
   const recipeOf = (id: string): RecipeComponent[] | null => allRecipes?.get(id) ?? pageRecipes?.get(id) ?? null;
   const info = (item: FoundryItem) => infoFor(item, recipeOf(item.unique_name));

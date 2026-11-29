@@ -49,6 +49,8 @@ export type FoundryFilters = {
   filterOwned: boolean;
   filterUnowned: boolean;
   filterReady: boolean;
+  /** Only items a Foundry job is building. */
+  filterBuilding: boolean;
   filterLvlCap: boolean;
   ignoreFormaKuva: boolean;
 };
@@ -65,6 +67,7 @@ export const DEFAULT_FOUNDRY_FILTERS: FoundryFilters = {
   filterOwned: false,
   filterUnowned: false,
   filterReady: false,
+  filterBuilding: false,
   filterLvlCap: false,
   ignoreFormaKuva: false,
 };
@@ -160,7 +163,7 @@ export function categoryCounts(items: readonly FoundryItem[]): Record<string, nu
 
 // ── Status pills (Foundry screen) ────────────────────────────────────────────
 
-/** One status at a time, like the in-game Foundry tabs. Building is not a preset field. */
+/** One status at a time, like the in-game Foundry tabs. */
 export type FoundryStatus = "all" | "building" | "ready" | "missing" | "unmastered";
 
 export const FOUNDRY_STATUSES: ReadonlyArray<{ id: FoundryStatus; label: string }> = [
@@ -172,8 +175,8 @@ export const FOUNDRY_STATUSES: ReadonlyArray<{ id: FoundryStatus; label: string 
 ];
 
 /** The pill that matches the filters; "all" when none of the status flags is set. */
-export function statusOf(f: FoundryFilters, building: boolean): FoundryStatus {
-  if (building) return "building";
+export function statusOf(f: FoundryFilters): FoundryStatus {
+  if (f.filterBuilding) return "building";
   if (f.filterReady) return "ready";
   if (f.filterUnowned) return "missing";
   if (f.filterUnmastered) return "unmastered";
@@ -185,6 +188,7 @@ export function withStatus(f: FoundryFilters, status: FoundryStatus): FoundryFil
   return {
     ...f,
     filterReady: status === "ready",
+    filterBuilding: status === "building",
     filterUnowned: status === "missing",
     filterOwned: status === "missing" ? false : f.filterOwned,
     filterUnmastered: status === "unmastered",
@@ -234,12 +238,14 @@ export function sortItems(items: readonly FoundryItem[], sort: FoundrySort, own:
   return sort === "name-desc" ? sorted.reverse() : sorted;
 }
 
-/** Items being built: the job is the item or its blueprint. */
+/** Items being built, when the Building status is on; otherwise all of them. */
 export function applyBuildingFilter(
   items: readonly FoundryItem[],
+  f: FoundryFilters,
   recipes: ReadonlyMap<string, RecipeComponent[]>,
   jobs: ReadonlyArray<{ unique_name: string }>,
 ): FoundryItem[] {
+  if (!f.filterBuilding) return [...items];
   return items.filter((i) => isBuilding(i, recipes.get(i.unique_name), jobs));
 }
 
@@ -365,10 +371,22 @@ export function shoppingList(recipe: readonly RecipeComponent[], own: Ownership)
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Building: the job path is the item or its blueprint (first recipe component). */
+/**
+ * A blueprint's path ends in `Blueprint`: `/Lotus/Types/Recipes/SentinelRecipes/WyrmSentinelBlueprint`, and for
+ * Dojo items `/Lotus/Weapons/ClanTech/Bio/MiosBlueprint`. Each recipe has one such direct component.
+ */
+const isBlueprintPath = (path: string) => path.endsWith("Blueprint");
+
+/**
+ * Building: a Foundry job is the item itself or the item's blueprint. The game
+ * reports a job under the blueprint's path, and the blueprint can be any of
+ * the recipe's direct components: the catalogue does not list it first.
+ * Component parts such as `NarinHelmetComponent` are not the item's
+ * blueprint.
+ */
 export function isBuilding(item: FoundryItem, recipe: readonly RecipeComponent[] | undefined, jobs: ReadonlyArray<{ unique_name: string }>): boolean {
-  const blueprint = recipe?.[0]?.unique_name;
-  return jobs.some((j) => j.unique_name === item.unique_name || (blueprint !== undefined && j.unique_name === blueprint));
+  const blueprints = (recipe ?? []).map((c) => c.unique_name).filter(isBlueprintPath);
+  return jobs.some((j) => j.unique_name === item.unique_name || blueprints.includes(j.unique_name));
 }
 
 /** Direct wiki page, like the current Foundry (not the search link Inventory uses). */
@@ -435,6 +453,8 @@ export function foundryPresetCodec(activeCat: string): PresetCodec<FoundryFilter
       if (!isRecord(v) || typeof v.search !== "string" || BOOL_KEYS.some((k) => typeof v[k] !== "boolean")) return null;
       const out = { ...DEFAULT_FOUNDRY_FILTERS, search: v.search, activeCat };
       for (const k of BOOL_KEYS) out[k] = v[k] === true;
+      // Presets saved before Building was a filter do not have it: they are off.
+      out.filterBuilding = v.filterBuilding === true;
       return out;
     },
     encode: (f) => {

@@ -20,6 +20,8 @@ import {
   recipeTree,
   shoppingList,
   sortItems,
+  statusOf,
+  withStatus,
   type FoundryItem,
   type RecipeComponent,
 } from "../../src/domain/foundry.ts";
@@ -172,11 +174,31 @@ describe("recipes", () => {
     ]);
   });
 
-  it("matches a building job on the item or its blueprint", () => {
-    const braton = item(1);
-    expect(isBuilding(braton, recipe, [{ unique_name: "/bp" }])).toBe(true);
-    expect(isBuilding(braton, undefined, [{ unique_name: "/braton" }])).toBe(true);
-    expect(isBuilding(braton, recipe, [{ unique_name: "/other" }])).toBe(false);
+  it("matches a building job on the item or its blueprint, wherever the recipe lists the blueprint", () => {
+    // Job paths and component order as the game and the catalogue report them.
+    const wyrm: FoundryItem = {
+      unique_name: "/Lotus/Types/Sentinels/SentinelPowersuits/WyrmPowerSuit",
+      name: "Wyrm",
+      category: "Sentinels",
+      masterable: true,
+    };
+    const wyrmRecipe = [
+      part("/Lotus/Types/Items/MiscItems/AlloyPlate", 150),
+      part("/Lotus/Types/Recipes/SentinelRecipes/WyrmSentinelBlueprint"),
+      part("/Lotus/Types/Items/MiscItems/Circuits", 100),
+    ];
+    expect(isBuilding(wyrm, wyrmRecipe, [{ unique_name: "/Lotus/Types/Recipes/SentinelRecipes/WyrmSentinelBlueprint" }])).toBe(true);
+    expect(isBuilding(wyrm, undefined, [{ unique_name: wyrm.unique_name }])).toBe(true);
+    expect(isBuilding(wyrm, wyrmRecipe, [{ unique_name: "/Lotus/Types/Recipes/SentinelRecipes/ShadeSentinelBlueprint" }])).toBe(false);
+    // A component part built on its own is not the warframe being built.
+    const narin = [part("/Lotus/Types/Recipes/WarframeRecipes/NarinBlueprint"), part("/Lotus/Types/Recipes/WarframeRecipes/NarinHelmetComponent")];
+    const narinItem: FoundryItem = { unique_name: "/Lotus/Powersuits/Narin/Narin", name: "Narin", category: "Warframes", masterable: true };
+    expect(isBuilding(narinItem, narin, [{ unique_name: "/Lotus/Types/Recipes/WarframeRecipes/NarinHelmetComponent" }])).toBe(false);
+    expect(isBuilding(narinItem, narin, [{ unique_name: "/Lotus/Types/Recipes/WarframeRecipes/NarinBlueprint" }])).toBe(true);
+    // Dojo blueprints live outside the Recipes folder.
+    const mios: FoundryItem = { unique_name: "/Lotus/Weapons/Infested/Melee/Swords/Mios/Mios", name: "Mios", category: "Melee", masterable: true };
+    const miosRecipe = [part("/Lotus/Weapons/ClanTech/Bio/MiosBlueprint"), part("/Lotus/Types/Items/MiscItems/Forma")];
+    expect(isBuilding(mios, miosRecipe, [{ unique_name: "/Lotus/Weapons/ClanTech/Bio/MiosBlueprint" }])).toBe(true);
   });
 
   it("names owned relics of any refinement", () => {
@@ -214,5 +236,21 @@ describe("mastery, shards, wiki and presets", () => {
     expect(stored).not.toHaveProperty("activeCat");
     expect(codec.decode(stored)).toEqual(f({ activeCat: "Melee", filterPrime: true }));
     expect(codec.decode({ search: "" })).toBeNull();
+  });
+
+  it("keeps Building in presets; presets saved without it are off", () => {
+    const codec = foundryPresetCodec("All");
+    expect(codec.decode(codec.encode(withStatus(f({}), "building")))).toEqual(f({ filterBuilding: true }));
+    const older = { ...(codec.encode(f({})) as Record<string, unknown>) };
+    delete older.filterBuilding;
+    expect(codec.decode(older)).toEqual(f({}));
+  });
+
+  it("turns one status on and the others off, Building included", () => {
+    const building = withStatus(f({ filterReady: true }), "building");
+    expect(statusOf(building)).toBe("building");
+    expect(building.filterReady).toBe(false);
+    expect(statusOf(withStatus(building, "ready"))).toBe("ready");
+    expect(withStatus(building, "all").filterBuilding).toBe(false);
   });
 });
