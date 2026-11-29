@@ -4,13 +4,16 @@ import { useOcrModels } from "../../api/settings";
 import { keyFromCode, keyLabel, NO_KEY, testingKeysSet, type OverlayKey } from "../../domain/overlayKey";
 import { ocrModelsFrom } from "../../domain/settings";
 import { FEEDBACK_FREQUENCIES, feedbackFrequencyFrom, LOG_RETENTION_DAYS, logRetentionDaysFrom, retentionLabel } from "../../domain/testing";
-import { Check } from "lucide-react";
+import { Check, Palette } from "lucide-react";
 import { cn } from "../../primitives/cn";
 import { Badge, Icon } from "../../primitives/display";
-import { FormField, KeyInput, RadioGroup, Select, Slider } from "../../primitives/forms";
+import { ColorPicker, FormField, KeyInput, RadioGroup, Select, Slider } from "../../primitives/forms";
 import {
   ACCENT_CHOICES,
   ACCENT_LABEL,
+  accentAdjusted,
+  customAccent,
+  customAccentStart,
   availableChoices,
   clampTextScale,
   DENSITY_CHOICES,
@@ -51,51 +54,85 @@ export function ThemeRow() {
   );
 }
 
+const swatchClass = (checked: boolean) =>
+  cn(
+    "inline-flex size-5 items-center justify-center rounded-full text-on-accent forced-color-adjust-none",
+    "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
+    checked && "ring-2 ring-text ring-offset-2 ring-offset-surface",
+  );
+
+/** Shown where no custom colour was chosen yet: the presets in a ring, so it reads as "pick any". */
+const ANY_HUE = `conic-gradient(${[...ACCENT_CHOICES, ACCENT_CHOICES[0]].map((accent) => `var(--hex-swatch-${accent})`).join(", ")})`;
+
 /**
  * Accent colour as round swatches. They are native radio buttons, so arrow
  * keys move between them; the chosen one has a check and a ring, not only
  * its colour. Windows High Contrast would drop their fill, so they keep it
  * (forced-color-adjust). The app's high contrast keeps its own accent.
+ * Custom comes last and shows a colour picker with a hex field while chosen.
  */
 export function AccentRow() {
   const prefs = usePreferences();
+  const custom = prefs.accent === "custom";
+  const adjusted = custom && prefs.customAccent !== null && accentAdjusted(customAccent(prefs.customAccent));
   return (
     <SettingRow
       group={false}
       label="Accent colour"
       description="Buttons, selection and focus. Status and game colours stay as they are; high contrast keeps its own."
+      result={
+        adjusted ? (
+          <ResultText tone="success">Made lighter on dark and darker on light where needed, so text in this colour stays readable.</ResultText>
+        ) : null
+      }
     >
-      <fieldset className="flex items-center gap-2">
-        <legend className="sr-only">Accent colour</legend>
-        {ACCENT_CHOICES.map((accent) => {
-          const checked = prefs.accent === accent;
-          return (
-            <label
-              key={accent}
-              title={ACCENT_LABEL[accent]}
-              className={cn(
-                "inline-flex size-5 items-center justify-center rounded-full text-on-accent forced-color-adjust-none",
-                "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
-                checked && "ring-2 ring-text ring-offset-2 ring-offset-surface",
-              )}
-              style={{ background: `var(--hex-swatch-${accent})` }}
-            >
-              <input
-                type="radio"
-                name="accent"
-                value={accent}
-                checked={checked}
-                aria-label={ACCENT_LABEL[accent]}
-                className="sr-only"
-                onChange={() => {
-                  setPreferences({ accent });
-                }}
-              />
-              {checked && <Icon icon={Check} size="xs" />}
-            </label>
-          );
-        })}
-      </fieldset>
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <fieldset className="flex items-center gap-2">
+          <legend className="sr-only">Accent colour</legend>
+          {ACCENT_CHOICES.map((accent) => {
+            const checked = prefs.accent === accent;
+            return (
+              <label key={accent} title={ACCENT_LABEL[accent]} className={swatchClass(checked)} style={{ background: `var(--hex-swatch-${accent})` }}>
+                <input
+                  type="radio"
+                  name="accent"
+                  value={accent}
+                  checked={checked}
+                  aria-label={ACCENT_LABEL[accent]}
+                  className="sr-only"
+                  onChange={() => {
+                    setPreferences({ accent });
+                  }}
+                />
+                {checked && <Icon icon={Check} size="xs" />}
+              </label>
+            );
+          })}
+          <label title="Custom" className={swatchClass(custom)} style={{ background: prefs.customAccent ?? ANY_HUE }}>
+            <input
+              type="radio"
+              name="accent"
+              value="custom"
+              checked={custom}
+              aria-label="Custom"
+              className="sr-only"
+              onChange={() => {
+                setPreferences({ accent: "custom", customAccent: prefs.customAccent ?? customAccentStart(prefs.accent) });
+              }}
+            />
+            {custom ? <Icon icon={Check} size="xs" /> : prefs.customAccent === null && <Icon icon={Palette} size="xs" />}
+          </label>
+        </fieldset>
+        {custom && prefs.customAccent !== null && (
+          <ColorPicker
+            label="Custom accent colour"
+            value={prefs.customAccent}
+            onChange={(customAccent) => {
+              setPreferences({ customAccent });
+            }}
+          />
+        )}
+      </div>
     </SettingRow>
   );
 }

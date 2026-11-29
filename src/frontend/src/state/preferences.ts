@@ -5,6 +5,8 @@ import {
   isOverlayLocation,
   parsePreferences,
   resolveAttributes,
+  resolveStyle,
+  storedCustomAccent,
   type MediaState,
   type Preferences,
 } from "./preferenceSchema";
@@ -29,6 +31,10 @@ function applyToRoot(prefs: Preferences) {
   for (const [name, value] of Object.entries(attrs)) {
     document.documentElement.setAttribute(name, value);
   }
+  for (const [name, value] of Object.entries(resolveStyle(prefs))) {
+    if (value === null) document.documentElement.style.removeProperty(name);
+    else document.documentElement.style.setProperty(name, value);
+  }
 }
 
 function emit() {
@@ -50,6 +56,8 @@ export function setPreferences(patch: Partial<Preferences>) {
   localStorage.setItem(PREFERENCE_KEYS.textScale, String(current.textScale));
   localStorage.setItem(PREFERENCE_KEYS.overlayTheme, current.overlayTheme);
   localStorage.setItem(PREFERENCE_KEYS.accent, current.accent);
+  if (current.customAccent === null) localStorage.removeItem(PREFERENCE_KEYS.customAccent);
+  else localStorage.setItem(PREFERENCE_KEYS.customAccent, storedCustomAccent(current.customAccent));
   emit();
 }
 
