@@ -72,7 +72,7 @@ const SPECS: [Spec; 4] = [
         label: RIVEN,
         url: "index.html#rivenoverlay",
         width: RIVEN_WIDTH,
-        height: 600.0,
+        height: 120.0,
         shown: false,
     },
 ];
@@ -263,8 +263,9 @@ pub(crate) fn release(app: &tauri::AppHandle, label: &str) -> Result<(), String>
     .map_err(|e| e.to_string())
 }
 
-/// The riven window's width at text size 100 %; the window widens itself
-/// with the text size chosen in the app.
+/// The riven window's width at text size 100 % when it is created; the
+/// window then sizes itself to its content and the text size chosen in the
+/// app (`fitRivenWindow` in src/frontend/src/api/overlays.ts).
 const RIVEN_WIDTH: f64 = 300.0;
 /// Gap between the Relic Pick window and the monitor's right edge, in
 /// logical pixels.
@@ -321,18 +322,16 @@ pub(crate) fn show_relic_pick(app: &tauri::AppHandle) -> Result<(), String> {
     win.show().map_err(|e| e.to_string())
 }
 
-/// Where the riven window goes, in logical pixels: 10 px from the game
-/// window's left edge, from 20 % to 80 % of its height, moved by the user's
-/// offset. `game` is the game window in physical pixels (x, y, width,
+/// Where the riven window's top-left corner goes, in logical pixels: 10 px
+/// from the game window's left edge and 20 % down its height, moved by the
+/// user's offset. `game` is the game window in physical pixels (x, y, width,
 /// height) and `scale` the scale factor of its monitor.
-pub(crate) fn riven_place(game: [i32; 4], scale: f64, offset: (f64, f64)) -> (f64, f64, f64, f64) {
+pub(crate) fn riven_place(game: [i32; 4], scale: f64, offset: (f64, f64)) -> (f64, f64) {
     let scale = if scale > 0.0 { scale } else { 1.0 };
     let [x, y, _, h] = game.map(|v| v as f64 / scale);
     (
         (x + 10.0 + offset.0).round(),
         (y + h * 0.2 + offset.1).round(),
-        RIVEN_WIDTH,
-        (h * 0.6).round(),
     )
 }
 
@@ -366,12 +365,12 @@ fn game_area(win: &tauri::WebviewWindow) -> Result<([i32; 4], f64), String> {
 }
 
 /// Places the riven window beside the riven card over the game window, or
-/// on the primary monitor when the game is not running, and shows it.
+/// on the primary monitor when the game is not running, and shows it. The
+/// window sizes itself to what it shows.
 pub(crate) fn show_riven(app: &tauri::AppHandle) -> Result<(), String> {
     let win = ensure(app, RIVEN)?;
     let (game, scale) = game_area(&win)?;
-    let (x, y, width, height) = riven_place(game, scale, saved_offset(app, "riven"));
-    let _ = win.set_size(tauri::Size::Logical(tauri::LogicalSize { width, height }));
+    let (x, y) = riven_place(game, scale, saved_offset(app, "riven"));
     let _ = win.set_position(tauri::Position::Logical(tauri::LogicalPosition { x, y }));
     win.show().map_err(|e| e.to_string())
 }
@@ -574,12 +573,12 @@ mod tests {
         // A 2560 by 1440 game window at 150 % scale, moved 20 px right.
         assert_eq!(
             riven_place([0, 0, 2560, 1440], 1.5, (20.0, 0.0)),
-            (30.0, 192.0, 300.0, 576.0)
+            (30.0, 192.0)
         );
         // An unknown scale counts as 100 %.
         assert_eq!(
             riven_place([100, 50, 1920, 1080], 0.0, (0.0, -10.0)),
-            (110.0, 256.0, 300.0, 648.0)
+            (110.0, 256.0)
         );
     }
 

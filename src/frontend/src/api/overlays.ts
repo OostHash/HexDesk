@@ -6,6 +6,7 @@ import { useSettings, type SettingsFile } from "./settings";
 import { overlayPriorityFrom, stripBounds, type BackendCard, type OverlayPriority } from "../domain/relicReward";
 import { overlayKeyCode, overlayKeyFrom, testingKeysFrom, type OverlayKey, type TestingKeys } from "../domain/overlayKey";
 import { pickLinesFrom, pickPriorityFrom, type PickLines, type PickPriority } from "../domain/relicPick";
+import { RIVEN_WIDTH } from "../domain/rivenOverlay";
 import { offsetsFrom, type OverlayOffsets } from "../domain/overlayOffsets";
 import { overlayStatusFrom, type OverlayStatusSettings } from "../domain/overlayStatus";
 import { useCrafting, useQuantities } from "./inventory";
@@ -257,9 +258,24 @@ export async function showRivenPreview(): Promise<void> {
 }
 export const hideRivenPreview = () => emitEvent("riven-preview-close");
 
-/** Sets the riven window's width to the text size chosen in the app; the backend places it and sets its height. */
-export async function fitRivenWidth(width: number): Promise<void> {
+/**
+ * Sizes the riven window to its content: `RIVEN_WIDTH` wide and as tall as
+ * the content, both times the text size `scale`, kept within the monitor.
+ * The backend places the window's top-left corner, which stays put.
+ */
+export async function fitRivenWindow(contentHeight: number, scale: number): Promise<void> {
+  if (contentHeight <= 0) return;
   const win = getCurrentWindow();
-  const [size, scale] = await Promise.all([win.innerSize(), win.scaleFactor()]);
-  await win.setSize(new LogicalSize(width, size.height / scale));
+  let width = RIVEN_WIDTH * scale;
+  let height = contentHeight * scale;
+  const monitor = await currentMonitor().catch(() => null);
+  if (monitor) {
+    const f = monitor.scaleFactor || 1;
+    width = Math.min(width, monitor.size.width / f);
+    height = Math.min(height, monitor.size.height / f);
+  }
+  const [size, factor] = await Promise.all([win.innerSize(), win.scaleFactor()]);
+  // Called on every resize of the content, so a size that already fits must not resize again.
+  if (Math.abs(size.width / factor - width) < 1 && Math.abs(size.height / factor - height) < 1) return;
+  await win.setSize(new LogicalSize(Math.round(width), Math.round(height)));
 }
