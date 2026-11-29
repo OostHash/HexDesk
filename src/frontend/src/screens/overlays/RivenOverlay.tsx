@@ -1,9 +1,9 @@
 import { ArrowDown, ArrowUp, Check, Equal, RefreshCw, Save, TriangleAlert, X, Zap, type LucideIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { isTauri } from "../../api/env";
 import { emitEvent, onEvent } from "../../api/events";
 import { invoke } from "../../api/invoke";
-import { fitRivenWidth, hideRivenWindow, reportOverlayReady, requestRivenCheck } from "../../api/overlays";
+import { fitRivenWindow, hideRivenWindow, reportOverlayReady, requestRivenCheck } from "../../api/overlays";
 import { useRollActions } from "../../api/rivens";
 import {
   classifyOriginal,
@@ -12,7 +12,6 @@ import {
   compareRolls,
   PREVIEW_VIEW,
   rankCombos,
-  RIVEN_WIDTH,
   rivenSummary,
   savedRollLabel,
   STAT_LABEL,
@@ -23,7 +22,7 @@ import {
   type RivenView,
   type StatClass,
 } from "../../domain/rivenOverlay";
-import { getPreferences } from "../../state/preferences";
+import { usePreferences } from "../../state/preferences";
 import { verdictLevel, type RollStat, type VerdictLevel } from "../../domain/rivens";
 import { Button, IconButton } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
@@ -210,7 +209,6 @@ export function RivenOverlay() {
   // Each live view carries its number; the backend logs that it was drawn.
   useEffect(() => {
     if (!view || !isTauri()) return;
-    void fitRivenWidth(Math.round(RIVEN_WIDTH * getPreferences().textScale)).catch(() => undefined);
     if (view.view === undefined) return;
     void invoke("overlay_rendered", { overlay: "riven", view: view.view, summary: rivenSummary(view) }).catch(() => undefined);
   }, [view]);
@@ -225,6 +223,26 @@ export function RivenOverlay() {
     };
   }, [saved]);
 
+  // The window follows the content height and the text size, so nothing
+  // empty or see-through sits around or under the card.
+  const { textScale } = usePreferences();
+  const root = useRef<HTMLElement | null>(null);
+  const observer = useRef<ResizeObserver | null>(null);
+  const scale = useRef(textScale);
+  useEffect(() => {
+    scale.current = textScale;
+    if (root.current && isTauri()) void fitRivenWindow(Math.ceil(root.current.offsetHeight), textScale).catch(() => undefined);
+  }, [textScale]);
+  const measure = useCallback((el: HTMLElement | null) => {
+    observer.current?.disconnect();
+    root.current = el;
+    if (!el || !isTauri()) return;
+    observer.current = new ResizeObserver(() => {
+      void fitRivenWindow(Math.ceil(el.offsetHeight), scale.current).catch(() => undefined);
+    });
+    observer.current.observe(el);
+  }, []);
+
   const result = view?.kind === "result" ? view : null;
   const analysis = result?.analysis ?? null;
   const weapon = analysis?.weapon ?? result?.weapon ?? "";
@@ -233,113 +251,111 @@ export function RivenOverlay() {
   const wanted = wantedNames(analysis);
 
   return (
-    <main aria-label="Riven check" className="flex h-full w-full items-start justify-center p-2">
-      <div className={cn("flex w-full flex-col gap-2 px-3.5 py-3", OVERLAY_PANEL)}>
-        <header className="flex items-center gap-1">
-          <h1 className="flex-1 truncate font-semibold">{title}</h1>
-          <Button
-            size="sm"
-            leadingIcon={result?.isComparison ? RefreshCw : Zap}
-            onClick={() => void requestRivenCheck()}
-            title="Check the riven on screen again (after cycling, for a comparison)"
-          >
-            {result?.isComparison ? "Refresh" : "New roll"}
-          </Button>
-          {stats.length > 0 && result && (
-            <IconButton
-              size="sm"
-              icon={Save}
-              label={saved ? "Roll saved" : "Save this roll"}
-              disabled={save.isPending}
-              onClick={() => {
-                save.mutate(
-                  {
-                    replaceId: null,
-                    weapon,
-                    label: savedRollLabel(weapon, result.rollCount, new Date()),
-                    stats,
-                    verdict: analysis?.verdict ?? "",
-                    score: analysis?.score ?? 0,
-                  },
-                  {
-                    onSuccess: () => {
-                      setSaved(true);
-                      void emitEvent("riven-roll-saved");
-                    },
-                  },
-                );
-              }}
-            />
-          )}
+    <main ref={measure} aria-label="Riven check" className={cn("flex w-full flex-col gap-2 px-3.5 py-3", OVERLAY_PANEL)}>
+      <header className="flex items-center gap-1">
+        <h1 className="flex-1 truncate font-semibold">{title}</h1>
+        <Button
+          size="sm"
+          leadingIcon={result?.isComparison ? RefreshCw : Zap}
+          onClick={() => void requestRivenCheck()}
+          title="Check the riven on screen again (after cycling, for a comparison)"
+        >
+          {result?.isComparison ? "Refresh" : "New roll"}
+        </Button>
+        {stats.length > 0 && result && (
           <IconButton
             size="sm"
-            icon={X}
-            label="Close riven check"
+            icon={Save}
+            label={saved ? "Roll saved" : "Save this roll"}
+            disabled={save.isPending}
             onClick={() => {
-              if (isLive(view)) {
-                void invoke("overlay_closed").catch(() => undefined);
-              } else {
-                setView(null);
-                void hideRivenWindow();
-              }
+              save.mutate(
+                {
+                  replaceId: null,
+                  weapon,
+                  label: savedRollLabel(weapon, result.rollCount, new Date()),
+                  stats,
+                  verdict: analysis?.verdict ?? "",
+                  score: analysis?.score ?? 0,
+                },
+                {
+                  onSuccess: () => {
+                    setSaved(true);
+                    void emitEvent("riven-roll-saved");
+                  },
+                },
+              );
             }}
           />
-        </header>
-        {saved && (
-          <p role="status" className="text-xs text-success">
-            Roll saved.
-          </p>
         )}
+        <IconButton
+          size="sm"
+          icon={X}
+          label="Close riven check"
+          onClick={() => {
+            if (isLive(view)) {
+              void invoke("overlay_closed").catch(() => undefined);
+            } else {
+              setView(null);
+              void hideRivenWindow();
+            }
+          }}
+        />
+      </header>
+      {saved && (
+        <p role="status" className="text-xs text-success">
+          Roll saved.
+        </p>
+      )}
 
-        {(!view || view.kind === "scanning") && <p className="py-1.5 text-center text-xs text-muted">Scanning stats…</p>}
+      {(!view || view.kind === "scanning") && <p className="py-1.5 text-center text-xs text-muted">Scanning stats…</p>}
 
-        {result && stats.length === 0 && !analysis && (
-          <p className="py-1.5 text-center text-xs text-danger">
-            Could not read card stats
-            {result.weapon && <span className="mt-1 block text-muted">Weapon: “{result.weapon}”</span>}
-          </p>
-        )}
+      {result && stats.length === 0 && !analysis && (
+        <p className="py-1.5 text-center text-xs text-danger">
+          Could not read card stats
+          {result.weapon && <span className="mt-1 block text-muted">Weapon: “{result.weapon}”</span>}
+        </p>
+      )}
 
-        {result && (stats.length > 0 || analysis) && (
-          <>
-            {analysis && <Analysis analysis={analysis} weapon={title} />}
-            {analysis && result.isComparison && result.originalStats.length > 0 && (
-              <RollComparison
-                newWanted={stats.filter((s) => classifyStat(s, analysis) === "wanted").length}
-                originalWanted={result.originalStats.filter((s) => classifyOriginal(s, analysis, wanted) === "wanted").length}
-              />
-            )}
-            {stats.length > 0 && (
-              <section aria-label={result.isComparison ? "New roll" : "Rolled stats"} className="flex flex-col gap-1 border-t border-border pt-2">
-                {result.isComparison && <h2 className={OVERLAY_HEADING}>New roll</h2>}
-                <ul className="flex flex-col">
-                  {stats.map((s, i) => (
-                    <StatRow key={`${s.name}-${String(i)}`} stat={s} cls={classifyStat(s, analysis)} judged={analysis !== null} />
-                  ))}
-                </ul>
-              </section>
-            )}
-            {result.isComparison && result.originalStats.length > 0 && (
-              <section aria-label="Original roll" className="flex flex-col gap-1 border-t border-border pt-1.5">
-                <h2 className={OVERLAY_HEADING}>Original roll</h2>
-                <ul className="flex flex-col">
-                  {result.originalStats.map((s, i) => (
-                    <StatRow key={`${s.name}-${String(i)}`} stat={s} cls={classifyOriginal(s, analysis, wanted)} judged={analysis !== null} />
-                  ))}
-                </ul>
-              </section>
-            )}
-            {!analysis && stats.length > 0 && <p className="border-t border-border pt-1.5 text-xs text-muted">No database entry for {title}</p>}
-            {analysis?.notes && <p className="border-t border-border pt-1.5 text-xs text-muted italic">{analysis.notes}</p>}
-            {!analysis && result.ocrRaw && (
-              <details className="mt-1 text-xs text-muted">
-                <summary>Raw OCR</summary>
-                <pre className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap">{result.ocrRaw}</pre>
-              </details>
-            )}
-          </>
-        )}
-      </div>
+      {result && (stats.length > 0 || analysis) && (
+        <>
+          {analysis && <Analysis analysis={analysis} weapon={title} />}
+          {analysis && result.isComparison && result.originalStats.length > 0 && (
+            <RollComparison
+              newWanted={stats.filter((s) => classifyStat(s, analysis) === "wanted").length}
+              originalWanted={result.originalStats.filter((s) => classifyOriginal(s, analysis, wanted) === "wanted").length}
+            />
+          )}
+          {stats.length > 0 && (
+            <section aria-label={result.isComparison ? "New roll" : "Rolled stats"} className="flex flex-col gap-1 border-t border-border pt-2">
+              {result.isComparison && <h2 className={OVERLAY_HEADING}>New roll</h2>}
+              <ul className="flex flex-col">
+                {stats.map((s, i) => (
+                  <StatRow key={`${s.name}-${String(i)}`} stat={s} cls={classifyStat(s, analysis)} judged={analysis !== null} />
+                ))}
+              </ul>
+            </section>
+          )}
+          {result.isComparison && result.originalStats.length > 0 && (
+            <section aria-label="Original roll" className="flex flex-col gap-1 border-t border-border pt-1.5">
+              <h2 className={OVERLAY_HEADING}>Original roll</h2>
+              <ul className="flex flex-col">
+                {result.originalStats.map((s, i) => (
+                  <StatRow key={`${s.name}-${String(i)}`} stat={s} cls={classifyOriginal(s, analysis, wanted)} judged={analysis !== null} />
+                ))}
+              </ul>
+            </section>
+          )}
+          {!analysis && stats.length > 0 && <p className="border-t border-border pt-1.5 text-xs text-muted">No database entry for {title}</p>}
+          {analysis?.notes && <p className="border-t border-border pt-1.5 text-xs text-muted italic">{analysis.notes}</p>}
+          {!analysis && result.ocrRaw && (
+            <details className="mt-1 text-xs text-muted">
+              <summary>Raw OCR</summary>
+              <pre className="mt-1 max-h-24 overflow-y-auto whitespace-pre-wrap">{result.ocrRaw}</pre>
+            </details>
+          )}
+        </>
+      )}
     </main>
   );
 }

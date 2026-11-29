@@ -13,6 +13,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   overlay in Settings. Without the game, HexDesk has only its own window
   open. The status line above the game is no longer on screen while it has
   nothing to say.
+- The riven overlay is now exactly as large as what it shows, at every text
+  size, and looks like one card like the relic overlays, without an empty
+  see-through area under it.
 
 ### Fixed
 
