@@ -22,6 +22,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- The navigation links to the HexDesk Discord. Report a bug takes its place
+  while Settings is open. The Discord, Report a bug and Settings icons now
+  match the screen icons above them.
 - The app's text size no longer changes the size of the overlays.
 - The overlay windows only exist while Warframe runs or while you preview an
   overlay in Settings. Without the game, HexDesk has only its own window

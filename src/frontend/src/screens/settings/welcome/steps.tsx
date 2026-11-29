@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import discordQr from "../../../assets/welcome/discord-qr.svg";
-import { openExternal } from "../../../api/links";
+import { DISCORD_INVITE_URL, openExternal } from "../../../api/links";
 import { useOverlayPrefs } from "../../../api/overlays";
 import { keyLabel } from "../../../domain/overlayKey";
 import { DiscordMark } from "../../../patterns/DiscordMark";
@@ -33,9 +33,6 @@ import {
   ThemeRow,
 } from "../controls";
 import { SettingsCard, SettingsGroup } from "../parts";
-
-/** The invite `src/frontend/src/assets/welcome/discord-qr.svg` encodes; regenerate the image when it changes. */
-const DISCORD_URL = "https://discord.gg/GTCrhPMPQY";
 
 /** The setup pages after the welcome page, in order. */
 export const SETUP_STEPS = [AppearanceStep, MemoryScannerStep, OverlaysStep, TestingStep, CommunityStep] as const;
@@ -198,7 +195,7 @@ function CommunityStep() {
             <h3 className="font-medium">On this computer</h3>
             <p className="mt-1 text-xs text-muted">Opens the invite in your browser or the Discord app.</p>
           </div>
-          <Button variant="primary" size="lg" trailingIcon={ExternalLink} onClick={() => void openExternal(DISCORD_URL)}>
+          <Button variant="primary" size="lg" trailingIcon={ExternalLink} onClick={() => void openExternal(DISCORD_INVITE_URL)}>
             <DiscordMark className="size-4" />
             Join the Discord
           </Button>
