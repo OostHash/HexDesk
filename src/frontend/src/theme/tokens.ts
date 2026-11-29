@@ -285,14 +285,6 @@ export const staticTokens = {
 
 /** Density only moves control heights, cell padding and list text. */
 export const densities = {
-  compact: {
-    "control-sm": "20px",
-    "control-md": "28px",
-    "control-lg": "36px",
-    "cell-y": "4px",
-    "cell-x": "6px",
-    "font-size-list": "11px",
-  },
   normal: {
     "control-sm": "24px",
     "control-md": "32px",
