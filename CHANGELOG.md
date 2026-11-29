@@ -33,6 +33,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Foundry → Building now lists every item that is being built, such as
+  sentinels and Dojo weapons, and its count matches the list for the open
+  category and search.
+- Ready to build shows its count without being selected first.
+- Saved Foundry presets and going back and forth in the app keep the
+  Building status.
 - The shadow under the status line above the game is no longer cut off at
   the edge of its window.
 - Starting HexDesk while it is already running no longer opens a second copy
