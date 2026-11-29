@@ -24,7 +24,9 @@ pub fn snap(window: Rect, game: Rect, scale: f64, keep_x: Option<i32>) -> (i32, 
     let grid = GRID * scale;
     let [x, y, w, h] = window;
     let [gx, gy, gw, gh] = game;
-    let on_grid = |pos: i32, origin: i32| origin + (((pos - origin) as f64 / grid).round() * grid).round() as i32;
+    let on_grid = |pos: i32, origin: i32| {
+        origin + (((pos - origin) as f64 / grid).round() * grid).round() as i32
+    };
     // A window larger than the game keeps its top-left corner in the game.
     let inside = |pos: i32, origin: i32, room: i32| pos.min(origin + (room).max(0)).max(origin);
     let x = keep_x.unwrap_or_else(|| inside(on_grid(x, gx), gx, gw - w));
@@ -35,7 +37,12 @@ pub fn snap(window: Rect, game: Rect, scale: f64, keep_x: Option<i32>) -> (i32, 
 /// The offset after a drop: the saved offset moved by how far the overlay
 /// went, from where it was picked up to where it landed, in logical pixels
 /// and within [`OFFSET_LIMIT`].
-pub fn moved_offset(offset: (f64, f64), from: (i32, i32), to: (i32, i32), scale: f64) -> (f64, f64) {
+pub fn moved_offset(
+    offset: (f64, f64),
+    from: (i32, i32),
+    to: (i32, i32),
+    scale: f64,
+) -> (f64, f64) {
     let scale = if scale > 0.0 { scale } else { 1.0 };
     let axis = |offset: f64, from: i32, to: i32| {
         (offset + (to - from) as f64 / scale)
@@ -68,13 +75,22 @@ mod tests {
 
     #[test]
     fn a_locked_overlay_only_moves_up_or_down() {
-        assert_eq!(snap([640, 412, 1920, 300], GAME, 1.0, Some(100)), (100, 410));
+        assert_eq!(
+            snap([640, 412, 1920, 300], GAME, 1.0, Some(100)),
+            (100, 410)
+        );
     }
 
     #[test]
     fn the_offset_moves_by_the_distance_dropped_in_logical_pixels() {
-        assert_eq!(moved_offset((20.0, 0.0), (1000, 400), (1150, 370), 1.5), (120.0, -20.0));
+        assert_eq!(
+            moved_offset((20.0, 0.0), (1000, 400), (1150, 370), 1.5),
+            (120.0, -20.0)
+        );
         assert_eq!(moved_offset((0.0, 0.0), (0, 0), (0, 0), 1.0), (0.0, 0.0));
-        assert_eq!(moved_offset((2990.0, 0.0), (0, 0), (100, 0), 1.0), (3000.0, 0.0));
+        assert_eq!(
+            moved_offset((2990.0, 0.0), (0, 0), (100, 0), 1.0),
+            (3000.0, 0.0)
+        );
     }
 }
