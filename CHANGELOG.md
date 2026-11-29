@@ -33,6 +33,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- HexDesk opens again on the monitor where it was closed, at the same
+  position and size, maximized when it was, also when the monitors use
+  different scaling. When that monitor is gone, it opens fully visible on
+  another one.
+- The main window cannot be made so small that the navigation needs a
+  scrollbar, at any text size the screen has room for.
 - Foundry → Building now lists every item that is being built, such as
   sentinels and Dojo weapons, and its count matches the list for the open
   category and search.

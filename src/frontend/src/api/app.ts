@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { getVersion } from "@tauri-apps/api/app";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { currentMonitor, getCurrentWindow, LogicalSize } from "@tauri-apps/api/window";
 import type { CacheStatuses } from "../domain/cache";
 import type { EventMap, InventoryUpdatePayload } from "./events";
 import { invoke } from "./invoke";
@@ -202,4 +202,18 @@ export function onCloseRequested(beforeQuit: () => Promise<void>): Promise<() =>
       await invoke("force_quit").catch(() => undefined);
     }
   });
+}
+
+/** The main window's minimum width in logical pixels, as in src/backend/tauri.conf.json. */
+const MAIN_MIN_WIDTH = 640;
+
+/**
+ * Keeps the main window at least `height` logical pixels tall, so the
+ * navigation fits without scrolling. A monitor too small for that caps it at
+ * its work area; the navigation then scrolls.
+ */
+export async function setMainWindowMinHeight(height: number): Promise<void> {
+  const monitor = await currentMonitor().catch(() => null);
+  const room = monitor ? monitor.workArea.size.height / (monitor.scaleFactor || 1) : height;
+  await getCurrentWindow().setMinSize(new LogicalSize(MAIN_MIN_WIDTH, Math.ceil(Math.min(height, room))));
 }

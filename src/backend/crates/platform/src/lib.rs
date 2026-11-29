@@ -11,5 +11,6 @@ pub mod game_presence;
 pub mod keyboard_hook;
 mod os;
 pub mod single_instance;
+pub mod window_placement;
 
 pub use os::*;
