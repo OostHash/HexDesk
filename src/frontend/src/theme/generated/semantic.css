@@ -199,6 +199,14 @@
   --hex-accent: #3f63a6;
 }
 
+[data-resolved-theme="dark"][data-resolved-contrast="normal"][data-accent="custom"] {
+  --hex-accent: var(--hex-custom-accent-dark);
+}
+
+[data-resolved-theme="light"][data-resolved-contrast="normal"][data-accent="custom"] {
+  --hex-accent: var(--hex-custom-accent-light);
+}
+
 :root,
 [data-resolved-theme="dark"] {
   --hex-swatch-amber: #c1874a;

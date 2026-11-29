@@ -19,6 +19,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   in its preview, which now stays up until you hide it.
 - Reset layout in Settings → Overlays puts every overlay back in its
   built-in place and size.
+- Pick your own accent colour in Settings → General → Appearance: Custom,
+  after the presets, opens a colour picker and a hex field. Where the colour
+  would be hard to read, HexDesk makes it lighter on the dark theme or darker
+  on the light theme, and says so. High contrast keeps its own accent, and
+  the colour is back at once after a restart.
 - HexDesk has a tray icon. Click it to show or hide the window, or
   right-click it to open HexDesk, check for updates or quit. In the tray,
   overlays, the trade watcher, timers and notifications keep running.

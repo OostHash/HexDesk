@@ -1,4 +1,5 @@
 import {
+  accentPresets,
   ACCENTS,
   DEFAULT_ACCENT,
   DEFAULT_DENSITY,
@@ -10,6 +11,7 @@ import {
   type DensityName,
   type ThemeName,
 } from "../theme/tokens";
+import { accentAdjusted, customAccent, isHexColor, type CustomAccent } from "../theme/customAccent";
 
 /**
  * UI preferences: theme, accent, overlay theme, contrast, colour-blind
@@ -28,6 +30,8 @@ export const PREFERENCE_KEYS = {
   textScale: "ff-text-scale",
   overlayTheme: "hex-overlay-theme",
   accent: "hex-accent",
+  /** JSON `{ color, dark, light }`: the chosen colour and its value per theme, so the pre-paint script needs no maths. */
+  customAccent: "hex-accent-custom",
 } as const;
 
 /** The text-size slider range. */
@@ -52,6 +56,8 @@ export function isOverlayLocation(location: Pick<Location, "search" | "hash">): 
 }
 
 export type ThemeChoice = (typeof THEME_CHOICES)[number];
+/** A preset, or the player's own colour (`customAccent`). */
+export type AccentChoice = AccentName | "custom";
 export type ContrastChoice = (typeof CONTRAST_CHOICES)[number];
 export type OverlayThemeChoice = (typeof OVERLAY_THEME_CHOICES)[number];
 
@@ -62,7 +68,9 @@ export type Preferences = {
   density: DensityName;
   textScale: number;
   overlayTheme: OverlayThemeChoice;
-  accent: AccentName;
+  accent: AccentChoice;
+  /** The chosen `#rrggbb` colour; kept while a preset is picked, so Custom comes back with it. */
+  customAccent: string | null;
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -76,6 +84,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   // A light card over a dark game scene glares, so overlays start dark.
   overlayTheme: "dark",
   accent: DEFAULT_ACCENT,
+  customAccent: null,
 };
 
 /** Attributes written to <html>. index.html computes the same before first paint. */
@@ -86,8 +95,11 @@ export type RootAttributes = {
   "data-resolved-contrast": "normal" | "high";
   "data-cvd": "on" | "off";
   "data-density": DensityName;
-  "data-accent": AccentName;
+  "data-accent": AccentChoice;
 };
+
+/** The custom accent per theme as CSS variables on <html>; null removes one. */
+export type RootStyle = Readonly<Record<"--hex-custom-accent-dark" | "--hex-custom-accent-light", string | null>>;
 
 export type MediaState = { prefersDark: boolean; prefersMoreContrast: boolean };
 
@@ -100,7 +112,24 @@ export function clampTextScale(value: number): number {
 const oneOf = <T extends string>(choices: readonly T[], value: string | null, fallback: T): T =>
   value !== null && (choices as readonly string[]).includes(value) ? (value as T) : fallback;
 
+/** The chosen colour from the stored custom accent; null when missing or invalid. */
+function storedCustomColor(raw: string | null): string | null {
+  if (raw === null) return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    const color = value !== null && typeof value === "object" ? (value as { color?: unknown }).color : undefined;
+    return isHexColor(color) ? color : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What to store for a custom colour: the colour and its value per theme. */
+export const storedCustomAccent = (color: string): string => JSON.stringify(customAccent(color));
+
 export function parsePreferences(read: (key: string) => string | null): Preferences {
+  const customColor = storedCustomColor(read(PREFERENCE_KEYS.customAccent));
+  const accent = read(PREFERENCE_KEYS.accent);
   return {
     theme: oneOf(THEME_CHOICES, read(PREFERENCE_KEYS.theme), DEFAULT_PREFERENCES.theme),
     contrast: oneOf(CONTRAST_CHOICES, read(PREFERENCE_KEYS.contrast), DEFAULT_PREFERENCES.contrast),
@@ -108,7 +137,18 @@ export function parsePreferences(read: (key: string) => string | null): Preferen
     density: oneOf(Object.keys(densities) as DensityName[], read(PREFERENCE_KEYS.density), DEFAULT_PREFERENCES.density),
     textScale: clampTextScale(parseFloat(read(PREFERENCE_KEYS.textScale) ?? "")),
     overlayTheme: oneOf(OVERLAY_THEME_CHOICES, read(PREFERENCE_KEYS.overlayTheme), DEFAULT_PREFERENCES.overlayTheme),
-    accent: oneOf(ACCENTS, read(PREFERENCE_KEYS.accent), DEFAULT_PREFERENCES.accent),
+    // Custom without a valid colour falls back like an unknown preset.
+    accent: accent === "custom" && customColor !== null ? "custom" : oneOf(ACCENTS, accent, DEFAULT_PREFERENCES.accent),
+    customAccent: customColor,
+  };
+}
+
+/** The custom accent's CSS variables, set only while Custom is chosen. */
+export function resolveStyle(prefs: Preferences): RootStyle {
+  const accent: CustomAccent | null = prefs.accent === "custom" && prefs.customAccent !== null ? customAccent(prefs.customAccent) : null;
+  return {
+    "--hex-custom-accent-dark": accent?.dark ?? null,
+    "--hex-custom-accent-light": accent?.light ?? null,
   };
 }
 
@@ -157,7 +197,11 @@ export const ACCENT_LABEL: Readonly<Record<AccentName, string>> = {
   steel: "Steel blue",
 };
 export const ACCENT_CHOICES = ACCENTS;
-export type { AccentName };
+export { accentAdjusted, customAccent };
+
+/** The colour Custom starts from: the preset in use, so the first pick is a small step. */
+export const customAccentStart = (accent: AccentChoice): string => accentPresets[accent === "custom" ? DEFAULT_ACCENT : accent].dark;
+export type { AccentName, CustomAccent };
 export const OVERLAY_THEME_LABEL: Readonly<Record<OverlayThemeChoice, string>> = { app: "Same as app", dark: "Dark", light: "Light" };
 export const CONTRAST_LABEL: Readonly<Record<ContrastChoice, string>> = { system: "System", normal: "Normal", high: "High" };
 export const DENSITY_LABEL: Readonly<Record<DensityName, string>> = { normal: "Normal", comfortable: "Comfortable" };

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
+import { customAccentStart } from "../../state/preferences";
 import { SettingsScreen, type SettingsTab } from "./SettingsScreen";
 
 type Call = { cmd: string; args: unknown };
@@ -219,6 +220,41 @@ it("stores what closing and minimizing do and how HexDesk starts", async () => {
   await vi.waitFor(() => {
     expect(saved()).toMatchObject({ closeAction: "tray", minimizeAction: "tray", startWithWindows: true, startMinimized: true });
   });
+});
+
+it("picks a custom accent colour with the keyboard, the picker and as hex", async () => {
+  // A preset value from the dark theme: readable there, too light for the light theme.
+  const color = customAccentStart("rose");
+  const { client } = setup();
+  await mount(client);
+  const accents = page.getByRole("group", { name: "Accent colour" });
+  await accents.getByRole("radio", { name: "Steel blue" }).click();
+  // Arrow keys move from the last preset to Custom, like any radio group.
+  await userEvent.keyboard("{ArrowRight}");
+  await expect.element(accents.getByRole("radio", { name: "Custom" })).toBeChecked();
+  expect(document.documentElement.dataset.accent).toBe("custom");
+  // The picker opens from a button that shows the colour.
+  await page.getByRole("button", { name: /^Custom accent colour: #/ }).click();
+  const picker = page.getByRole("dialog", { name: "Custom accent colour" });
+  await picker.getByRole("textbox", { name: "Custom accent colour: hex" }).fill(color);
+  await expect.element(page.getByRole("button", { name: `Custom accent colour: ${color}` })).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem("hex-accent-custom") ?? "null")).toMatchObject({ color });
+  // The hue slider follows the arrow keys.
+  // The slider's input is visually hidden, as in any react-aria slider; focus it like Tab would.
+  picker.getByRole("slider", { name: /hue/ }).element().focus();
+  await userEvent.keyboard("{ArrowRight}");
+  expect(JSON.parse(localStorage.getItem("hex-accent-custom") ?? "null")).not.toMatchObject({ color });
+  await userEvent.keyboard("{ArrowLeft}");
+  expect(JSON.parse(localStorage.getItem("hex-accent-custom") ?? "null")).toMatchObject({ color });
+  await userEvent.keyboard("{Escape}");
+  expect(document.documentElement.style.getPropertyValue("--hex-custom-accent-dark")).not.toBe("");
+  await expect.element(page.getByText(/so text in this colour stays readable/)).toBeVisible();
+  await accents.getByRole("radio", { name: "Amber" }).click();
+  expect(document.documentElement.style.getPropertyValue("--hex-custom-accent-dark")).toBe("");
+  // The Custom swatch keeps showing the chosen colour while a preset is in use.
+  const swatch = accents.getByRole("radio", { name: "Custom" }).element().closest("label");
+  expect(swatch?.style.background).not.toBe("");
+  expect(swatch?.style.background).not.toContain("gradient");
 });
 
 it("stores the colour-blind palette and density as preferences", async () => {

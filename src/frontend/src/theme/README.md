@@ -62,6 +62,14 @@ and domain colours never move. `tests/tooling/tokens.test.ts` checks every
 preset against the accent contrast pairs. Settings draws the swatches from
 `--hex-swatch-<preset>`.
 
+A custom accent is one colour the player picks. `customAccent.ts` turns it
+into a value per theme: the colour itself when it meets the accent contrast
+pairs, else the first step towards white (dark) or black (light) that does.
+The preference store keeps the colour and both values in localStorage and
+sets them as `--hex-custom-accent-<theme>` on `<html>`; the pre-paint script
+does the same from the stored values, so a restart shows the colour at once.
+The generated CSS maps them to `--hex-accent` with the same rule as a preset.
+
 ## Overlays
 
 The in-game overlays share the classes in
