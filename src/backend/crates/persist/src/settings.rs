@@ -25,6 +25,10 @@ pub mod keys {
     pub const TESTING_CORRECT_KEY: &str = "testingCorrectKey";
     pub const TESTING_WRONG_KEY: &str = "testingWrongKey";
     pub const LAST_VERSION: &str = "lastVersion";
+    pub const MINIMIZE_ACTION: &str = "minimizeAction";
+    pub const START_WITH_WINDOWS: &str = "startWithWindows";
+    pub const START_MINIMIZED: &str = "startMinimized";
+    pub const TRAY_NOTICE_SHOWN: &str = "trayNoticeShown";
 }
 
 pub const DEFAULT_LOG_RETENTION_DAYS: u64 = 1;
@@ -137,6 +141,39 @@ impl Snapshot {
 
     pub fn last_version(&self) -> Option<&str> {
         self.get(keys::LAST_VERSION).and_then(Value::as_str)
+    }
+
+    fn flag(&self, key: &str) -> bool {
+        self.get(key).and_then(Value::as_bool).unwrap_or(false)
+    }
+
+    /// Whether minimizing the main window hides it in the tray instead of
+    /// the taskbar. The taskbar unless stored.
+    pub fn minimize_to_tray(&self) -> bool {
+        self.get(keys::MINIMIZE_ACTION).and_then(Value::as_str) == Some("tray")
+    }
+
+    /// Whether HexDesk starts when the user signs in to Windows. Off unless stored.
+    pub fn start_with_windows(&self) -> bool {
+        self.flag(keys::START_WITH_WINDOWS)
+    }
+
+    /// Whether HexDesk starts in the tray without showing its window. Off unless stored.
+    pub fn start_minimized(&self) -> bool {
+        self.flag(keys::START_MINIMIZED)
+    }
+
+    /// Whether the welcome steps were finished. A missing key reads as done:
+    /// [`Settings::initialize_installation`] stores it for a fresh install.
+    pub fn onboarding_completed(&self) -> bool {
+        self.get(keys::ONBOARDING_COMPLETED)
+            .and_then(Value::as_bool)
+            .unwrap_or(true)
+    }
+
+    /// Whether the notice that HexDesk keeps running in the tray was shown.
+    pub fn tray_notice_shown(&self) -> bool {
+        self.flag(keys::TRAY_NOTICE_SHOWN)
     }
 }
 
@@ -298,6 +335,34 @@ mod tests {
 
     fn write(settings: &Settings, raw: &str) {
         std::fs::write(settings.path(), raw).expect("scratch file is writable");
+    }
+
+    fn snapshot_of(raw: &str) -> Snapshot {
+        match serde_json::from_str(raw) {
+            Ok(Value::Object(map)) => Snapshot(map),
+            _ => panic!("test settings must be a JSON object"),
+        }
+    }
+
+    #[test]
+    fn window_and_startup_keys_default_to_off_and_the_taskbar() {
+        let empty = snapshot_of("{}");
+        assert!(!empty.minimize_to_tray());
+        assert!(!empty.start_with_windows());
+        assert!(!empty.start_minimized());
+        assert!(!empty.tray_notice_shown());
+
+        let set = snapshot_of(
+            r#"{"minimizeAction":"tray","startWithWindows":true,"startMinimized":true,"trayNoticeShown":true}"#,
+        );
+        assert!(set.minimize_to_tray());
+        assert!(set.start_with_windows());
+        assert!(set.start_minimized());
+        assert!(set.tray_notice_shown());
+
+        let odd = snapshot_of(r#"{"minimizeAction":"taskbar","startWithWindows":"yes"}"#);
+        assert!(!odd.minimize_to_tray());
+        assert!(!odd.start_with_windows());
     }
 
     /// A truncated settings.json (crash or app kill mid-write, e.g. during an

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cacheAge, cacheHealth, cacheLabel, sourceTone, type CacheStatus } from "../../src/domain/cache";
-import { autoInvisibleMinutes, clampMinutes } from "../../src/domain/settings";
+import { autoInvisibleMinutes, clampMinutes, closeActionFrom, minimizeActionFrom } from "../../src/domain/settings";
 import { memoryStatus, wfmStatus } from "../../src/domain/status";
 
 const cache = (source: CacheStatus["source"], warning: string | null = null): CacheStatus => ({ source, last_updated: 0, warning });
@@ -80,5 +80,17 @@ describe("auto-invisible minutes", () => {
     expect(autoInvisibleMinutes(15)).toBe(15);
     expect(autoInvisibleMinutes(1000)).toBe(480);
     expect(autoInvisibleMinutes("15")).toBe(30);
+  });
+});
+
+describe("close and minimize actions", () => {
+  it("ask on close and use the taskbar unless a known choice is stored", () => {
+    expect(closeActionFrom(undefined)).toBe("ask");
+    expect(closeActionFrom("tray")).toBe("tray");
+    expect(closeActionFrom("quit")).toBe("quit");
+    expect(closeActionFrom("bogus")).toBe("ask");
+    expect(minimizeActionFrom(undefined)).toBe("taskbar");
+    expect(minimizeActionFrom("tray")).toBe("tray");
+    expect(minimizeActionFrom(true)).toBe("taskbar");
   });
 });

@@ -39,6 +39,7 @@ export const appFixtures = {
   check_for_update: { alwaysDefault: true, default: () => null } satisfies Fixture<string | null>,
   install_update: noResult(),
   force_quit: noResult(),
+  hide_main_window: noResult(),
   get_cache_statuses: { default: () => CACHES, empty: () => ({}) } satisfies Fixture<CacheStatuses>,
   refresh_all_caches: noResult(),
   refresh_bulk_prices: noResult(),

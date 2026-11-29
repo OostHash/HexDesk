@@ -186,6 +186,8 @@ export interface CommandMap {
   install_update: { args: undefined; result: null };
   /** Ends the process at once (std::process::exit). */
   force_quit: { args: undefined; result: null };
+  /** Hides the main window in the tray; the app keeps running. */
+  hide_main_window: { args: undefined; result: null };
   /** Source and age of each backend data cache; updates arrive as cache-status. */
   get_cache_statuses: { args: undefined; result: CacheStatuses };
   /** Refreshes every data cache in the background. */

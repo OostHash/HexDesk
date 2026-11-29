@@ -19,6 +19,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   in its preview, which now stays up until you hide it.
 - Reset layout in Settings → Overlays puts every overlay back in its
   built-in place and size.
+- HexDesk has a tray icon. Click it to show or hide the window, or
+  right-click it to open HexDesk, check for updates or quit. In the tray,
+  overlays, the trade watcher, timers and notifications keep running.
+- Settings → General → Startup and closing: choose whether closing the
+  window quits HexDesk, minimizes it to the tray or asks each time (the
+  default, with Remember my choice), and whether minimizing puts it in the
+  taskbar or the tray. The first time HexDesk goes to the tray, a
+  notification says it is still running.
+- Start with Windows starts HexDesk when you sign in, without admin rights
+  and also after an update. Start minimized starts it in the tray without
+  showing the window.
 - A Trade for ducats filter in Prime Sets shows only the sets where you
   have a spare part that is worth more at Baro Ki'Teer than on
   warframe.market, by your sell-from prices. Parts you need for one

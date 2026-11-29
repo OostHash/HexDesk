@@ -1,12 +1,77 @@
 import { useAppVersion, useCheckForUpdate, useInstallUpdate, usePendingUpdate } from "../../api/app";
 import { useClock } from "../../api/statistics";
 import { Button } from "../../primitives/actions";
+import { closeActionFrom, minimizeActionFrom, type CloseAction, type MinimizeAction } from "../../domain/settings";
 import { clockFormatFrom, type ClockFormat } from "../../domain/statistics";
 import { RadioGroup } from "../../primitives/forms";
 import { availableChoices, CONTRAST_LABEL, setPreferences, usePreferences } from "../../state/preferences";
 import { AccentRow, DensityRow, MemoryScannerBadge, MemoryScannerRow, OcrModelsRow, TestingRows, TextSizeRow, ThemeRow } from "./controls";
 import { NotificationsGroup } from "./NotificationsGroup";
 import { ResultText, SettingRow, SettingsGroup, SwitchRow, useSettingsFile } from "./parts";
+
+const CLOSE_OPTIONS: ReadonlyArray<{ value: CloseAction; label: string }> = [
+  { value: "ask", label: "Ask" },
+  { value: "tray", label: "Minimize to tray" },
+  { value: "quit", label: "Quit" },
+];
+
+const MINIMIZE_OPTIONS: ReadonlyArray<{ value: MinimizeAction; label: string }> = [
+  { value: "taskbar", label: "Taskbar" },
+  { value: "tray", label: "Tray" },
+];
+
+/** What closing and minimizing the main window do, and how HexDesk starts. */
+function StartupGroup() {
+  const { settings, set } = useSettingsFile();
+  return (
+    <SettingsGroup title="Startup and closing">
+      <SettingRow
+        group={false}
+        label="On close"
+        description="In the tray, HexDesk keeps running: overlays, the trade watcher, timers and notifications carry on."
+      >
+        <RadioGroup
+          legend="On close"
+          hideLegend
+          appearance="segmented"
+          value={closeActionFrom(settings.closeAction)}
+          options={CLOSE_OPTIONS}
+          onValueChange={(closeAction) => {
+            set({ closeAction });
+          }}
+        />
+      </SettingRow>
+      <SettingRow group={false} label="On minimize" description="Where the window goes when you minimize it.">
+        <RadioGroup
+          legend="On minimize"
+          hideLegend
+          appearance="segmented"
+          value={minimizeActionFrom(settings.minimizeAction)}
+          options={MINIMIZE_OPTIONS}
+          onValueChange={(minimizeAction) => {
+            set({ minimizeAction });
+          }}
+        />
+      </SettingRow>
+      <SwitchRow
+        label="Start with Windows"
+        description="Start HexDesk when you sign in to Windows."
+        checked={settings.startWithWindows === true}
+        onCheckedChange={(on) => {
+          set({ startWithWindows: on });
+        }}
+      />
+      <SwitchRow
+        label="Start minimized"
+        description="Start in the tray without showing the window, also when you open HexDesk yourself."
+        checked={settings.startMinimized === true}
+        onCheckedChange={(on) => {
+          set({ startMinimized: on });
+        }}
+      />
+    </SettingsGroup>
+  );
+}
 
 const CLOCK_OPTIONS: ReadonlyArray<{ value: ClockFormat; label: string }> = [
   { value: "auto", label: "Auto" },
@@ -164,6 +229,8 @@ export function GeneralTab() {
   return (
     <>
       <AppearanceGroup />
+
+      <StartupGroup />
 
       <SettingsGroup title="Windows">
         <SwitchRow
