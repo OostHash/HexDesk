@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
@@ -6,19 +7,20 @@ import "../theme/index.css";
 import { appKeys } from "../api/app";
 import { MainNav, type NavScreen } from "./MainNav";
 import { NAV_COLLAPSED_KEY } from "./navCollapsed";
-import { NAV_ICONS } from "../patterns/navIcons";
+import { BUG_REPORT_URL, DISCORD_INVITE_URL } from "../api/links";
+import { FOOTER_ICONS, NAV_ICONS } from "../patterns/navIcons";
 
 const SCREENS: NavScreen[] = [
   { id: "inventory", label: "Inventory", icon: NAV_ICONS.inventory },
   { id: "market", label: "Market", icon: NAV_ICONS.market },
 ];
 
-function renderNav(update: string | null = null) {
+function renderNav(update: string | null = null, settingsOpen = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(appKeys.update, update);
   return render(
     <QueryClientProvider client={client}>
-      <MainNav screens={SCREENS} current="inventory" onSelect={() => undefined} settingsOpen={false} onOpenSettings={() => undefined} />
+      <MainNav screens={SCREENS} current="inventory" onSelect={() => undefined} settingsOpen={settingsOpen} onOpenSettings={() => undefined} />
     </QueryClientProvider>,
   );
 }
@@ -88,6 +90,38 @@ describe("MainNav", () => {
   });
 });
 
+describe("MainNav support items", () => {
+  afterEach(() => {
+    clearMocks();
+  });
+
+  /** The links the app asked the browser to open. */
+  function opened() {
+    const urls: string[] = [];
+    mockIPC((cmd, args) => {
+      if (cmd === "plugin:opener|open_url") urls.push((args as { url: string }).url);
+      return null;
+    });
+    return urls;
+  }
+
+  it("links to the Discord by default", async () => {
+    const urls = opened();
+    const screen = await renderNav();
+    await expect.element(screen.getByRole("button", { name: "Report a bug" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Discord" }));
+    await expect.poll(() => urls).toEqual([DISCORD_INVITE_URL]);
+  });
+
+  it("offers Report a bug in the same place while Settings is open", async () => {
+    const urls = opened();
+    const screen = await renderNav(null, true);
+    await expect.element(screen.getByRole("button", { name: "Discord" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Report a bug" }));
+    await expect.poll(() => urls).toEqual([BUG_REPORT_URL]);
+  });
+});
+
 describe("MainNav update", () => {
   it("marks Settings while an update waits, and names why", async () => {
     const screen = await renderNav("2.4.0");
@@ -100,16 +134,17 @@ describe("MainNav update", () => {
   });
 });
 
-describe("NAV_ICONS", () => {
+describe("NAV_ICONS and FOOTER_ICONS", () => {
   it("draws every icon as a filled shape inside its 24px box", async () => {
+    const icons = { ...NAV_ICONS, ...FOOTER_ICONS };
     const screen = await render(
       <div>
-        {Object.entries(NAV_ICONS).map(([name, Glyph]) => (
+        {Object.entries(icons).map(([name, Glyph]) => (
           <Glyph key={name} data-testid={name} />
         ))}
       </div>,
     );
-    for (const name of Object.keys(NAV_ICONS)) {
+    for (const name of Object.keys(icons)) {
       const svg = screen.getByTestId(name).element() as SVGSVGElement;
       const path = svg.querySelector("path");
       expect(path?.getAttribute("fill"), name).toBe("currentColor");
