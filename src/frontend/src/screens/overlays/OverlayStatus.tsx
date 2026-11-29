@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { isTauri } from "../../api/env";
 import { onEvent, useEvent, type EventMap } from "../../api/events";
 import { invoke } from "../../api/invoke";
-import { fitWindowHeight, ignoreCurrentWindowCursor, overlayPrefsFrom } from "../../api/overlays";
+import { fitWindowHeight, ignoreCurrentWindowCursor, overlayPrefsFrom, parkStatusWindow, reportOverlayReady } from "../../api/overlays";
 import { useSettings } from "../../api/settings";
 import { keyLabel, type TestingKeys } from "../../domain/overlayKey";
 import { Icon, ProgressBar } from "../../primitives/display";
@@ -36,7 +36,10 @@ export function OverlayStatus() {
       }, settings.durationSeconds * 1000);
     }).then((fn) => {
       if (disposed) fn();
-      else unlisten = fn;
+      else {
+        unlisten = fn;
+        void reportOverlayReady();
+      }
     });
     return () => {
       disposed = true;
@@ -60,6 +63,14 @@ export function OverlayStatus() {
       window.clearTimeout(timer);
     };
   }, [notice]);
+
+  // Off screen while it shows nothing, so no empty window sits above the game.
+  const showing = feedback !== null || notice !== null || (settings.enabled && text !== "");
+  const wasShowing = useRef(false);
+  useEffect(() => {
+    if (wasShowing.current && !showing && isTauri()) void parkStatusWindow();
+    wasShowing.current = showing;
+  }, [showing]);
 
   if (feedback) {
     return <TestingPrompt flow={feedback.flow} until={feedback.until} timeoutMs={feedback.timeoutMs} keys={prefs.testingKeys} />;

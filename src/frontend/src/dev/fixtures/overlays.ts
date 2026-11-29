@@ -145,6 +145,9 @@ export const overlayFixtures = {
   show_relic_pick_window: noResult(),
   park_relic_pick_window: noResult(),
   show_overlay_status_window: noResult(),
+  park_overlay_status_window: noResult(),
+  overlay_window_ready: noResult(),
+  hide_riven_window: noResult(),
   overlay_closed: noResult(),
   overlay_rendered: noResult<{ overlay: "relic_pick" | "relic_reward" | "riven"; view: number; summary: string }>(),
 };

@@ -26,72 +26,6 @@
         "visible": false,
         "decorations": false,
         "backgroundColor": "#17191c"
-      },
-      {
-        "label": "relic-overlay",
-        "url": "index.html?overlay",
-        "title": "HexDesk Overlay",
-        "width": 1920,
-        "height": 400,
-        "x": 0,
-        "y": -3000,
-        "transparent": true,
-        "decorations": false,
-        "shadow": false,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "resizable": false,
-        "focus": false
-      },
-      {
-        "label": "relic-pick-overlay",
-        "url": "index.html#relicpickoverlay",
-        "title": "HexDesk Relic Picker",
-        "width": 460,
-        "height": 80,
-        "x": 0,
-        "y": -3000,
-        "visible": false,
-        "transparent": true,
-        "decorations": false,
-        "shadow": false,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "resizable": false,
-        "focus": false
-      },
-      {
-        "label": "overlay-status",
-        "url": "index.html#overlaystatus",
-        "title": "HexDesk Overlay Status",
-        "width": 440,
-        "height": 52,
-        "x": 0,
-        "y": -3000,
-        "transparent": true,
-        "decorations": false,
-        "shadow": false,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "resizable": false,
-        "focus": false
-      },
-      {
-        "label": "riven-overlay",
-        "url": "index.html#rivenoverlay",
-        "title": "HexDesk Riven",
-        "width": 300,
-        "height": 600,
-        "x": 0,
-        "y": -3000,
-        "visible": false,
-        "transparent": true,
-        "decorations": false,
-        "shadow": false,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "resizable": false,
-        "focus": false
       }
     ],
     "security": {
@@ -108,7 +42,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": [
+      "nsis"
+    ],
     "createUpdaterArtifacts": true,
     "publisher": "OostHash",
     "homepage": "https://github.com/OostHash/HexDesk",
@@ -132,7 +68,9 @@
       "nsis": {
         "installerIcon": "icons/icon.ico",
         "installMode": "perMachine",
-        "languages": ["English"]
+        "languages": [
+          "English"
+        ]
       }
     }
   }

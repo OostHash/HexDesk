@@ -7,6 +7,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- The overlay windows only exist while Warframe runs or while you preview an
+  overlay in Settings. Without the game, HexDesk has only its own window
+  open. The status line above the game is no longer on screen while it has
+  nothing to say.
+
 ### Fixed
 
 - Starting HexDesk while it is already running no longer opens a second copy

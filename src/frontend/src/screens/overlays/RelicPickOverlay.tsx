@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isTauri } from "../../api/env";
 import { onEvent } from "../../api/events";
 import { invoke } from "../../api/invoke";
-import { fitPickWindow, useOverlayPrefs } from "../../api/overlays";
+import { fitPickWindow, reportOverlayReady, useOverlayPrefs } from "../../api/overlays";
 import {
   eraLabel,
   pickSummary,
@@ -113,7 +113,9 @@ export function RelicPickOverlay() {
     if (!isTauri()) return;
     let disposed = false;
     const unlisteners: Array<() => void> = [];
+    const listening: Array<Promise<unknown>> = [];
     const keep = (p: Promise<() => void>) => {
+      listening.push(p);
       void p.then((fn) => {
         if (disposed) fn();
         else unlisteners.push(fn);
@@ -140,6 +142,9 @@ export function RelicPickOverlay() {
       }),
     );
     keep(onEvent("overlays-disabled", hide));
+    void Promise.all(listening).then(() => {
+      if (!disposed) void reportOverlayReady();
+    });
     return () => {
       disposed = true;
       for (const fn of unlisteners) fn();

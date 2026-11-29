@@ -177,15 +177,26 @@ export const takePendingRewards = () => invoke("get_pending_relic_rewards").catc
 
 // ── Relic pick window ───────────────────────────────────────────────────────
 
-/** Settings → Overlays → Show: the example relics in the backend-placed window. */
+/** Settings → Overlays → Show: the example relics in the backend-placed window. The window may have to be created first, so it is shown before it hears the preview. */
 export async function showPickPreview(): Promise<void> {
-  await emitEvent("relic-pick-preview");
   await invoke("show_relic_pick_window");
+  await emitEvent("relic-pick-preview");
 }
 
 export const hidePickPreview = () => emitEvent("relic-pick-preview-close");
 
-export const hideCurrentWindow = () => getCurrentWindow().hide();
+/**
+ * Tells the backend this overlay window listens. It waits for this before it
+ * sends a window it just created anything, so call it once every listener
+ * is registered.
+ */
+export const reportOverlayReady = () => invoke("overlay_window_ready").catch(() => null);
+
+/** Takes the status line off screen once it has nothing to show. */
+export const parkStatusWindow = () => invoke("park_overlay_status_window").catch(() => null);
+
+/** Takes the riven window off screen. */
+export const hideRivenWindow = () => invoke("hide_riven_window").catch(() => null);
 
 /** Makes a display-only overlay let mouse input pass through to the game. */
 export const ignoreCurrentWindowCursor = () => getCurrentWindow().setIgnoreCursorEvents(true);

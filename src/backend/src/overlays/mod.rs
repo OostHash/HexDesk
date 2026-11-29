@@ -647,7 +647,7 @@ impl Runtime {
         let reason = close_reason(reason);
         self.shown.remove(&Overlay::Riven);
         let _ = self.app.emit(events::RIVEN_VIEW, serde_json::Value::Null);
-        match window::hide(&self.app, window::RIVEN) {
+        match window::release(&self.app, window::RIVEN) {
             Ok(()) => {
                 hexdesk_diag::info!(riven, visit, reason, "Riven overlay hidden");
                 status(&self.app, "Riven overlay hidden");
@@ -821,7 +821,7 @@ fn capture_overlay_window(
 fn window_label(overlay: Overlay) -> &'static str {
     match overlay {
         Overlay::RelicPick => window::RELIC_PICK,
-        Overlay::RelicReward => "relic-overlay",
+        Overlay::RelicReward => window::RELIC_REWARD,
         Overlay::Riven => window::RIVEN,
     }
 }
@@ -907,8 +907,8 @@ pub(crate) fn check_riven() {
 
 /// Places and shows the riven window for the Settings preview.
 #[tauri::command]
-pub(crate) fn show_riven_window(app: tauri::AppHandle) -> Result<(), String> {
-    window::show_riven(&app)
+pub(crate) async fn show_riven_window(app: tauri::AppHandle) -> Result<(), String> {
+    window::off_main(move || window::show_riven(&app)).await
 }
 
 /// Reports that an overlay window drew a view: its overlay name

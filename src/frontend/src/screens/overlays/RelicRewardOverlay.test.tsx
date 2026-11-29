@@ -166,6 +166,14 @@ it("hides and parks the window on empty rewards or when overlays are switched of
   expect(calls).toContain("move_overlay_offscreen");
 });
 
+it("tells the backend it listens once its listeners are registered", async () => {
+  const { client, calls } = setup();
+  await mount(client);
+  await vi.waitFor(() => {
+    expect(calls).toContain("overlay_window_ready");
+  });
+});
+
 it("keeps what is shown on a duplicate or shorter read", () => {
   const live = { source: "live" as const, paths: ["a", "b"], uncertain: [] };
   expect(nextSession(live, { items: ["a", "b"], positions: [] })).toBe(live);

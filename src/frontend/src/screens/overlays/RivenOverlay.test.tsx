@@ -184,3 +184,25 @@ it("asks the backend for a new check and to close a live check", async () => {
     expect(calls.some((c) => c.cmd === "overlay_closed")).toBe(true);
   });
 });
+
+it("hands a closed preview back to the backend instead of hiding its own window", async () => {
+  const { client, calls } = setup();
+  await mount(client);
+  await vi.waitFor(async () => {
+    await emit("riven-preview", {});
+    expect(page.getByRole("button", { name: "Close riven check" }).query()).not.toBeNull();
+  });
+  await emit("riven-preview-close", {});
+  await vi.waitFor(() => {
+    expect(calls.some((c) => c.cmd === "hide_riven_window")).toBe(true);
+  });
+  expect(calls.some((c) => c.cmd === "plugin:window|hide")).toBe(false);
+});
+
+it("tells the backend it listens once its listeners are registered", async () => {
+  const { client, calls } = setup();
+  await mount(client);
+  await vi.waitFor(() => {
+    expect(calls.some((c) => c.cmd === "overlay_window_ready")).toBe(true);
+  });
+});

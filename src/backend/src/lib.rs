@@ -27,6 +27,7 @@ mod credentials;
 mod db;
 mod diagnostics;
 mod events;
+mod game_watch;
 mod image_cache;
 mod inventory_state;
 mod item_details;
@@ -315,27 +316,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         let _ = window.show();
     }
 
-    // Overlay: show once for WebView2 init, then park off-screen.
-    // NEVER hide relic-overlay — breaks DirectComposition on transparent WebView2.
-    if let Some(win) = app.get_webview_window("relic-overlay") {
-        let _ = win.show();
-        overlays::window::park_reward(app.handle());
-    }
-
-    // Relic Pick uses the same lifetime-safe pattern: keep its WebView2 alive
-    // and move it on/off screen instead of suspending it with native hide().
-    if let Some(win) = app.get_webview_window(overlays::window::RELIC_PICK) {
-        let _ = win.show();
-        let _ = overlays::window::park_relic_pick(app.handle());
-    }
-
-    // Its empty page is transparent; keeping it on screen lets it receive the
-    // first status event without covering or taking input from the game.
-    if let Some(win) = app.get_webview_window(overlays::window::STATUS) {
-        let _ = win.set_ignore_cursor_events(true);
-        let _ = overlays::window::show_overlay_status_window(app.handle().clone());
-    }
-
     // Single EE.log tailer — started once, unconditionally, and runs for the app's
     // lifetime. Feeds the overlay runtime and handles trade-completion and
     // WFM-whisper detection regardless of the memory scanner toggle (plain file
@@ -348,6 +328,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             .unwrap_or_else(|e| e.into_inner())
             .clone();
         overlays::start(app.handle().clone());
+        game_watch::spawn(app.handle().clone());
         reward_watcher::spawn_reward_watcher_thread(reward_watcher::RewardWatcherDeps {
             app: app.handle().clone(),
             flag: state.monitor_active.clone(),
@@ -436,7 +417,7 @@ async fn start_monitor(app: tauri::AppHandle, state: State<'_, AppState>) -> Res
             shared_unique: state.unique_quantities.clone(),
             shared_mods: state.current_mods.clone(),
             shared_crafting: state.current_crafting.clone(),
-            force_pid_check: state.force_pid_check.clone(),
+            game_running: state.game_running.clone(),
             blob_rx,
             blob_tx,
         },
@@ -600,6 +581,7 @@ pub fn run() {
             worldstate_cache: Mutex::new(None),
             corrections: initial.corrections,
             force_pid_check: Arc::new(AtomicBool::new(false)),
+            game_running: Arc::new(AtomicBool::new(false)),
             relic_pick_overlay_enabled: Arc::new(AtomicBool::new(false)),
             riven_overlay_enabled: Arc::new(AtomicBool::new(false)),
             overlay_manual: Arc::new(AtomicBool::new(false)),
@@ -686,6 +668,9 @@ pub fn run() {
             diagnostics::log_relic_fe,
             overlays::window::show_overlay_window,
             overlays::window::move_overlay_offscreen,
+            overlays::window::overlay_window_ready,
+            overlays::window::park_overlay_status_window,
+            overlays::window::hide_riven_window,
             image_cache::get_img_cache_dir,
             image_cache::prewarm_image_cache,
             diagnostics::export_diagnostics,

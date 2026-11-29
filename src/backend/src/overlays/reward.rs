@@ -714,8 +714,7 @@ pub(crate) fn retry_after_no_match(
     700
 }
 
-/// Hides the Relic Reward window: parked off screen, since destroying and
-/// creating transparent WebView2 windows deadlocks on Windows.
+/// Hides the Relic Reward window and drops the cards it was sent.
 pub(super) fn hide(app: &tauri::AppHandle) {
     super::window::park_reward(app);
     if let Ok(mut pending) = app.state::<AppState>().pending_relic_rewards.lock() {
