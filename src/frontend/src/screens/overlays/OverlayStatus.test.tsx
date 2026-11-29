@@ -13,17 +13,23 @@ afterEach(async () => {
 
 function setup(settings: Record<string, unknown> = {}) {
   const calls: string[] = [];
+  const args: Array<{ cmd: string; args: unknown }> = [];
   mockWindows("overlay-status");
   mockIPC(
-    (cmd) => {
+    (cmd, payload) => {
       calls.push(cmd);
+      args.push({ cmd, args: payload });
       if (cmd === "load_settings") return JSON.stringify(settings);
+      // Where the backend put the status line: 440 wide, centred on x = 960.
+      if (cmd === "plugin:window|outer_position") return { x: 740, y: 66 };
+      if (cmd === "plugin:window|inner_size") return { width: 440, height: 52 };
+      if (cmd === "plugin:window|scale_factor") return 1;
       return null;
     },
     { shouldMockEvents: true },
   );
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return { calls, client };
+  return { calls, args, client };
 }
 
 const mount = (client: QueryClient) =>
@@ -115,4 +121,17 @@ it("confirms a testing answer in the game for a few seconds, even when ordinary 
     expect(page.getByLabelText("Testing result").query()).not.toBeNull();
   });
   await expect.element(page.getByText("Kept for your test report.", { exact: false })).toBeVisible();
+});
+
+it("widens with the overlay size, keeps room for its shadow and stays centred where the backend put it", async () => {
+  const { args, client } = setup({ overlayScales: { status: 1.5 } });
+  await mount(client);
+  await vi.waitFor(async () => {
+    await emit("status-line", "Reading relic list…");
+    expect(page.getByRole("status").query()).not.toBeNull();
+  });
+  await vi.waitFor(() => {
+    expect(args.filter((c) => c.cmd === "plugin:window|set_size").at(-1)?.args).toMatchObject({ value: { size: { width: 732 } } });
+    expect(args.filter((c) => c.cmd === "plugin:window|set_position").at(-1)?.args).toMatchObject({ value: { position: { x: 594, y: 66 } } });
+  });
 });

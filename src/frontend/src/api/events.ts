@@ -108,6 +108,9 @@ export interface EventMap {
   /** Settings preview of the reward overlay. */
   "relic-reward-preview": unknown;
   "relic-reward-preview-close": unknown;
+  /** Settings preview of the status line: it stays up and can be dragged. */
+  "status-preview": unknown;
+  "status-preview-close": unknown;
   /** One item's new quantity after a relic reward was picked up. */
   "inventory-reward": { path: string; qty: number };
   /** The changelog pop-out asks the main window to open Inventory on an item, or on recent changes (in a category). */
@@ -160,6 +163,8 @@ export function emitEvent(
     | "relic-pick-preview-close"
     | "riven-preview"
     | "riven-preview-close"
+    | "status-preview"
+    | "status-preview-close"
     | "riven-roll-saved",
 ): Promise<void> {
   return emit(event, {});

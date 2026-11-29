@@ -7,7 +7,8 @@ import { overlayPriorityFrom, stripBounds, type BackendCard, type OverlayPriorit
 import { overlayKeyCode, overlayKeyFrom, testingKeysFrom, type OverlayKey, type TestingKeys } from "../domain/overlayKey";
 import { pickLinesFrom, pickPriorityFrom, type PickLines, type PickPriority } from "../domain/relicPick";
 import { RIVEN_WIDTH } from "../domain/rivenOverlay";
-import { offsetsFrom, type OverlayOffsets } from "../domain/overlayOffsets";
+import { offsetsFrom, type OffsetTarget, type OverlayOffsets } from "../domain/overlayOffsets";
+import { scalesFrom, type OverlayScales } from "../domain/overlayScales";
 import { overlayStatusFrom, type OverlayStatusSettings } from "../domain/overlayStatus";
 import { useCrafting, useQuantities } from "./inventory";
 
@@ -38,6 +39,8 @@ export type OverlayPrefs = {
   rivenEnabled: boolean;
   status: OverlayStatusSettings;
   offsets: OverlayOffsets;
+  /** Size per overlay, apart from the app's text size. */
+  scales: OverlayScales;
 };
 
 export function overlayPrefsFrom(s: SettingsFile | undefined): OverlayPrefs {
@@ -57,11 +60,17 @@ export function overlayPrefsFrom(s: SettingsFile | undefined): OverlayPrefs {
     rivenEnabled: s?.rivenEnabled !== false,
     status: overlayStatusFrom(s?.overlayStatus),
     offsets: offsetsFrom(s?.overlayOffsets),
+    scales: scalesFrom(s?.overlayScales),
   };
 }
 
 export function useOverlayPrefs(): OverlayPrefs {
   return overlayPrefsFrom(useSettings().data);
+}
+
+/** The size of one overlay (1 = 100 %). */
+export function useOverlayScale(target: OffsetTarget): number {
+  return useOverlayPrefs().scales[target];
 }
 
 /** Tells the backend which overlay triggers may run (at start and on every change). */
@@ -193,14 +202,22 @@ export const hidePickPreview = () => emitEvent("relic-pick-preview-close");
  */
 export const reportOverlayReady = () => invoke("overlay_window_ready").catch(() => null);
 
+/** Settings → Overlays → Show: the status line with example text, which stays up and takes the mouse so it can be dragged. */
+export async function showStatusPreview(): Promise<void> {
+  await invoke("show_overlay_status_window");
+  await emitEvent("status-preview");
+}
+
+export const hideStatusPreview = () => emitEvent("status-preview-close");
+
 /** Takes the status line off screen once it has nothing to show. */
 export const parkStatusWindow = () => invoke("park_overlay_status_window").catch(() => null);
 
 /** Takes the riven window off screen. */
 export const hideRivenWindow = () => invoke("hide_riven_window").catch(() => null);
 
-/** Makes a display-only overlay let mouse input pass through to the game. */
-export const ignoreCurrentWindowCursor = () => getCurrentWindow().setIgnoreCursorEvents(true);
+/** Makes a display-only overlay let mouse input pass through to the game, or (`false`) take it again. */
+export const ignoreCurrentWindowCursor = (ignore = true) => getCurrentWindow().setIgnoreCursorEvents(ignore);
 
 /** Width in CSS px; the window follows the content height. */
 export const PICK_WIDTH = 460;
@@ -233,18 +250,24 @@ export async function fitPickWindow(contentHeight: number, scale: number): Promi
 }
 
 /**
- * Sets the window height to its content and keeps the width, for windows the
- * backend places and centres. The backend does not know the text size, so its
- * height alone can cut the content off.
+ * Sizes a window the backend places and centres to `baseWidth` times the
+ * overlay size and its content height, keeping its centre where the backend
+ * put it. The backend does not know the overlay size, so its size alone can
+ * cut the content off.
  */
-export async function fitWindowHeight(contentHeight: number, scale: number): Promise<void> {
+export async function fitCentredWindow(contentHeight: number, baseWidth: number, scale: number): Promise<void> {
   if (contentHeight <= 0) return;
   const win = getCurrentWindow();
-  const [size, factor] = await Promise.all([win.innerSize(), win.scaleFactor()]);
+  let width = baseWidth * scale;
   const height = Math.ceil(contentHeight * scale);
+  const monitor = await currentMonitor().catch(() => null);
+  if (monitor) width = Math.min(width, monitor.size.width / (monitor.scaleFactor || 1));
+  const [pos, size, factor] = await Promise.all([win.outerPosition(), win.innerSize(), win.scaleFactor()]);
   // Callers also fit after every resize of the window, so a size that already fits must not resize it again.
-  if (Math.abs(size.height / factor - height) < 1) return;
-  await win.setSize(new LogicalSize(size.width / factor, height));
+  if (Math.abs(size.width / factor - width) < 1 && Math.abs(size.height / factor - height) < 1) return;
+  const centre = (pos.x + size.width / 2) / factor;
+  await win.setSize(new LogicalSize(Math.round(width), height));
+  await win.setPosition(new LogicalPosition(Math.round(centre - width / 2), Math.round(pos.y / factor)));
 }
 
 // ── Riven overlay ───────────────────────────────────────────────────────────
@@ -260,7 +283,7 @@ export const hideRivenPreview = () => emitEvent("riven-preview-close");
 
 /**
  * Sizes the riven window to its content: `RIVEN_WIDTH` wide and as tall as
- * the content, both times the text size `scale`, kept within the monitor.
+ * the content, both times the overlay size `scale`, kept within the monitor.
  * The backend places the window's top-left corner, which stays put.
  */
 export async function fitRivenWindow(contentHeight: number, scale: number): Promise<void> {

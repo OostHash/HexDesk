@@ -7,8 +7,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- A size for each overlay in Settings → Overlays, from 75 % to 150 %, apart
+  from the app's text size. An open preview shows the new size while you
+  move the slider.
+- Move an overlay by dragging its frame, in the game or in its preview. It
+  snaps to a 10 px grid, stays inside the game window and comes back in the
+  same place next time. The relic reward overlay moves only up or down, so
+  its cards stay above the game's own cards. The status line can be dragged
+  in its preview, which now stays up until you hide it.
+- Reset layout in Settings → Overlays puts every overlay back in its
+  built-in place and size.
+
 ### Changed
 
+- The app's text size no longer changes the size of the overlays.
 - The overlay windows only exist while Warframe runs or while you preview an
   overlay in Settings. Without the game, HexDesk has only its own window
   open. The status line above the game is no longer on screen while it has
@@ -19,6 +33,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- The shadow under the status line above the game is no longer cut off at
+  the edge of its window.
 - Starting HexDesk while it is already running no longer opens a second copy
   with duplicate overlays and hotkeys. The open window comes to the front
   instead.
