@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { isTauri } from "../../api/env";
 import { emitEvent, onEvent } from "../../api/events";
 import { invoke } from "../../api/invoke";
-import { fitRivenWidth, hideCurrentWindow, requestRivenCheck } from "../../api/overlays";
+import { fitRivenWidth, hideRivenWindow, reportOverlayReady, requestRivenCheck } from "../../api/overlays";
 import { useRollActions } from "../../api/rivens";
 import {
   classifyOriginal,
@@ -175,7 +175,9 @@ export function RivenOverlay() {
     if (!isTauri()) return;
     let disposed = false;
     const unlisteners: Array<() => void> = [];
+    const listening: Array<Promise<unknown>> = [];
     const keep = (p: Promise<() => void>) => {
+      listening.push(p);
       void p.then((fn) => {
         if (disposed) fn();
         else unlisteners.push(fn);
@@ -191,11 +193,14 @@ export function RivenOverlay() {
       onEvent("riven-preview-close", () => {
         setView((prev) => {
           if (isLive(prev)) return prev;
-          void hideCurrentWindow();
+          void hideRivenWindow();
           return null;
         });
       }),
     );
+    void Promise.all(listening).then(() => {
+      if (!disposed) void reportOverlayReady();
+    });
     return () => {
       disposed = true;
       for (const fn of unlisteners) fn();
@@ -275,7 +280,7 @@ export function RivenOverlay() {
                 void invoke("overlay_closed").catch(() => undefined);
               } else {
                 setView(null);
-                void hideCurrentWindow();
+                void hideRivenWindow();
               }
             }}
           />

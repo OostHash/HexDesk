@@ -117,7 +117,15 @@ it("shows the preview, which live data replaces", async () => {
   await expect.element(page.getByText("No Neo relics in inventory")).toBeVisible();
 });
 
-it("parks a closed preview without suspending WebView2", async () => {
+it("tells the backend it listens once its listeners are registered", async () => {
+  const { client, calls } = setup();
+  await mount(client);
+  await vi.waitFor(() => {
+    expect(calls.some((c) => c.cmd === "overlay_window_ready")).toBe(true);
+  });
+});
+
+it("hands a closed preview back to the backend instead of hiding its own window", async () => {
   const { client, calls } = setup();
   await mount(client);
   await emit("relic-pick-preview", {});

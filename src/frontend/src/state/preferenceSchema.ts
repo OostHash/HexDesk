@@ -39,7 +39,7 @@ export const CONTRAST_CHOICES = ["system", "normal", "high"] as const;
 export const OVERLAY_THEME_CHOICES = ["app", "dark", "light"] as const;
 
 /**
- * URL markers of the in-game overlay windows (see src/backend/tauri.conf.json).
+ * URL markers of the in-game overlay windows (see src/backend/src/overlays/window.rs).
  * The pre-paint script reads them, so it can only use the URL, not the
  * window label.
  */

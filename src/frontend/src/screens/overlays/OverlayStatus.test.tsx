@@ -46,6 +46,24 @@ it("shows backend status without taking the mouse", async () => {
   expect(calls).toContain("show_overlay_status_window");
 });
 
+it("tells the backend it listens, and goes off screen once the status line is empty", async () => {
+  const { calls, client } = setup({ overlayStatus: { durationSeconds: 1 } });
+  await mount(client);
+  await vi.waitFor(() => {
+    expect(calls).toContain("overlay_window_ready");
+  });
+  await emit("status-line", "Reading relic list…");
+  await expect.element(page.getByRole("status")).toBeVisible();
+  expect(calls).not.toContain("park_overlay_status_window");
+  await vi.waitFor(
+    () => {
+      expect(page.getByRole("status").query()).toBeNull();
+      expect(calls).toContain("park_overlay_status_window");
+    },
+    { timeout: 3000 },
+  );
+});
+
 it("stays hidden when the status overlay is turned off", async () => {
   const { calls, client } = setup({ overlayStatus: { enabled: false } });
   await mount(client);
