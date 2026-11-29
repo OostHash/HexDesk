@@ -11,6 +11,11 @@
 
 pub const SETTINGS_UPDATED: &str = "settings-updated";
 
+/// Quit chosen in the tray menu: the main window closes the app.
+pub const TRAY_QUIT: &str = "tray-quit";
+/// Check for updates chosen in the tray menu.
+pub const TRAY_CHECK_UPDATE: &str = "tray-check-update";
+
 pub const RELIC_TRIGGER: &str = "relic-trigger";
 pub const RELIC_REWARDS: &str = "relic-rewards";
 pub const RELIC_SCREEN: &str = "relic-screen";

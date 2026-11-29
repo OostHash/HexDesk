@@ -49,6 +49,10 @@ export type RelicRewards = { items: string[]; positions: number[]; uncertain?: b
 
 export interface EventMap {
   "settings-updated": unknown;
+  /** Quit chosen in the tray menu. */
+  "tray-quit": unknown;
+  /** Check for updates chosen in the tray menu. */
+  "tray-check-update": unknown;
   "catalogue-updated": number;
   "inventory-update": InventoryUpdatePayload;
   /** Memory blob capture: "scanning" when it starts, "done" with a summary. */

@@ -5,11 +5,13 @@
 //! its own. `game_presence` holds no platform code: it decides from what the
 //! process lookup finds whether the game runs.
 
+pub mod autostart;
 pub mod dir_watch;
 pub mod game_paths;
 pub mod game_presence;
 pub mod keyboard_hook;
 mod os;
+pub mod shell;
 pub mod single_instance;
 pub mod window_placement;
 

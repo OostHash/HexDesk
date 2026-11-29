@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { emit } from "@tauri-apps/api/event";
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { afterEach, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { appKeys } from "../api/app";
 import { AppLifecycle } from "./AppLifecycle";
@@ -103,12 +104,12 @@ it("keeps the blob capture status in the cache", async () => {
 });
 
 it("goes invisible on warframe.market before quitting when the setting asks for it", async () => {
-  const { client, calls } = setup({ settings: { wfmInvisibleOnClose: true }, session: ["tenno", "online"] });
+  const { client, calls } = setup({ settings: { wfmInvisibleOnClose: true, closeAction: "quit" }, session: ["tenno", "online"] });
   await mount(client);
   // Wait until settings and session are loaded, then close.
   await vi.waitFor(() => {
     expect(client.getQueryData(["market", "session"])).toEqual(["tenno", "online"]);
-    expect(client.getQueryData(["settings"])).toEqual({ wfmInvisibleOnClose: true });
+    expect(client.getQueryData(["settings"])).toEqual({ wfmInvisibleOnClose: true, closeAction: "quit" });
   });
   await vi.waitFor(async () => {
     await emit("tauri://close-requested");
@@ -120,14 +121,75 @@ it("goes invisible on warframe.market before quitting when the setting asks for 
 });
 
 it("quits without touching warframe.market when the setting is off", async () => {
-  const { client, calls } = setup({ session: ["tenno", "online"] });
+  const { client, calls } = setup({ settings: { closeAction: "quit" }, session: ["tenno", "online"] });
   await mount(client);
   await vi.waitFor(() => {
-    expect(client.getQueryData(["settings"])).toEqual({});
+    expect(client.getQueryData(["settings"])).toEqual({ closeAction: "quit" });
   });
   await vi.waitFor(async () => {
     await emit("tauri://close-requested");
     expect(calls.some((c) => c.cmd === "force_quit")).toBe(true);
   });
   expect(calls.some((c) => c.cmd === "wfm_set_status")).toBe(false);
+});
+
+it("hides the window in the tray on close when On close is Minimize to tray", async () => {
+  const { client, commands } = setup({ settings: { closeAction: "tray" } });
+  await mount(client);
+  await vi.waitFor(() => {
+    expect(client.getQueryData(["settings"])).toEqual({ closeAction: "tray" });
+  });
+  await vi.waitFor(async () => {
+    await emit("tauri://close-requested");
+    expect(commands("hide_main_window")).toHaveLength(1);
+  });
+  expect(commands("force_quit")).toHaveLength(0);
+});
+
+it("asks on close by default, and remembers the choice before quitting", async () => {
+  const { client, calls, commands } = setup();
+  await mount(client);
+  await vi.waitFor(() => {
+    expect(client.getQueryData(["settings"])).toEqual({});
+  });
+  await vi.waitFor(async () => {
+    await emit("tauri://close-requested");
+    await expect.element(page.getByRole("dialog", { name: "Close HexDesk?" })).toBeVisible();
+  });
+  expect(commands("force_quit")).toHaveLength(0);
+  await userEvent.click(page.getByRole("checkbox", { name: "Remember my choice" }));
+  await userEvent.click(page.getByRole("button", { name: "Quit", exact: true }));
+  await vi.waitFor(() => {
+    expect(commands("force_quit")).toHaveLength(1);
+  });
+  const order = calls.map((c) => c.cmd).filter((cmd) => cmd === "save_settings" || cmd === "force_quit");
+  expect(order).toEqual(["save_settings", "force_quit"]);
+  expect(commands("save_settings")[0]?.args).toEqual({ json: JSON.stringify({ closeAction: "quit" }) });
+});
+
+it("keeps asking when the choice is not remembered", async () => {
+  const { client, commands } = setup();
+  await mount(client);
+  await vi.waitFor(() => {
+    expect(client.getQueryData(["settings"])).toEqual({});
+  });
+  await vi.waitFor(async () => {
+    await emit("tauri://close-requested");
+    await expect.element(page.getByRole("dialog", { name: "Close HexDesk?" })).toBeVisible();
+  });
+  await userEvent.click(page.getByRole("button", { name: "Minimize to tray" }));
+  await vi.waitFor(() => {
+    expect(commands("hide_main_window")).toHaveLength(1);
+  });
+  expect(commands("save_settings")).toHaveLength(0);
+});
+
+it("quits when Quit is chosen in the tray menu", async () => {
+  const { client, commands } = setup({ settings: { closeAction: "tray" } });
+  await mount(client);
+  await vi.waitFor(async () => {
+    await emit("tray-quit");
+    expect(commands("force_quit")).toHaveLength(1);
+  });
+  expect(commands("hide_main_window")).toHaveLength(0);
 });

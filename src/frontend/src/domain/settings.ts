@@ -9,6 +9,16 @@ export function clampMinutes(raw: string): number {
   return Math.min(AUTO_INVISIBLE_RANGE.max, Math.max(AUTO_INVISIBLE_RANGE.min, n));
 }
 
+/** What closing the main window does. The stored values match `closeAction` in settings.json. */
+export type CloseAction = "ask" | "tray" | "quit";
+/** Where minimizing the main window puts it. The backend reads the same `minimizeAction` values. */
+export type MinimizeAction = "taskbar" | "tray";
+
+/** The stored close action; anything else asks. */
+export const closeActionFrom = (v: unknown): CloseAction => (v === "tray" || v === "quit" ? v : "ask");
+/** The stored minimize action; anything else is the taskbar. */
+export const minimizeActionFrom = (v: unknown): MinimizeAction => (v === "tray" ? "tray" : "taskbar");
+
 export const autoInvisibleMinutes = (v: unknown): number =>
   typeof v === "number" && Number.isFinite(v) ? clampMinutes(String(v)) : AUTO_INVISIBLE_RANGE.fallback;
 

@@ -207,6 +207,20 @@ it("renames and deletes presets of the chosen page, keeping other pages", async 
   expect(stored.presets.map((p) => p.id)).toEqual(["b"]);
 });
 
+it("stores what closing and minimizing do and how HexDesk starts", async () => {
+  const { client, saved } = setup();
+  await mount(client);
+  const onClose = page.getByRole("group", { name: "On close" });
+  await expect.element(onClose.getByRole("radio", { name: "Ask" })).toBeChecked();
+  await onClose.getByText("Minimize to tray", { exact: true }).click();
+  await page.getByRole("group", { name: "On minimize" }).getByText("Tray", { exact: true }).click();
+  await page.getByRole("switch", { name: "Start with Windows" }).click();
+  await page.getByRole("switch", { name: "Start minimized" }).click();
+  await vi.waitFor(() => {
+    expect(saved()).toMatchObject({ closeAction: "tray", minimizeAction: "tray", startWithWindows: true, startMinimized: true });
+  });
+});
+
 it("stores the colour-blind palette and density as preferences", async () => {
   const { client } = setup();
   await mount(client);

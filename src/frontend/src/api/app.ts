@@ -190,19 +190,27 @@ export async function onWindowMovedOrResized(handler: () => void): Promise<() =>
 }
 
 /**
- * Takes over closing the window: the default close is prevented, beforeQuit
- * runs, then the process exits (force_quit). Only for the main window.
+ * Takes over closing the window: the default close is prevented and onClose
+ * decides what happens instead. Only for the main window.
  */
-export function onCloseRequested(beforeQuit: () => Promise<void>): Promise<() => void> {
+export function onCloseRequested(onClose: () => Promise<void>): Promise<() => void> {
   return getCurrentWindow().onCloseRequested(async (event) => {
     event.preventDefault();
-    try {
-      await beforeQuit();
-    } finally {
-      await invoke("force_quit").catch(() => undefined);
-    }
+    await onClose();
   });
 }
+
+/** Runs beforeQuit, then ends the process (force_quit), also when beforeQuit fails. */
+export async function quitApp(beforeQuit: () => Promise<void>): Promise<void> {
+  try {
+    await beforeQuit();
+  } finally {
+    await invoke("force_quit").catch(() => undefined);
+  }
+}
+
+/** Hides the main window in the tray; the app keeps running. */
+export const hideMainWindow = () => invoke("hide_main_window");
 
 /** The main window's minimum width in logical pixels, as in src/backend/tauri.conf.json. */
 const MAIN_MIN_WIDTH = 640;

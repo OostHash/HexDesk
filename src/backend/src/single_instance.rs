@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 
 use hexdesk_diag::{info, warn};
 use hexdesk_platform::single_instance::{self, Instance, Start};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 /// Debug builds use their own key, so `pnpm desktop:dev` runs next to the
 /// installed app.
@@ -64,11 +64,5 @@ pub(crate) fn release() {
 fn show_main_window(app: &AppHandle) {
     info!(app, "Another start was handed over to this instance");
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
-        if let Some(window) = handle.get_webview_window("main") {
-            let _ = window.show();
-            let _ = window.unminimize();
-            let _ = window.set_focus();
-        }
-    });
+    let _ = app.run_on_main_thread(move || crate::tray::show_main(&handle));
 }

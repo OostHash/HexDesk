@@ -55,6 +55,7 @@ mod stats;
 mod syndicates;
 mod testing;
 mod trade_log;
+mod tray;
 mod updater;
 mod wfcd;
 mod wfm;
@@ -313,8 +314,14 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
         let state = app.state::<AppState>();
         restore_window_state(app.handle(), &window, &state.settings, "window", 400, 300);
-        let _ = window.show();
+        if tray::start_hidden(&state.settings) {
+            info!("main window starts hidden in the tray");
+        } else {
+            let _ = window.show();
+        }
     }
+    tray::create(app.handle())?;
+    tray::follow_autostart(&settings);
 
     // Single EE.log tailer — started once, unconditionally, and runs for the app's
     // lifetime. Feeds the overlay runtime and handles trade-completion and
@@ -709,6 +716,7 @@ pub fn run() {
             wfcd::get_drop_data,
             pricing::get_cache_statuses,
             pricing::refresh_all_caches,
+            tray::hide_main_window,
         ])
         .on_window_event(|window, event| {
             let label = window.label().to_string();
@@ -721,6 +729,9 @@ pub fn run() {
                 match event {
                     tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => {
                         let app = window.app_handle();
+                        if label == "main" && matches!(event, tauri::WindowEvent::Resized(_)) {
+                            tray::on_main_resized(app);
+                        }
                         if let Some(wv) = app.get_webview_window(&label) {
                             let state = app.state::<AppState>();
                             save_window_state(&wv, &state.settings, prefix);
