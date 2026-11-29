@@ -1,5 +1,5 @@
 import type { Ownership } from "./completionist.ts";
-import type { PresetCodec } from "./filterPresets.ts";
+import { decodeFields, isBool, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
 
 /**
  * Relic logic, including the "Avg Plat" sort.
@@ -346,6 +346,38 @@ export type PlannerOptions = {
   eras: readonly string[];
   vault: "all" | "vaulted" | "unvaulted";
   ownedOnly: boolean;
+};
+
+/** The planner's options with its table sort: what a Planner preset keeps. */
+export type PlannerFilters = PlannerOptions & {
+  /** The sorted column and its direction; null leaves the table unsorted. */
+  sort: { id: string; desc: boolean } | null;
+};
+
+export const DEFAULT_PLANNER_FILTERS: PlannerFilters = {
+  metric: "plat",
+  squad: 1,
+  eras: [],
+  vault: "all",
+  ownedOnly: true,
+  sort: { id: "radiant", desc: true },
+};
+
+export const plannerPresetCodec: PresetCodec<PlannerFilters> = {
+  module: "planner",
+  decode: (v) =>
+    decodeFields(v, DEFAULT_PLANNER_FILTERS, {
+      metric: oneOf(["plat", "ducat"]),
+      squad: oneOf([1, 2, 3, 4]),
+      // The planner keeps eras in lower case.
+      eras: listOf(oneOf(ERAS.map((era) => era.toLowerCase()))),
+      vault: oneOf(["all", "vaulted", "unvaulted"]),
+      ownedOnly: isBool,
+      sort: (s) =>
+        s === null ||
+        (typeof s === "object" && typeof (s as { id?: unknown }).id === "string" && typeof (s as { desc?: unknown }).desc === "boolean"),
+    }),
+  encode: (f) => f,
 };
 
 export type PlannerRow = {

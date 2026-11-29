@@ -3,6 +3,8 @@
  * Pure functions.
  */
 
+import { decodeFields, isBool, isString, isStringOrNull, type PresetCodec } from "./filterPresets.ts";
+
 export type SyndicateItem = {
   unique_name: string;
   name: string;
@@ -224,6 +226,31 @@ export function splitTier(tier: string): { merchant: string | null; rank: string
  * tiers after), sorted by name, filtered by search (name or category) and
  * optionally to items that are not complete.
  */
+/** What Foundry → Syndicates filters on: the open syndicate and its pills, search and Missing only. */
+export type SyndicateFilters = {
+  /** The syndicate tab; null opens the group's first. */
+  syndicate: string | null;
+  merchant: string | null;
+  rank: string | null;
+  search: string;
+  missingOnly: boolean;
+};
+
+export const DEFAULT_SYNDICATE_FILTERS: SyndicateFilters = { syndicate: null, merchant: null, rank: null, search: "", missingOnly: false };
+
+export const syndicatePresetCodec: PresetCodec<SyndicateFilters> = {
+  module: "syndicates",
+  decode: (v) =>
+    decodeFields(v, DEFAULT_SYNDICATE_FILTERS, {
+      syndicate: isStringOrNull,
+      merchant: isStringOrNull,
+      rank: isStringOrNull,
+      search: isString,
+      missingOnly: isBool,
+    }),
+  encode: (f) => f,
+};
+
 export function groupByTier(store: SyndicateStore, own: Ownership, filter: { search: string; missingOnly: boolean }): TierGroup[] {
   const q = filter.search.trim().toLowerCase();
   const order = SYNDICATE_META[store.name]?.tierOrder ?? [];

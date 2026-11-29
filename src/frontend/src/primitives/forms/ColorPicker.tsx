@@ -47,7 +47,7 @@ export function ColorPicker({ value, onChange, label, className }: Props) {
       label={label}
       // Opens towards the left: the field usually sits at the end of a row.
       placement="bottom-end"
-      className="flex w-60 flex-col gap-3"
+      className="w-60"
       trigger={(props) => (
         <button
           type="button"
@@ -60,39 +60,42 @@ export function ColorPicker({ value, onChange, label, className }: Props) {
         </button>
       )}
     >
-      <ColorArea
-        aria-label={`${label}: saturation and brightness`}
-        value={color}
-        onChange={pick}
-        colorSpace="hsb"
-        xChannel="saturation"
-        yChannel="brightness"
-        className="h-36 w-full rounded-md forced-color-adjust-none"
-      >
-        <ColorThumb className={THUMB} />
-      </ColorArea>
-      <ColorSlider aria-label={`${label}: hue`} value={color} onChange={pick} colorSpace="hsb" channel="hue">
-        <SliderTrack className="h-3 w-full rounded-full forced-color-adjust-none">
-          <ColorThumb className={cn(THUMB, "top-1/2")} />
-        </SliderTrack>
-      </ColorSlider>
-      <Input
-        size="sm"
-        aria-label={`${label}: hex`}
-        spellCheck={false}
-        maxLength={7}
-        invalid={parseHexColor(draft) === null}
-        value={draft}
-        className="font-mono"
-        onChange={(event) => {
-          setDraft(event.target.value);
-          const hex = parseHexColor(event.target.value);
-          if (hex !== null) {
-            setColor(parseColor(hex).toFormat("hsb"));
-            onChange(hex);
-          }
-        }}
-      />
+      {/* The layout lives inside: a display class on the panel itself would keep a closed popover visible. */}
+      <div className="flex flex-col gap-3">
+        <ColorArea
+          aria-label={`${label}: saturation and brightness`}
+          value={color}
+          onChange={pick}
+          colorSpace="hsb"
+          xChannel="saturation"
+          yChannel="brightness"
+          className="h-36 w-full rounded-md forced-color-adjust-none"
+        >
+          <ColorThumb className={THUMB} />
+        </ColorArea>
+        <ColorSlider aria-label={`${label}: hue`} value={color} onChange={pick} colorSpace="hsb" channel="hue">
+          <SliderTrack className="h-3 w-full rounded-full forced-color-adjust-none">
+            <ColorThumb className={cn(THUMB, "top-1/2")} />
+          </SliderTrack>
+        </ColorSlider>
+        <Input
+          size="sm"
+          aria-label={`${label}: hex`}
+          spellCheck={false}
+          maxLength={7}
+          invalid={parseHexColor(draft) === null}
+          value={draft}
+          className="font-mono"
+          onChange={(event) => {
+            setDraft(event.target.value);
+            const hex = parseHexColor(event.target.value);
+            if (hex !== null) {
+              setColor(parseColor(hex).toFormat("hsb"));
+              onChange(hex);
+            }
+          }}
+        />
+      </div>
     </Popover>
   );
 }

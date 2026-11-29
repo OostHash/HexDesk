@@ -24,6 +24,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   would be hard to read, HexDesk makes it lighter on the dark theme or darker
   on the light theme, and says so. High contrast keeps its own accent, and
   the colour is back at once after a restart.
+- Filter presets on more pages: Prime Sets, Mods & Arcanes, Foundry →
+  Syndicates, the Relic planner (with its sort) and Market → Listings. Save
+  the filters you use, pin them, and manage them for every page in
+  Settings → Filters. In Syndicates, Clear filters takes the place of Show
+  all.
 - HexDesk has a tray icon. Click it to show or hide the window, or
   right-click it to open HexDesk, check for updates or quit. In the tray,
   overlays, the trade watcher, timers and notifications keep running.

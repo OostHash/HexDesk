@@ -3,7 +3,19 @@ import { useMemo, useState } from "react";
 import { useImageBaseUrl } from "../../api/catalog";
 import { useModCounts, useOwnership } from "../../api/inventory";
 import { prioritisePrice, useCatalogList, useLivePrices, useQueuePrices, useWfmLookup } from "../../api/market";
-import { DEFAULT_MOD_FILTERS, modGroupCounts, modQty, normalizeForWfm, priceOf, slugFor, visibleMods, type ModFilters } from "../../domain/market";
+import {
+  DEFAULT_MOD_FILTERS,
+  modGroupCounts,
+  modPresetCodec,
+  modQty,
+  normalizeForWfm,
+  priceOf,
+  slugFor,
+  visibleMods,
+  type ModFilters,
+} from "../../domain/market";
+import { useFilterPresets } from "../../api/presets";
+import { PresetBar } from "../../patterns/PresetBar";
 import { cardSubline, limitRows, MOD_GROUPS, modDisplayName, rankRows } from "../../domain/items";
 import { useCardMeta } from "../../api/items";
 import { useOwnedRivens, useWeaponNames } from "../../api/rivens";
@@ -62,10 +74,14 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   const [pageSize, setPageSize] = usePageSize("mods");
   const [cardScale, setCardScale] = useCardScale("mods");
   const [showImages, setShowImages] = useShowImages("mods");
-  const set = (patch: Partial<ModFilters>) => {
-    setFilters({ ...filters, ...patch });
+  const replaceFilters = (next: ModFilters) => {
+    setFilters(next);
     setPage(0);
   };
+  const set = (patch: Partial<ModFilters>) => {
+    replaceFilters({ ...filters, ...patch });
+  };
+  const presets = useFilterPresets(modPresetCodec, filters, replaceFilters, DEFAULT_MOD_FILTERS);
 
   const all = useMemo(() => catalog.data ?? [], [catalog.data]);
   const ownedRivens = useOwnedRivens();
@@ -171,6 +187,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                 </Chip>
               </div>
               <ModFiltersPopover filters={filters} ranks={ranks} onChange={set} />
+              <PresetBar model={presets} label="Mods & Arcanes" />
               <label className="flex items-center gap-2 text-xs text-muted">
                 Sort
                 <Select
