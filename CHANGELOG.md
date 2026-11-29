@@ -19,6 +19,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   in its preview, which now stays up until you hide it.
 - Reset layout in Settings → Overlays puts every overlay back in its
   built-in place and size.
+- A Trade for ducats filter in Prime Sets shows only the sets where you
+  have a spare part that is worth more at Baro Ki'Teer than on
+  warframe.market, by your sell-from prices. Parts you need for one
+  complete set and parts without a known price do not count.
 
 ### Changed
 

@@ -17,7 +17,7 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Progress, built-item and vault filters of Prime Sets. */
+/** Progress, ducat, built-item and vault filters of Prime Sets. */
 export function SetFiltersPopover({ filters, onChange }: { filters: SetFilters; onChange: (patch: Partial<SetFilters>) => void }) {
   const active = activeSetFilterCount(filters);
   return (
@@ -49,6 +49,14 @@ export function SetFiltersPopover({ filters, onChange }: { filters: SetFilters; 
             }}
           >
             Missing one part
+          </Chip>
+          <Chip
+            active={filters.ducatSpares}
+            onActiveChange={(ducatSpares) => {
+              onChange({ ducatSpares });
+            }}
+          >
+            Trade for ducats
           </Chip>
         </Group>
         <Group label="Built item">
@@ -93,7 +101,12 @@ export function SetFiltersPopover({ filters, onChange }: { filters: SetFilters; 
             variant="ghost"
             className="self-start"
             onClick={() => {
-              onChange({ missingOne: DEFAULT_SET_FILTERS.missingOne, built: DEFAULT_SET_FILTERS.built, vault: DEFAULT_SET_FILTERS.vault });
+              onChange({
+                missingOne: DEFAULT_SET_FILTERS.missingOne,
+                ducatSpares: DEFAULT_SET_FILTERS.ducatSpares,
+                built: DEFAULT_SET_FILTERS.built,
+                vault: DEFAULT_SET_FILTERS.vault,
+              });
             }}
           >
             Clear filters
