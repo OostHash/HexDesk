@@ -51,10 +51,8 @@ pub(crate) fn get_syndicate_stores(state: State<AppState>) -> Vec<SyndicateStore
         "Conclave",
         "Operational Supply",
     ];
-    let catalog = state
-        .syndicate_catalog
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let catalogue = state.catalogue();
+    let catalog = &catalogue.syndicate_catalog;
     let qtys = state
         .current_quantities
         .lock()
@@ -449,10 +447,10 @@ pub(crate) fn get_research_lab_stores(state: State<AppState>) -> Vec<SyndicateSt
         ),
     ];
 
-    // Build reverse ingredient map before acquiring other locks.
+    let catalogue = state.catalogue();
     // ingredient_unique_name → parent_unique_name (from ExportRecipes data)
     let ingredient_to_parent: std::collections::HashMap<String, String> = {
-        let recipes = state.recipes.lock().unwrap_or_else(|e| e.into_inner());
+        let recipes = &catalogue.recipes;
         let mut map = std::collections::HashMap::new();
         for (parent_unique, components) in recipes.iter() {
             for comp in components {
@@ -462,7 +460,7 @@ pub(crate) fn get_research_lab_stores(state: State<AppState>) -> Vec<SyndicateSt
         map
     };
 
-    let items = state.wfcd_items.lock().unwrap_or_else(|e| e.into_inner());
+    let items = &catalogue.items;
     let qtys = state
         .current_quantities
         .lock()

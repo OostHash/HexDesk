@@ -462,11 +462,9 @@ pub(crate) fn build_relic_reward_catalog(
         return every("every reward: EE.log named no relic this mission");
     }
     let state = app.state::<AppState>();
+    let catalogue = state.catalogue();
     let mut rewards: Vec<(String, String)> = {
-        let reward_map = state
-            .relic_rewards
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
+        let reward_map = &catalogue.relic_rewards;
         session_relics
             .iter()
             .filter_map(|path| reward_map.get(path.as_str()))
@@ -484,7 +482,7 @@ pub(crate) fn build_relic_reward_catalog(
     rewards.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
     rewards.dedup_by(|a, b| !a.0.is_empty() && a.0 == b.0);
     let relics = {
-        let items = state.wfcd_items.lock().unwrap_or_else(|e| e.into_inner());
+        let items = &catalogue.items;
         session_relics
             .iter()
             .map(|path| {
@@ -507,14 +505,12 @@ pub(crate) fn build_fallback_reward_catalog(
     app: &tauri::AppHandle,
 ) -> Option<std::sync::Arc<Vec<(String, String)>>> {
     let state = app.state::<AppState>();
-    let items = state.wfcd_items.lock().unwrap_or_else(|e| e.into_inner());
+    let catalogue = state.catalogue();
+    let items = &catalogue.items;
     if items.is_empty() {
         return None;
     }
-    let blueprints = state
-        .blueprint_to_result
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let blueprints = &catalogue.blueprint_names;
     let excluded = [
         "Warframes",
         "Primary",

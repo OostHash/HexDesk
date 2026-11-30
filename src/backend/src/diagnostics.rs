@@ -382,7 +382,7 @@ mod tests {
         std::fs::create_dir_all(cache.join("Debugging").join("Inventory Snapshots")).unwrap();
         std::fs::write(cache.join("Debugging/Inventory Snapshots/blob.txt"), "x").unwrap();
         std::fs::write(cache.join("inventory_changes.txt"), "x").unwrap();
-        std::fs::write(cache.join("items_cache.json"), "keep").unwrap();
+        std::fs::write(cache.join("catalogue.json"), "keep").unwrap();
         std::fs::create_dir_all(temp.join("hexdesk").join("diagnostics").join("run")).unwrap();
         std::fs::write(temp.join("hexdesk_overlay_session.txt"), "x").unwrap();
         std::fs::write(temp.join("hexdesk_factory_reset"), "keep").unwrap();
@@ -393,7 +393,7 @@ mod tests {
         assert!(!cache.join("inventory_changes.txt").exists());
         assert!(!temp.join("hexdesk").join("diagnostics").exists());
         assert!(!temp.join("hexdesk_overlay_session.txt").exists());
-        assert!(cache.join("items_cache.json").exists());
+        assert!(cache.join("catalogue.json").exists());
         assert!(temp.join("hexdesk_factory_reset").exists());
         // A second start finds nothing to do.
         remove_old_debug_files(&cache, &temp);

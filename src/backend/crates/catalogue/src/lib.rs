@@ -28,6 +28,6 @@ pub use build::{build, Bodies};
 pub use corrections::{merge_corrections, CorrectionEntry};
 pub use list::{build_list, craftable_list, owned_blueprints, weapon_list, CatalogItem};
 pub use rules::{fix_category, patch_items};
-pub use snapshot::{details_index, Catalogue};
+pub use snapshot::{details_index, Catalogue, DETAIL_CATEGORIES};
 pub use sources::wfcd_items::fallback_items;
 pub use types::{FetchResult, RecipeComponent, RelicReward, SyndicateOffer, WfcdItem};

@@ -906,7 +906,8 @@ pub(crate) async fn fetch_worldstate(
 ) -> Result<serde_json::Value, String> {
     // Snapshot catalog for name lookups — do this before entering spawn_blocking
     let catalog: std::collections::HashMap<String, String> = {
-        let items = state.wfcd_items.lock().unwrap_or_else(|e| e.into_inner());
+        let catalogue = state.catalogue();
+        let items = &catalogue.items;
         items
             .iter()
             .map(|i| (i.unique_name.clone(), i.name.clone()))

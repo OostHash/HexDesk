@@ -5,9 +5,20 @@ use tracing::{info, warn};
 
 pub use hexdesk_catalogue::sources::CATEGORIES;
 use hexdesk_catalogue::sources::{self, wiki, Source};
-pub use hexdesk_catalogue::{
-    fallback_items, FetchResult, RecipeComponent, RelicReward, SyndicateOffer, WfcdItem,
-};
+use hexdesk_items::Index;
+
+/// The details index of the category files the last build stored. A file
+/// not stored yet leaves its items out.
+pub fn stored_details() -> Index {
+    let files: Vec<(&str, serde_json::Value)> = hexdesk_catalogue::DETAIL_CATEGORIES
+        .iter()
+        .filter_map(|c| Some((*c, serde_json::from_str(&cached_body(c)?).ok()?)))
+        .collect();
+    let refs: Vec<(&str, &serde_json::Value)> = files.iter().map(|(c, v)| (*c, v)).collect();
+    hexdesk_catalogue::details_index(&refs)
+}
+
+pub use hexdesk_catalogue::{fallback_items, FetchResult, RecipeComponent, RelicReward, WfcdItem};
 
 use crate::cache::{self, Fetched};
 
@@ -252,7 +263,11 @@ fn probe_all(
 /// `prev_etags` is what the last successful build stored; `force` asks for the
 /// bodies regardless of it, and still uses it to tell an outage apart from a
 /// source that was never there.
-pub fn fetch_items(prev_etags: Option<&str>, force: bool) -> Result<Fetched<FetchResult>, String> {
+/// A new build comes with the details index of the same category files.
+pub fn fetch_items(
+    prev_etags: Option<&str>,
+    force: bool,
+) -> Result<Fetched<(FetchResult, Index)>, String> {
     // Keep ETag reads and writes inside the lock so a queued non-forced caller
     // conditionally validates the catalogue produced by the preceding caller.
     static FETCH_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -277,7 +292,7 @@ fn fetch_items_with(
     force: bool,
     fetch: &FetchFn<'_>,
     store: &dyn BodyStore,
-) -> Result<Fetched<FetchResult>, String> {
+) -> Result<Fetched<(FetchResult, Index)>, String> {
     let prev: BTreeMap<String, String> = prev_etags
         .and_then(|s| serde_json::from_str(s).ok())
         .unwrap_or_default();
@@ -354,7 +369,12 @@ fn fetch_items_with(
         "catalogue rebuilt"
     );
 
-    Ok(Fetched::New(result, serde_json::to_string(&etags).ok()))
+    let details = hexdesk_catalogue::details_index(&categories);
+
+    Ok(Fetched::New(
+        (result, details),
+        serde_json::to_string(&etags).ok(),
+    ))
 }
 
 /// Fetch the LZMA-compressed Warframe public export index and return a map of

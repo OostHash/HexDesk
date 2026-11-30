@@ -56,8 +56,9 @@ pub(crate) fn start_wfm_queue(
     // Build slug → unique_name + tradeable map from a snapshot of wfcd_items.
     // Items are loaded once and the thread keeps this snapshot (items rarely change).
     let slug_map: HashMap<String, (String, bool)> = {
-        let items = state.wfcd_items.lock().unwrap_or_else(|e| e.into_inner());
-        let resolver = ItemResolver::from_items(&items);
+        let catalogue = state.catalogue();
+        let items = &catalogue.items;
+        let resolver = ItemResolver::from_items(items);
         let mut m = HashMap::new();
         for item in items.iter() {
             let cat = fix_category(

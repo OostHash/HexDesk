@@ -12,9 +12,11 @@ use crate::list::{build_list, craftable_list, weapon_list, CatalogItem};
 use crate::rules::patch_items;
 use crate::types::{FetchResult, RecipeComponent, RelicReward, SyndicateOffer, WfcdItem};
 
-/// The WFCD category files with weapons, warframes and companions, whose
-/// details the item window shows.
-const GEAR_CATEGORIES: [&str; 10] = [
+/// The WFCD category files the details index is built from: mods, arcanes,
+/// and the weapons, warframes and companions the item window shows.
+pub const DETAIL_CATEGORIES: [&str; 12] = [
+    "Mods",
+    "Arcanes",
     "Primary",
     "Secondary",
     "Melee",
@@ -92,6 +94,22 @@ impl Catalogue {
         }
     }
 
+    /// The build result the snapshot holds, to store it. A snapshot made
+    /// from it again with [`Catalogue::from_parts`] equals this one: the
+    /// patches and alias merging give the same items when run twice.
+    pub fn stored(&self) -> FetchResult {
+        FetchResult {
+            items: self.items.clone(),
+            recipes: self.recipes.clone(),
+            relic_drops: self.relic_drops.clone(),
+            relic_rewards: self.relic_rewards.clone(),
+            blueprint_names: self.blueprint_names.clone(),
+            wiki_reward_names: self.wiki_reward_names.clone(),
+            syndicate_catalog: self.syndicate_catalog.clone(),
+            weapon_dispositions: self.weapon_dispositions.clone(),
+        }
+    }
+
     /// See [`crate::weapon_list`].
     pub fn weapons(&self) -> Vec<CatalogItem> {
         weapon_list(&self.items, &self.corrections)
@@ -109,7 +127,7 @@ impl Catalogue {
 pub fn details_index(categories: &[(&str, &Value)]) -> Index {
     let file = |name: &str| categories.iter().find(|(c, _)| *c == name).map(|(_, v)| *v);
     let mut index = Index::from_values(file("Mods"), file("Arcanes"));
-    for category in GEAR_CATEGORIES {
+    for category in &DETAIL_CATEGORIES[2..] {
         if let Some(body) = file(category) {
             index.add_category(category, body);
         }

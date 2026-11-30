@@ -54,9 +54,8 @@ pub(crate) fn era_relic_names(era: &str, app: &tauri::AppHandle) -> Vec<String> 
     let prefix = era_prefix(era).unwrap_or("");
     let items = app
         .state::<AppState>()
-        .wfcd_items
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
+        .catalogue()
+        .items
         .iter()
         .filter(|i| i.category == "Relics" && i.name.starts_with(prefix))
         .filter_map(|i| i.name.rsplit_once(' ').map(|(base, _)| base.to_string()))
@@ -75,9 +74,8 @@ pub(crate) fn owned_relic_names(era: &str, app: &tauri::AppHandle) -> Vec<String
         .unwrap_or_else(|e| e.into_inner())
         .clone();
     let names = state
-        .wfcd_items
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
+        .catalogue()
+        .items
         .iter()
         .filter(|i| i.category == "Relics" && i.name.starts_with(prefix))
         .filter(|i| quantities.get(&i.unique_name).is_some_and(|&q| q > 0))
@@ -149,17 +147,10 @@ pub(crate) fn build_relic_pick_payload(
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone();
-    // relic_rewards is now keyed by display name ("Lith A1 Intact") after the wfcd.rs fix.
-    let relic_rewards = state
-        .relic_rewards
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone();
-    let wfcd_items = state
-        .wfcd_items
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone();
+    // Relic rewards are keyed by display name ("Lith A1 Intact") and by path.
+    let catalogue = state.catalogue();
+    let relic_rewards = catalogue.relic_rewards.clone();
+    let wfcd_items = catalogue.items.clone();
     let plat_prices = state
         .relics_run_prices
         .lock()

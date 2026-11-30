@@ -38,10 +38,9 @@ pub(crate) fn reward_applied(path: &str, count: i64) {
 /// The catalogue: every item, and the first level of each recipe.
 pub(crate) fn catalogue(app: &tauri::AppHandle) -> Catalogue {
     let state = app.state::<AppState>();
-    let items = state
-        .wfcd_items
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
+    let snapshot = state.catalogue();
+    let items = snapshot
+        .items
         .iter()
         .map(|i| Item {
             path: i.unique_name.clone(),
@@ -51,10 +50,8 @@ pub(crate) fn catalogue(app: &tauri::AppHandle) -> Catalogue {
             ducats: i.ducats,
         })
         .collect();
-    let recipes = state
+    let recipes = snapshot
         .recipes
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
         .iter()
         .map(|(built, lines)| {
             let lines = lines

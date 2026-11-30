@@ -1,37 +1,25 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::Path;
+use std::sync::Arc;
 
 pub(crate) use hexdesk_catalogue::rules::fix_category;
-use hexdesk_catalogue::rules::{patch_item_category, patch_item_name, prime_set_prefix};
+use hexdesk_catalogue::rules::prime_set_prefix;
 pub(crate) use hexdesk_catalogue::CatalogItem;
+use hexdesk_catalogue::{Catalogue, CorrectionEntry, FetchResult};
 use hexdesk_model::ItemId;
 use tauri::{Emitter, Manager, State};
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::app_state::AppState;
 use crate::events;
 use crate::inventory_state::{persist_inventory_state_cache, CachedItem};
-use crate::wfcd::{RecipeComponent, WfcdItem};
+use crate::wfcd::RecipeComponent;
 use crate::{cache, wfcd};
 
 use crate::monitor::CraftingJob;
 
-use hexdesk_catalogue::rules::dedup_known_aliases;
-pub(crate) use hexdesk_catalogue::rules::patch_items;
-
 fn get_all_items_inner(state: &AppState) -> Vec<CatalogItem> {
-    // Clone data and release locks immediately: building the list takes a
-    // while, and holding the locks blocks the monitor thread and other commands.
-    let items: Vec<wfcd::WfcdItem> = state
-        .wfcd_items
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone();
-    let bp_names: HashMap<String, (String, Option<u32>)> = state
-        .blueprint_to_result
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone();
+    let catalogue = state.catalogue();
     let owned_paths: Vec<String> = state
         .current_quantities
         .lock()
@@ -39,7 +27,7 @@ fn get_all_items_inner(state: &AppState) -> Vec<CatalogItem> {
         .keys()
         .cloned()
         .collect();
-    let mut list = hexdesk_catalogue::build_list(&items, &bp_names, &state.corrections);
+    let mut list = catalogue.list.clone();
     let owned = hexdesk_catalogue::owned_blueprints(&list, &owned_paths);
     list.extend(owned);
     list
@@ -122,15 +110,22 @@ pub(crate) fn get_current_crafting(state: State<AppState>) -> Vec<CraftingJob> {
 
 #[tauri::command]
 pub(crate) fn get_item_list_status(state: State<AppState>) -> serde_json::Value {
-    let items = state.wfcd_items.lock().unwrap_or_else(|e| e.into_inner());
-    let recipes = state.recipes.lock().unwrap_or_else(|e| e.into_inner());
+    let catalogue = state.catalogue();
     // Sample a few recipe keys for diagnostics
-    let sample: Vec<&String> = recipes.keys().take(3).collect();
+    let sample: Vec<&String> = catalogue.recipes.keys().take(3).collect();
     serde_json::json!({
-        "count": items.len(),
-        "recipe_count": recipes.len(),
+        "count": catalogue.items.len(),
+        "recipe_count": catalogue.recipes.len(),
         "recipe_sample": sample,
     })
+}
+
+/// Whether `catalogue` lacks what a build always has: more than the fallback
+/// items, recipes and relic rewards.
+fn is_incomplete(catalogue: &Catalogue) -> bool {
+    catalogue.items.len() <= 15
+        || catalogue.recipes.is_empty()
+        || catalogue.relic_rewards.is_empty()
 }
 
 #[tauri::command]
@@ -140,73 +135,56 @@ pub(crate) async fn fetch_item_list(
     force: Option<bool>,
 ) -> Result<usize, String> {
     // An ETag can outlive a deleted or invalid local catalogue. In that state a
-    // conditional request returns Not Modified and leaves the 15-item fallback
-    // active until the user manually forces a refresh.
-    let has_fallback_only = state.wfcd_items.lock().map_err(|e| e.to_string())?.len() <= 15;
-    let has_no_recipes = state.recipes.lock().map_err(|e| e.to_string())?.is_empty();
-    let has_no_relic_rewards = state
-        .relic_rewards
-        .lock()
-        .map_err(|e| e.to_string())?
-        .is_empty();
-    let force =
-        force.unwrap_or(false) || has_fallback_only || has_no_recipes || has_no_relic_rewards;
+    // conditional request returns Not Modified and leaves the fallback active
+    // until the user manually forces a refresh.
+    let force = force.unwrap_or(false) || is_incomplete(&state.catalogue());
     let fetched = tauri::async_runtime::spawn_blocking(move || wfcd::fetch_items(None, force))
         .await
         .map_err(|e| e.to_string())??;
-    let result = match fetched {
-        cache::Fetched::New(result, _) => result,
-        cache::Fetched::NotModified => {
-            return Ok(state.wfcd_items.lock().map_err(|e| e.to_string())?.len());
-        }
+    let (result, details) = match fetched {
+        cache::Fetched::New(built, _) => built,
+        cache::Fetched::NotModified => return Ok(state.catalogue().items.len()),
     };
 
-    let count = apply_catalogue(&state, result)?;
+    let count = apply_catalogue(&state, result, details);
     let _ = app.emit(events::CATALOGUE_UPDATED, count);
     Ok(count)
 }
 
-fn apply_catalogue(state: &AppState, result: wfcd::FetchResult) -> Result<usize, String> {
-    let count = result.items.len();
-    crate::item_details::invalidate();
-
-    // Persist items cache
-    if let Ok(json) = serde_json::to_string(
-        &result
-            .items
-            .iter()
-            .map(|i| {
-                serde_json::json!({
-                    "unique_name": i.unique_name, "name": i.name, "category": i.category,
-                    "item_type": i.item_type, "product_category": i.product_category,
-                    "image_name": i.image_name, "vaulted": i.vaulted, "ducats": i.ducats,
-                    "mastery_req": i.mastery_req, "omega_attenuation": i.omega_attenuation,
-                    "fusion_limit": i.fusion_limit, "max_level_cap": i.max_level_cap,
-                    "masterable": i.masterable, "ducat_schema": DUCAT_SCHEMA_VERSION
-                })
-            })
-            .collect::<Vec<_>>(),
-    ) {
-        let _ = hexdesk_persist::atomic_write(&state.items_cache_path, json.as_bytes());
+/// Stores and publishes a new build as one snapshot. Dispositions, wiki
+/// reward names and syndicate offerings that came back empty keep their
+/// previous values: those sources are optional and an outage should not
+/// erase what the last build had.
+fn apply_catalogue(
+    state: &AppState,
+    mut result: FetchResult,
+    details: hexdesk_items::Index,
+) -> usize {
+    let previous = state.catalogue();
+    if result.weapon_dispositions.is_empty() {
+        result.weapon_dispositions = previous.weapon_dispositions.clone();
     }
-
-    // Persist recipes cache
-    if let Ok(json) = serde_json::to_string(&result.recipes) {
-        let _ = hexdesk_persist::atomic_write(&state.recipes_cache_path, json.as_bytes());
+    if result.wiki_reward_names.is_empty() {
+        result.wiki_reward_names = previous.wiki_reward_names.clone();
     }
-
-    if let Ok(json) = serde_json::to_string(&result.relic_drops) {
-        let _ = hexdesk_persist::atomic_write(&state.relic_drops_cache_path, json.as_bytes());
+    if result.syndicate_catalog.is_empty() {
+        result.syndicate_catalog = previous.syndicate_catalog.clone();
     }
-    if let Ok(json) = serde_json::to_string(&result.relic_rewards) {
-        let _ = hexdesk_persist::atomic_write(&state.relic_rewards_cache_path, json.as_bytes());
-    }
-    let deduped = patch_items(result.items);
+    let catalogue = Catalogue::from_parts(result, details, state.corrections.clone());
+    let count = catalogue.items.len();
 
-    // Write mod_max_rank into inventory_state_cache.json for every mod/arcane so it is
-    // available at startup without requiring wfcd_items to be loaded first.
-    let _ = persist_inventory_state_cache(&state.inventory_state_cache_path, |inv| {
-        for item in deduped.iter().filter(|i| {
+    store_catalogue(&state.catalogue_path, &catalogue);
+    store_level_caps(&state.inventory_state_cache_path, &catalogue);
+    state.publish_catalogue(Arc::new(catalogue));
+    count
+}
+
+/// Write mod_max_rank and the level cap into inventory_state_cache.json for
+/// every mod and levelable item, so they are known at startup before the
+/// catalogue is loaded.
+fn store_level_caps(path: &std::path::PathBuf, catalogue: &Catalogue) {
+    let _ = persist_inventory_state_cache(path, |inv| {
+        for item in catalogue.items.iter().filter(|i| {
             i.fusion_limit.is_some() || i.max_level_cap.is_some() || {
                 let cat = fix_category(
                     &i.name,
@@ -262,31 +240,6 @@ fn apply_catalogue(state: &AppState, result: wfcd::FetchResult) -> Result<usize,
             }
         }
     });
-
-    *state.wfcd_items.lock().map_err(|e| e.to_string())? = deduped;
-    *state.recipes.lock().map_err(|e| e.to_string())? = result.recipes;
-    *state.relic_drops.lock().map_err(|e| e.to_string())? = result.relic_drops;
-    *state.relic_rewards.lock().map_err(|e| e.to_string())? = result.relic_rewards;
-    *state
-        .blueprint_to_result
-        .lock()
-        .map_err(|e| e.to_string())? = result.blueprint_names;
-    if !result.weapon_dispositions.is_empty() {
-        *state
-            .weapon_dispositions
-            .lock()
-            .map_err(|e| e.to_string())? = result.weapon_dispositions;
-    }
-    if !result.wiki_reward_names.is_empty() {
-        *state.wiki_reward_names.lock().map_err(|e| e.to_string())? = result.wiki_reward_names;
-    }
-    if !result.syndicate_catalog.is_empty() {
-        if let Ok(json) = serde_json::to_string(&result.syndicate_catalog) {
-            let _ = hexdesk_persist::atomic_write(&state.syndicate_catalog_path, json.as_bytes());
-        }
-        *state.syndicate_catalog.lock().map_err(|e| e.to_string())? = result.syndicate_catalog;
-    }
-    Ok(count)
 }
 
 // ─── Foundry / Recipes ────────────────────────────────────────────────────────
@@ -294,22 +247,13 @@ fn apply_catalogue(state: &AppState, result: wfcd::FetchResult) -> Result<usize,
 /// See [`hexdesk_catalogue::weapon_list`].
 #[tauri::command]
 pub(crate) fn get_weapon_catalog(state: State<AppState>) -> Vec<CatalogItem> {
-    let items = state.wfcd_items.lock().unwrap_or_else(|e| e.into_inner());
-    hexdesk_catalogue::weapon_list(&items, &state.corrections)
+    state.catalogue().weapons()
 }
 
 /// See [`hexdesk_catalogue::craftable_list`].
 #[tauri::command]
 pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<CatalogItem> {
-    // Collect recipe keys first, drop the lock, then lock items separately
-    // to avoid holding two locks simultaneously (prevents potential deadlock
-    // with fetch_item_list which locks in the opposite order).
-    let recipe_keys: std::collections::HashSet<String> = {
-        let recipes = state.recipes.lock().unwrap_or_else(|e| e.into_inner());
-        recipes.keys().cloned().collect()
-    };
-    let items = state.wfcd_items.lock().unwrap_or_else(|e| e.into_inner());
-    hexdesk_catalogue::craftable_list(&items, &recipe_keys, &state.corrections)
+    state.catalogue().craftable()
 }
 
 #[tauri::command]
@@ -317,11 +261,11 @@ pub(crate) fn get_recipes_bulk(
     state: State<AppState>,
     unique_names: Vec<String>,
 ) -> HashMap<String, Vec<RecipeComponent>> {
-    let recipes = state.recipes.lock().unwrap_or_else(|e| e.into_inner());
+    let catalogue = state.catalogue();
     unique_names
         .into_iter()
         .map(|name| {
-            let r = recipes.get(&name).cloned().unwrap_or_default();
+            let r = catalogue.recipes.get(&name).cloned().unwrap_or_default();
             (name, r)
         })
         .collect()
@@ -330,92 +274,66 @@ pub(crate) fn get_recipes_bulk(
 /// Returns the relic drop map: component unique_name → relic unique_names.
 #[tauri::command]
 pub(crate) fn get_relic_drops(state: State<AppState>) -> HashMap<String, Vec<String>> {
-    state
-        .relic_drops
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone()
+    state.catalogue().relic_drops.clone()
 }
 
-/// Bump this whenever a parsing-logic change (not an upstream data change) makes
-/// a cached catalogue wrong or incomplete (its items, their `ducats`, or the
-/// relic drops built with them), so upgrading users get a forced one-time
-/// rebuild instead of carrying stale data forever (the normal refresh only
-/// refetches on an upstream ETag change, which a local logic fix never
-/// triggers).
-const DUCAT_SCHEMA_VERSION: u32 = 3;
+/// Bump this whenever a parsing-logic change (not an upstream data change)
+/// makes a stored catalogue wrong or incomplete, so upgrading users get a
+/// forced one-time rebuild: the normal refresh only rebuilds when an upstream
+/// ETag changes, which a local logic fix never triggers.
+const CATALOGUE_SCHEMA: u32 = 1;
 
-pub(crate) fn load_items_cache(path: &PathBuf) -> Option<Vec<WfcdItem>> {
-    let s = std::fs::read_to_string(path).ok()?;
-    let arr: Vec<serde_json::Value> = serde_json::from_str(&s).ok()?;
-    // If the cache predates the item_type/product_category fields, discard it so
-    // a fresh fetch populates the new fields needed by fix_category.
-    if arr.first().is_some_and(|v| v.get("item_type").is_none()) {
-        let _ = std::fs::remove_file(path);
-        return None;
+/// The stored form of a snapshot. The details index is not stored: it is
+/// built from the category files the catalogue keeps (see
+/// [`wfcd::stored_details`]).
+#[derive(serde::Serialize, serde::Deserialize)]
+struct StoredCatalogue {
+    schema: u32,
+    result: FetchResult,
+}
+
+/// Writes `catalogue` to `path` in one atomic write.
+fn store_catalogue(path: &Path, catalogue: &Catalogue) {
+    let stored = StoredCatalogue {
+        schema: CATALOGUE_SCHEMA,
+        result: catalogue.stored(),
+    };
+    match serde_json::to_vec(&stored) {
+        Ok(bytes) => {
+            if let Err(e) = hexdesk_persist::atomic_write(path, &bytes) {
+                warn!("cannot store the catalogue: {e}");
+            }
+        }
+        Err(e) => warn!("cannot serialize the catalogue: {e}"),
     }
-    // If the cache predates masterable persistence, discard it so a fresh
-    // fetch populates the flag the Foundry mastery filters depend on.
-    if arr.first().is_some_and(|v| v.get("masterable").is_none()) {
-        let _ = std::fs::remove_file(path);
-        return None;
-    }
-    // If the cache predates the current ducat-derivation logic, discard it too.
-    let cache_ducat_schema = arr
-        .first()
-        .and_then(|v| v.get("ducat_schema"))
-        .and_then(|v| v.as_u64())
-        .unwrap_or(0);
-    if cache_ducat_schema < DUCAT_SCHEMA_VERSION as u64 {
-        let _ = std::fs::remove_file(path);
-        return None;
-    }
-    let items: Vec<WfcdItem> = arr
-        .into_iter()
-        .filter_map(|v| {
-            let unique_name = v["unique_name"].as_str()?.to_string();
-            let raw_name = v["name"].as_str()?.to_string();
-            let name = patch_item_name(&unique_name, &raw_name);
-            let image_name = v["image_name"].as_str().map(|s| s.to_string());
-            let vaulted = v["vaulted"].as_bool();
-            let ducats = v["ducats"].as_u64().map(|n| n as u32);
-            let raw_cat = v["category"].as_str()?.to_string();
-            let category = patch_item_category(&name, &raw_cat, &unique_name);
-            let item_type = v["item_type"].as_str().unwrap_or("").to_string();
-            let product_category = v["product_category"].as_str().unwrap_or("").to_string();
-            let mastery_req = v["mastery_req"].as_u64().map(|n| n as u32);
-            let omega_attenuation = v["omega_attenuation"].as_f64().map(|n| n as f32);
-            let fusion_limit = v["fusion_limit"].as_u64().map(|n| n as u32);
-            let max_level_cap = v["max_level_cap"].as_u64().map(|n| n as u32).or_else(|| {
-                if unique_name.contains("/EntratiMech/") {
-                    Some(40)
-                } else {
-                    None
-                }
-            });
-            let masterable = v.get("masterable").and_then(|b| b.as_bool());
-            Some(WfcdItem {
-                unique_name,
-                name,
-                category,
-                item_type,
-                product_category,
-                image_name,
-                vaulted,
-                ducats,
-                mastery_req,
-                omega_attenuation,
-                fusion_limit,
-                max_level_cap,
-                tradable: None,
-                masterable,
-            })
-        })
-        .collect();
-    if items.is_empty() {
-        None
-    } else {
-        Some(dedup_known_aliases(items))
+}
+
+/// The snapshot stored by the last build, or the fallback items when there
+/// is none or it was stored with another schema. Called once at startup.
+pub(crate) fn load_catalogue(
+    path: &Path,
+    corrections: HashMap<String, CorrectionEntry>,
+) -> Catalogue {
+    let stored = std::fs::read(path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<StoredCatalogue>(&bytes).ok())
+        .filter(|s| s.schema == CATALOGUE_SCHEMA);
+    match stored {
+        Some(stored) => Catalogue::from_parts(stored.result, wfcd::stored_details(), corrections),
+        None => {
+            info!("no usable stored catalogue; starting from the fallback items");
+            let result = FetchResult {
+                items: wfcd::fallback_items(),
+                recipes: HashMap::new(),
+                relic_drops: HashMap::new(),
+                relic_rewards: HashMap::new(),
+                blueprint_names: HashMap::new(),
+                wiki_reward_names: Default::default(),
+                syndicate_catalog: HashMap::new(),
+                weapon_dispositions: HashMap::new(),
+            };
+            Catalogue::from_parts(result, hexdesk_items::Index::default(), corrections)
+        }
     }
 }
 
@@ -424,16 +342,15 @@ pub(crate) fn load_items_cache(path: &PathBuf) -> Option<Vec<WfcdItem>> {
 /// back for one full interval instead of running it at the launch tick.
 pub fn refresh_catalogue(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
-    // A valid ETag is not enough when a local cache built from the download is
-    // gone: an unchanged answer would leave it empty until the sources change.
-    let cache_missing =
-        !state.items_cache_path.exists() || !state.relic_rewards_cache_path.exists();
+    // A valid ETag is not enough when the stored catalogue is gone: an
+    // unchanged answer would leave it empty until the sources change.
+    let cache_missing = !state.catalogue_path.exists();
     let fetched = wfcd::fetch_items(None, force || cache_missing)?;
-    let result = match fetched {
-        cache::Fetched::New(r, _) => r,
+    let (result, details) = match fetched {
+        cache::Fetched::New(built, _) => built,
         cache::Fetched::NotModified => return Ok(()),
     };
-    let count = apply_catalogue(&state, result)?;
+    let count = apply_catalogue(&state, result, details);
     info!(items = count, "catalogue refreshed in background");
     let _ = app.emit(events::CATALOGUE_UPDATED, count);
     Ok(())
@@ -585,5 +502,40 @@ mod unmatched_paths_tests {
             log_unmatched_paths(&blob, &HashMap::new(), &HashMap::new(), &HashSet::new())
         });
         assert!(entries.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod store_tests {
+    use super::*;
+
+    fn temp_path(name: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!("hexdesk-{name}-{}.json", std::process::id()))
+    }
+
+    #[test]
+    fn a_stored_catalogue_loads_whole_after_a_restart() {
+        let mut result = load_catalogue(Path::new("no stored catalogue"), HashMap::new()).stored();
+        result.recipes.insert("/Lotus/Built".into(), Vec::new());
+        result.wiki_reward_names.insert("forma blueprint".into());
+        let catalogue =
+            Catalogue::from_parts(result, hexdesk_items::Index::default(), HashMap::new());
+        let path = temp_path("catalogue-roundtrip");
+        store_catalogue(&path, &catalogue);
+
+        let loaded = load_catalogue(&path, HashMap::new());
+        assert_eq!(loaded.items.len(), catalogue.items.len());
+        assert!(loaded.recipes.contains_key("/Lotus/Built"));
+        assert!(loaded.wiki_reward_names.contains("forma blueprint"));
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn a_catalogue_stored_with_another_schema_is_not_used() {
+        let path = temp_path("catalogue-old-schema");
+        std::fs::write(&path, r#"{"schema":0,"result":{}}"#).unwrap();
+        let loaded = load_catalogue(&path, HashMap::new());
+        assert!(is_incomplete(&loaded), "the fallback asks for a rebuild");
+        let _ = std::fs::remove_file(path);
     }
 }
