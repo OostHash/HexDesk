@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::io::{Cursor, Read};
+use std::io::Cursor;
 use std::sync::Mutex;
 use tracing::{info, warn};
 
@@ -103,12 +103,7 @@ fn fetch_wiki_reward_names() -> HashSet<String> {
     // Structured Lua table with Item + Part fields per relic reward entry.
     let url_mod = "https://wiki.warframe.com/api.php?\
                    action=parse&page=Module:Void&prop=wikitext&format=json";
-    if let Some(body) = ureq::get(url_mod)
-        .header("User-Agent", concat!("HexDesk/", env!("CARGO_PKG_VERSION")))
-        .call()
-        .ok()
-        .and_then(|mut r| r.body_mut().read_to_string().ok())
-    {
+    if let Ok(body) = crate::net::get_text(url_mod) {
         let wikitext = serde_json::from_str::<serde_json::Value>(&body)
             .ok()
             .and_then(|v| v["parse"]["wikitext"]["*"].as_str().map(|s| s.to_string()))
@@ -138,17 +133,11 @@ fn fetch_wiki_reward_names() -> HashSet<String> {
     // canonical display names used on the reward selection screen.
     let url_br = "https://wiki.warframe.com/api.php?\
                   action=parse&page=Void_Relic/ByRelic&prop=text&format=json";
-    if let Some(html) = ureq::get(url_br)
-        .header("User-Agent", concat!("HexDesk/", env!("CARGO_PKG_VERSION")))
-        .call()
-        .ok()
-        .and_then(|mut r| r.body_mut().read_to_string().ok())
-        .and_then(|b| {
-            serde_json::from_str::<serde_json::Value>(&b)
-                .ok()
-                .and_then(|v| v["parse"]["text"]["*"].as_str().map(|s| s.to_string()))
-        })
-    {
+    if let Some(html) = crate::net::get_text(url_br).ok().and_then(|b| {
+        serde_json::from_str::<serde_json::Value>(&b)
+            .ok()
+            .and_then(|v| v["parse"]["text"]["*"].as_str().map(|s| s.to_string()))
+    }) {
         // Extract text from anchor tags inside table cells.
         // Reward names appear as <a ...>Item Name</a> in the Common/Uncommon/Rare columns.
         // We capture every linked name that looks like a relic reward:
@@ -950,16 +939,7 @@ fn parse_relic_item_names(json: Option<&serde_json::Value>) -> HashMap<String, S
 #[allow(dead_code)]
 fn fetch_export_index() -> Result<Vec<String>, String> {
     let index_url = "https://origin.warframe.com/PublicExport/index_en.txt.lzma";
-    let resp = ureq::get(index_url)
-        .header("User-Agent", concat!("HexDesk/", env!("CARGO_PKG_VERSION")))
-        .call()
-        .map_err(|e| format!("index fetch: {}", e))?;
-
-    let mut compressed = Vec::new();
-    resp.into_body()
-        .into_reader()
-        .read_to_end(&mut compressed)
-        .map_err(|e| format!("index read: {}", e))?;
+    let compressed = crate::net::get(index_url, None).map_err(|e| format!("index fetch: {}", e))?;
 
     // Decompress LZMA1 "alone" format (13-byte header + raw stream)
     let mut decompressed = Vec::new();

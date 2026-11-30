@@ -1697,6 +1697,7 @@ dependencies = [
  "hexdesk-diag",
  "hexdesk-items",
  "hexdesk-logging",
+ "hexdesk-net",
  "hexdesk-overlays",
  "hexdesk-persist",
  "hexdesk-platform",
@@ -1737,13 +1738,13 @@ name = "hexdesk-capture"
 version = "1.3.0"
 dependencies = [
  "hexdesk-model",
+ "hexdesk-net",
  "ocrs",
  "rten",
  "serde",
  "serde_json",
  "sha2 0.11.2",
  "tracing",
- "ureq",
  "windows 0.62.2",
  "windows-sys 0.61.2",
 ]

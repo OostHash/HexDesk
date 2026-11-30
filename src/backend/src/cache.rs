@@ -214,63 +214,27 @@ fn report<T>(
     (data, source, warning)
 }
 
-/// Bodies past this are refused as runaway responses. The catalogue sources are
-/// the largest bodies we pull, and All.json alone is ~30 MB.
-const MAX_BODY_BYTES: u64 = 256 * 1024 * 1024;
+/// The catalogue sources are the largest bodies we pull (All.json alone is
+/// ~30 MB), so they get far longer than the client's default timeout.
+const CATALOGUE_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// GET `url`, asking the server to skip the body when `etag` still matches.
 pub fn get_conditional(url: &str, etag: Option<&str>) -> Result<Fetched<String>, String> {
-    let mut req = ureq::get(url)
-        .header(
-            "User-Agent",
-            concat!("HexDesk/", env!("CARGO_PKG_VERSION")),
-        )
-        // Generous because of the body sizes, but bounded: ureq has no default
-        // timeout, and a black-holed connection here would otherwise hang the
-        // caller, and with it the refresh lock, forever.
-        .config()
-        .timeout_global(Some(std::time::Duration::from_secs(300)))
-        .build();
-    if let Some(tag) = etag {
-        req = req.header("If-None-Match", tag);
-    }
-    match req.call() {
-        // ureq hands back 3xx it did not follow as a success, so a confirmed
-        // copy arrives here rather than in the error arm below.
-        Ok(resp) if resp.status() == 304 => Ok(Fetched::NotModified),
-        Ok(resp) => {
-            let header = |name: &str| {
-                resp.headers()
-                    .get(name)
-                    .and_then(|v| v.to_str().ok())
-                    .map(str::to_string)
-            };
-            let etag = header("etag");
-            // Not `read_to_string()`: ureq caps that at 10 MB.
-            use std::io::Read;
-            // Capped so a lying Content-Length cannot make us allocate the
-            // whole cap up front.
-            let hint = header("content-length")
-                .and_then(|v| v.parse::<usize>().ok())
-                .unwrap_or(0)
-                .min(64 * 1024 * 1024);
-            let mut body = Vec::with_capacity(hint);
-            // One byte past the cap so a body of exactly the cap's size is
-            // distinguishable from a truncated one.
-            resp.into_body()
-                .into_reader()
-                .take(MAX_BODY_BYTES + 1)
-                .read_to_end(&mut body)
-                .map_err(|e| e.to_string())?;
-            if body.len() as u64 > MAX_BODY_BYTES {
-                return Err(format!(
-                    "{url}: response body exceeds {MAX_BODY_BYTES} bytes"
-                ));
-            }
-            let body = String::from_utf8(body).map_err(|e| e.to_string())?;
+    let options = hexdesk_net::Options {
+        timeout: Some(CATALOGUE_TIMEOUT),
+        etag: etag.map(str::to_string),
+    };
+    let response = crate::net::client()
+        .send_with(&hexdesk_net::Request::get(url), &options)
+        .map_err(|e| e.to_string())?;
+    match response.status {
+        304 => Ok(Fetched::NotModified),
+        _ if response.is_success() => {
+            let etag = response.header("etag").map(str::to_string);
+            let body = String::from_utf8(response.body).map_err(|e| format!("{url}: {e}"))?;
             Ok(Fetched::New(body, etag))
         }
-        Err(e) => Err(e.to_string()),
+        status => Err(format!("{url}: HTTP {status}")),
     }
 }
 

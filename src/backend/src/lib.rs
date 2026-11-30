@@ -38,6 +38,7 @@ mod logging;
 mod mem_regions;
 mod memory_scanner;
 mod monitor;
+mod net;
 mod ocr;
 mod overlay_key;
 mod overlays;

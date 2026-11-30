@@ -238,12 +238,7 @@ fn load_riven_csv_from_url() -> Result<HashMap<String, RivenEntry>, String> {
             "https://docs.google.com/spreadsheets/d/{}/export?format=csv&gid={}",
             RIVEN_SHEET_ID, gid
         );
-        match ureq::get(&url)
-            .header("User-Agent", concat!("HexDesk/", env!("CARGO_PKG_VERSION")))
-            .call()
-            .map_err(|e| e.to_string())
-            .and_then(|mut r| r.body_mut().read_to_string().map_err(|e| e.to_string()))
-        {
+        match crate::net::get_text(&url) {
             Ok(csv) => {
                 combined.extend(parse_riven_csv(&csv));
             }

@@ -73,24 +73,23 @@ const PRICING_BASE: &str = "https://raw.githubusercontent.com/OostHash/HexDeskPr
 #[tracing::instrument(target = "hexdesk::market", level = "debug", skip_all)]
 pub(crate) fn fetch_relics_run_data() -> (HashMap<String, u32>, HashMap<String, u32>) {
     // items.json gives the authoritative name → WFM slug mapping for every tradeable item.
-    let name_to_slug: HashMap<String, String> = ureq::get(&format!("{}/items.json", PRICING_BASE))
-        .call()
-        .ok()
-        .and_then(|mut r| r.body_mut().read_json::<Vec<serde_json::Value>>().ok())
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|v| {
-            let name = v["i18n"]["en"]["name"].as_str()?.to_lowercase();
-            let slug = v["slug"].as_str()?.to_string();
-            Some((name, slug))
-        })
-        .collect();
+    let name_to_slug: HashMap<String, String> = crate::net::get_json::<Vec<serde_json::Value>>(
+        &format!("{}/items.json", PRICING_BASE),
+        None,
+    )
+    .ok()
+    .unwrap_or_default()
+    .into_iter()
+    .filter_map(|v| {
+        let name = v["i18n"]["en"]["name"].as_str()?.to_lowercase();
+        let slug = v["slug"].as_str()?.to_string();
+        Some((name, slug))
+    })
+    .collect();
 
     let price_json: serde_json::Value =
-        ureq::get(&format!("{}/price_history_latest.json", PRICING_BASE))
-            .call()
+        crate::net::get_json(&format!("{}/price_history_latest.json", PRICING_BASE), None)
             .ok()
-            .and_then(|mut r| r.body_mut().read_json().ok())
             .unwrap_or_default();
 
     let mut by_name: HashMap<String, u32> = HashMap::new();

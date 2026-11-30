@@ -29,6 +29,9 @@ const MAX_HEAD: usize = 16 * 1024;
 /// A browser keeps idle connections around; close ours after this long.
 const IDLE: std::time::Duration = std::time::Duration::from_secs(15);
 
+/// Images are small; a download that takes longer than this has stalled.
+const IMAGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
+
 /// Serves requests on one connection until the client closes it, asks to
 /// close, goes idle, or sends something we cannot parse.
 async fn serve_connection(mut stream: tokio::net::TcpStream, dir: Arc<PathBuf>) {
@@ -170,7 +173,6 @@ pub(crate) async fn prewarm_image_cache(state: tauri::State<'_, AppState>) -> Re
     let cache_dir = Arc::new(state.img_cache_dir.clone());
 
     tokio::task::spawn_blocking(move || {
-        use std::io::Read;
         let names: Vec<String> = items
             .iter()
             .filter_map(|i| i.image_name.clone())
@@ -184,32 +186,16 @@ pub(crate) async fn prewarm_image_cache(state: tauri::State<'_, AppState>) -> Re
         }
         debug!(count = names.len(), "prewarming images in background");
 
-        let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(std::time::Duration::from_secs(10)))
-            .build()
-            .into();
-
         for chunk in names.chunks(8) {
             let handles: Vec<_> = chunk
                 .iter()
                 .map(|name| {
                     let dir = Arc::clone(&cache_dir);
                     let name = name.clone();
-                    let agent = agent.clone();
                     std::thread::spawn(move || {
                         let url = format!("https://cdn.warframestat.us/img/{}", name);
-                        if let Ok(resp) = agent.get(&url).call() {
-                            let mut buf = Vec::new();
-                            // Limit to 5 MB to prevent memory exhaustion from malformed responses
-                            if resp
-                                .into_body()
-                                .into_reader()
-                                .take(5 * 1024 * 1024)
-                                .read_to_end(&mut buf)
-                                .is_ok()
-                            {
-                                let _ = std::fs::write(dir.join(&name), buf);
-                            }
+                        if let Ok(buf) = crate::net::get(&url, Some(IMAGE_TIMEOUT)) {
+                            let _ = std::fs::write(dir.join(&name), buf);
                         }
                     })
                 })

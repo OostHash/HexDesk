@@ -10,10 +10,8 @@ static LANG: std::sync::OnceLock<std::collections::HashMap<String, String>> =
 
 fn get_lang() -> &'static std::collections::HashMap<String, String> {
     LANG.get_or_init(|| {
-        ureq::get("https://raw.githubusercontent.com/WFCD/warframe-worldstate-data/master/data/languages.json")
-            .call()
+        crate::net::get_json::<serde_json::Value>("https://raw.githubusercontent.com/WFCD/warframe-worldstate-data/master/data/languages.json", None)
             .ok()
-            .and_then(|mut r| r.body_mut().read_json::<serde_json::Value>().ok())
             .and_then(|v| v.as_object().map(|obj| {
                 obj.iter().filter_map(|(k, val)| {
                     let text = val.get("value")?.as_str()?;
@@ -47,10 +45,8 @@ static SOL_NODES: std::sync::OnceLock<std::collections::HashMap<String, SolNode>
 
 fn get_sol_nodes() -> &'static std::collections::HashMap<String, SolNode> {
     SOL_NODES.get_or_init(|| {
-        ureq::get("https://raw.githubusercontent.com/WFCD/warframe-worldstate-data/master/data/solNodes.json")
-            .call()
+        crate::net::get_json::<serde_json::Value>("https://raw.githubusercontent.com/WFCD/warframe-worldstate-data/master/data/solNodes.json", None)
             .ok()
-            .and_then(|mut r| r.body_mut().read_json::<serde_json::Value>().ok())
             .and_then(|v| v.as_object().map(|obj| {
                 obj.iter().filter_map(|(k, val)| {
                     let display = val.get("value")?.as_str()?.to_string();
@@ -884,30 +880,20 @@ pub(crate) async fn fetch_worldstate(
             }
             return Ok((result, None));
         }
-        let raw = ureq::get("https://api.warframe.com/cdn/worldState.php")
-            .header("User-Agent", concat!("HexDesk/", env!("CARGO_PKG_VERSION")))
-            .config()
-            .timeout_global(Some(std::time::Duration::from_secs(20)))
-            .build()
-            .call()
-            .map_err(|e| format!("worldstate fetch failed: {}", e))?
-            .body_mut()
-            .read_json::<serde_json::Value>()
-            .map_err(|e| format!("worldstate parse failed: {}", e))?;
+        let raw = crate::net::get_json::<serde_json::Value>(
+            "https://api.warframe.com/cdn/worldState.php",
+            Some(std::time::Duration::from_secs(20)),
+        )
+        .map_err(|e| format!("worldstate fetch failed: {}", e))?;
         let mut result = parse_worldstate_value(&raw, now_ms, &catalog);
 
         // Fetch news/promotions from Steam — official Warframe community announcements only.
         // warframestat.us/pc/news was removed from that API entirely.
-        let news: Vec<serde_json::Value> = ureq::get(
-            "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=230410&count=10&maxlength=500&format=json"
+        let news: Vec<serde_json::Value> = crate::net::get_json::<serde_json::Value>(
+            "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=230410&count=10&maxlength=500&format=json",
+            Some(std::time::Duration::from_secs(10)),
         )
-            .header("User-Agent", concat!("HexDesk/", env!("CARGO_PKG_VERSION")))
-            .config()
-            .timeout_global(Some(std::time::Duration::from_secs(10)))
-            .build()
-            .call()
             .ok()
-            .and_then(|mut r| r.body_mut().read_json::<serde_json::Value>().ok())
             .and_then(|v| v["appnews"]["newsitems"].as_array().cloned())
             .unwrap_or_default()
             .into_iter()

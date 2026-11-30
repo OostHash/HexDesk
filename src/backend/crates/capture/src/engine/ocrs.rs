@@ -3,7 +3,6 @@
 //! some LTSC and managed Windows images, other platforms. Its two model
 //! files (about 12 MB) are downloaded to the model folder on first use.
 
-use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
@@ -58,6 +57,17 @@ fn sha256_hex(bytes: &[u8]) -> String {
         .collect()
 }
 
+/// The models are several megabytes, so a slow connection gets far longer
+/// than the client's default timeout.
+const MODEL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// The client for the model downloads. They share no host or rate limit with
+/// the app's other requests, so this crate keeps its own.
+fn client() -> &'static hexdesk_net::Client {
+    static CLIENT: OnceLock<hexdesk_net::Client> = OnceLock::new();
+    CLIENT.get_or_init(|| hexdesk_net::Client::new(hexdesk_net::Config::default()))
+}
+
 /// Writes to a `.tmp` file and renames it when complete, so a cut-off
 /// download is never taken for a model.
 fn download(model: &ModelFile, dest: &Path) -> Result<(), String> {
@@ -66,14 +76,17 @@ fn download(model: &ModelFile, dest: &Path) -> Result<(), String> {
         model = model.name,
         "OCR model download started"
     );
-    let mut body = Vec::new();
-    ureq::get(model.url)
-        .call()
-        .map_err(|e| format!("download {}: {e}", model.url))?
-        .into_body()
-        .into_reader()
-        .read_to_end(&mut body)
-        .map_err(|e| format!("read {}: {e}", model.url))?;
+    let options = hexdesk_net::Options {
+        timeout: Some(MODEL_TIMEOUT),
+        ..hexdesk_net::Options::default()
+    };
+    let response = client()
+        .send_with(&hexdesk_net::Request::get(model.url), &options)
+        .map_err(|e| format!("download {e}"))?;
+    if !response.is_success() {
+        return Err(format!("download {}: HTTP {}", model.url, response.status));
+    }
+    let body = response.body;
     if !valid_model(&body, model) {
         return Err(format!(
             "{} did not match the expected size and SHA-256 checksum",
