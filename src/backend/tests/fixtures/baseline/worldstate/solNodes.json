@@ -1,0 +1,202 @@
+{
+ "SolNode11": {
+  "value": "Tharsis (Mars)",
+  "enemy": "Corpus",
+  "type": "Mobile Defense"
+ },
+ "SolNode15": {
+  "value": "Pacific (Earth)",
+  "enemy": "Grineer",
+  "type": "Rescue"
+ },
+ "SolNode22": {
+  "value": "Tessera (Venus)",
+  "enemy": "Corpus",
+  "type": "Defense"
+ },
+ "SolNode30": {
+  "value": "Olympus (Mars)",
+  "enemy": "Grineer",
+  "type": "Disruption"
+ },
+ "SolNode38": {
+  "value": "Minthe (Pluto)",
+  "enemy": "Corpus",
+  "type": "Mobile Defense"
+ },
+ "SolNode39": {
+  "value": "Everest (Earth)",
+  "enemy": "Grineer",
+  "type": "Excavation"
+ },
+ "SolNode45": {
+  "value": "Ara (Mars)",
+  "enemy": "Grineer",
+  "type": "Capture"
+ },
+ "SolNode50": {
+  "value": "Numa (Saturn)",
+  "enemy": "Grineer",
+  "type": "Rescue"
+ },
+ "SolNode51": {
+  "value": "Hades (Pluto)",
+  "enemy": "Corpus",
+  "type": "Assassination"
+ },
+ "SolNode58": {
+  "value": "Hellas (Mars)",
+  "enemy": "Grineer",
+  "type": "Extermination"
+ },
+ "SolNode59": {
+  "value": "Eurasia (Earth)",
+  "enemy": "Grineer",
+  "type": "Mobile Defense"
+ },
+ "SolNode62": {
+  "value": "Neso (Neptune)",
+  "enemy": "Corpus",
+  "type": "Extermination"
+ },
+ "SolNode99": {
+  "value": "War (Mars)",
+  "enemy": "Grineer",
+  "type": "Assassination"
+ },
+ "SolNode104": {
+  "value": "Fossa (Venus)",
+  "enemy": "Corpus",
+  "type": "Assassination"
+ },
+ "SolNode123": {
+  "value": "V Prime (Venus)",
+  "enemy": "Corpus",
+  "type": "Survival"
+ },
+ "SolNode126": {
+  "value": "Metis (Jupiter)",
+  "enemy": "Corpus",
+  "type": "Rescue"
+ },
+ "SolNode132": {
+  "value": "Bode (Ceres)",
+  "enemy": "Grineer",
+  "type": "Spy"
+ },
+ "SolNode138": {
+  "value": "Ludi (Ceres)",
+  "enemy": "Grineer",
+  "type": "Hijack"
+ },
+ "SolNode147": {
+  "value": "Cinxia (Ceres)",
+  "enemy": "Grineer",
+  "type": "Interception"
+ },
+ "SolNode172": {
+  "value": "Xini (Eris)",
+  "enemy": "Infested",
+  "type": "Interception"
+ },
+ "SolNode175": {
+  "value": "Naeglar (Eris)",
+  "enemy": "Infested",
+  "type": "Hive"
+ },
+ "SolNode191": {
+  "value": "Marid (Sedna)",
+  "enemy": "Grineer",
+  "type": "Hijack"
+ },
+ "SolNode209": {
+  "value": "Morax (Europa)",
+  "enemy": "Corpus",
+  "type": "Mobile Defense"
+ },
+ "SolNode214": {
+  "value": "Sorath (Europa)",
+  "enemy": "Corpus",
+  "type": "Hijack"
+ },
+ "SolNode216": {
+  "value": "Valefor (Europa)",
+  "enemy": "Corpus",
+  "type": "Excavation"
+ },
+ "SolNode706": {
+  "value": "Horend (Deimos)",
+  "enemy": "Infested",
+  "type": "Capture"
+ },
+ "SolNode707": {
+  "value": "Hyf (Deimos)",
+  "enemy": "Infested",
+  "type": "Defense"
+ },
+ "SolNode744": {
+  "value": "Taveuni (Kuva Fortress)",
+  "enemy": "Grineer",
+  "type": "Survival"
+ },
+ "SolNode748": {
+  "value": "Garus (Kuva Fortress)",
+  "enemy": "Grineer",
+  "type": "Rescue"
+ },
+ "SettlementNode12": {
+  "value": "Monolith (Phobos)",
+  "enemy": "Corpus",
+  "type": "Rescue"
+ },
+ "SettlementNode15": {
+  "value": "Sharpless (Phobos)",
+  "enemy": "Corpus",
+  "type": "Mobile Defense"
+ },
+ "MercuryHUB": {
+  "value": "Larunda Relay (Mercury)",
+  "enemy": "Grineer",
+  "type": "Relay"
+ },
+ "VenusHUB": {
+  "value": "Vesper Relay (Venus)",
+  "enemy": "Corpus",
+  "type": "Relay"
+ },
+ "ErisHUB": {
+  "value": "Kuiper Relay (Eris)",
+  "enemy": "Infested",
+  "type": "Relay"
+ },
+ "EuropaHUB": {
+  "value": "Leonov Relay (Europa)",
+  "enemy": "Corpus",
+  "type": "Relay"
+ },
+ "TradeHUB1": {
+  "value": "Maroo's Bazaar (Mars)",
+  "enemy": "Corpus",
+  "type": "Relay"
+ },
+ "CrewBattleNode509": {
+  "value": "Iota Temple (Earth)",
+  "enemy": "Grineer",
+  "type": "Skirmish"
+ },
+ "CrewBattleNode512": {
+  "value": "Orvin-Haarc (Venus)",
+  "enemy": "Corpus",
+  "type": "Spy"
+ },
+ "CrewBattleNode521": {
+  "value": "Enkidu Ice Drifts (Neptune)",
+  "enemy": "Corpus",
+  "type": "Survival"
+ },
+ "CrewBattleNode533": {
+  "value": "Nodo Gap (Saturn)",
+  "enemy": "Grineer",
+  "type": "Skirmish"
+ }
+}

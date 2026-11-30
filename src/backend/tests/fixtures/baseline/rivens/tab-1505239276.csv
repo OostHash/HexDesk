@@ -1,0 +1,13 @@
+WEAPON,POSITIVE STATS:,,,,NEGATIVE STATS:,,,Notes:
+acrid,CD/MS/DMG/FR/CC CORRO/VIRAL/WeakDMG or DMG/MS/SC SDMG,,,,ZOOM/REC,,,
+aegrit,CC CD DMG,,,,ZOOM/REC/IMP,,,
+afuris,CD/MS/DMG/FR/CC/PT CORRO/VIRAL/WeakDMG,,,,ZOOM/PUNC/PFS,,,
+akarius,MS DMG/SC/ELEMENT or CD/MS/DMG/FR CORRO/VIRAL/AEFF,,,,ZOOM/REC/IMP,,,
+akbolto,CD/MS/DMG/FR/CC/PT CORRO/VIRAL/WeakDMG,,,,ZOOM/REC/PUNC,,,(NOTE: negative PUNC hurts some if you can reliablly proc it because each stack of PUNC gives 5%CC each with max stack of 5)
+akbronco,CD/MS/DMG/FR/CC/PT/SC CORRO/VIRAL/SDMG,,,,ZOOM/REC/IMP,,,
+akjagara,CD/MS/DMG/FR/CC/PT CORRO/VIRAL/WeakDMG,,,,ZOOM/REC/PFS/SLASH,,,
+aklato,CD/MS/DMG/FR/PT CORRO/VIRAL/WeakDMG,,,,ZOOM/REC/PFS,,,
+aklex,CD/MS/DMG/FR/CC/PT CORRO/VIRAL/WeakDMG,,,,ZOOM/PFS/PUNC,,,
+akmagnus,CD/MS/DMG/FR/CC/PT CORRO/VIRAL/WeakDMG,,,,ZOOM/IMP/PUNC/PFS/REC,,,(NOTE: negative PUNC hurts some if you can reliablly proc it because each stack of PUNC gives 5%CC each with max stack of 5)
+aksomati,CD/MS/DMG/FR/CC/PT CORRO/VIRAL/WeakDMG,,,,ZOOM/REC/PUNC/PFS,,,(NOTE: negative PUNC hurts some if you can reliablly proc it because each stack of PUNC gives 5%CC each with max stack of 5)
+aksondol,CD/MS/DMG/FR/CC/PT CORRO/VIRAL/WeakDMG,,,,ZOOM/REC/PUNC,,,(NOTE: negative PUNC hurts some if you can reliablly proc it because each stack of PUNC gives 5%CC each with max stack of 5)

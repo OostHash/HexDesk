@@ -1,0 +1,646 @@
+[
+  {
+    "name": "Kavasa Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Parts",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Kavasa Prime Buckle",
+        "unique_name": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Shade Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Shade Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Ash Prime",
+    "parent": {
+      "category": "Warframes",
+      "ducats": null,
+      "image_name": "AshPrime.png",
+      "masterable": true,
+      "mastery_req": 0,
+      "max_level_cap": null,
+      "name": "Ash Prime",
+      "unique_name": "/Lotus/Powersuits/Ninja/AshPrime",
+      "vaulted": true
+    },
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Ash Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint",
+        "vaulted": true
+      },
+      {
+        "category": "Blueprints",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Ash Prime Chassis Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint",
+        "vaulted": true
+      },
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Ash Prime Neuroptics Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint",
+        "vaulted": true
+      },
+      {
+        "category": "Blueprints",
+        "ducats": 100,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Ash Prime Systems Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint",
+        "vaulted": true
+      }
+    ]
+  },
+  {
+    "name": "Banshee Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 100,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Banshee Prime Systems Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Caliban Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 100,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Caliban Prime Neuroptics Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Harrow Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Harrow Prime Neuroptics Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Inaros Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 100,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Inaros Prime Neuroptics Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Revenant Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Revenant Prime Systems Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Trinity Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Trinity Prime Systems Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Voruna Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Voruna Prime Chassis Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Wisp Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Wisp Prime Systems Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Aklex Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Aklex Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint",
+        "vaulted": null
+      },
+      {
+        "category": "Parts",
+        "ducats": 100,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Aklex Prime Link",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Braton Prime",
+    "parent": {
+      "category": "Primary",
+      "ducats": null,
+      "image_name": "BratonPrime.png",
+      "masterable": true,
+      "mastery_req": 8,
+      "max_level_cap": null,
+      "name": "Braton Prime",
+      "unique_name": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+      "vaulted": false
+    },
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Braton Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint",
+        "vaulted": false
+      },
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": "GenericGunPrimeBarrel.png",
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Braton Prime Barrel",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel",
+        "vaulted": false
+      },
+      {
+        "category": "Parts",
+        "ducats": 45,
+        "image_name": "GenericGunPrimeReceiver.png",
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Braton Prime Receiver",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver",
+        "vaulted": false
+      },
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": "GenericGunPrimeStock.png",
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Braton Prime Stock",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock",
+        "vaulted": false
+      }
+    ]
+  },
+  {
+    "name": "Bronco Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Bronco Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint",
+        "vaulted": null
+      },
+      {
+        "category": "Parts",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Bronco Prime Barrel",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Fragor Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Fragor Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint",
+        "vaulted": null
+      },
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Fragor Prime Head",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Karyst Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Karyst Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Lex Prime",
+    "parent": {
+      "category": "Secondary",
+      "ducats": null,
+      "image_name": "LexPrime.png",
+      "masterable": true,
+      "mastery_req": 8,
+      "max_level_cap": null,
+      "name": "Lex Prime",
+      "unique_name": "/Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex",
+      "vaulted": false
+    },
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Lex Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint",
+        "vaulted": false
+      },
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": "GenericGunPrimeBarrel.png",
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Lex Prime Barrel",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel",
+        "vaulted": false
+      },
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": "GenericGunPrimeReceiver.png",
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Lex Prime Receiver",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver",
+        "vaulted": false
+      }
+    ]
+  },
+  {
+    "name": "Panthera Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Panthera Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Orthos Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Orthos Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Euphona Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Euphona Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Cernos Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Cernos Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Nikana Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 100,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Nikana Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint",
+        "vaulted": null
+      },
+      {
+        "category": "Parts",
+        "ducats": 100,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Nikana Prime Hilt",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Afuris Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Parts",
+        "ducats": 100,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Afuris Prime Receiver",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Akstiletto Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Parts",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Akstiletto Prime Barrel",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel",
+        "vaulted": null
+      },
+      {
+        "category": "Parts",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Akstiletto Prime Receiver",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Carrier Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Carrier Prime Carapace",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace",
+        "vaulted": null
+      },
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Carrier Prime Systems",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Dual Kamas Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Parts",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Dual Kamas Prime Handle",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Fang Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Fang Prime Blade",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade",
+        "vaulted": null
+      },
+      {
+        "category": "Parts",
+        "ducats": 25,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Fang Prime Handle",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Sarofang Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Sarofang Prime Handle",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle",
+        "vaulted": null
+      }
+    ]
+  },
+  {
+    "name": "Scourge Prime",
+    "parent": null,
+    "parts": [
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Scourge Prime Blade",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade",
+        "vaulted": null
+      }
+    ]
+  }
+]

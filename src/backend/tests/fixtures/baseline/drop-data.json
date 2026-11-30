@@ -1,0 +1,1588 @@
+{
+ "relics": [
+  {
+   "_id": "4e4d817f8c2d887316c6d8add253403e",
+   "relicName": "A1",
+   "rewards": [
+    {
+     "_id": "6733cc5298452209aa29dd72027c7df1",
+     "chance": 11,
+     "itemName": "Akstiletto Prime Barrel",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6ba52f6e23e8287537282806067bf7b8",
+     "chance": 25.33,
+     "itemName": "Trinity Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "be65d90227adf6db51fc87cf9192e557",
+     "chance": 25.33,
+     "itemName": "Fragor Prime Head",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "c6cbe7d5d07910d668b0f357c89fef35",
+     "chance": 11,
+     "itemName": "Dual Kamas Prime Handle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "c534d3c6c7c29b9891620a6411234912",
+     "chance": 25.33,
+     "itemName": "Braton Prime Stock",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "91a0180400d23eae4a8f6e4d1dbfb1d6",
+     "chance": 2,
+     "itemName": "Nikana Prime Blueprint",
+     "rarity": "Rare"
+    }
+   ],
+   "state": "Intact",
+   "tier": "Axi"
+  },
+  {
+   "_id": "cfa4088e78509e3bf0a5e42f88caa087",
+   "relicName": "A1",
+   "rewards": [
+    {
+     "_id": "6733cc5298452209aa29dd72027c7df1",
+     "chance": 13,
+     "itemName": "Akstiletto Prime Barrel",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6ba52f6e23e8287537282806067bf7b8",
+     "chance": 23.33,
+     "itemName": "Trinity Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "be65d90227adf6db51fc87cf9192e557",
+     "chance": 23.33,
+     "itemName": "Fragor Prime Head",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "c6cbe7d5d07910d668b0f357c89fef35",
+     "chance": 13,
+     "itemName": "Dual Kamas Prime Handle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "c534d3c6c7c29b9891620a6411234912",
+     "chance": 23.33,
+     "itemName": "Braton Prime Stock",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "91a0180400d23eae4a8f6e4d1dbfb1d6",
+     "chance": 4,
+     "itemName": "Nikana Prime Blueprint",
+     "rarity": "Rare"
+    }
+   ],
+   "state": "Exceptional",
+   "tier": "Axi"
+  },
+  {
+   "_id": "027d5cc0bb13b6934a325880afe57c26",
+   "relicName": "A1",
+   "rewards": [
+    {
+     "_id": "6733cc5298452209aa29dd72027c7df1",
+     "chance": 17,
+     "itemName": "Akstiletto Prime Barrel",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6ba52f6e23e8287537282806067bf7b8",
+     "chance": 20,
+     "itemName": "Trinity Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "be65d90227adf6db51fc87cf9192e557",
+     "chance": 20,
+     "itemName": "Fragor Prime Head",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "c6cbe7d5d07910d668b0f357c89fef35",
+     "chance": 17,
+     "itemName": "Dual Kamas Prime Handle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "c534d3c6c7c29b9891620a6411234912",
+     "chance": 20,
+     "itemName": "Braton Prime Stock",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "91a0180400d23eae4a8f6e4d1dbfb1d6",
+     "chance": 6,
+     "itemName": "Nikana Prime Blueprint",
+     "rarity": "Rare"
+    }
+   ],
+   "state": "Flawless",
+   "tier": "Axi"
+  },
+  {
+   "_id": "bb4a71c60de398558c79ccb0b935a2cc",
+   "relicName": "A1",
+   "rewards": [
+    {
+     "_id": "6733cc5298452209aa29dd72027c7df1",
+     "chance": 20,
+     "itemName": "Akstiletto Prime Barrel",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6ba52f6e23e8287537282806067bf7b8",
+     "chance": 16.67,
+     "itemName": "Trinity Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "be65d90227adf6db51fc87cf9192e557",
+     "chance": 16.67,
+     "itemName": "Fragor Prime Head",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "c6cbe7d5d07910d668b0f357c89fef35",
+     "chance": 20,
+     "itemName": "Dual Kamas Prime Handle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "c534d3c6c7c29b9891620a6411234912",
+     "chance": 16.67,
+     "itemName": "Braton Prime Stock",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "91a0180400d23eae4a8f6e4d1dbfb1d6",
+     "chance": 10,
+     "itemName": "Nikana Prime Blueprint",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Radiant",
+   "tier": "Axi"
+  },
+  {
+   "_id": "ed832f97b4cb15154ecfe434ec1b7da1",
+   "relicName": "A16",
+   "rewards": [
+    {
+     "_id": "865162e0c5cc45a90af96e509a2d7741",
+     "chance": 2,
+     "itemName": "Afuris Prime Receiver",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "4eff4c63afef4d3bedcd65cee044154f",
+     "chance": 11,
+     "itemName": "Revenant Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6ebd0aff756e67d123300d0fdfede9f4",
+     "chance": 11,
+     "itemName": "Harrow Prime Neuroptics Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "b1ad4e41abba608f102acc4fa12781fa",
+     "chance": 25.33,
+     "itemName": "Scourge Prime Blade",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "74a6140f2c1bb7ec7ca14c64e5e3eef5",
+     "chance": 25.33,
+     "itemName": "Braton Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2aeb605b226d5a8caaf58ef1d3d9e537",
+     "chance": 25.33,
+     "itemName": "Fang Prime Handle",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Intact",
+   "tier": "Axi"
+  },
+  {
+   "_id": "ba3b4bd74a910dc5724b767ab87db9d0",
+   "relicName": "A16",
+   "rewards": [
+    {
+     "_id": "865162e0c5cc45a90af96e509a2d7741",
+     "chance": 4,
+     "itemName": "Afuris Prime Receiver",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "4eff4c63afef4d3bedcd65cee044154f",
+     "chance": 13,
+     "itemName": "Revenant Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6ebd0aff756e67d123300d0fdfede9f4",
+     "chance": 13,
+     "itemName": "Harrow Prime Neuroptics Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "b1ad4e41abba608f102acc4fa12781fa",
+     "chance": 23.33,
+     "itemName": "Scourge Prime Blade",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "74a6140f2c1bb7ec7ca14c64e5e3eef5",
+     "chance": 23.33,
+     "itemName": "Braton Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2aeb605b226d5a8caaf58ef1d3d9e537",
+     "chance": 23.33,
+     "itemName": "Fang Prime Handle",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Exceptional",
+   "tier": "Axi"
+  },
+  {
+   "_id": "2e7385859e335b926b8c3d636afd5145",
+   "relicName": "A16",
+   "rewards": [
+    {
+     "_id": "865162e0c5cc45a90af96e509a2d7741",
+     "chance": 6,
+     "itemName": "Afuris Prime Receiver",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "4eff4c63afef4d3bedcd65cee044154f",
+     "chance": 17,
+     "itemName": "Revenant Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6ebd0aff756e67d123300d0fdfede9f4",
+     "chance": 17,
+     "itemName": "Harrow Prime Neuroptics Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "b1ad4e41abba608f102acc4fa12781fa",
+     "chance": 20,
+     "itemName": "Scourge Prime Blade",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "74a6140f2c1bb7ec7ca14c64e5e3eef5",
+     "chance": 20,
+     "itemName": "Braton Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2aeb605b226d5a8caaf58ef1d3d9e537",
+     "chance": 20,
+     "itemName": "Fang Prime Handle",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Flawless",
+   "tier": "Axi"
+  },
+  {
+   "_id": "cd06a868cd4de9f395b0dbbc4de17890",
+   "relicName": "A16",
+   "rewards": [
+    {
+     "_id": "865162e0c5cc45a90af96e509a2d7741",
+     "chance": 10,
+     "itemName": "Afuris Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "4eff4c63afef4d3bedcd65cee044154f",
+     "chance": 20,
+     "itemName": "Revenant Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6ebd0aff756e67d123300d0fdfede9f4",
+     "chance": 20,
+     "itemName": "Harrow Prime Neuroptics Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "b1ad4e41abba608f102acc4fa12781fa",
+     "chance": 16.67,
+     "itemName": "Scourge Prime Blade",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "74a6140f2c1bb7ec7ca14c64e5e3eef5",
+     "chance": 16.67,
+     "itemName": "Braton Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2aeb605b226d5a8caaf58ef1d3d9e537",
+     "chance": 16.67,
+     "itemName": "Fang Prime Handle",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Radiant",
+   "tier": "Axi"
+  },
+  {
+   "_id": "5ee33df126cf4abcb0e6b2b2e69bf664",
+   "relicName": "A17",
+   "rewards": [
+    {
+     "_id": "865162e0c5cc45a90af96e509a2d7741",
+     "chance": 2,
+     "itemName": "Afuris Prime Receiver",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "fac2551e31071237c99c585dbb387b2b",
+     "chance": 11,
+     "itemName": "Orthos Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6a3aa88b92dfe1b59001d8fbea791601",
+     "chance": 11,
+     "itemName": "Shade Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 25.33,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d7063421f81537f3433496e774088d8b",
+     "chance": 25.33,
+     "itemName": "Wisp Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "27b3d3259c2f10457bd73f830ea67069",
+     "chance": 25.33,
+     "itemName": "Braton Prime Barrel",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Intact",
+   "tier": "Axi"
+  },
+  {
+   "_id": "6cd071cbbc3e5c13c1537703aa3a0e2b",
+   "relicName": "A17",
+   "rewards": [
+    {
+     "_id": "865162e0c5cc45a90af96e509a2d7741",
+     "chance": 4,
+     "itemName": "Afuris Prime Receiver",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "fac2551e31071237c99c585dbb387b2b",
+     "chance": 13,
+     "itemName": "Orthos Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6a3aa88b92dfe1b59001d8fbea791601",
+     "chance": 13,
+     "itemName": "Shade Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 23.33,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d7063421f81537f3433496e774088d8b",
+     "chance": 23.33,
+     "itemName": "Wisp Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "27b3d3259c2f10457bd73f830ea67069",
+     "chance": 23.33,
+     "itemName": "Braton Prime Barrel",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Exceptional",
+   "tier": "Axi"
+  },
+  {
+   "_id": "d24aa0ed855e477273be6653d3e29477",
+   "relicName": "A17",
+   "rewards": [
+    {
+     "_id": "865162e0c5cc45a90af96e509a2d7741",
+     "chance": 6,
+     "itemName": "Afuris Prime Receiver",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "fac2551e31071237c99c585dbb387b2b",
+     "chance": 17,
+     "itemName": "Orthos Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6a3aa88b92dfe1b59001d8fbea791601",
+     "chance": 17,
+     "itemName": "Shade Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 20,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d7063421f81537f3433496e774088d8b",
+     "chance": 20,
+     "itemName": "Wisp Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "27b3d3259c2f10457bd73f830ea67069",
+     "chance": 20,
+     "itemName": "Braton Prime Barrel",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Flawless",
+   "tier": "Axi"
+  },
+  {
+   "_id": "2b765004608d21bb22569e735c5bab70",
+   "relicName": "A17",
+   "rewards": [
+    {
+     "_id": "865162e0c5cc45a90af96e509a2d7741",
+     "chance": 10,
+     "itemName": "Afuris Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "fac2551e31071237c99c585dbb387b2b",
+     "chance": 20,
+     "itemName": "Orthos Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6a3aa88b92dfe1b59001d8fbea791601",
+     "chance": 20,
+     "itemName": "Shade Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 16.67,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d7063421f81537f3433496e774088d8b",
+     "chance": 16.67,
+     "itemName": "Wisp Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "27b3d3259c2f10457bd73f830ea67069",
+     "chance": 16.67,
+     "itemName": "Braton Prime Barrel",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Radiant",
+   "tier": "Axi"
+  },
+  {
+   "_id": "5c8cc5b2fa41bf955181fb830ff8945a",
+   "relicName": "A2",
+   "rewards": [
+    {
+     "_id": "f87631387e7c0c9ac1491e6f240193a7",
+     "chance": 2,
+     "itemName": "Aklex Prime Link",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "0200be7f861a3190270cc2f07026190d",
+     "chance": 11,
+     "itemName": "Aklex Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2b7cff1b49e8ae5d7fb5fd77e602ad0f",
+     "chance": 11,
+     "itemName": "Lex Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "bd96716dfe22b562f893d0a5446d4512",
+     "chance": 25.33,
+     "itemName": "Lex Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 25.33,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "86ed1787bf3fd50bf9e2b62df683a12c",
+     "chance": 25.33,
+     "itemName": "Lex Prime Barrel",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Intact",
+   "tier": "Axi"
+  },
+  {
+   "_id": "7746e8eef2648115158c133941a486ee",
+   "relicName": "A2",
+   "rewards": [
+    {
+     "_id": "f87631387e7c0c9ac1491e6f240193a7",
+     "chance": 4,
+     "itemName": "Aklex Prime Link",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "0200be7f861a3190270cc2f07026190d",
+     "chance": 13,
+     "itemName": "Aklex Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2b7cff1b49e8ae5d7fb5fd77e602ad0f",
+     "chance": 13,
+     "itemName": "Lex Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "bd96716dfe22b562f893d0a5446d4512",
+     "chance": 23.33,
+     "itemName": "Lex Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 23.33,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "86ed1787bf3fd50bf9e2b62df683a12c",
+     "chance": 23.33,
+     "itemName": "Lex Prime Barrel",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Exceptional",
+   "tier": "Axi"
+  },
+  {
+   "_id": "35a21bc672f34d9c174df6f599a9fdeb",
+   "relicName": "A2",
+   "rewards": [
+    {
+     "_id": "f87631387e7c0c9ac1491e6f240193a7",
+     "chance": 6,
+     "itemName": "Aklex Prime Link",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "0200be7f861a3190270cc2f07026190d",
+     "chance": 17,
+     "itemName": "Aklex Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2b7cff1b49e8ae5d7fb5fd77e602ad0f",
+     "chance": 17,
+     "itemName": "Lex Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "bd96716dfe22b562f893d0a5446d4512",
+     "chance": 20,
+     "itemName": "Lex Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 20,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "86ed1787bf3fd50bf9e2b62df683a12c",
+     "chance": 20,
+     "itemName": "Lex Prime Barrel",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Flawless",
+   "tier": "Axi"
+  },
+  {
+   "_id": "4b16ff352489805066c343c696fc0bc9",
+   "relicName": "A2",
+   "rewards": [
+    {
+     "_id": "f87631387e7c0c9ac1491e6f240193a7",
+     "chance": 10,
+     "itemName": "Aklex Prime Link",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "0200be7f861a3190270cc2f07026190d",
+     "chance": 20,
+     "itemName": "Aklex Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2b7cff1b49e8ae5d7fb5fd77e602ad0f",
+     "chance": 20,
+     "itemName": "Lex Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "bd96716dfe22b562f893d0a5446d4512",
+     "chance": 16.67,
+     "itemName": "Lex Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 16.67,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "86ed1787bf3fd50bf9e2b62df683a12c",
+     "chance": 16.67,
+     "itemName": "Lex Prime Barrel",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Radiant",
+   "tier": "Axi"
+  },
+  {
+   "_id": "59d267fe425d1dac72443f4ff41b6ab5",
+   "relicName": "A7",
+   "rewards": [
+    {
+     "_id": "849b295df4865b2ac640a342970d3be4",
+     "chance": 2,
+     "itemName": "Ash Prime Systems Blueprint",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "d5830295a361745f0199a824d1d29811",
+     "chance": 11,
+     "itemName": "Fragor Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d9f5d19082a2b4229a4bcc696099a096",
+     "chance": 11,
+     "itemName": "2X Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2fdccc029e8588f7dae09825c51d74c3",
+     "chance": 25.33,
+     "itemName": "Carrier Prime Systems",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "74a6140f2c1bb7ec7ca14c64e5e3eef5",
+     "chance": 25.33,
+     "itemName": "Braton Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "772f974ca17419ee33e790a45efb0d12",
+     "chance": 25.33,
+     "itemName": "Akstiletto Prime Receiver",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Intact",
+   "tier": "Axi"
+  },
+  {
+   "_id": "013864e3aa171868179aa28ccaa9c11a",
+   "relicName": "A7",
+   "rewards": [
+    {
+     "_id": "849b295df4865b2ac640a342970d3be4",
+     "chance": 4,
+     "itemName": "Ash Prime Systems Blueprint",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "d5830295a361745f0199a824d1d29811",
+     "chance": 13,
+     "itemName": "Fragor Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d9f5d19082a2b4229a4bcc696099a096",
+     "chance": 13,
+     "itemName": "2X Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2fdccc029e8588f7dae09825c51d74c3",
+     "chance": 23.33,
+     "itemName": "Carrier Prime Systems",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "74a6140f2c1bb7ec7ca14c64e5e3eef5",
+     "chance": 23.33,
+     "itemName": "Braton Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "772f974ca17419ee33e790a45efb0d12",
+     "chance": 23.33,
+     "itemName": "Akstiletto Prime Receiver",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Exceptional",
+   "tier": "Axi"
+  },
+  {
+   "_id": "e3c5ad151d1cbc90e04d0c5213e8d602",
+   "relicName": "A7",
+   "rewards": [
+    {
+     "_id": "849b295df4865b2ac640a342970d3be4",
+     "chance": 6,
+     "itemName": "Ash Prime Systems Blueprint",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "d5830295a361745f0199a824d1d29811",
+     "chance": 17,
+     "itemName": "Fragor Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d9f5d19082a2b4229a4bcc696099a096",
+     "chance": 17,
+     "itemName": "2X Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2fdccc029e8588f7dae09825c51d74c3",
+     "chance": 20,
+     "itemName": "Carrier Prime Systems",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "74a6140f2c1bb7ec7ca14c64e5e3eef5",
+     "chance": 20,
+     "itemName": "Braton Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "772f974ca17419ee33e790a45efb0d12",
+     "chance": 20,
+     "itemName": "Akstiletto Prime Receiver",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Flawless",
+   "tier": "Axi"
+  },
+  {
+   "_id": "ff41c0bf8d4a3016900ddbcabed31e6f",
+   "relicName": "A7",
+   "rewards": [
+    {
+     "_id": "849b295df4865b2ac640a342970d3be4",
+     "chance": 10,
+     "itemName": "Ash Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d5830295a361745f0199a824d1d29811",
+     "chance": 20,
+     "itemName": "Fragor Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d9f5d19082a2b4229a4bcc696099a096",
+     "chance": 20,
+     "itemName": "2X Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2fdccc029e8588f7dae09825c51d74c3",
+     "chance": 16.67,
+     "itemName": "Carrier Prime Systems",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "74a6140f2c1bb7ec7ca14c64e5e3eef5",
+     "chance": 16.67,
+     "itemName": "Braton Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "772f974ca17419ee33e790a45efb0d12",
+     "chance": 16.67,
+     "itemName": "Akstiletto Prime Receiver",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Radiant",
+   "tier": "Axi"
+  },
+  {
+   "_id": "1b6c4120701b0c77a5930a5d66b3591b",
+   "relicName": "B1",
+   "rewards": [
+    {
+     "_id": "b5074b0f0ab49eb995a1b557e7945eba",
+     "chance": 2,
+     "itemName": "Banshee Prime Systems Blueprint",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "51565e8f71c6a27b13fa23ca26f9e0b7",
+     "chance": 11,
+     "itemName": "Cernos Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "9b66b98e4f7e7d56f54f8de70b8d4cb1",
+     "chance": 11,
+     "itemName": "Kavasa Prime Buckle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6adf79856d675bbfee10c762ddd536c1",
+     "chance": 25.33,
+     "itemName": "Euphona Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "1f769bcec51e548347cbf71d9f885479",
+     "chance": 25.33,
+     "itemName": "Ash Prime Chassis Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "371732a7c5612bde4c88027a2224814d",
+     "chance": 25.33,
+     "itemName": "Fang Prime Blade",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Intact",
+   "tier": "Axi"
+  },
+  {
+   "_id": "a305b13538b2d31711adcf11e8f62604",
+   "relicName": "B1",
+   "rewards": [
+    {
+     "_id": "b5074b0f0ab49eb995a1b557e7945eba",
+     "chance": 4,
+     "itemName": "Banshee Prime Systems Blueprint",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "51565e8f71c6a27b13fa23ca26f9e0b7",
+     "chance": 13,
+     "itemName": "Cernos Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "9b66b98e4f7e7d56f54f8de70b8d4cb1",
+     "chance": 13,
+     "itemName": "Kavasa Prime Buckle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6adf79856d675bbfee10c762ddd536c1",
+     "chance": 23.33,
+     "itemName": "Euphona Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "1f769bcec51e548347cbf71d9f885479",
+     "chance": 23.33,
+     "itemName": "Ash Prime Chassis Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "371732a7c5612bde4c88027a2224814d",
+     "chance": 23.33,
+     "itemName": "Fang Prime Blade",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Exceptional",
+   "tier": "Axi"
+  },
+  {
+   "_id": "cc112cbb16ec8b879ee870240d50782c",
+   "relicName": "B1",
+   "rewards": [
+    {
+     "_id": "b5074b0f0ab49eb995a1b557e7945eba",
+     "chance": 6,
+     "itemName": "Banshee Prime Systems Blueprint",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "51565e8f71c6a27b13fa23ca26f9e0b7",
+     "chance": 17,
+     "itemName": "Cernos Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "9b66b98e4f7e7d56f54f8de70b8d4cb1",
+     "chance": 17,
+     "itemName": "Kavasa Prime Buckle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6adf79856d675bbfee10c762ddd536c1",
+     "chance": 20,
+     "itemName": "Euphona Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "1f769bcec51e548347cbf71d9f885479",
+     "chance": 20,
+     "itemName": "Ash Prime Chassis Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "371732a7c5612bde4c88027a2224814d",
+     "chance": 20,
+     "itemName": "Fang Prime Blade",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Flawless",
+   "tier": "Axi"
+  },
+  {
+   "_id": "b10a5e341fdc45b7b4d07cdc3f2b07f2",
+   "relicName": "B1",
+   "rewards": [
+    {
+     "_id": "b5074b0f0ab49eb995a1b557e7945eba",
+     "chance": 10,
+     "itemName": "Banshee Prime Systems Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "51565e8f71c6a27b13fa23ca26f9e0b7",
+     "chance": 20,
+     "itemName": "Cernos Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "9b66b98e4f7e7d56f54f8de70b8d4cb1",
+     "chance": 20,
+     "itemName": "Kavasa Prime Buckle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6adf79856d675bbfee10c762ddd536c1",
+     "chance": 16.67,
+     "itemName": "Euphona Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "1f769bcec51e548347cbf71d9f885479",
+     "chance": 16.67,
+     "itemName": "Ash Prime Chassis Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "371732a7c5612bde4c88027a2224814d",
+     "chance": 16.67,
+     "itemName": "Fang Prime Blade",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Radiant",
+   "tier": "Axi"
+  },
+  {
+   "_id": "f7e6285af03d6c9e575b7278f7f4d61f",
+   "relicName": "C13",
+   "rewards": [
+    {
+     "_id": "bf3e81ec9106c5af13d4461761424f3d",
+     "chance": 2,
+     "itemName": "Caliban Prime Neuroptics Blueprint",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "d17679371c2f5d199dedb75fd66b3128",
+     "chance": 11,
+     "itemName": "Voruna Prime Chassis Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2f6b636a17276cb64d25a298d91e4c8c",
+     "chance": 11,
+     "itemName": "Braton Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "64f85f8ffff7d9ce68a774addc8ea2ba",
+     "chance": 25.33,
+     "itemName": "Sarofang Prime Handle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 25.33,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "3535d5eed7720f117b9dee5baaa53af1",
+     "chance": 25.33,
+     "itemName": "Bronco Prime Barrel",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Intact",
+   "tier": "Axi"
+  },
+  {
+   "_id": "8347fca47f3ca02b509cefffe63851a8",
+   "relicName": "C13",
+   "rewards": [
+    {
+     "_id": "bf3e81ec9106c5af13d4461761424f3d",
+     "chance": 4,
+     "itemName": "Caliban Prime Neuroptics Blueprint",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "d17679371c2f5d199dedb75fd66b3128",
+     "chance": 13,
+     "itemName": "Voruna Prime Chassis Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2f6b636a17276cb64d25a298d91e4c8c",
+     "chance": 13,
+     "itemName": "Braton Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "64f85f8ffff7d9ce68a774addc8ea2ba",
+     "chance": 23.33,
+     "itemName": "Sarofang Prime Handle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 23.33,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "3535d5eed7720f117b9dee5baaa53af1",
+     "chance": 23.33,
+     "itemName": "Bronco Prime Barrel",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Exceptional",
+   "tier": "Axi"
+  },
+  {
+   "_id": "7b98b616b04c78a2af201d57ee8837c4",
+   "relicName": "C13",
+   "rewards": [
+    {
+     "_id": "bf3e81ec9106c5af13d4461761424f3d",
+     "chance": 6,
+     "itemName": "Caliban Prime Neuroptics Blueprint",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "d17679371c2f5d199dedb75fd66b3128",
+     "chance": 17,
+     "itemName": "Voruna Prime Chassis Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2f6b636a17276cb64d25a298d91e4c8c",
+     "chance": 17,
+     "itemName": "Braton Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "64f85f8ffff7d9ce68a774addc8ea2ba",
+     "chance": 20,
+     "itemName": "Sarofang Prime Handle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 20,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "3535d5eed7720f117b9dee5baaa53af1",
+     "chance": 20,
+     "itemName": "Bronco Prime Barrel",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Flawless",
+   "tier": "Axi"
+  },
+  {
+   "_id": "f982aa57a400fe872211c21adb9ea1e0",
+   "relicName": "C13",
+   "rewards": [
+    {
+     "_id": "bf3e81ec9106c5af13d4461761424f3d",
+     "chance": 10,
+     "itemName": "Caliban Prime Neuroptics Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d17679371c2f5d199dedb75fd66b3128",
+     "chance": 20,
+     "itemName": "Voruna Prime Chassis Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2f6b636a17276cb64d25a298d91e4c8c",
+     "chance": 20,
+     "itemName": "Braton Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "64f85f8ffff7d9ce68a774addc8ea2ba",
+     "chance": 16.67,
+     "itemName": "Sarofang Prime Handle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 16.67,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "3535d5eed7720f117b9dee5baaa53af1",
+     "chance": 16.67,
+     "itemName": "Bronco Prime Barrel",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Radiant",
+   "tier": "Axi"
+  },
+  {
+   "_id": "a0018d4a05f46bc532f2df24bcb8fd9e",
+   "relicName": "I3",
+   "rewards": [
+    {
+     "_id": "8549c6c614dfc27d28f9bc57c66b5e7b",
+     "chance": 2,
+     "itemName": "Inaros Prime Neuroptics Blueprint",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "8736bab583ef7a45fb34f50c31ebf423",
+     "chance": 11,
+     "itemName": "Ash Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2aeb605b226d5a8caaf58ef1d3d9e537",
+     "chance": 11,
+     "itemName": "Fang Prime Handle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "fff71c7bbe88e70d55665d51d75beca4",
+     "chance": 25.33,
+     "itemName": "Panthera Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6052e418f19735c050bd0c3c51301a8b",
+     "chance": 25.33,
+     "itemName": "Karyst Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 25.33,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Intact",
+   "tier": "Axi"
+  },
+  {
+   "_id": "76fd88b7e762264fdb547c298f5167f0",
+   "relicName": "I3",
+   "rewards": [
+    {
+     "_id": "8549c6c614dfc27d28f9bc57c66b5e7b",
+     "chance": 4,
+     "itemName": "Inaros Prime Neuroptics Blueprint",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "8736bab583ef7a45fb34f50c31ebf423",
+     "chance": 13,
+     "itemName": "Ash Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2aeb605b226d5a8caaf58ef1d3d9e537",
+     "chance": 13,
+     "itemName": "Fang Prime Handle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "fff71c7bbe88e70d55665d51d75beca4",
+     "chance": 23.33,
+     "itemName": "Panthera Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6052e418f19735c050bd0c3c51301a8b",
+     "chance": 23.33,
+     "itemName": "Karyst Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 23.33,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Exceptional",
+   "tier": "Axi"
+  },
+  {
+   "_id": "089e9d89efae6b86b4d681edd1cfcbbd",
+   "relicName": "I3",
+   "rewards": [
+    {
+     "_id": "8549c6c614dfc27d28f9bc57c66b5e7b",
+     "chance": 6,
+     "itemName": "Inaros Prime Neuroptics Blueprint",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "8736bab583ef7a45fb34f50c31ebf423",
+     "chance": 17,
+     "itemName": "Ash Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2aeb605b226d5a8caaf58ef1d3d9e537",
+     "chance": 17,
+     "itemName": "Fang Prime Handle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "fff71c7bbe88e70d55665d51d75beca4",
+     "chance": 20,
+     "itemName": "Panthera Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6052e418f19735c050bd0c3c51301a8b",
+     "chance": 20,
+     "itemName": "Karyst Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 20,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Flawless",
+   "tier": "Axi"
+  },
+  {
+   "_id": "3447b0e262504e11d60e4a42dbe9d66f",
+   "relicName": "I3",
+   "rewards": [
+    {
+     "_id": "8549c6c614dfc27d28f9bc57c66b5e7b",
+     "chance": 10,
+     "itemName": "Inaros Prime Neuroptics Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "8736bab583ef7a45fb34f50c31ebf423",
+     "chance": 20,
+     "itemName": "Ash Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "2aeb605b226d5a8caaf58ef1d3d9e537",
+     "chance": 20,
+     "itemName": "Fang Prime Handle",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "fff71c7bbe88e70d55665d51d75beca4",
+     "chance": 16.67,
+     "itemName": "Panthera Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "6052e418f19735c050bd0c3c51301a8b",
+     "chance": 16.67,
+     "itemName": "Karyst Prime Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f1d3923651587359f9444f183330e4c2",
+     "chance": 16.67,
+     "itemName": "Forma Blueprint",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Radiant",
+   "tier": "Axi"
+  },
+  {
+   "_id": "e3045ccf76a60f7da752fb4eaf28a5a9",
+   "relicName": "N2",
+   "rewards": [
+    {
+     "_id": "008c01e411e1a395a27b00b5d6075b41",
+     "chance": 25.33,
+     "itemName": "Carrier Prime Carapace",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "bd96716dfe22b562f893d0a5446d4512",
+     "chance": 25.33,
+     "itemName": "Lex Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d9f5d19082a2b4229a4bcc696099a096",
+     "chance": 11,
+     "itemName": "2X Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "9f7bd0f5f79b761913d8d1f7c0a4e6ce",
+     "chance": 2,
+     "itemName": "Nikana Prime Hilt",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "f8f2396f946cbd86b6df58471dd84a2e",
+     "chance": 11,
+     "itemName": "Ash Prime Neuroptics Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "c02f4f2d913f96493c8518cdf7248219",
+     "chance": 25.33,
+     "itemName": "Bronco Prime Blueprint",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Intact",
+   "tier": "Axi"
+  },
+  {
+   "_id": "bb0482ff00367a6f3763f84a8cdeec56",
+   "relicName": "N2",
+   "rewards": [
+    {
+     "_id": "008c01e411e1a395a27b00b5d6075b41",
+     "chance": 23.33,
+     "itemName": "Carrier Prime Carapace",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "bd96716dfe22b562f893d0a5446d4512",
+     "chance": 23.33,
+     "itemName": "Lex Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d9f5d19082a2b4229a4bcc696099a096",
+     "chance": 13,
+     "itemName": "2X Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "9f7bd0f5f79b761913d8d1f7c0a4e6ce",
+     "chance": 4,
+     "itemName": "Nikana Prime Hilt",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "f8f2396f946cbd86b6df58471dd84a2e",
+     "chance": 13,
+     "itemName": "Ash Prime Neuroptics Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "c02f4f2d913f96493c8518cdf7248219",
+     "chance": 23.33,
+     "itemName": "Bronco Prime Blueprint",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Exceptional",
+   "tier": "Axi"
+  },
+  {
+   "_id": "f2431448e762463c82888eacfa61602b",
+   "relicName": "N2",
+   "rewards": [
+    {
+     "_id": "008c01e411e1a395a27b00b5d6075b41",
+     "chance": 20,
+     "itemName": "Carrier Prime Carapace",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "bd96716dfe22b562f893d0a5446d4512",
+     "chance": 20,
+     "itemName": "Lex Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d9f5d19082a2b4229a4bcc696099a096",
+     "chance": 17,
+     "itemName": "2X Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "9f7bd0f5f79b761913d8d1f7c0a4e6ce",
+     "chance": 6,
+     "itemName": "Nikana Prime Hilt",
+     "rarity": "Rare"
+    },
+    {
+     "_id": "f8f2396f946cbd86b6df58471dd84a2e",
+     "chance": 17,
+     "itemName": "Ash Prime Neuroptics Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "c02f4f2d913f96493c8518cdf7248219",
+     "chance": 20,
+     "itemName": "Bronco Prime Blueprint",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Flawless",
+   "tier": "Axi"
+  },
+  {
+   "_id": "c53dd40f275707bfe48ab7d6fcee79eb",
+   "relicName": "N2",
+   "rewards": [
+    {
+     "_id": "008c01e411e1a395a27b00b5d6075b41",
+     "chance": 16.67,
+     "itemName": "Carrier Prime Carapace",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "bd96716dfe22b562f893d0a5446d4512",
+     "chance": 16.67,
+     "itemName": "Lex Prime Receiver",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "d9f5d19082a2b4229a4bcc696099a096",
+     "chance": 20,
+     "itemName": "2X Forma Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "9f7bd0f5f79b761913d8d1f7c0a4e6ce",
+     "chance": 10,
+     "itemName": "Nikana Prime Hilt",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "f8f2396f946cbd86b6df58471dd84a2e",
+     "chance": 20,
+     "itemName": "Ash Prime Neuroptics Blueprint",
+     "rarity": "Uncommon"
+    },
+    {
+     "_id": "c02f4f2d913f96493c8518cdf7248219",
+     "chance": 16.67,
+     "itemName": "Bronco Prime Blueprint",
+     "rarity": "Uncommon"
+    }
+   ],
+   "state": "Radiant",
+   "tier": "Axi"
+  }
+ ]
+}

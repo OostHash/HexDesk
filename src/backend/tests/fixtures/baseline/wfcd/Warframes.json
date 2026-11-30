@@ -1,0 +1,206 @@
+[
+ {
+  "uniqueName": "/Lotus/Powersuits/Ninja/Ninja",
+  "name": "Ash",
+  "description": "Behold the patron saint of the Orokin school of political assassination. Ash specializes in stealth. The edge of his blade is sooner felt than seen.",
+  "health": 455,
+  "shield": 270,
+  "armor": 105,
+  "stamina": 3,
+  "power": 100,
+  "codexSecret": false,
+  "masteryReq": 0,
+  "sprintSpeed": 1.15,
+  "passiveDescription": "<DT_SLASH_COLOR>Slash Status Effects inflicted on enemies do |DAMAGE|% increased damage and last |DURATION|% longer.",
+  "exalted": [
+   "/Lotus/Powersuits/Ninja/NinjaStormWeapon"
+  ],
+  "abilities": [
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/GlaiveAbility",
+    "name": "Shuriken",
+    "description": "Launches a spinning blade of pain, dealing high damage and impaling enemies to walls.",
+    "imageName": "NinjaStar.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/SmokeScreenAbility",
+    "name": "Smoke Screen",
+    "description": "Drops a smoke bomb that stuns enemies and obscures their vision, rendering Ash invisible for a short time.",
+    "imageName": "NinjaSmokeScreen.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/TeleportToAbility",
+    "name": "Teleport",
+    "description": "Teleport to a target and perform a Finisher. If the finisher kills the target, Ash regains a portion of the energy spent.",
+    "imageName": "NinjaTeleport.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/NinjaStormAbility",
+    "name": "Blade Storm",
+    "description": "Project fierce Shadow Clones of Ash upon groups of distant enemies. Join the fray using Teleport. The Shadow Clones can be upgraded with mods.",
+    "imageName": "NinjaStorm.png"
+   }
+  ],
+  "productCategory": "Suits",
+  "buildPrice": 25000,
+  "buildTime": 259200,
+  "skipBuildTimePrice": 50,
+  "buildQuantity": 1,
+  "consumeOnBuild": true,
+  "components": [
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshBlueprint",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshChassisComponent",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshHelmetComponent",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/OrokinCell",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshSystemsComponent",
+    "itemCount": 1
+   }
+  ],
+  "type": "Warframe",
+  "imageName": "Ash.png",
+  "category": "Warframes",
+  "tradable": false,
+  "wikiAvailable": true,
+  "aura": "madurai",
+  "conclave": true,
+  "color": 0,
+  "introduced": {
+   "name": "Vanilla",
+   "url": "https://wiki.warframe.com/w/Closed_Beta_Updates%23Vanilla",
+   "aliases": [
+    "0",
+    "0.0"
+   ],
+   "parent": "0.0",
+   "date": "2012-10-25"
+  },
+  "marketCost": 375,
+  "bpCost": 35000,
+  "polarities": [
+   "madurai",
+   "madurai"
+  ],
+  "sex": "Male",
+  "sprint": 1.15,
+  "wikiaUrl": "https://wiki.warframe.com/w/Ash",
+  "releaseDate": "2012-10-25",
+  "isPrime": false,
+  "masterable": true
+ },
+ {
+  "uniqueName": "/Lotus/Powersuits/Ninja/AshPrime",
+  "name": "Ash Prime",
+  "description": "Distraction and subterfuge become lethal weapons with Ash Prime. Featuring altered mod polarities for greater customization.",
+  "health": 455,
+  "shield": 365,
+  "armor": 185,
+  "stamina": 3,
+  "power": 100,
+  "codexSecret": false,
+  "masteryReq": 0,
+  "sprintSpeed": 1.2,
+  "passiveDescription": "<DT_SLASH>Slash Status Effects inflicted on enemies do |DAMAGE|% increased damage and last |DURATION|% longer.",
+  "exalted": [
+   "/Lotus/Powersuits/Ninja/NinjaStormWeaponPrime"
+  ],
+  "abilities": [
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/GlaiveAbility",
+    "name": "Shuriken",
+    "description": "Launches a spinning blade of pain, dealing high damage and impaling enemies to walls.",
+    "imageName": "NinjaStar.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/SmokeScreenAbility",
+    "name": "Smoke Screen",
+    "description": "Drops a smoke bomb that stuns enemies and obscures their vision, rendering Ash invisible for a short time.",
+    "imageName": "NinjaSmokeScreen.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/TeleportToAbility",
+    "name": "Teleport",
+    "description": "Teleport to a target and perform a Finisher. If the finisher kills the target, Ash regains a portion of the energy spent.",
+    "imageName": "NinjaTeleport.png"
+   },
+   {
+    "uniqueName": "/Lotus/Powersuits/Ninja/Abilities/NinjaStormAbility",
+    "name": "Blade Storm",
+    "description": "Project fierce Shadow Clones of Ash upon groups of distant enemies. Join the fray using Teleport. The Shadow Clones can be upgraded with mods.",
+    "imageName": "NinjaStorm.png"
+   }
+  ],
+  "productCategory": "Suits",
+  "buildPrice": 25000,
+  "buildTime": 259200,
+  "skipBuildTimePrice": 50,
+  "buildQuantity": 1,
+  "consumeOnBuild": true,
+  "components": [
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetComponent",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Items/MiscItems/OrokinCell",
+    "itemCount": 1
+   },
+   {
+    "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsComponent",
+    "itemCount": 1
+   }
+  ],
+  "type": "Warframe",
+  "imageName": "AshPrime.png",
+  "category": "Warframes",
+  "tradable": false,
+  "wikiAvailable": true,
+  "aura": "madurai",
+  "conclave": true,
+  "color": 0,
+  "introduced": {
+   "name": "Update 16.11",
+   "url": "https://wiki.warframe.com/w/Update_16%23Update_16.11",
+   "aliases": [
+    "16.11.0",
+    "16.11"
+   ],
+   "parent": "16.11",
+   "date": "2015-07-07"
+  },
+  "polarities": [
+   "naramon",
+   "madurai",
+   "madurai"
+  ],
+  "sex": "Male",
+  "sprint": 1.2,
+  "wikiaUrl": "https://wiki.warframe.com/w/Ash%2FPrime",
+  "releaseDate": "2015-07-07",
+  "isPrime": true,
+  "vaulted": true,
+  "vaultDate": "2017-05-30",
+  "estimatedVaultDate": "2017-05-30",
+  "masterable": true
+ }
+]

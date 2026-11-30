@@ -12,14 +12,23 @@ fn get_lang() -> &'static std::collections::HashMap<String, String> {
     LANG.get_or_init(|| {
         crate::net::get_json::<serde_json::Value>("https://raw.githubusercontent.com/WFCD/warframe-worldstate-data/master/data/languages.json", None)
             .ok()
-            .and_then(|v| v.as_object().map(|obj| {
-                obj.iter().filter_map(|(k, val)| {
-                    let text = val.get("value")?.as_str()?;
-                    Some((k.clone(), text.to_string()))
-                }).collect()
-            }))
+            .map(|v| parse_languages(&v))
             .unwrap_or_default()
     })
+}
+
+/// The `/Lotus/Language/...` path to English text map of WFCD `languages.json`.
+fn parse_languages(v: &serde_json::Value) -> std::collections::HashMap<String, String> {
+    v.as_object()
+        .map(|obj| {
+            obj.iter()
+                .filter_map(|(k, val)| {
+                    let text = val.get("value")?.as_str()?;
+                    Some((k.clone(), text.to_string()))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// Resolve a /Lotus/Language/... path to its English display name.
@@ -47,16 +56,48 @@ fn get_sol_nodes() -> &'static std::collections::HashMap<String, SolNode> {
     SOL_NODES.get_or_init(|| {
         crate::net::get_json::<serde_json::Value>("https://raw.githubusercontent.com/WFCD/warframe-worldstate-data/master/data/solNodes.json", None)
             .ok()
-            .and_then(|v| v.as_object().map(|obj| {
-                obj.iter().filter_map(|(k, val)| {
-                    let display = val.get("value")?.as_str()?.to_string();
-                    let enemy = val.get("enemy").and_then(|e| e.as_str()).unwrap_or("").to_string();
-                    let mission_type = val.get("type").and_then(|t| t.as_str()).unwrap_or("").to_string();
-                    Some((k.clone(), SolNode { display, enemy, mission_type }))
-                }).collect()
-            }))
+            .map(|v| parse_sol_nodes(&v))
             .unwrap_or_default()
     })
+}
+
+/// The node id to node map of WFCD `solNodes.json`.
+fn parse_sol_nodes(v: &serde_json::Value) -> std::collections::HashMap<String, SolNode> {
+    v.as_object()
+        .map(|obj| {
+            obj.iter()
+                .filter_map(|(k, val)| {
+                    let display = val.get("value")?.as_str()?.to_string();
+                    let enemy = val
+                        .get("enemy")
+                        .and_then(|e| e.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    let mission_type = val
+                        .get("type")
+                        .and_then(|t| t.as_str())
+                        .unwrap_or("")
+                        .to_string();
+                    Some((
+                        k.clone(),
+                        SolNode {
+                            display,
+                            enemy,
+                            mission_type,
+                        },
+                    ))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Fills the language and node lookups from fixture bodies instead of the
+/// network, for tests. Only the first call in a process takes effect.
+#[cfg(test)]
+pub(crate) fn init_lookups(languages: &serde_json::Value, sol_nodes: &serde_json::Value) {
+    let _ = LANG.set(parse_languages(languages));
+    let _ = SOL_NODES.set(parse_sol_nodes(sol_nodes));
 }
 
 fn resolve_node(id: &str) -> String {
@@ -281,8 +322,34 @@ fn item_display_name(path: &str, catalog: &std::collections::HashMap<String, Str
     path_display_name(path)
 }
 
-/// Parse DE raw worldstate JSON into the shape TimerHelper.tsx expects.
-fn parse_worldstate_value(
+/// The news items of a Steam `GetNewsForApp` answer: official announcements
+/// only, in the shape the frontend expects.
+pub(crate) fn parse_news(answer: &serde_json::Value) -> Vec<serde_json::Value> {
+    answer["appnews"]["newsitems"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|item| item["feed_type"].as_i64().unwrap_or(0) == 1)
+        .map(|item| {
+            let title = item["title"].as_str().unwrap_or("").to_string();
+            let lower = title.to_lowercase();
+            let ts_ms = item["date"].as_i64().unwrap_or(0) * 1000;
+            serde_json::json!({
+                "message":     title,
+                "link":        item["url"].as_str().unwrap_or(""),
+                "date":        ts_ms,
+                "stream":      false,
+                "primeAccess": lower.contains("prime access") || lower.contains("prime "),
+                "update":      lower.contains("update") || lower.contains("patch notes"),
+            })
+        })
+        .collect()
+}
+
+/// Parse DE raw worldstate JSON into the shape the frontend expects
+/// (`src/frontend/src/domain/worldstate.types.ts`).
+pub(crate) fn parse_worldstate_value(
     raw: &serde_json::Value,
     now_ms: i64,
     catalog: &std::collections::HashMap<String, String>,
@@ -894,24 +961,8 @@ pub(crate) async fn fetch_worldstate(
             Some(std::time::Duration::from_secs(10)),
         )
             .ok()
-            .and_then(|v| v["appnews"]["newsitems"].as_array().cloned())
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|item| item["feed_type"].as_i64().unwrap_or(0) == 1)
-            .map(|item| {
-                let title = item["title"].as_str().unwrap_or("").to_string();
-                let lower = title.to_lowercase();
-                let ts_ms = item["date"].as_i64().unwrap_or(0) * 1000;
-                serde_json::json!({
-                    "message":     title,
-                    "link":        item["url"].as_str().unwrap_or(""),
-                    "date":        ts_ms,
-                    "stream":      false,
-                    "primeAccess": lower.contains("prime access") || lower.contains("prime "),
-                    "update":      lower.contains("update") || lower.contains("patch notes"),
-                })
-            })
-            .collect();
+            .map(|v| parse_news(&v))
+            .unwrap_or_default();
         let news_value = serde_json::json!(news);
         if let Some(obj) = result.as_object_mut() {
             obj.insert("news".to_string(), news_value.clone());

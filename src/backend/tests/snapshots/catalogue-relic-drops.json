@@ -1,0 +1,146 @@
+{
+  "/Lotus/Types/Recipes/Components/FormaBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDBronze",
+    "/Lotus/Types/Game/Projections/T4VoidProjectionPBronze",
+    "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultABronze",
+    "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCBronze",
+    "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultABronze",
+    "/Lotus/Types/Game/Projections/T4VoidProjectionGBronze"
+  ],
+  "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionRBronze"
+  ],
+  "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDBronze"
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultABronze"
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionRBronze"
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionGBronze"
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultABronze"
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionRBronze"
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCBronze"
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBBronze"
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultABronze"
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBBronze"
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionEBronze"
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCBronze"
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionPBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBBronze",
+    "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultABronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionGBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultABronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultABronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionPBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultABronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionRBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionRBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionEBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBBronze",
+    "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionPBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionEBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultABronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionEBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionEBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionPBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionPBronze",
+    "/Lotus/Types/Game/Projections/T4VoidProjectionGBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionGBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultABronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionEBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionRBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBBronze",
+    "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultABronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionGBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCBronze"
+  ],
+  "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade": [
+    "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBBronze"
+  ]
+}

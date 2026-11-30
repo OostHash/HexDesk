@@ -1,0 +1,551 @@
+{
+ "apiVersion": "0.25.0",
+ "data": [
+  {
+   "id": "559daab7e779897b3d86cb8f",
+   "slug": "ash_prime_neuroptics_blueprint",
+   "gameRef": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint",
+   "tags": [
+    "component",
+    "prime",
+    "warframe",
+    "blueprint"
+   ],
+   "ducats": 45,
+   "i18n": {
+    "en": {
+     "name": "Ash Prime Neuroptics Blueprint",
+     "icon": "items/images/en/ash_prime_neuroptics.9f3f82bee82a9741531857cf76eb6594.png",
+     "thumb": "items/images/en/thumbs/ash_prime_neuroptics.9f3f82bee82a9741531857cf76eb6594.128x128.png",
+     "subIcon": "sub_icons/warframe/prime_helmet_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54c6855ee779891362942572",
+   "slug": "primed_continuity",
+   "gameRef": "/Lotus/Upgrades/Mods/Warframe/Expert/AvatarAbilityDurationModExpert",
+   "tags": [
+    "mod",
+    "legendary",
+    "warframe"
+   ],
+   "maxRank": 10,
+   "i18n": {
+    "en": {
+     "name": "Primed Continuity",
+     "icon": "items/images/en/primed_continuity.01e1ca7ecf998781fe999abb420035f0.webp",
+     "thumb": "items/images/en/thumbs/primed_continuity.01e1ca7ecf998781fe999abb420035f0.128x128.webp"
+    }
+   }
+  },
+  {
+   "id": "566751295dcbc186f0536bd1",
+   "slug": "arcane_energize",
+   "gameRef": "/Lotus/Upgrades/CosmeticEnhancers/Utility/GolemArcaneRadialEnergyOnEnergyPickup",
+   "tags": [
+    "legendary",
+    "arcane_enhancement"
+   ],
+   "bulkTradable": true,
+   "maxRank": 5,
+   "i18n": {
+    "en": {
+     "name": "Arcane Energize",
+     "icon": "items/images/en/arcane_energize.e5f85590ceb29db89c6753dfdf823485.png",
+     "thumb": "items/images/en/thumbs/arcane_energize.e5f85590ceb29db89c6753dfdf823485.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "56783f24cbfa8f0432dd89a2",
+   "slug": "lex_prime_set",
+   "gameRef": "/Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex",
+   "tags": [
+    "weapon",
+    "prime",
+    "set",
+    "secondary"
+   ],
+   "ducats": 55,
+   "i18n": {
+    "en": {
+     "name": "Lex Prime Set",
+     "icon": "items/images/en/lex_prime_set.13776cf63dfd68968067b517184a6ac0.png",
+     "thumb": "items/images/en/thumbs/lex_prime_set.13776cf63dfd68968067b517184a6ac0.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "56783f24cbfa8f0432dd8993",
+   "slug": "braton_prime_set",
+   "gameRef": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+   "tags": [
+    "weapon",
+    "prime",
+    "set",
+    "primary"
+   ],
+   "ducats": 110,
+   "i18n": {
+    "en": {
+     "name": "Braton Prime Set",
+     "icon": "items/images/en/braton_prime_set.ae229642d6179ebfb1547ed7d976e749.png",
+     "thumb": "items/images/en/thumbs/braton_prime_set.ae229642d6179ebfb1547ed7d976e749.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "559daaa7e779897b35d626c6",
+   "slug": "ash_prime_chassis_blueprint",
+   "gameRef": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint",
+   "tags": [
+    "component",
+    "prime",
+    "warframe",
+    "blueprint"
+   ],
+   "ducats": 15,
+   "i18n": {
+    "en": {
+     "name": "Ash Prime Chassis Blueprint",
+     "icon": "items/images/en/ash_prime_chassis.9f3f82bee82a9741531857cf76eb6594.png",
+     "thumb": "items/images/en/thumbs/ash_prime_chassis.9f3f82bee82a9741531857cf76eb6594.128x128.png",
+     "subIcon": "sub_icons/warframe/prime_chassis_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "559daaafe779897b399db0fd",
+   "slug": "ash_prime_systems_blueprint",
+   "gameRef": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint",
+   "tags": [
+    "component",
+    "prime",
+    "warframe",
+    "blueprint"
+   ],
+   "ducats": 65,
+   "i18n": {
+    "en": {
+     "name": "Ash Prime Systems Blueprint",
+     "icon": "items/images/en/ash_prime_systems.9f3f82bee82a9741531857cf76eb6594.png",
+     "thumb": "items/images/en/thumbs/ash_prime_systems.9f3f82bee82a9741531857cf76eb6594.128x128.png",
+     "subIcon": "sub_icons/warframe/prime_systems_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff4e",
+   "slug": "lex_prime_blueprint",
+   "gameRef": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint",
+   "tags": [
+    "weapon",
+    "prime",
+    "secondary",
+    "blueprint"
+   ],
+   "ducats": 25,
+   "i18n": {
+    "en": {
+     "name": "Lex Prime Blueprint",
+     "icon": "items/images/en/lex_prime_blueprint.13776cf63dfd68968067b517184a6ac0.png",
+     "thumb": "items/images/en/thumbs/lex_prime_blueprint.13776cf63dfd68968067b517184a6ac0.128x128.png",
+     "subIcon": "sub_icons/blueprint_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "559daa9fe779897b3263c2c7",
+   "slug": "ash_prime_blueprint",
+   "gameRef": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint",
+   "tags": [
+    "blueprint",
+    "prime",
+    "warframe"
+   ],
+   "ducats": 45,
+   "i18n": {
+    "en": {
+     "name": "Ash Prime Blueprint",
+     "icon": "items/images/en/ash_prime_blueprint.9f3f82bee82a9741531857cf76eb6594.png",
+     "thumb": "items/images/en/thumbs/ash_prime_blueprint.9f3f82bee82a9741531857cf76eb6594.128x128.png",
+     "subIcon": "sub_icons/blueprint_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff32",
+   "slug": "braton_prime_barrel",
+   "gameRef": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel",
+   "tags": [
+    "component",
+    "weapon",
+    "prime"
+   ],
+   "ducats": 15,
+   "i18n": {
+    "en": {
+     "name": "Braton Prime Barrel",
+     "icon": "items/images/en/braton_prime_barrel.ae229642d6179ebfb1547ed7d976e749.png",
+     "thumb": "items/images/en/thumbs/braton_prime_barrel.ae229642d6179ebfb1547ed7d976e749.128x128.png",
+     "subIcon": "sub_icons/weapon/prime_barrel_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a74454e779892d5e515596",
+   "slug": "serration",
+   "gameRef": "/Lotus/Upgrades/Mods/Rifle/WeaponDamageAmountMod",
+   "tags": [
+    "mod",
+    "uncommon",
+    "rifle",
+    "primary"
+   ],
+   "subtypes": [
+    "regular",
+    "atragraph"
+   ],
+   "maxRank": 10,
+   "i18n": {
+    "en": {
+     "name": "Serration",
+     "icon": "items/images/en/serration.711b19665b2acbac445c68c9e8f8b550.png",
+     "thumb": "items/images/en/thumbs/serration.711b19665b2acbac445c68c9e8f8b550.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff4d",
+   "slug": "lex_prime_barrel",
+   "gameRef": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel",
+   "tags": [
+    "component",
+    "weapon",
+    "prime"
+   ],
+   "ducats": 15,
+   "i18n": {
+    "en": {
+     "name": "Lex Prime Barrel",
+     "icon": "items/images/en/lex_prime_barrel.13776cf63dfd68968067b517184a6ac0.png",
+     "thumb": "items/images/en/thumbs/lex_prime_barrel.13776cf63dfd68968067b517184a6ac0.128x128.png",
+     "subIcon": "sub_icons/weapon/prime_barrel_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff35",
+   "slug": "braton_prime_stock",
+   "gameRef": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock",
+   "tags": [
+    "component",
+    "weapon",
+    "prime"
+   ],
+   "ducats": 25,
+   "i18n": {
+    "en": {
+     "name": "Braton Prime Stock",
+     "icon": "items/images/en/braton_prime_stock.ae229642d6179ebfb1547ed7d976e749.png",
+     "thumb": "items/images/en/thumbs/braton_prime_stock.ae229642d6179ebfb1547ed7d976e749.128x128.png",
+     "subIcon": "sub_icons/weapon/prime_stock_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff33",
+   "slug": "braton_prime_blueprint",
+   "gameRef": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint",
+   "tags": [
+    "weapon",
+    "prime",
+    "primary",
+    "blueprint"
+   ],
+   "ducats": 25,
+   "i18n": {
+    "en": {
+     "name": "Braton Prime Blueprint",
+     "icon": "items/images/en/braton_prime_blueprint.ae229642d6179ebfb1547ed7d976e749.png",
+     "thumb": "items/images/en/thumbs/braton_prime_blueprint.ae229642d6179ebfb1547ed7d976e749.128x128.png",
+     "subIcon": "sub_icons/blueprint_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff34",
+   "slug": "braton_prime_receiver",
+   "gameRef": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver",
+   "tags": [
+    "component",
+    "weapon",
+    "prime"
+   ],
+   "ducats": 45,
+   "i18n": {
+    "en": {
+     "name": "Braton Prime Receiver",
+     "icon": "items/images/en/braton_prime_receiver.ae229642d6179ebfb1547ed7d976e749.png",
+     "thumb": "items/images/en/thumbs/braton_prime_receiver.ae229642d6179ebfb1547ed7d976e749.128x128.png",
+     "subIcon": "sub_icons/weapon/prime_receiver_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "54a73e65e779893a797fff4f",
+   "slug": "lex_prime_receiver",
+   "gameRef": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver",
+   "tags": [
+    "component",
+    "weapon",
+    "prime"
+   ],
+   "ducats": 15,
+   "i18n": {
+    "en": {
+     "name": "Lex Prime Receiver",
+     "icon": "items/images/en/lex_prime_receiver.13776cf63dfd68968067b517184a6ac0.png",
+     "thumb": "items/images/en/thumbs/lex_prime_receiver.13776cf63dfd68968067b517184a6ac0.128x128.png",
+     "subIcon": "sub_icons/weapon/prime_receiver_128x128.png"
+    }
+   }
+  },
+  {
+   "id": "56783f24cbfa8f0432dd898f",
+   "slug": "ash_prime_set",
+   "gameRef": "/Lotus/Powersuits/Ninja/AshPrime",
+   "tags": [
+    "set",
+    "prime",
+    "warframe"
+   ],
+   "ducats": 170,
+   "i18n": {
+    "en": {
+     "name": "Ash Prime Set",
+     "icon": "items/images/en/ash_prime_set.9f3f82bee82a9741531857cf76eb6594.png",
+     "thumb": "items/images/en/thumbs/ash_prime_set.9f3f82bee82a9741531857cf76eb6594.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "6054dd2b5221e30057500f30",
+   "slug": "axi_b1_relic",
+   "gameRef": "/Lotus/Types/Game/Projections/T4VoidProjectionR",
+   "tags": [
+    "relic",
+    "axi"
+   ],
+   "bulkTradable": true,
+   "subtypes": [
+    "intact",
+    "exceptional",
+    "flawless",
+    "radiant"
+   ],
+   "vaulted": true,
+   "i18n": {
+    "en": {
+     "name": "Axi B1 Relic",
+     "icon": "items/images/en/axi_b1_relic.a74c06f0cae21bdb8933685c867385f8.png",
+     "thumb": "items/images/en/thumbs/axi_b1_relic.a74c06f0cae21bdb8933685c867385f8.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "6054dd2e5221e30057500f32",
+   "slug": "axi_a2_relic",
+   "gameRef": "/Lotus/Types/Game/Projections/T4VoidProjectionP",
+   "tags": [
+    "relic",
+    "axi"
+   ],
+   "bulkTradable": true,
+   "subtypes": [
+    "intact",
+    "exceptional",
+    "flawless",
+    "radiant"
+   ],
+   "vaulted": false,
+   "i18n": {
+    "en": {
+     "name": "Axi A2 Relic",
+     "icon": "items/images/en/axi_a2_relic.a74c06f0cae21bdb8933685c867385f8.png",
+     "thumb": "items/images/en/thumbs/axi_a2_relic.a74c06f0cae21bdb8933685c867385f8.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "6054dd5f5221e30057500f5d",
+   "slug": "axi_n2_relic",
+   "gameRef": "/Lotus/Types/Game/Projections/T4VoidProjectionG",
+   "tags": [
+    "relic",
+    "axi"
+   ],
+   "bulkTradable": true,
+   "subtypes": [
+    "intact",
+    "exceptional",
+    "flawless",
+    "radiant"
+   ],
+   "vaulted": true,
+   "i18n": {
+    "en": {
+     "name": "Axi N2 Relic",
+     "icon": "items/images/en/axi_n2_relic.a74c06f0cae21bdb8933685c867385f8.png",
+     "thumb": "items/images/en/thumbs/axi_n2_relic.a74c06f0cae21bdb8933685c867385f8.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "6054dd685221e30057500f63",
+   "slug": "axi_a1_relic",
+   "gameRef": "/Lotus/Types/Game/Projections/T4VoidProjectionE",
+   "tags": [
+    "relic",
+    "axi"
+   ],
+   "bulkTradable": true,
+   "subtypes": [
+    "intact",
+    "exceptional",
+    "flawless",
+    "radiant"
+   ],
+   "vaulted": true,
+   "i18n": {
+    "en": {
+     "name": "Axi A1 Relic",
+     "icon": "items/images/en/axi_a1_relic.a74c06f0cae21bdb8933685c867385f8.png",
+     "thumb": "items/images/en/thumbs/axi_a1_relic.a74c06f0cae21bdb8933685c867385f8.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "6054dd785221e30057500f71",
+   "slug": "axi_a7_relic",
+   "gameRef": "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultA",
+   "tags": [
+    "relic",
+    "axi"
+   ],
+   "bulkTradable": true,
+   "subtypes": [
+    "intact",
+    "exceptional",
+    "flawless",
+    "radiant"
+   ],
+   "vaulted": true,
+   "i18n": {
+    "en": {
+     "name": "Axi A7 Relic",
+     "icon": "items/images/en/axi_a7_relic.a74c06f0cae21bdb8933685c867385f8.png",
+     "thumb": "items/images/en/thumbs/axi_a7_relic.a74c06f0cae21bdb8933685c867385f8.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "641264a57d179f02190e41ed",
+   "slug": "axi_a16_relic",
+   "gameRef": "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeB",
+   "tags": [
+    "axi",
+    "relic"
+   ],
+   "bulkTradable": true,
+   "subtypes": [
+    "intact",
+    "exceptional",
+    "flawless",
+    "radiant"
+   ],
+   "vaulted": true,
+   "i18n": {
+    "en": {
+     "name": "Axi A16 Relic",
+     "icon": "items/images/en/axi_a16_relic.f2fcd9189f664b0f2ae7d5bb3f618fa3.png",
+     "thumb": "items/images/en/thumbs/axi_a16_relic.f2fcd9189f664b0f2ae7d5bb3f618fa3.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "644b00237ec1900044b9772d",
+   "slug": "axi_i3_relic",
+   "gameRef": "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultA",
+   "tags": [
+    "relic",
+    "axi"
+   ],
+   "bulkTradable": true,
+   "subtypes": [
+    "intact",
+    "exceptional",
+    "flawless",
+    "radiant"
+   ],
+   "vaulted": true,
+   "i18n": {
+    "en": {
+     "name": "Axi I3 Relic",
+     "icon": "items/images/en/axi_i3_relic.f2fcd9189f664b0f2ae7d5bb3f618fa3.png",
+     "thumb": "items/images/en/thumbs/axi_i3_relic.f2fcd9189f664b0f2ae7d5bb3f618fa3.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "6530538b32327ba8746da731",
+   "slug": "axi_a17_relic",
+   "gameRef": "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeD",
+   "tags": [
+    "axi",
+    "relic"
+   ],
+   "bulkTradable": true,
+   "subtypes": [
+    "intact",
+    "exceptional",
+    "flawless",
+    "radiant"
+   ],
+   "vaulted": true,
+   "i18n": {
+    "en": {
+     "name": "Axi A17 Relic",
+     "icon": "items/images/en/axi_a17_relic.f2fcd9189f664b0f2ae7d5bb3f618fa3.png",
+     "thumb": "items/images/en/thumbs/axi_a17_relic.f2fcd9189f664b0f2ae7d5bb3f618fa3.128x128.png"
+    }
+   }
+  },
+  {
+   "id": "6ae170e6f8ac355d8e222a5c",
+   "slug": "axi_c13_relic",
+   "gameRef": "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeC",
+   "tags": [
+    "axi",
+    "relic"
+   ],
+   "bulkTradable": true,
+   "subtypes": [
+    "intact",
+    "exceptional",
+    "flawless",
+    "radiant"
+   ],
+   "vaulted": true,
+   "i18n": {
+    "en": {
+     "name": "Axi C13 Relic",
+     "icon": "items/images/en/axi_c13_relic.a5484024a9f5498b339499cd10cb825f.webp",
+     "thumb": "items/images/en/thumbs/axi_c13_relic.a5484024a9f5498b339499cd10cb825f.128x128.webp"
+    }
+   }
+  }
+ ],
+ "error": null
+}

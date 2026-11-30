@@ -1,0 +1,2738 @@
+{
+  "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultABronze": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Systems",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeSystem.png",
+      "name": "Ash Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultAGold": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Systems",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeSystem.png",
+      "name": "Ash Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultAPlatinum": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Systems",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeSystem.png",
+      "name": "Ash Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultASilver": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Systems",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeSystem.png",
+      "name": "Ash Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCBronze": [
+    {
+      "image_name": null,
+      "name": "Sarofang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Voruna Prime Chassis Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Braton Prime Receiver",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Caliban Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCGold": [
+    {
+      "image_name": null,
+      "name": "Sarofang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Voruna Prime Chassis Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Braton Prime Receiver",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Caliban Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCPlatinum": [
+    {
+      "image_name": null,
+      "name": "Sarofang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Voruna Prime Chassis Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Braton Prime Receiver",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Caliban Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCSilver": [
+    {
+      "image_name": null,
+      "name": "Sarofang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Voruna Prime Chassis Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Braton Prime Receiver",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Caliban Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionEBronze": [
+    {
+      "image_name": null,
+      "name": "Trinity Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Head",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead"
+    },
+    {
+      "image_name": "GenericGunPrimeStock.png",
+      "name": "Braton Prime Stock",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Barrel",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Dual Kamas Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionEGold": [
+    {
+      "image_name": null,
+      "name": "Trinity Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Head",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead"
+    },
+    {
+      "image_name": "GenericGunPrimeStock.png",
+      "name": "Braton Prime Stock",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Barrel",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Dual Kamas Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionEPlatinum": [
+    {
+      "image_name": null,
+      "name": "Trinity Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Head",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead"
+    },
+    {
+      "image_name": "GenericGunPrimeStock.png",
+      "name": "Braton Prime Stock",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Barrel",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Dual Kamas Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionESilver": [
+    {
+      "image_name": null,
+      "name": "Trinity Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Head",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead"
+    },
+    {
+      "image_name": "GenericGunPrimeStock.png",
+      "name": "Braton Prime Stock",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Barrel",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Dual Kamas Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionGBronze": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Carapace",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeHelmet.png",
+      "name": "Ash Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Hilt",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionGGold": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Carapace",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeHelmet.png",
+      "name": "Ash Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Hilt",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionGPlatinum": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Carapace",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeHelmet.png",
+      "name": "Ash Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Hilt",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionGSilver": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Carapace",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeHelmet.png",
+      "name": "Ash Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Hilt",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDBronze": [
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Wisp Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Braton Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Orthos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Shade Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDGold": [
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Wisp Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Braton Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Orthos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Shade Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDPlatinum": [
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Wisp Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Braton Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Orthos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Shade Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDSilver": [
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Wisp Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Braton Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Orthos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Shade Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBBronze": [
+    {
+      "image_name": null,
+      "name": "Scourge Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Revenant Prime Systems Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Harrow Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBGold": [
+    {
+      "image_name": null,
+      "name": "Scourge Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Revenant Prime Systems Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Harrow Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBPlatinum": [
+    {
+      "image_name": null,
+      "name": "Scourge Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Revenant Prime Systems Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Harrow Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBSilver": [
+    {
+      "image_name": null,
+      "name": "Scourge Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Revenant Prime Systems Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Harrow Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultABronze": [
+    {
+      "image_name": null,
+      "name": "Panthera Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Karyst Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "AshPrime.png",
+      "name": "Ash Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Inaros Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultAGold": [
+    {
+      "image_name": null,
+      "name": "Panthera Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Karyst Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "AshPrime.png",
+      "name": "Ash Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Inaros Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultAPlatinum": [
+    {
+      "image_name": null,
+      "name": "Panthera Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Karyst Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "AshPrime.png",
+      "name": "Ash Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Inaros Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultASilver": [
+    {
+      "image_name": null,
+      "name": "Panthera Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Karyst Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "AshPrime.png",
+      "name": "Ash Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Inaros Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionPBronze": [
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Lex Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint"
+    },
+    {
+      "image_name": "LexPrime.png",
+      "name": "Lex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Link",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionPGold": [
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Lex Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint"
+    },
+    {
+      "image_name": "LexPrime.png",
+      "name": "Lex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Link",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionPPlatinum": [
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Lex Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint"
+    },
+    {
+      "image_name": "LexPrime.png",
+      "name": "Lex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Link",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionPSilver": [
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Lex Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint"
+    },
+    {
+      "image_name": "LexPrime.png",
+      "name": "Lex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Link",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionRBronze": [
+    {
+      "image_name": null,
+      "name": "Euphona Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeChassis.png",
+      "name": "Ash Prime Chassis Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade"
+    },
+    {
+      "image_name": null,
+      "name": "Cernos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Kavasa Prime Buckle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent"
+    },
+    {
+      "image_name": null,
+      "name": "Banshee Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionRGold": [
+    {
+      "image_name": null,
+      "name": "Euphona Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeChassis.png",
+      "name": "Ash Prime Chassis Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade"
+    },
+    {
+      "image_name": null,
+      "name": "Cernos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Kavasa Prime Buckle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent"
+    },
+    {
+      "image_name": null,
+      "name": "Banshee Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionRPlatinum": [
+    {
+      "image_name": null,
+      "name": "Euphona Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeChassis.png",
+      "name": "Ash Prime Chassis Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade"
+    },
+    {
+      "image_name": null,
+      "name": "Cernos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Kavasa Prime Buckle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent"
+    },
+    {
+      "image_name": null,
+      "name": "Banshee Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint"
+    }
+  ],
+  "/Lotus/Types/Game/Projections/T4VoidProjectionRSilver": [
+    {
+      "image_name": null,
+      "name": "Euphona Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeChassis.png",
+      "name": "Ash Prime Chassis Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade"
+    },
+    {
+      "image_name": null,
+      "name": "Cernos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Kavasa Prime Buckle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent"
+    },
+    {
+      "image_name": null,
+      "name": "Banshee Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint"
+    }
+  ],
+  "Axi A1 Exceptional": [
+    {
+      "image_name": null,
+      "name": "Trinity Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Head",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead"
+    },
+    {
+      "image_name": "GenericGunPrimeStock.png",
+      "name": "Braton Prime Stock",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Barrel",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Dual Kamas Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint"
+    }
+  ],
+  "Axi A1 Flawless": [
+    {
+      "image_name": null,
+      "name": "Trinity Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Head",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead"
+    },
+    {
+      "image_name": "GenericGunPrimeStock.png",
+      "name": "Braton Prime Stock",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Barrel",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Dual Kamas Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint"
+    }
+  ],
+  "Axi A1 Intact": [
+    {
+      "image_name": null,
+      "name": "Trinity Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Head",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead"
+    },
+    {
+      "image_name": "GenericGunPrimeStock.png",
+      "name": "Braton Prime Stock",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Barrel",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Dual Kamas Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint"
+    }
+  ],
+  "Axi A1 Radiant": [
+    {
+      "image_name": null,
+      "name": "Trinity Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Head",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead"
+    },
+    {
+      "image_name": "GenericGunPrimeStock.png",
+      "name": "Braton Prime Stock",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Barrel",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Dual Kamas Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint"
+    }
+  ],
+  "Axi A16 Exceptional": [
+    {
+      "image_name": null,
+      "name": "Scourge Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Revenant Prime Systems Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Harrow Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "Axi A16 Flawless": [
+    {
+      "image_name": null,
+      "name": "Scourge Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Revenant Prime Systems Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Harrow Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "Axi A16 Intact": [
+    {
+      "image_name": null,
+      "name": "Scourge Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Revenant Prime Systems Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Harrow Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "Axi A16 Radiant": [
+    {
+      "image_name": null,
+      "name": "Scourge Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Revenant Prime Systems Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Harrow Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "Axi A17 Exceptional": [
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Wisp Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Braton Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Orthos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Shade Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "Axi A17 Flawless": [
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Wisp Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Braton Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Orthos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Shade Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "Axi A17 Intact": [
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Wisp Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Braton Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Orthos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Shade Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "Axi A17 Radiant": [
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Wisp Prime Systems Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Braton Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Orthos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Shade Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Afuris Prime Receiver",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+    }
+  ],
+  "Axi A2 Exceptional": [
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Lex Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint"
+    },
+    {
+      "image_name": "LexPrime.png",
+      "name": "Lex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Link",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink"
+    }
+  ],
+  "Axi A2 Flawless": [
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Lex Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint"
+    },
+    {
+      "image_name": "LexPrime.png",
+      "name": "Lex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Link",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink"
+    }
+  ],
+  "Axi A2 Intact": [
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Lex Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint"
+    },
+    {
+      "image_name": "LexPrime.png",
+      "name": "Lex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Link",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink"
+    }
+  ],
+  "Axi A2 Radiant": [
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeBarrel.png",
+      "name": "Lex Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint"
+    },
+    {
+      "image_name": "LexPrime.png",
+      "name": "Lex Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Aklex Prime Link",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink"
+    }
+  ],
+  "Axi A7 Exceptional": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Systems",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeSystem.png",
+      "name": "Ash Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint"
+    }
+  ],
+  "Axi A7 Flawless": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Systems",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeSystem.png",
+      "name": "Ash Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint"
+    }
+  ],
+  "Axi A7 Intact": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Systems",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeSystem.png",
+      "name": "Ash Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint"
+    }
+  ],
+  "Axi A7 Radiant": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Systems",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems"
+    },
+    {
+      "image_name": "BratonPrime.png",
+      "name": "Braton Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Akstiletto Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Fragor Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeSystem.png",
+      "name": "Ash Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint"
+    }
+  ],
+  "Axi B1 Exceptional": [
+    {
+      "image_name": null,
+      "name": "Euphona Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeChassis.png",
+      "name": "Ash Prime Chassis Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade"
+    },
+    {
+      "image_name": null,
+      "name": "Cernos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Kavasa Prime Buckle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent"
+    },
+    {
+      "image_name": null,
+      "name": "Banshee Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint"
+    }
+  ],
+  "Axi B1 Flawless": [
+    {
+      "image_name": null,
+      "name": "Euphona Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeChassis.png",
+      "name": "Ash Prime Chassis Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade"
+    },
+    {
+      "image_name": null,
+      "name": "Cernos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Kavasa Prime Buckle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent"
+    },
+    {
+      "image_name": null,
+      "name": "Banshee Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint"
+    }
+  ],
+  "Axi B1 Intact": [
+    {
+      "image_name": null,
+      "name": "Euphona Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeChassis.png",
+      "name": "Ash Prime Chassis Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade"
+    },
+    {
+      "image_name": null,
+      "name": "Cernos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Kavasa Prime Buckle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent"
+    },
+    {
+      "image_name": null,
+      "name": "Banshee Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint"
+    }
+  ],
+  "Axi B1 Radiant": [
+    {
+      "image_name": null,
+      "name": "Euphona Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeChassis.png",
+      "name": "Ash Prime Chassis Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Blade",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade"
+    },
+    {
+      "image_name": null,
+      "name": "Cernos Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Kavasa Prime Buckle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent"
+    },
+    {
+      "image_name": null,
+      "name": "Banshee Prime Systems Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint"
+    }
+  ],
+  "Axi C13 Exceptional": [
+    {
+      "image_name": null,
+      "name": "Sarofang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Voruna Prime Chassis Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Braton Prime Receiver",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Caliban Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint"
+    }
+  ],
+  "Axi C13 Flawless": [
+    {
+      "image_name": null,
+      "name": "Sarofang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Voruna Prime Chassis Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Braton Prime Receiver",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Caliban Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint"
+    }
+  ],
+  "Axi C13 Intact": [
+    {
+      "image_name": null,
+      "name": "Sarofang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Voruna Prime Chassis Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Braton Prime Receiver",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Caliban Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint"
+    }
+  ],
+  "Axi C13 Radiant": [
+    {
+      "image_name": null,
+      "name": "Sarofang Prime Handle",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Barrel",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel"
+    },
+    {
+      "image_name": null,
+      "name": "Voruna Prime Chassis Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Braton Prime Receiver",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Caliban Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint"
+    }
+  ],
+  "Axi I3 Exceptional": [
+    {
+      "image_name": null,
+      "name": "Panthera Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Karyst Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "AshPrime.png",
+      "name": "Ash Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Inaros Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint"
+    }
+  ],
+  "Axi I3 Flawless": [
+    {
+      "image_name": null,
+      "name": "Panthera Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Karyst Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "AshPrime.png",
+      "name": "Ash Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Inaros Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint"
+    }
+  ],
+  "Axi I3 Intact": [
+    {
+      "image_name": null,
+      "name": "Panthera Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Karyst Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "AshPrime.png",
+      "name": "Ash Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Inaros Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint"
+    }
+  ],
+  "Axi I3 Radiant": [
+    {
+      "image_name": null,
+      "name": "Panthera Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Karyst Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Forma Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "AshPrime.png",
+      "name": "Ash Prime Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Fang Prime Handle",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+    },
+    {
+      "image_name": null,
+      "name": "Inaros Prime Neuroptics Blueprint",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint"
+    }
+  ],
+  "Axi N2 Exceptional": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Carapace",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeHelmet.png",
+      "name": "Ash Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Hilt",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle"
+    }
+  ],
+  "Axi N2 Flawless": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Carapace",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeHelmet.png",
+      "name": "Ash Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Hilt",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle"
+    }
+  ],
+  "Axi N2 Intact": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Carapace",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeHelmet.png",
+      "name": "Ash Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Hilt",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle"
+    }
+  ],
+  "Axi N2 Radiant": [
+    {
+      "image_name": null,
+      "name": "Carrier Prime Carapace",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace"
+    },
+    {
+      "image_name": "GenericGunPrimeReceiver.png",
+      "name": "Lex Prime Receiver",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    },
+    {
+      "image_name": null,
+      "name": "Bronco Prime Blueprint",
+      "rarity": "Bronze",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "2X Forma Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    {
+      "image_name": "GenericWarframePrimeHelmet.png",
+      "name": "Ash Prime Neuroptics Blueprint",
+      "rarity": "Silver",
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint"
+    },
+    {
+      "image_name": null,
+      "name": "Nikana Prime Hilt",
+      "rarity": "Gold",
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle"
+    }
+  ]
+}

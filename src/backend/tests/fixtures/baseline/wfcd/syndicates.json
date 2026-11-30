@@ -1,0 +1,248 @@
+{
+ "syndicates": {
+  "Steel Meridian": [
+   {
+    "_id": "d765637f1f1ae09add1b5265f5d29ea1",
+    "item": "Steel Meridian Sigil",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Brave",
+    "standing": 1000
+   },
+   {
+    "_id": "1421665f6339cbbc67daeb519e8763f8",
+    "item": "5x Roller Specter",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Brave",
+    "standing": 2500
+   },
+   {
+    "_id": "9d29db0d4c554635e67905ecb2fc4466",
+    "item": "Defiance Sigil",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Brave",
+    "standing": 2500
+   },
+   {
+    "_id": "6b8edf831cf93172c3bbed118677537b",
+    "item": "Armada Sigil",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Brave",
+    "standing": 5000
+   },
+   {
+    "_id": "49238933d1d35137b8ba7f04c5a12fd2",
+    "item": "Vigilance Sigil",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Brave",
+    "standing": 7500
+   },
+   {
+    "_id": "eb7a5cc321844309d570004ff41368f9",
+    "item": "Syndicate Relic Pack (3 X Random Void Relics)",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Valiant",
+    "standing": 20000
+   },
+   {
+    "_id": "dba82c313459de6dac44e481a788ab02",
+    "item": "Uprising Sigil",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Valiant",
+    "standing": 10000
+   },
+   {
+    "_id": "90c5bf12a5bd4b33eca56770cda060ce",
+    "item": "Protectorate Sigil",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Valiant",
+    "standing": 15000
+   },
+   {
+    "_id": "c3d48b52501a8af2ce455adbc30347bb",
+    "item": "Kaszas Handle",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Valiant",
+    "standing": 20000
+   },
+   {
+    "_id": "421ccecc7d60d7e708838ab4a34009f3",
+    "item": "Velocitus Receiver",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Valiant",
+    "standing": 20000
+   },
+   {
+    "_id": "a6d8d65f017789e6ea256cb454b960f8",
+    "item": "Corvas Stock",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Valiant",
+    "standing": 20000
+   },
+   {
+    "_id": "3b64af176512d48b538b82e8a1e2e2d8",
+    "item": "Freedom Fighter Sigil",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Defender",
+    "standing": 12000
+   },
+   {
+    "_id": "263298537c8684dd663099f66ce5309a",
+    "item": "Armored Sigil",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Defender",
+    "standing": 17000
+   },
+   {
+    "_id": "b2d5bbc21c71b84c0813712005667ef1",
+    "item": "Agkuza Guard",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Defender",
+    "standing": 20000
+   },
+   {
+    "_id": "3f3f77f56b28fa7c9e76bdf5dd1cbd5b",
+    "item": "Fluctus Stock",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Steel Meridian, Defender",
+    "standing": 20000
+   }
+  ],
+  "Cephalon Simaris": [
+   {
+    "_id": "f5fadbdd8e4f3396e02a731aeac2f0fa",
+    "item": "Cephalon Simaris Sigil",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 25000
+   },
+   {
+    "_id": "f49b22b08122b6bc46cef1660fd56689",
+    "item": "Madurai Transmute Core",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 5000
+   },
+   {
+    "_id": "3cb2520aa57470b1f74da442696cead6",
+    "item": "Vazarin Transmute Core",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 5000
+   },
+   {
+    "_id": "8e026ecae5b6ec9cdef606cc292c4bcf",
+    "item": "Naramon Transmute Core",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 5000
+   },
+   {
+    "_id": "16cc1070e7205142eb805fb0d6bc126b",
+    "item": "Data-Parse Widget",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 25000
+   },
+   {
+    "_id": "c3bc5c4536b6887ac6db760af34c955d",
+    "item": "Cross-Matrix Widget",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 50000
+   },
+   {
+    "_id": "98757eff167b0c1a1cf840f527899359",
+    "item": "Sol-Battery Widget",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 50000
+   },
+   {
+    "_id": "2bcef58cb03e0bdf0685c7cdb46349f7",
+    "item": "Vector-Thread Widget",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 50000
+   },
+   {
+    "_id": "ff9c9333e06a34327b472a1f4c5334ca",
+    "item": "Looter",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 75000
+   },
+   {
+    "_id": "2d380ac3858a2332fe6e6f9e142b665a",
+    "item": "Detect Vulnerability",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 75000
+   },
+   {
+    "_id": "2630ebf665ccfc2e87836d61c1ba59ea",
+    "item": "Reawaken",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 75000
+   },
+   {
+    "_id": "67d9ebb87ad2c62fe6b9de06c8da7fa5",
+    "item": "Negate",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 75000
+   },
+   {
+    "_id": "abf9ed08a64e8b23d275d1e9403f951e",
+    "item": "Ambush",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 75000
+   },
+   {
+    "_id": "da451e07f3b5fad016b2d44245b16399",
+    "item": "Energy Generator",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 75000
+   },
+   {
+    "_id": "3c098b72045795285ca0d8a3258c499f",
+    "item": "Botanist",
+    "chance": 100,
+    "rarity": "Common",
+    "place": "Cephalon Simaris",
+    "standing": 75000
+   }
+  ]
+ }
+}
