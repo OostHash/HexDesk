@@ -3,9 +3,9 @@
 // ==============================================================================
 //
 // `Wfm` is the single seam to warframe.market. A caller names an endpoint and
-// gets a result; the rate limits, the Bearer-vs-`JWT` auth scheme, the CSRF
-// dance and the blueprint-slug retry quirk all live behind the interface, not
-// in the command handlers.
+// gets a result; the rate limits, the Bearer-vs-`JWT` auth scheme and the
+// blueprint-slug retry quirk all live behind the interface, not in the
+// command handlers.
 //
 // What stays *outside* this module, at the Tauri boundary: acquiring a session
 // (the login webview + injected token scrape needs an `AppHandle`), persisting
@@ -78,19 +78,14 @@ fn finish(
     }
 }
 
-/// Reads a response body as JSON or text.
+/// Reads a response body as JSON.
 trait ReadBody {
     fn into_json<T: serde::de::DeserializeOwned>(self) -> Result<T, serde_json::Error>;
-    fn into_string(self) -> Result<String, std::string::FromUtf8Error>;
 }
 
 impl ReadBody for Response {
     fn into_json<T: serde::de::DeserializeOwned>(self) -> Result<T, serde_json::Error> {
         serde_json::from_slice(&self.body)
-    }
-
-    fn into_string(self) -> Result<String, std::string::FromUtf8Error> {
-        String::from_utf8(self.body)
     }
 }
 
@@ -136,10 +131,6 @@ pub struct WfmSession {
     /// v1 endpoints (/v1/auctions/create etc.) require this; they reject v2 OAuth Bearer tokens.
     #[serde(default)]
     pub v1_jwt: String,
-    /// CSRF token from the page <meta name="csrf-token"> captured after login.
-    /// Required as x-csrftoken header on mutating WFM API calls (PUT, DELETE).
-    #[serde(default)]
-    pub csrf_token: String,
 }
 
 impl WfmSession {
@@ -411,7 +402,6 @@ impl Wfm {
                     "clientId":     s.client_id,
                     "deviceId":     s.device_id,
                     "v1Jwt":        s.v1_jwt,
-                    "csrfToken":    s.csrf_token,
                 })
                 .to_string()
             })
@@ -462,7 +452,6 @@ impl Wfm {
         let client_id = data["clientId"].as_str().unwrap_or("").to_string();
         let device_id = data["deviceId"].as_str().unwrap_or("").to_string();
         let v1_jwt = data["v1Jwt"].as_str().unwrap_or("").to_string();
-        let mut csrf_token = data["csrfToken"].as_str().unwrap_or("").to_string();
 
         let json = self.me(&access_token, "Saved session could not be restored")?;
         let username = json["data"]["ingameName"]
@@ -474,15 +463,6 @@ impl Wfm {
             .unwrap_or("offline")
             .to_string();
 
-        if csrf_token.is_empty() && !v1_jwt.is_empty() {
-            debug!(market, "Saved session has no CSRF token, fetching one");
-            csrf_token = self.fetch_csrf(&v1_jwt).unwrap_or_default();
-            debug!(
-                market,
-                found = !csrf_token.is_empty(),
-                "CSRF token fetch done"
-            );
-        }
         self.set_session(WfmSession {
             access_token,
             refresh_token,
@@ -491,7 +471,6 @@ impl Wfm {
             username: username.clone(),
             status: status.clone(),
             v1_jwt,
-            csrf_token,
         });
         Ok((username, status))
     }
@@ -527,7 +506,6 @@ impl Wfm {
 
         self.set_session(WfmSession {
             v1_jwt: token.clone(), // v1 login: JWT is the auth token for v1 endpoints
-            csrf_token: String::new(),
             access_token: token,
             refresh_token: String::new(),
             client_id: String::new(),
@@ -584,50 +562,6 @@ impl Wfm {
             s.refresh_token = new_refresh;
         }
         Ok(())
-    }
-
-    /// Fetch the CSRF token by loading the authenticated warframe.market page and
-    /// scraping the `<meta name="csrf-token">` tag, falling back to the token
-    /// embedded in the JWT payload when the page fetch or parse fails.
-    #[tracing::instrument(target = "hexdesk::market", level = "debug", skip_all)]
-    fn fetch_csrf(&self, jwt: &str) -> Option<String> {
-        if jwt.is_empty() {
-            return None;
-        }
-        let url = "https://warframe.market/";
-        let request = Request::get(url)
-            .header("Cookie", format!("JWT={}", jwt))
-            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
-        let html = match send(&request) {
-            Ok(r) => {
-                debug!(
-                    market,
-                    status = r.status,
-                    "warframe.market page loaded for the CSRF token"
-                );
-                r.into_string().ok()?
-            }
-            Err(e) => {
-                // The token from the session is the fallback, so this is no warning.
-                let _ = market_error(
-                    "CSRF token page could not be loaded, using the token from the session",
-                    e,
-                )
-                .log_at(hexdesk_diag::Level::Info);
-                return jwt_payload_field(jwt, "csrf_token");
-            }
-        };
-        if let Some(token) = parse_csrf_from_html(&html) {
-            debug!(market, "CSRF token found in the page");
-            return Some(token);
-        }
-        hexdesk_diag::warn!(
-            market,
-            html_bytes = html.len(),
-            "CSRF token not in the warframe.market page, using the token from the session"
-        );
-        jwt_payload_field(jwt, "csrf_token")
     }
 
     /// Fetch the user's actual current status from WFM (/v2/me).
@@ -1415,60 +1349,6 @@ pub fn sanitize_display_name(name: &str) -> String {
         .to_string()
 }
 
-/// Extract the `<meta name="csrf-token" content="...">` value from page HTML.
-fn parse_csrf_from_html(html: &str) -> Option<String> {
-    let needle = r#"name="csrf-token" content=""#;
-    let start = html.find(needle)? + needle.len();
-    let end_rel = html[start..].find('"')?;
-    let token = &html[start..start + end_rel];
-    if token.is_empty() {
-        None
-    } else {
-        Some(token.to_string())
-    }
-}
-
-/// Decode a JWT payload (base64url, the middle segment) and read a string field.
-fn jwt_payload_field(jwt: &str, field: &str) -> Option<String> {
-    let parts: Vec<&str> = jwt.splitn(3, '.').collect();
-    if parts.len() < 2 {
-        return None;
-    }
-    let payload_b64 = parts[1];
-    let padded = match payload_b64.len() % 4 {
-        2 => format!("{}==", payload_b64),
-        3 => format!("{}=", payload_b64),
-        _ => payload_b64.to_string(),
-    };
-    let decoded = base64_decode_url(&padded)?;
-    let json: serde_json::Value = serde_json::from_slice(&decoded).ok()?;
-    json[field].as_str().map(|s| s.to_string())
-}
-
-/// Minimal base64url decoder (no external crate). Tolerates missing padding.
-fn base64_decode_url(s: &str) -> Option<Vec<u8>> {
-    let s = s.replace('-', "+").replace('_', "/");
-    let chars: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
-    let mut out = Vec::new();
-    let bytes = s.as_bytes();
-    let mut i = 0;
-    while i + 3 < bytes.len() {
-        let c0 = chars.iter().position(|&c| c == bytes[i])? as u32;
-        let c1 = chars.iter().position(|&c| c == bytes[i + 1])? as u32;
-        let c2 = chars.iter().position(|&c| c == bytes[i + 2]).unwrap_or(64) as u32;
-        let c3 = chars.iter().position(|&c| c == bytes[i + 3]).unwrap_or(64) as u32;
-        out.push(((c0 << 2) | (c1 >> 4)) as u8);
-        if c2 != 64 {
-            out.push(((c1 << 4) | (c2 >> 2)) as u8);
-        }
-        if c3 != 64 {
-            out.push(((c2 << 6) | c3) as u8);
-        }
-        i += 4;
-    }
-    Some(out)
-}
-
 /// Trimmed median of per-bucket price medians. Drops the cheapest and dearest
 /// 15 % of buckets before taking the median, so a single outlier day (e.g. a mod
 /// listed at 45 834 p) can't skew the price. Falls back to the full-set median
@@ -1673,34 +1553,6 @@ mod tests {
         // Apostrophes and other punctuation are dropped, not replaced.
         assert_eq!(to_wfm_slug("Vay Hek's Frequency"), "vay_heks_frequency");
         assert_eq!(to_wfm_slug("Já Prime"), "j_prime"); // non-ascii dropped
-    }
-
-    #[test]
-    fn csrf_parsed_from_meta_tag() {
-        let html = r#"<head><meta name="csrf-token" content="abc123token"></head>"#;
-        assert_eq!(parse_csrf_from_html(html).as_deref(), Some("abc123token"));
-    }
-
-    #[test]
-    fn csrf_absent_or_empty_is_none() {
-        assert_eq!(parse_csrf_from_html("<head></head>"), None);
-        assert_eq!(
-            parse_csrf_from_html(r#"<meta name="csrf-token" content="">"#),
-            None
-        );
-    }
-
-    #[test]
-    fn jwt_payload_field_reads_a_claim() {
-        // header.payload.signature — payload is {"csrf_token":"tok","x":1}, base64url no padding.
-        let payload = "eyJjc3JmX3Rva2VuIjoidG9rIiwieCI6MX0";
-        let jwt = format!("h.{}.s", payload);
-        assert_eq!(
-            jwt_payload_field(&jwt, "csrf_token").as_deref(),
-            Some("tok")
-        );
-        assert_eq!(jwt_payload_field(&jwt, "missing"), None);
-        assert_eq!(jwt_payload_field("not-a-jwt", "csrf_token"), None);
     }
 
     #[test]
