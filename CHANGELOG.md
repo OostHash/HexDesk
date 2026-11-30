@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-30
+
 ### Added
 
 - A size for each overlay in Settings → Overlays, from 75 % to 150 %, apart

@@ -1689,7 +1689,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hexdesk-backend"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "dirs",
  "hexdesk-blob",
@@ -1724,7 +1724,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-blob"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "memchr",
  "serde",
@@ -1734,7 +1734,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-capture"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "ocrs",
  "rten",
@@ -1749,7 +1749,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-diag"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "flate2",
  "jiff 1.0.2",
@@ -1762,7 +1762,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-items"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1770,7 +1770,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-logging"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "dirs",
  "hexdesk-diag",
@@ -1782,7 +1782,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-ocr-bench"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "hexdesk-capture",
  "hexdesk-overlays",
@@ -1792,14 +1792,14 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-overlays"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "hexdesk-capture",
 ]
 
 [[package]]
 name = "hexdesk-persist"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "serde_json",
  "tracing",
@@ -1807,7 +1807,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-platform"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "dirs",
  "windows-sys 0.61.2",
@@ -1815,7 +1815,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-player"
-version = "1.2.0"
+version = "1.3.0"
 dependencies = [
  "hexdesk-blob",
  "serde",
