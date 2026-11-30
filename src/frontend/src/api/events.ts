@@ -56,6 +56,8 @@ export interface EventMap {
   "catalogue-updated": number;
   /** A new worldstate, new names for it or new news was published. */
   "worldstate-updated": unknown;
+  /** A new Riven database was published; carries its weapon count. */
+  "riven-db-updated": number;
   "inventory-update": InventoryUpdatePayload;
   /** Memory blob capture: "scanning" when it starts, "done" with a summary. */
   "blob-status": { stage: string; detail: string };

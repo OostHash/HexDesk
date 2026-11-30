@@ -32,6 +32,8 @@ pub const INVENTORY_REWARD: &str = "inventory-reward";
 pub const CATALOGUE_UPDATED: &str = "catalogue-updated";
 /// A new worldstate, new names for it or new news was published.
 pub const WORLDSTATE_UPDATED: &str = "worldstate-updated";
+/// A new Riven database was published; carries its weapon count.
+pub const RIVEN_DB_UPDATED: &str = "riven-db-updated";
 pub const BULK_PRICES_UPDATED: &str = "bulk-prices-updated";
 pub const TRADE_COMPLETED: &str = "trade-completed";
 

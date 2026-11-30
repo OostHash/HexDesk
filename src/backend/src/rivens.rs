@@ -1,302 +1,137 @@
+//! The Riven database the Rivens screen and the riven overlay rate rolls
+//! with, and reading riven cards on screen. The database rules live in
+//! `src/backend/crates/rivens`.
+
 use hexdesk_diag::{debug, info, warn, DiagError, Kind, Source};
 use std::collections::HashMap;
-use tauri::State;
+use std::path::Path;
+use std::sync::{Arc, RwLock};
+use tauri::{Emitter, State};
 
 use hexdesk_overlays::read::riven;
+use hexdesk_rivens::{Database, RivenAnalysis};
 
 use crate::app_state::AppState;
-use crate::ocr;
+use crate::{cache, events, ocr};
 
 // ─── Riven database ───────────────────────────────────────────────────────────
 
-static RIVEN_ABBREVIATIONS: &[(&str, &str)] = &[
-    ("CD", "Critical Damage"),
-    ("CC", "Critical Chance"),
-    ("MS", "Multishot"),
-    ("DMG", "Base Damage"),
-    ("FR", "Fire Rate"),
-    ("SC", "Status Chance"),
-    ("TOX", "Toxicity"),
-    ("HEAT", "Heat"),
-    ("ELEC", "Electricity"),
-    ("COLD", "Cold"),
-    ("PT", "Punch Through"),
-    ("RLS", "Reload Speed"),
-    ("MAG", "Magazine Size"),
-    ("AMMO", "Ammo Maximum"),
-    ("ZOOM", "Zoom"),
-    ("REC", "Recoil"),
-    ("SLASH", "Slash"),
-    ("PUNC", "Puncture"),
-    ("IMP", "Impact"),
-    ("PFS", "Projectile Flight Speed"),
-    ("SD", "Status Duration"),
-    ("DTI", "Damage to Infested"),
-    ("DTG", "Damage to Grineer"),
-    ("DTC", "Damage to Corpus"),
-    ("RLS", "Reload Speed"),
-    ("AS", "Attack Speed"),
-    ("RANGE", "Range"),
-    ("IC", "Initial Combo"),
-    ("CC", "Combo Count Chance"),
-    ("EFF", "Heavy Attack Efficiency"),
-    ("SLIDE", "Slide Critical Chance"),
-    ("FIN", "Finisher Damage"),
-    ("HA", "Heavy Attack Damage"),
-    ("SLAM", "Slam Attack"),
-];
+/// Where the CSV of every tab of the last complete fetch is kept, as one
+/// JSON object by tab id, so a write never mixes two fetches.
+const STORED_FILE: &str = "riven_db.json";
 
-/// Expand all-caps abbreviations in a notes string using the abbreviations table.
-/// "PUNC gives 5%CC" → "Puncture gives 5% Critical Chance"
-fn expand_abbrevs_in_notes(notes: &str) -> String {
-    let bytes = notes.as_bytes();
-    let mut result = String::with_capacity(notes.len() * 2);
-    let mut last = 0;
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i].is_ascii_uppercase() {
-            let start = i;
-            while i < bytes.len() && bytes[i].is_ascii_uppercase() {
-                i += 1;
-            }
-            // Only expand if surrounded by non-alphabetic chars (word boundary)
-            let prev_alpha = start > 0 && bytes[start - 1].is_ascii_alphabetic();
-            let next_alpha = i < bytes.len() && bytes[i].is_ascii_alphabetic();
-            if !prev_alpha && !next_alpha {
-                let word = &notes[start..i];
-                if let Some((_, full)) = RIVEN_ABBREVIATIONS.iter().find(|(a, _)| *a == word) {
-                    result.push_str(&notes[last..start]);
-                    result.push_str(full);
-                    last = i;
-                }
-            }
-        } else {
-            i += 1;
-        }
-    }
-    result.push_str(&notes[last..]);
-    result
+/// The published database. The riven overlay reads it outside any command,
+/// so it is not part of the app state.
+static DATABASE: RwLock<Option<Arc<Database>>> = RwLock::new(None);
+
+/// The published database; empty until one was stored or fetched.
+pub(crate) fn database() -> Arc<Database> {
+    DATABASE
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+        .unwrap_or_default()
 }
 
-fn riven_abbrev_to_full(abbrev: &str) -> String {
-    let up = abbrev.trim().to_uppercase();
-    RIVEN_ABBREVIATIONS
+fn publish(database: Database) {
+    *DATABASE.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(database));
+}
+
+/// The tabs of a stored file, by tab id.
+fn read_stored(path: &Path) -> Option<HashMap<u64, String>> {
+    let bytes = std::fs::read(path).ok()?;
+    let by_id: HashMap<String, String> = serde_json::from_slice(&bytes).ok()?;
+    by_id
+        .into_iter()
+        .map(|(id, csv)| id.parse().ok().map(|id| (id, csv)))
+        .collect()
+}
+
+/// Publishes the database stored in `cache_dir`, so an offline start has
+/// one. Nothing is published when none is stored or it is incomplete.
+pub(crate) fn load_stored(cache_dir: &Path) {
+    let Some(tabs) = read_stored(&cache_dir.join(STORED_FILE)) else {
+        return;
+    };
+    match Database::from_tabs(&tabs) {
+        Ok(stored) => publish(stored),
+        Err(e) => warn!(riven, error = %e, "The stored riven database is not used"),
+    }
+}
+
+/// Fetches every tab. Fails on the first tab that does not load.
+fn fetch_tabs() -> Result<HashMap<u64, String>, String> {
+    hexdesk_rivens::api::TABS
         .iter()
-        .find(|(a, _)| *a == up.as_str())
-        .map(|(_, f)| f.to_string())
-        .unwrap_or_else(|| abbrev.to_string())
+        .map(|&gid| {
+            crate::net::get_text(&hexdesk_rivens::api::tab(gid).url)
+                .map(|csv| (gid, csv))
+                .map_err(|e| format!("riven database tab {gid}: {e}"))
+        })
+        .collect()
 }
 
-/// Parse spreadsheet stat string into alternatives, each containing slot groups.
-/// "or" = completely separate valid build paths — scored independently.
-/// Space-separated = each token is its own required slot.
-/// Slash-separated = any one of these fills that slot.
-///
-/// "TOX DTC or TOX DTG or CD MS/TOX/FR" →
-///   [ [[TOX],[DTC]], [[TOX],[DTG]], [[CD],[MS,TOX,FR]] ]
-fn parse_stat_alternatives(s: &str) -> Vec<Vec<Vec<String>>> {
-    let without_note = s.split('(').next().unwrap_or(s);
-    let mut alternatives: Vec<Vec<Vec<String>>> = Vec::new();
-    for alt in without_note.split(" or ") {
-        let mut groups: Vec<Vec<String>> = Vec::new();
-        for token in alt.split_whitespace() {
-            let options: Vec<String> = token
-                .split('/')
-                .filter_map(|t| {
-                    let t = t.trim();
-                    if t.is_empty() {
-                        None
-                    } else {
-                        Some(riven_abbrev_to_full(t))
-                    }
-                })
-                .collect();
-            if !options.is_empty() {
-                groups.push(options);
-            }
+/// Fetches the whole database, and stores and publishes it only when every
+/// tab loaded and lists weapons. Otherwise the published database stays.
+fn refresh(app: &tauri::AppHandle) -> Result<usize, String> {
+    let had_data = !database().is_empty();
+    let fetched = fetch_tabs().and_then(|tabs| Database::from_tabs(&tabs).map(|db| (tabs, db)));
+    let (tabs, fresh) = match fetched {
+        Ok(fetched) => fetched,
+        Err(e) => {
+            let source = if had_data {
+                cache::Source::Stale
+            } else {
+                cache::Source::Fallback
+            };
+            cache::set_status(
+                "riven-db",
+                cache::CacheStatus {
+                    source,
+                    last_updated: Some(cache::now_unix()),
+                    warning: Some(format!("riven-db: the refresh failed: {e}")),
+                },
+            );
+            return Err(e);
         }
-        if !groups.is_empty() {
-            alternatives.push(groups);
-        }
+    };
+    let by_id: HashMap<String, &String> =
+        tabs.iter().map(|(id, csv)| (id.to_string(), csv)).collect();
+    let stored = serde_json::to_vec(&by_id)
+        .map_err(|e| e.to_string())
+        .and_then(|json| {
+            hexdesk_persist::atomic_write(&crate::paths::cache_dir().join(STORED_FILE), &json)
+                .map_err(|e| e.to_string())
+        });
+    if let Err(e) = stored {
+        warn!(riven, error = %e, "The riven database could not be stored");
     }
-    if alternatives.is_empty() {
-        alternatives.push(vec![]);
-    }
-    alternatives
+    let count = fresh.len();
+    info!(riven, weapons = count, "Riven database refreshed");
+    publish(fresh);
+    cache::set_status(
+        "riven-db",
+        cache::CacheStatus {
+            source: cache::Source::Refreshed,
+            last_updated: Some(cache::now_unix()),
+            warning: None,
+        },
+    );
+    let _ = app.emit(events::RIVEN_DB_UPDATED, count);
+    Ok(count)
 }
 
-/// Flat list helper — kept for the wanted display (unique stat names across all alternatives)
-fn parse_stat_groups(s: &str) -> Vec<Vec<String>> {
-    let alts = parse_stat_alternatives(s);
-    let mut all: Vec<Vec<String>> = Vec::new();
-    for alt in alts {
-        for group in alt {
-            if !all.iter().any(|g| g == &group) {
-                all.push(group);
-            }
-        }
-    }
-    all
+/// Daily: fetches the database. A failure is retried through the task's
+/// backoff.
+pub fn refresh_riven_db_task(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
+    refresh(app).map(|_| ())
 }
-
-/// Every stat named in a spreadsheet cell, across all its groups, without
-/// duplicates.
-fn parse_riven_stat_str(s: &str) -> Vec<String> {
-    let mut result = Vec::new();
-    for group in parse_stat_groups(s) {
-        for stat in group {
-            if !result.contains(&stat) {
-                result.push(stat);
-            }
-        }
-    }
-    result
-}
-
-fn csv_split_line(line: &str) -> Vec<String> {
-    let mut fields = Vec::new();
-    let mut cur = String::new();
-    let mut in_q = false;
-    for ch in line.chars() {
-        match ch {
-            '"' => in_q = !in_q,
-            ',' if !in_q => {
-                fields.push(cur.trim().to_string());
-                cur = String::new();
-            }
-            c => cur.push(c),
-        }
-    }
-    fields.push(cur.trim().to_string());
-    fields
-}
-
-#[derive(serde::Serialize, serde::Deserialize, Clone)]
-pub struct RivenEntry {
-    pub weapon: String,
-    /// Outer Vec = "or" alternatives (each is a completely separate valid build).
-    /// Middle Vec = slot groups within that alternative.
-    /// Inner Vec  = options for that slot (slash-separated).
-    /// "TOX DTC or TOX DTG" → [[[TOX],[DTC]], [[TOX],[DTG]]]
-    pub stat_alternatives: Vec<Vec<Vec<String>>>,
-    /// Flat dedup list for backwards-compat display (unique groups across all alternatives)
-    pub stat_groups: Vec<Vec<String>>,
-    pub safe_negatives: Vec<String>,
-    pub notes: String,
-}
-
-#[derive(serde::Serialize, Clone)]
-pub struct AlternativeResult {
-    pub label: String, // "Option 1", "Option 2", etc.
-    pub matched: Vec<String>,
-    pub missing: Vec<String>,
-    pub score: f32,
-    pub verdict: String,
-}
-
-#[derive(serde::Serialize)]
-pub struct RivenAnalysis {
-    pub weapon: String,
-    pub matched_positives: Vec<String>, // best alternative
-    pub missing_positives: Vec<String>, // best alternative
-    pub safe_negatives_present: Vec<String>,
-    pub harmful_negatives: Vec<String>,
-    pub total_wanted: usize,
-    pub score: f32,
-    pub verdict: String,
-    pub notes: String,
-    pub alternatives: Vec<AlternativeResult>, // one per "or" path
-}
-
-static RIVEN_DB: std::sync::OnceLock<std::sync::Mutex<HashMap<String, RivenEntry>>> =
-    std::sync::OnceLock::new();
 
 /// Returns a map of weapon unique_name → riven disposition (omegaAttenuation).
 /// Data comes from All.json (fetched during item load) — no extra HTTP request.
 #[tauri::command]
 pub(crate) fn get_weapon_dispositions(state: State<AppState>) -> HashMap<String, f32> {
     state.catalogue().weapon_dispositions.clone()
-}
-
-pub(crate) fn get_riven_db() -> &'static std::sync::Mutex<HashMap<String, RivenEntry>> {
-    RIVEN_DB.get_or_init(|| std::sync::Mutex::new(load_riven_csv_from_url().unwrap_or_default()))
-}
-
-const RIVEN_SHEET_ID: &str = "1zbaeJBuBn44cbVKzJins_E3hTDpnmvOk8heYN-G8yy8";
-// Tabs: 0=primary, 1505239276=secondary, 1413904270=melee, 289737427=archwing, 965095749=other
-// 1687910063 is the legend/info page — skip it
-const RIVEN_SHEET_GIDS: &[u64] = &[0, 1505239276, 1413904270, 289737427, 965095749];
-
-fn load_riven_csv_from_url() -> Result<HashMap<String, RivenEntry>, String> {
-    let mut combined = HashMap::new();
-    for &gid in RIVEN_SHEET_GIDS {
-        let url = format!(
-            "https://docs.google.com/spreadsheets/d/{}/export?format=csv&gid={}",
-            RIVEN_SHEET_ID, gid
-        );
-        match crate::net::get_text(&url) {
-            Ok(csv) => {
-                combined.extend(parse_riven_csv(&csv));
-            }
-            Err(e) => {
-                warn!(catalogue, gid, error = %e, "Riven database tab could not be loaded");
-            }
-        }
-    }
-    if combined.is_empty() {
-        return Err("No riven data loaded from any sheet tab".into());
-    }
-    Ok(combined)
-}
-
-pub(crate) fn parse_riven_csv(csv: &str) -> HashMap<String, RivenEntry> {
-    let mut map = HashMap::new();
-    let mut lines = csv.lines();
-
-    // Read header to find which column holds "NEGATIVE STATS:" — it varies by tab
-    let header = match lines.next() {
-        Some(h) => h,
-        None => return map,
-    };
-    let hf = csv_split_line(header);
-    let neg_col = hf
-        .iter()
-        .position(|c| c.trim().to_lowercase().contains("negative"))
-        .unwrap_or(5);
-    let notes_col = hf
-        .iter()
-        .position(|c| c.trim().to_lowercase().contains("note"))
-        .unwrap_or(8);
-
-    for line in lines {
-        let f = csv_split_line(line);
-        if f.len() < neg_col + 1 {
-            continue;
-        }
-        let weapon = f[0].trim().to_lowercase();
-        if weapon.is_empty() {
-            continue;
-        }
-        let stat_alternatives = parse_stat_alternatives(&f[1]);
-        let stat_groups = parse_stat_groups(&f[1]);
-        let safe_neg = parse_riven_stat_str(&f[neg_col]);
-        let raw_notes = f
-            .get(notes_col)
-            .map(|s| s.trim().trim_matches('"').to_string())
-            .unwrap_or_default();
-        let notes = expand_abbrevs_in_notes(&raw_notes);
-        map.insert(
-            weapon.clone(),
-            RivenEntry {
-                weapon,
-                stat_alternatives,
-                stat_groups,
-                safe_negatives: safe_neg,
-                notes,
-            },
-        );
-    }
-    map
 }
 
 /// Reads the riven card on screen: the weapon, the rolled stats and, on the
@@ -466,7 +301,7 @@ pub(crate) async fn read_riven_card(
     };
 
     let card = {
-        let db = get_riven_db().lock().unwrap_or_else(|e| e.into_inner());
+        let db = database();
         riven::read_riven_card(
             &riven::RivenTexts {
                 card: &text,
@@ -475,7 +310,7 @@ pub(crate) async fn read_riven_card(
                 left: &left_text,
                 right: &right_text,
             },
-            &|name| db.contains_key(name),
+            &|name| db.entries().contains_key(name),
         )
     };
     info!(
@@ -573,148 +408,75 @@ pub(crate) fn rename_saved_riven_roll(
     crate::db::rename_saved_riven(&conn, &id, &label).map_err(|e| e.to_string())
 }
 
-/// Return all weapon names that have riven data.
+/// Every weapon in the Riven database, sorted.
 #[tauri::command]
 pub(crate) fn get_riven_weapons() -> Vec<String> {
-    let db = get_riven_db().lock().unwrap_or_else(|e| e.into_inner());
-    let mut weapons: Vec<String> = db.keys().cloned().collect();
-    weapons.sort();
-    weapons
+    database().weapons()
 }
 
-/// Reload the riven database from the Google Sheet.
+/// Fetches the Riven database now; returns its weapon count. A fetch that
+/// misses a tab keeps the current database and fails.
 #[tauri::command]
-pub(crate) fn reload_riven_database() -> Result<usize, String> {
-    let fresh = load_riven_csv_from_url()?;
-    let count = fresh.len();
-    *get_riven_db().lock().unwrap_or_else(|e| e.into_inner()) = fresh;
-    Ok(count)
+pub(crate) async fn reload_riven_database(app: tauri::AppHandle) -> Result<usize, String> {
+    tauri::async_runtime::spawn_blocking(move || refresh(&app))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
-/// Analyse a riven roll for a given weapon.
-/// positives / negatives are full stat names (e.g. "Critical Damage", "Zoom").
+/// The roll rated against the weapon's recommendations; None when the
+/// weapon is not in the database. Stats are full names, such as
+/// "Critical Damage".
 #[tauri::command]
 pub(crate) fn analyze_riven(
     weapon: String,
     positives: Vec<String>,
     negatives: Vec<String>,
 ) -> Option<RivenAnalysis> {
-    let db = get_riven_db().lock().unwrap_or_else(|e| e.into_inner());
-    let key = weapon.to_lowercase();
-    let entry = db.get(&key)?;
-
-    let normalize = |s: &str| s.to_lowercase();
-
-    // Score every "or" alternative independently — collect all results, pick best.
-    let make_verdict = |s: f32, neg_ok: bool| -> String {
-        match (s, neg_ok) {
-            (s, true) if s >= 0.80 => "GREAT ROLL — Consider keeping".into(),
-            (s, true) if s >= 0.60 => "GOOD ROLL — Decent for selling".into(),
-            (s, _) if s >= 0.40 => "MEDIOCRE — Keep rolling".into(),
-            _ => "BAD ROLL — Keep rolling".into(),
-        }
-    };
-    // neg_ok = no harmful negatives rolled (i.e. rolled negs are NOT in the bad list)
-    let neg_ok_pre = negatives.iter().all(|neg| {
-        !entry
-            .safe_negatives
-            .iter()
-            .any(|s| normalize(s) == normalize(neg))
-    });
-
-    let mut all_alternatives: Vec<AlternativeResult> = Vec::new();
-    let mut best_matched: Vec<String> = Vec::new();
-    let mut best_missing: Vec<String> = Vec::new();
-    let mut best_score: f32 = -1.0_f32;
-
-    for (idx, alternative) in entry.stat_alternatives.iter().enumerate() {
-        if alternative.is_empty() {
-            continue;
-        }
-        let mut m: Vec<String> = Vec::new();
-        let mut ms: Vec<String> = Vec::new();
-        for group in alternative {
-            let hit = positives
-                .iter()
-                .find(|p| group.iter().any(|g| normalize(g) == normalize(p)));
-            if let Some(stat) = hit {
-                m.push(stat.clone());
-            } else {
-                ms.push(group.join(" / "));
-            }
-        }
-        let s = m.len() as f32 / alternative.len() as f32;
-        let label = if entry.stat_alternatives.len() == 1 {
-            "Build".to_string()
-        } else {
-            format!("Option {}", idx + 1)
-        };
-        all_alternatives.push(AlternativeResult {
-            label,
-            matched: m.clone(),
-            missing: ms.clone(),
-            score: s,
-            verdict: make_verdict(s, neg_ok_pre),
-        });
-        let better = s > best_score || (s == best_score && m.len() > best_matched.len());
-        if better {
-            best_score = s;
-            best_matched = m;
-            best_missing = ms;
-        }
-    }
-
-    let matched = best_matched;
-    let missing = best_missing;
-    let score = if best_score < 0.0 { 0.0 } else { best_score };
-    let total = entry
-        .stat_alternatives
-        .iter()
-        .map(|a| a.len())
-        .min()
-        .unwrap_or(1)
-        .max(1);
-
-    // The spreadsheet "NEGATIVE STATS" column lists HARMFUL negatives to avoid.
-    // Any negative NOT in that list is safe (doesn't matter for this weapon).
-    let mut safe_present: Vec<String> = Vec::new();
-    let mut harmful: Vec<String> = Vec::new();
-    for neg in &negatives {
-        if entry
-            .safe_negatives
-            .iter()
-            .any(|s| normalize(s) == normalize(neg))
-        {
-            harmful.push(neg.clone()); // listed = BAD for this weapon
-        } else {
-            safe_present.push(neg.clone()); // not listed = safe/irrelevant
-        }
-    }
-    let neg_ok = harmful.is_empty();
-
-    let verdict = match (score, neg_ok) {
-        (s, true) if s >= 0.80 => "GREAT ROLL — Consider keeping".to_string(),
-        (s, true) if s >= 0.60 => "GOOD ROLL — Decent for selling".to_string(),
-        (s, _) if s >= 0.40 => "MEDIOCRE — Keep rolling".to_string(),
-        _ => "BAD ROLL — Keep rolling".to_string(),
-    };
-
-    Some(RivenAnalysis {
-        weapon: entry.weapon.clone(),
-        matched_positives: matched,
-        missing_positives: missing,
-        safe_negatives_present: safe_present,
-        harmful_negatives: harmful,
-        total_wanted: total,
-        score,
-        verdict,
-        notes: entry.notes.clone(),
-        alternatives: all_alternatives,
-    })
+    let database = database();
+    let entry = database.get(&weapon)?;
+    Some(hexdesk_rivens::analyze(entry, &positives, &negatives))
 }
 
-pub fn refresh_riven_db_task(_app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
-    // Trigger a reload by clearing the cached database; next access will re-fetch.
-    drop(get_riven_db().lock().unwrap_or_else(|e| e.into_inner()));
-    Ok(())
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn stored(dir: &Path, gids: &[u64]) {
+        std::fs::create_dir_all(dir).unwrap();
+        let by_id: HashMap<String, String> = gids
+            .iter()
+            .map(|gid| {
+                let csv = std::fs::read_to_string(format!(
+                    "{}/tests/fixtures/baseline/rivens/tab-{gid}.csv",
+                    env!("CARGO_MANIFEST_DIR")
+                ))
+                .unwrap();
+                (gid.to_string(), csv)
+            })
+            .collect();
+        std::fs::write(dir.join(STORED_FILE), serde_json::to_vec(&by_id).unwrap()).unwrap();
+    }
+
+    /// One test, because both cases publish to the one database.
+    #[test]
+    fn a_start_publishes_only_a_complete_stored_database() {
+        let incomplete = std::env::temp_dir().join("hexdesk-riven-db-incomplete");
+        stored(&incomplete, &hexdesk_rivens::api::TABS[..4]);
+        load_stored(&incomplete);
+        assert!(database().is_empty());
+
+        let complete = std::env::temp_dir().join("hexdesk-riven-db-complete");
+        stored(&complete, hexdesk_rivens::api::TABS);
+        load_stored(&complete);
+        assert!(!database().is_empty());
+
+        load_stored(&incomplete);
+        assert!(
+            !database().is_empty(),
+            "an incomplete file keeps the database"
+        );
+
+        let _ = std::fs::remove_dir_all(&incomplete);
+        let _ = std::fs::remove_dir_all(&complete);
+    }
 }
