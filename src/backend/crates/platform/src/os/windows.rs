@@ -52,9 +52,15 @@ pub fn load_credentials(target: &str) -> Result<Option<(String, String)>, String
         return Ok(None);
     }
 
-    let cred = unsafe { &*cred_ptr };
+    let (user_name, credential_blob, credential_blob_size) = unsafe {
+        (
+            (*cred_ptr).UserName,
+            (*cred_ptr).CredentialBlob,
+            (*cred_ptr).CredentialBlobSize,
+        )
+    };
     let email = unsafe {
-        let ptr = cred.UserName;
+        let ptr = user_name;
         if ptr.is_null() {
             String::new()
         } else {
@@ -63,12 +69,12 @@ pub fn load_credentials(target: &str) -> Result<Option<(String, String)>, String
         }
     };
     let token = unsafe {
-        if cred.CredentialBlob.is_null() || cred.CredentialBlobSize == 0 {
+        if credential_blob.is_null() || credential_blob_size == 0 {
             String::new()
         } else {
             String::from_utf8_lossy(slice::from_raw_parts(
-                cred.CredentialBlob,
-                cred.CredentialBlobSize as usize,
+                credential_blob,
+                credential_blob_size as usize,
             ))
             .to_string()
         }
