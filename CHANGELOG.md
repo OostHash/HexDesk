@@ -24,6 +24,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   would be hard to read, HexDesk makes it lighter on the dark theme or darker
   on the light theme, and says so. High contrast keeps its own accent, and
   the colour is back at once after a restart.
+- The item window shows more about weapons, warframes, archwings and
+  companions: mastery rank, polarities, stats such as critical chance, fire
+  rate, health and armor, base damage per type, riven disposition, a
+  warframe's abilities and passive, and what crafting the item takes, with
+  how many of each component you own. Click a component to open it.
 - Filter presets on more pages: Prime Sets, Mods & Arcanes, Foundry →
   Syndicates, the Relic planner (with its sort) and Market → Listings. Save
   the filters you use, pin them, and manage them for every page in
@@ -47,6 +52,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- The item window has a large image (or the item's first letter) with what
+  the item is, how many you own and whether it trades. On a wide window its
+  information sits side by side. Drops and relics, also those of a prime
+  set, are tables with column headers that show every row and scroll when
+  the list is long, instead of a Show all button.
+- Every item window has the same tabs: Market, Info, Relics and Drops. A tab
+  without data says so instead of disappearing. What selling a prime set or
+  part is worth now sits on the Market tab, above the order book, and a
+  prime set's Info tab shows the item it builds.
+- Tables keep their columns in place while you scroll or sort, have a
+  header row that stands out from the rows, and a clear line between rows
+  in every theme. A narrow window scrolls the table sideways instead of
+  squeezing the item names. Table text is a little larger, and every screen
+  with a table, the item window included, has a Table size control from
+  80 % to 150 % that it remembers. In the list view it sits in the view
+  settings, where the card size is in the card view.
 - The navigation links to the HexDesk Discord. Report a bug takes its place
   while Settings is open. The Discord, Report a bug and Settings icons now
   match the screen icons above them.

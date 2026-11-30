@@ -1,26 +1,39 @@
-import { useState } from "react";
-import { formatChance, formatDrain, type ItemDetails, type ModDetails } from "../../domain/items";
+import { useMemo } from "react";
+import { useOwnership } from "../../api/inventory";
+import { useCatalogByUniqueName } from "../../api/relics";
+import {
+  dropsOf,
+  formatChance,
+  formatDrain,
+  formatDuration,
+  formatNumber,
+  formatPercent,
+  isRanked,
+  maxRankOf,
+  polarityName,
+  type CompanionDetails,
+  type Crafting,
+  type Drop,
+  type FrameDetails,
+  type ModDetails,
+  type WeaponDetails,
+} from "../../domain/items";
 import { REFINEMENT_LABEL, REFINEMENTS, type RelicSource } from "../../domain/relics";
-import { Badge } from "../../primitives/display";
 import { Button } from "../../primitives/actions";
-import { cn } from "../../primitives/cn";
-import type { InfoSection } from "../../state/itemInfo";
+import { Table, type TableColumn } from "../../primitives/data";
+import { FactList, InfoText } from "../../patterns/InfoBlocks";
+import { Badge } from "../../primitives/display";
+import { openItemInfo, type InfoSection } from "../../state/itemInfo";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-function Facts({ rows }: { rows: ReadonlyArray<[string, string]> }) {
-  return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-      {rows.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="text-muted">{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
+const polarityList = (polarities: readonly string[]) => (polarities.length > 0 ? polarities.map(polarityName).join(", ") : null);
+const masteryText = (rank: number | null) => (rank === null ? null : rank === 0 ? "None" : `Rank ${String(rank)}`);
+const maybe = <T,>(value: T | null, format: (v: T) => string) => (value === null ? null : format(value));
+
+type Gear = WeaponDetails | FrameDetails | CompanionDetails;
+const isGear = (d: SectionDetails): d is Gear => d?.kind === "weapon" || d?.kind === "frame" || d?.kind === "companion";
+type SectionDetails = Parameters<InfoSection["appliesTo"]>[0]["details"];
 
 function modTraits(mod: ModDetails): string | null {
   const traits = [mod.augment && "Augment", mod.exilus && "Exilus", mod.utility && "Utility"].filter((t): t is string => !!t);
@@ -35,24 +48,55 @@ const overview: InfoSection = {
   render: ({ details, rank }) => {
     if (details?.kind !== "mod") return null;
     const drain = details.drain_by_rank[rank];
-    const traits = modTraits(details);
-    const rows: Array<[string, string]> = [];
-    if (details.polarity) rows.push(["Polarity", capitalize(details.polarity)]);
-    if (drain !== undefined) rows.push([drain < 0 ? `Capacity at rank ${String(rank)}` : `Drain at rank ${String(rank)}`, formatDrain(drain)]);
-    rows.push(["Max rank", String(details.max_rank)]);
-    if (details.compat) rows.push(["Fits", details.compat]);
-    if (traits) rows.push(["Type", traits]);
-    return <Facts rows={rows} />;
+    return (
+      <FactList
+        rows={[
+          ["Polarity", details.polarity ? polarityName(details.polarity) : null],
+          [
+            drain !== undefined && drain < 0 ? `Capacity at rank ${String(rank)}` : `Drain at rank ${String(rank)}`,
+            maybe(drain ?? null, formatDrain),
+          ],
+          ["Max rank", String(details.max_rank)],
+          ["Fits", details.compat],
+          ["Type", modTraits(details)],
+        ]}
+      />
+    );
   },
 };
 
-const stats: InfoSection = {
+/** The facts that frame an item at a glance: type, mastery and slots. */
+const keyFacts: InfoSection = {
+  id: "key-facts",
+  title: "Overview",
+  tab: "info",
+  appliesTo: ({ details }) => isGear(details),
+  render: ({ details }) => {
+    if (!isGear(details)) return null;
+    return (
+      <FactList
+        rows={[
+          ["Type", details.type_name],
+          ["Mastery rank", masteryText(details.mastery_req)],
+          ["Trigger", details.kind === "weapon" ? details.trigger : null],
+          ["Riven disposition", details.kind === "weapon" ? maybe(details.disposition, (d) => `${String(d)} of 5`) : null],
+          ["Aura", details.kind === "frame" ? polarityList(details.aura) : null],
+          ["Polarities", polarityList(details.polarities)],
+          ["Exilus polarity", details.kind === "weapon" ? maybe(details.exilus_polarity, polarityName) : null],
+        ]}
+      />
+    );
+  },
+};
+
+const rankStats: InfoSection = {
   id: "stats",
   title: "Stats",
   tab: "info",
-  appliesTo: ({ details }) => (details?.stats_by_rank.length ?? 0) > 0,
+  appliesTo: ({ details }) => isRanked(details) && details.stats_by_rank.length > 0,
   render: ({ details, rank }) => {
-    const entry = details?.stats_by_rank[Math.min(rank, details.stats_by_rank.length - 1)];
+    if (!isRanked(details)) return null;
+    const entry = details.stats_by_rank[Math.min(rank, details.stats_by_rank.length - 1)];
     if (!entry) return null;
     const note =
       entry.text_rank === null ? "Description, the same at every rank" : entry.text_rank !== rank ? `Text for rank ${String(entry.text_rank)}` : null;
@@ -69,12 +113,69 @@ const stats: InfoSection = {
   },
 };
 
+const weaponStats: InfoSection = {
+  id: "weapon-stats",
+  title: "Stats",
+  tab: "info",
+  appliesTo: ({ details }) => details?.kind === "weapon",
+  render: ({ details }) => {
+    if (details?.kind !== "weapon") return null;
+    return (
+      <FactList
+        rows={[
+          ["Critical chance", maybe(details.critical_chance, formatPercent)],
+          ["Critical multiplier", maybe(details.critical_multiplier, (m) => `${formatNumber(m)}×`)],
+          ["Status chance", maybe(details.status_chance, formatPercent)],
+          [details.melee ? "Attack speed" : "Fire rate", maybe(details.fire_rate, formatNumber)],
+          ["Magazine", maybe(details.magazine_size, fmt)],
+          ["Reload", maybe(details.reload_time, (s) => `${formatNumber(s)} s`)],
+          ["Multishot", maybe(details.multishot, formatNumber)],
+          ["Total damage", maybe(details.total_damage, formatNumber)],
+        ]}
+      />
+    );
+  },
+};
+
+const damage: InfoSection = {
+  id: "damage",
+  title: "Damage",
+  tab: "info",
+  appliesTo: ({ details }) => details?.kind === "weapon" && details.damage.length > 0,
+  render: ({ details }) => {
+    if (details?.kind !== "weapon") return null;
+    return <FactList rows={details.damage.map((d) => [d.damage_type, formatNumber(d.amount)])} />;
+  },
+};
+
+const bodyStats: InfoSection = {
+  id: "body-stats",
+  title: "Stats",
+  tab: "info",
+  appliesTo: ({ details }) => details?.kind === "frame" || details?.kind === "companion",
+  render: ({ details }) => {
+    if (details?.kind !== "frame" && details?.kind !== "companion") return null;
+    return (
+      <FactList
+        rows={[
+          ["Health", maybe(details.health, fmt)],
+          ["Shield", maybe(details.shield, fmt)],
+          ["Armor", maybe(details.armor, fmt)],
+          ["Energy", maybe(details.energy, fmt)],
+          ["Sprint speed", details.kind === "frame" ? maybe(details.sprint_speed, formatNumber) : null],
+        ]}
+      />
+    );
+  },
+};
+
 const copies: InfoSection = {
   id: "copies",
   title: "Your copies",
   tab: "info",
-  appliesTo: ({ details, copies }) => details !== null && Object.values(copies ?? {}).some((n) => n > 0),
+  appliesTo: ({ details, copies }) => isRanked(details) && Object.values(copies ?? {}).some((n) => n > 0),
   render: ({ details, copies, rank, setRank }) => {
+    const maxRank = maxRankOf(details);
     const ranks = Object.entries(copies ?? {})
       .filter(([, n]) => n > 0)
       .map(([r, n]) => ({ rank: Number(r), count: n }))
@@ -82,7 +183,7 @@ const copies: InfoSection = {
     return (
       <ul aria-label="Copies per rank" className="flex flex-wrap gap-1">
         {ranks.map((r) => {
-          const label = r.rank === 0 ? "Unranked" : r.rank === details?.max_rank ? `Rank ${String(r.rank)} (max)` : `Rank ${String(r.rank)}`;
+          const label = r.rank === 0 ? "Unranked" : r.rank === maxRank ? `Rank ${String(r.rank)} (max)` : `Rank ${String(r.rank)}`;
           return (
             <li key={r.rank}>
               <Button
@@ -103,52 +204,132 @@ const copies: InfoSection = {
   },
 };
 
-/** Drops shown before "Show all". */
-const DROP_PREVIEW = 5;
+const about: InfoSection = {
+  id: "about",
+  title: "About",
+  tab: "info",
+  wide: true,
+  appliesTo: ({ details }) => isGear(details) && details.description !== null,
+  render: ({ details }) => (isGear(details) ? <InfoText>{details.description}</InfoText> : null),
+};
 
-function DropList({ details }: { details: ItemDetails }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? details.drops : details.drops.slice(0, DROP_PREVIEW);
+const abilities: InfoSection = {
+  id: "abilities",
+  title: "Abilities",
+  tab: "info",
+  wide: true,
+  appliesTo: ({ details }) => details?.kind === "frame" && (details.abilities.length > 0 || details.passive !== null),
+  render: ({ details }) => {
+    if (details?.kind !== "frame") return null;
+    return (
+      <FactList
+        rows={[["Passive", details.passive], ...details.abilities.map((ability): [string, string] => [ability.name, ability.description ?? "—"])]}
+      />
+    );
+  },
+};
+
+type ComponentRow = { uniqueName: string; name: string; count: number; owned: number; open: (() => void) | null };
+
+function CraftingTable({ crafting }: { crafting: Crafting }) {
+  const catalog = useCatalogByUniqueName();
+  const { ownership } = useOwnership();
+  const rows = useMemo<ComponentRow[]>(
+    () =>
+      crafting.components.map((c) => {
+        const item = catalog.get(c.unique_name);
+        return {
+          uniqueName: c.unique_name,
+          // Without a catalogue entry the path's last part is the only name there is.
+          name: item?.name ?? c.unique_name.split("/").pop() ?? c.unique_name,
+          count: c.count,
+          owned: ownership.quantities[c.unique_name] ?? 0,
+          open: item
+            ? () => {
+                openItemInfo({ uniqueName: item.unique_name, name: item.name, imageName: item.image_name ?? null, category: item.category });
+              }
+            : null,
+        };
+      }),
+    [crafting, catalog, ownership],
+  );
+  const columns: Array<TableColumn<ComponentRow>> = [
+    {
+      id: "name",
+      header: "Component",
+      cell: (r) =>
+        r.open ? (
+          <button type="button" onClick={r.open} className="rounded-sm text-start hover:text-accent hover:underline">
+            {r.name}
+          </button>
+        ) : (
+          r.name
+        ),
+    },
+    { id: "count", header: "Needed", width: "sm", align: "end", cell: (r) => fmt(r.count) },
+    {
+      id: "owned",
+      header: "Owned",
+      width: "sm",
+      align: "end",
+      cell: (r) => <span className={r.owned >= r.count ? "text-success" : "text-muted"}>{fmt(r.owned)}</span>,
+    },
+  ];
   return (
-    <div className="flex flex-col gap-1">
-      <ul className="flex flex-col text-sm">
-        {shown.map((drop, i) => (
-          <li key={`${drop.location}-${String(i)}`} className={cn("flex items-baseline gap-3 py-0.5", i > 0 && "border-t border-border")}>
-            <span className="min-w-0 flex-1">
-              {drop.location}
-              {drop.variant && <span className="text-muted"> · {drop.variant}</span>}
-            </span>
-            {drop.rarity && <span className="text-xs text-muted">{drop.rarity}</span>}
-            <span className="w-14 text-end tabular-nums">{formatChance(drop.chance)}</span>
-          </li>
-        ))}
-      </ul>
-      {details.drops.length > DROP_PREVIEW && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="self-start"
-          onClick={() => {
-            setAll(!all);
-          }}
-        >
-          {all ? "Show fewer" : `Show all ${fmt(details.drops.length)}`}
-        </Button>
-      )}
+    <div className="flex flex-col gap-2">
+      <Table label="Components" columns={columns} data={rows} getRowId={(r) => r.uniqueName} />
+      <FactList
+        rows={[
+          ["Credits", maybe(crafting.build_price, fmt)],
+          ["Build time", maybe(crafting.build_time, formatDuration)],
+          ["Makes", maybe(crafting.build_quantity, fmt)],
+        ]}
+      />
     </div>
   );
+}
+
+const crafting: InfoSection = {
+  id: "crafting",
+  title: "Crafting",
+  tab: "info",
+  wide: true,
+  appliesTo: ({ details }) => isGear(details) && details.crafting !== null,
+  render: ({ details }) => (isGear(details) && details.crafting ? <CraftingTable crafting={details.crafting} /> : null),
+};
+
+/** Tall lists scroll inside the table, so the window keeps its header and tabs. */
+const LIST_TABLE = "max-h-[60vh]";
+
+const dropColumns: Array<TableColumn<Drop & { key: string }>> = [
+  {
+    id: "source",
+    header: "Source",
+    sortValue: (d) => d.location,
+    cell: (d) => (
+      <>
+        {d.location}
+        {d.variant && <span className="text-muted"> · {d.variant}</span>}
+      </>
+    ),
+  },
+  { id: "rarity", header: "Rarity", width: "md", sortValue: (d) => d.rarity ?? "", cell: (d) => d.rarity ?? "—" },
+  { id: "chance", header: "Chance", width: "sm", align: "end", sortValue: (d) => d.chance, cell: (d) => formatChance(d.chance) },
+];
+
+function DropTable({ drops }: { drops: readonly Drop[] }) {
+  const rows = useMemo(() => drops.map((d, i) => ({ ...d, key: `${d.location}-${String(i)}` })), [drops]);
+  return <Table label="Where to get it" columns={dropColumns} data={rows} getRowId={(d) => d.key} className={LIST_TABLE} />;
 }
 
 const drops: InfoSection = {
   id: "drops",
   title: "Where to get it",
   tab: "drops",
-  appliesTo: ({ details }) => (details?.drops.length ?? 0) > 0,
-  render: ({ details }) => (details ? <DropList details={details} /> : null),
+  wide: true,
+  appliesTo: ({ details }) => dropsOf(details).length > 0,
+  render: ({ details }) => <DropTable drops={dropsOf(details)} />,
 };
-
-/** Relics shown before "Show all". */
-const RELIC_PREVIEW = 8;
 
 function ownedText(owned: RelicSource["owned"]): string {
   if (owned.total === 0) return "None owned";
@@ -157,49 +338,55 @@ function ownedText(owned: RelicSource["owned"]): string {
     .join(" · ");
 }
 
-function RelicList({ sources }: { sources: readonly RelicSource[] }) {
-  const [all, setAll] = useState(false);
-  const shown = all ? sources : sources.slice(0, RELIC_PREVIEW);
-  return (
-    <div className="flex flex-col gap-1">
-      <ul aria-label="Relics that drop it" className="flex flex-col text-sm">
-        {shown.map((s, i) => (
-          <li key={s.relic.fullName} className={cn("flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-0.5", i > 0 && "border-t border-border")}>
-            <span className="min-w-0 flex-1">
-              {s.relic.fullName}
-              {s.vaulted === true && (
-                <Badge className="ms-2" size="sm">
-                  Vaulted
-                </Badge>
-              )}
-            </span>
-            <span className="text-xs text-muted">{s.rarity}</span>
-            <span className={cn("w-56 text-end text-xs tabular-nums", s.owned.total > 0 ? "text-success" : "text-muted")}>{ownedText(s.owned)}</span>
-          </li>
-        ))}
-      </ul>
-      {sources.length > RELIC_PREVIEW && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="self-start"
-          onClick={() => {
-            setAll(!all);
-          }}
-        >
-          {all ? "Show fewer" : `Show all ${fmt(sources.length)}`}
-        </Button>
-      )}
-    </div>
-  );
-}
+const relicColumns: Array<TableColumn<RelicSource>> = [
+  {
+    id: "relic",
+    header: "Relic",
+    sortValue: (s) => s.relic.fullName,
+    cell: (s) => (
+      <>
+        {s.relic.fullName}
+        {s.vaulted === true && (
+          <Badge className="ms-2" size="sm">
+            Vaulted
+          </Badge>
+        )}
+      </>
+    ),
+  },
+  { id: "rarity", header: "Rarity", width: "md", sortValue: (s) => s.rarity, cell: (s) => s.rarity },
+  {
+    id: "owned",
+    header: "Owned",
+    width: "lg",
+    align: "end",
+    sortValue: (s) => s.owned.total,
+    cell: (s) => <span className={s.owned.total > 0 ? "text-success" : "text-muted"}>{ownedText(s.owned)}</span>,
+  },
+];
 
 const relics: InfoSection = {
   id: "relics",
   title: "Relics",
   tab: "relics",
+  wide: true,
   appliesTo: ({ relics }) => relics.length > 0,
-  render: ({ relics }) => <RelicList sources={relics} />,
+  render: ({ relics }) => (
+    <Table label="Relics that drop it" columns={relicColumns} data={relics} getRowId={(s) => s.relic.fullName} className={LIST_TABLE} />
+  ),
 };
 
-export const SECTIONS: readonly InfoSection[] = [overview, stats, copies, relics, drops];
+export const SECTIONS: readonly InfoSection[] = [
+  overview,
+  keyFacts,
+  rankStats,
+  weaponStats,
+  bodyStats,
+  damage,
+  copies,
+  about,
+  abilities,
+  crafting,
+  relics,
+  drops,
+];

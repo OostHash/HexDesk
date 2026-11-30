@@ -18,6 +18,7 @@ import {
 } from "../../domain/relics";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
+import { TableScaleProvider, TableScaleStepper, useTableScale } from "../../patterns/TableScale";
 import { Button } from "../../primitives/actions";
 import { Table, type SortingState, type TableColumn } from "../../primitives/data";
 import { Badge, Chip, EmptyState, Skeleton, domainTone } from "../../primitives/display";
@@ -97,6 +98,7 @@ export function PlannerTab({ index, own, prices }: Props) {
   const sorting: SortingState = filters.sort ? [filters.sort] : [];
   const presets = useFilterPresets(plannerPresetCodec, filters, setFilters, DEFAULT_PLANNER_FILTERS);
   const [detail, setDetail] = useState<PlannerRow | null>(null);
+  const [tableScale, setTableScale] = useTableScale("planner");
   const set = (patch: Partial<PlannerOptions>) => {
     setFilters({ ...filters, ...patch });
   };
@@ -130,10 +132,11 @@ export function PlannerTab({ index, own, prices }: Props) {
           </span>
         ),
       },
-      { id: "owned", header: "Owned", sortValue: (r) => r.owned, cell: (r) => r.owned, align: "end" },
+      { id: "owned", header: "Owned", width: "sm", sortValue: (r) => r.owned, cell: (r) => r.owned, align: "end" },
       ...REFINEMENTS.map((ref: Refinement): TableColumn<PlannerRow> => ({
         id: ref,
         header: REFINEMENT_LABEL[ref],
+        width: "sm",
         align: "end",
         sortValue: (r) => r.ev[ref],
         cell: (r) =>
@@ -149,6 +152,7 @@ export function PlannerTab({ index, own, prices }: Props) {
       {
         id: "gain",
         header: "Refine gain",
+        width: "sm",
         align: "end",
         sortValue: (r) => r.gain,
         cell: (r) => {
@@ -253,24 +257,27 @@ export function PlannerTab({ index, own, prices }: Props) {
           Owned only
         </Chip>
         <PresetBar model={presets} label="Planner" />
+        <TableScaleStepper value={tableScale} onChange={setTableScale} />
         <p aria-live="polite" className="ms-auto text-xs text-muted tabular-nums">
           {rows.length} relics
         </p>
       </div>
 
-      <Table
-        label="Relic planner"
-        columns={columns}
-        data={rows}
-        getRowId={(r) => r.drop.fullName}
-        sorting={sorting}
-        onSortingChange={(next) => {
-          const [first] = next;
-          setFilters({ ...filters, sort: first ? { id: first.id, desc: first.desc } : null });
-        }}
-        className="min-h-0 flex-1 rounded-none border-0"
-        empty={<EmptyState title="No relics match." description="Try turning off Owned only." />}
-      />
+      <TableScaleProvider scale={tableScale}>
+        <Table
+          label="Relic planner"
+          columns={columns}
+          data={rows}
+          getRowId={(r) => r.drop.fullName}
+          sorting={sorting}
+          onSortingChange={(next) => {
+            const [first] = next;
+            setFilters({ ...filters, sort: first ? { id: first.id, desc: first.desc } : null });
+          }}
+          className="min-h-0 flex-1 rounded-none border-0"
+          empty={<EmptyState title="No relics match." description="Try turning off Owned only." />}
+        />
+      </TableScaleProvider>
       <Details
         row={detail}
         metric={options.metric}

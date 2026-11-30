@@ -27,6 +27,7 @@ import {
   type RecipeComponent,
 } from "../../domain/foundry";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
+import { TableScaleProvider, useTableScale } from "../../patterns/TableScale";
 import { ItemImage, ItemImagesContext } from "../../patterns/ItemImage";
 import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 import { PresetBar } from "../../patterns/PresetBar";
@@ -119,6 +120,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   // Chosen in the toolbar; an older stored setting counts until then.
   const [pageSize, setPageSize] = usePageSize("foundry", settings?.foundryPageSize);
   const [cardScale, setCardScale] = useCardScale("foundry");
+  const [tableScale, setTableScale] = useTableScale("foundry");
   const [showImages, setShowImages] = useShowImages("foundry");
   const [showRecipes, setShowRecipes] = useShowRecipes("foundry");
 
@@ -173,6 +175,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
     {
       id: "track",
       header: "Track",
+      width: "xs",
       hideHeader: true,
       cell: (r) => (
         <TrackButton
@@ -194,10 +197,11 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
         </span>
       ),
     },
-    { id: "category", header: "Category", cell: (r) => <span className="text-muted">{r.item.category}</span> },
+    { id: "category", header: "Category", width: "md", cell: (r) => <span className="text-muted">{r.item.category}</span> },
     {
       id: "status",
       header: "Status",
+      width: "md",
       cell: (r) => (
         <span className="flex flex-wrap gap-1">
           <StatusBadges info={r} />
@@ -207,6 +211,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
     {
       id: "parts",
       header: "Parts",
+      width: "md",
       align: "end",
       cell: (r) =>
         r.item.source_type ? (
@@ -217,7 +222,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
           <span className="tabular-nums">{mergeComponents(r.recipe).length}</span>
         ),
     },
-    { id: "actions", header: "Actions", hideHeader: true, cell: (r) => <FoundryWikiMenu name={r.item.name} /> },
+    { id: "actions", header: "Actions", width: "xs", hideHeader: true, cell: (r) => <FoundryWikiMenu name={r.item.name} /> },
   ];
 
   const pager = <Pagination page={current} pageCount={pageCount} onPageChange={setPage} summary={countLabel} compact />;
@@ -303,6 +308,8 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
               }}
               scale={cardScale}
               onScaleChange={setCardScale}
+              tableScale={tableScale}
+              onTableScaleChange={setTableScale}
               pageSize={pageSize}
               onPageSizeChange={(next) => {
                 setPage(pageAfterResize(current, pageSize, next));
@@ -360,14 +367,16 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
               ))}
             </ul>
           ) : (
-            <Table
-              label="Foundry"
-              className="flex-1 rounded-none border-0"
-              scrollTopKey={current}
-              columns={showRecipes ? columns : columns.filter((c) => c.id !== "parts")}
-              data={pageItems.map(info)}
-              getRowId={(r) => r.item.unique_name}
-            />
+            <TableScaleProvider scale={tableScale}>
+              <Table
+                label="Foundry"
+                className="flex-1 rounded-none border-0"
+                scrollTopKey={current}
+                columns={showRecipes ? columns : columns.filter((c) => c.id !== "parts")}
+                data={pageItems.map(info)}
+                getRowId={(r) => r.item.unique_name}
+              />
+            </TableScaleProvider>
           )}
         </div>
       </div>

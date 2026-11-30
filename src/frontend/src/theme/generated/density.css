@@ -7,7 +7,7 @@
   --hex-control-lg: 40px;
   --hex-cell-y: 6px;
   --hex-cell-x: 8px;
-  --hex-font-size-list: 12px;
+  --hex-font-size-list: 13px;
 }
 
 [data-density="comfortable"] {
@@ -16,5 +16,5 @@
   --hex-control-lg: 44px;
   --hex-cell-y: 8px;
   --hex-cell-x: 10px;
-  --hex-font-size-list: 13px;
+  --hex-font-size-list: 14px;
 }

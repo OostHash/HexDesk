@@ -113,13 +113,16 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await renderScreen();
     await userEvent.click(setCard("Braton Prime").getByRole("button", { name: "Braton Prime", exact: true }));
     const set = page.getByRole("dialog", { name: /Braton Prime Set/ });
-    await expect.element(set.getByText("1 of 5 parts owned", { exact: false })).toBeVisible();
+    // Selling sits on the Market tab, above the order book.
+    await userEvent.click(set.getByRole("tab", { name: "Market" }));
+    const partsOwned = set.getByRole("definition").filter({ hasText: "1 of 5" });
+    await expect.element(partsOwned).toBeVisible();
     await userEvent.click(set.getByRole("tab", { name: "Relics" }));
-    await expect.element(set.getByRole("list", { name: "Relics that drop its parts" }).getByRole("listitem").first()).toBeVisible();
+    await expect.element(set.getByRole("table", { name: "Relics that drop its parts" }).getByRole("row").nth(1)).toBeVisible();
     await userEvent.click(set.getByRole("group", { name: "Braton Prime and its parts" }).getByRole("button", { name: /^Barrel/ }));
     const part = page.getByRole("dialog", { name: /Braton Prime Barrel/ });
     await expect.element(part.getByRole("tab", { name: "Relics" })).toHaveAttribute("aria-selected", "true");
-    await expect.element(part.getByRole("list", { name: "Relics that drop it" }).getByRole("listitem").first()).toBeVisible();
+    await expect.element(part.getByRole("table", { name: "Relics that drop it" }).getByRole("row").nth(1)).toBeVisible();
   });
 
   it("finds sets by a part name and says why", async () => {
