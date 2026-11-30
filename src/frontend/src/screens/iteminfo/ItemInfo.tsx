@@ -72,7 +72,10 @@ export function useItemInfo(target: ItemInfoTarget, extraSections: readonly Info
     rankPicked: picked !== null,
     kind: kindLine(target, details),
     owned: target.set ? null : modQty(ownership, mods, target.uniqueName),
-    tradable: details ? details.tradable : true,
+    // A prime set is traded as the bundle identified by its own market
+    // entry. The catalogue details belong to the item the set builds, which
+    // itself is normally not tradable and must not hide the set order book.
+    tradable: target.set !== undefined || details?.tradable !== false,
     wikiUrl: details?.wiki_url ?? wikiUrl(target.set ?? target.name),
     byTab: {
       market: applying.filter((s) => s.tab === "market"),

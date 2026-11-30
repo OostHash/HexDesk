@@ -120,6 +120,14 @@ const SOMA: ItemDetails = {
   wiki_url: "https://wiki.warframe.com/w/Soma",
 };
 
+/** A realistic prime-set parent: the built weapon is not itself tradable. */
+const BRATON_PRIME: ItemDetails = {
+  ...SOMA,
+  unique_name: "/Prime/Braton",
+  name: "Braton Prime",
+  wiki_url: "https://wiki.warframe.com/w/Braton_Prime",
+};
+
 const RHINO: ItemDetails = {
   kind: "frame",
   unique_name: "/Frames/Rhino",
@@ -148,6 +156,7 @@ const DETAILS: Record<string, ItemDetails> = {
   [SERRATION.unique_name]: SERRATION,
   [ENERGIZE.unique_name]: ENERGIZE,
   [SOMA.unique_name]: SOMA,
+  [BRATON_PRIME.unique_name]: BRATON_PRIME,
   [RHINO.unique_name]: RHINO,
 };
 
