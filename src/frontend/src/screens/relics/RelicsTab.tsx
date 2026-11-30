@@ -9,7 +9,6 @@ import {
   ERAS,
   filterRelics,
   highlightTerms,
-  intactRelic,
   matchesTerms,
   REFINEMENTS,
   REFINEMENT_LABEL,
@@ -17,7 +16,6 @@ import {
   relicComplete,
   relicPresetCodec,
   splitSearchTerms,
-  type CatalogIndex,
   type RelicDrop,
   type RelicFilters,
 } from "../../domain/relics";
@@ -64,9 +62,9 @@ function FilterGroup({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-type Props = { index: CatalogIndex; own: Ownership; prices: ReadonlyMap<string, number> };
+type Props = { own: Ownership; prices: ReadonlyMap<string, number> };
 
-export function RelicsTab({ index, own, prices }: Props) {
+export function RelicsTab({ own, prices }: Props) {
   const drops = useDropData();
   const baseUrl = useImageBaseUrl();
   const [filters, setFilters] = useState<RelicFilters>(DEFAULT_RELIC_FILTERS);
@@ -87,16 +85,16 @@ export function RelicsTab({ index, own, prices }: Props) {
     setPage(0);
   };
 
-  const ctx = useMemo(() => ({ index, own, prices }), [index, own, prices]);
+  const ctx = useMemo(() => ({ own, prices }), [own, prices]);
   const visible = useMemo(() => filterRelics(drops.data ?? [], filters, ctx), [drops.data, filters, ctx]);
-  const ownedCount = useMemo(() => (drops.data ?? []).filter((d) => refinementCounts(d, index, own).total > 0).length, [drops.data, index, own]);
+  const ownedCount = useMemo(() => (drops.data ?? []).filter((d) => refinementCounts(d, own).total > 0).length, [drops.data, own]);
   const highlight = highlightTerms(splitSearchTerms(filters.search));
   const rewardMatches = highlight.length > 0 && visible.some((d) => d.rewards.some((r) => matchesTerms(highlight, r.itemName)));
   const pageCount = Math.ceil(visible.length / pageSize);
   const current = Math.min(page, Math.max(0, pageCount - 1));
   const scroller = useScrollTopOn(current);
   const paged = visible.slice(current * pageSize, (current + 1) * pageSize);
-  const shared: RelicCardShared = { index, own, baseUrl, ignoreFormaKuva: filters.ignoreFormaKuva, highlight };
+  const shared: RelicCardShared = { own, baseUrl, ignoreFormaKuva: filters.ignoreFormaKuva, highlight };
 
   const columns = useMemo<Array<TableColumn<RelicDrop>>>(
     () => [
@@ -106,7 +104,7 @@ export function RelicsTab({ index, own, prices }: Props) {
         cell: (d) => (
           <span className="flex items-center gap-2">
             {d.fullName}
-            {intactRelic(d, index)?.vaulted === true && (
+            {d.vaulted === true && (
               <Badge tone="danger" variant="outline" icon={Lock}>
                 Vaulted
               </Badge>
@@ -114,13 +112,13 @@ export function RelicsTab({ index, own, prices }: Props) {
           </span>
         ),
       },
-      { id: "owned", header: "Owned", width: "sm", cell: (d) => refinementCounts(d, index, own).total, align: "end" },
+      { id: "owned", header: "Owned", width: "sm", cell: (d) => refinementCounts(d, own).total, align: "end" },
       {
         id: "refinements",
         header: "Refinements",
         width: "lg",
         cell: (d) => {
-          const c = refinementCounts(d, index, own);
+          const c = refinementCounts(d, own);
           return REFINEMENTS.filter((r) => c[r] > 0)
             .map((r) => `${String(c[r])} ${REFINEMENT_LABEL[r]}`)
             .join(", ");
@@ -131,20 +129,20 @@ export function RelicsTab({ index, own, prices }: Props) {
         header: "Status",
         width: "md",
         cell: (d) =>
-          relicComplete(d, index, own, filters.ignoreFormaKuva) ? (
+          relicComplete(d, own, filters.ignoreFormaKuva) ? (
             <Badge tone="domain" style={domainTone("ducat")} icon={CheckCheck}>
               All obtained
             </Badge>
           ) : null,
       },
     ],
-    [index, own, filters.ignoreFormaKuva],
+    [own, filters.ignoreFormaKuva],
   );
 
   if (drops.isPending) {
     return (
       <div aria-busy="true" className="flex flex-col gap-3">
-        <p className="text-sm text-muted">Fetching drop data…</p>
+        <p className="text-sm text-muted">Loading relics…</p>
         <TileGrid>
           {Array.from({ length: 6 }, (_, i) => (
             <li key={i}>
@@ -163,13 +161,13 @@ export function RelicsTab({ index, own, prices }: Props) {
       <div className="p-4 lg:p-6">
         <Alert
           tone="danger"
-          title="Could not load relic drop data"
+          title="Could not load the relics"
           action={
             <Button
               size="sm"
               leadingIcon={RefreshCw}
               onClick={() => {
-                drops.refresh().catch(() => toast({ title: "Still could not load drop data", tone: "danger" }));
+                drops.refresh().catch(() => toast({ title: "Still could not load the relics", tone: "danger" }));
               }}
             >
               Retry

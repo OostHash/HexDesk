@@ -7,7 +7,7 @@ import type { RelicRewards } from "./events";
 import type { ChangeEntry } from "../domain/inventory";
 import type { CardMeta, ItemDetails } from "../domain/items";
 import type { WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
-import type { CatalogItem } from "../domain/relics";
+import type { CatalogItem, RelicDrop } from "../domain/relics";
 import type { BackendCard } from "../domain/relicReward";
 import type { SnapshotPoint, TopItem, TrackedItem, Trade } from "../domain/statistics";
 import type { OwnedRiven, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
@@ -44,7 +44,7 @@ export interface CommandMap {
   /** Details of one mod or arcane; null for other items. */
   get_item_details: { args: { uniqueName: string }; result: ItemDetails | null };
   /** Raw drop tables JSON; force re-downloads. */
-  get_drop_data: { args: { force: boolean }; result: unknown };
+  get_relics: { args: undefined; result: RelicDrop[] };
   fetch_wfm_items: { args: undefined; result: Array<{ id: string; item_name: string; url_name: string }> };
   /** url_name to cached platinum price (null when unknown). */
   wfm_get_cached_prices: { args: undefined; result: Record<string, number | null> };

@@ -397,55 +397,6 @@ fn fetch_export_index() -> Result<Vec<String>, String> {
         .collect())
 }
 
-// ─── Drop data ───────────────────────────────────────────────────────────────
-
-const DROP_DATA_URL: &str =
-    "https://raw.githubusercontent.com/WFCD/warframe-drop-data/gh-pages/data/all.json";
-const DROP_DATA_CACHE: &str = "drop-data-v1.json";
-const DROP_DATA_TTL: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
-
-fn fetch_drop_data(etag: Option<&str>) -> Result<crate::cache::Fetched<serde_json::Value>, String> {
-    match crate::cache::get_conditional(DROP_DATA_URL, etag)? {
-        crate::cache::Fetched::NotModified => Ok(crate::cache::Fetched::NotModified),
-        crate::cache::Fetched::New(body, new_etag) => {
-            let value: serde_json::Value =
-                serde_json::from_str(&body).map_err(|e| format!("drop-data parse: {e}"))?;
-            Ok(crate::cache::Fetched::New(value, new_etag))
-        }
-    }
-}
-
-#[tauri::command]
-pub async fn get_drop_data(force: Option<bool>) -> Result<serde_json::Value, String> {
-    let force = force.unwrap_or(false);
-    let (data, _source, warning) = crate::cache::get_or_refresh(
-        DROP_DATA_CACHE,
-        if force {
-            std::time::Duration::ZERO
-        } else {
-            DROP_DATA_TTL
-        },
-        fetch_drop_data,
-    );
-    if let Some(w) = warning {
-        tracing::warn!("{w}");
-    }
-    data.ok_or_else(|| "drop data unavailable".to_string())
-}
-
-pub fn refresh_drop_data(_app: &tauri::AppHandle, force: bool) -> Result<(), String> {
-    let ttl = if force {
-        std::time::Duration::ZERO
-    } else {
-        DROP_DATA_TTL
-    };
-    let (_, _source, warning) = crate::cache::get_or_refresh(DROP_DATA_CACHE, ttl, fetch_drop_data);
-    if let Some(w) = warning {
-        tracing::warn!("{w}");
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

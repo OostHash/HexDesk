@@ -1,26 +1,22 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { buildCatalogIndex, buildPriceIndex, parseDropData, type CatalogIndex, type CatalogItem, type RelicDrop } from "../domain/relics";
+import { buildCatalogIndex, buildPriceIndex, type CatalogIndex, type CatalogItem } from "../domain/relics";
 import { invoke } from "./invoke";
 
+/** Catalogue data lives under ["catalog"], so catalogue-updated (TauriEventBridge) refreshes it. */
 export const relicKeys = {
-  drops: ["relics", "drops"] as const,
+  drops: ["catalog", "relics"] as const,
   catalog: ["catalog", "items"] as const,
   prices: ["prices", "wfm"] as const,
 };
 
-/** Relic drop tables (Intact). `refresh()` forces the backend to re-download them. */
+/** Every relic with its rewards, from the catalogue. `refresh()` asks for them again. */
 export function useDropData() {
-  const queryClient = useQueryClient();
-  const query = useQuery({
-    queryKey: relicKeys.drops,
-    queryFn: async (): Promise<RelicDrop[]> => parseDropData(await invoke("get_drop_data", { force: false })),
-    staleTime: Infinity,
-  });
+  const query = useQuery({ queryKey: relicKeys.drops, queryFn: () => invoke("get_relics"), staleTime: Infinity });
   return {
     ...query,
     refresh: async () => {
-      queryClient.setQueryData(relicKeys.drops, parseDropData(await invoke("get_drop_data", { force: true })));
+      await query.refetch({ throwOnError: true });
     },
   };
 }

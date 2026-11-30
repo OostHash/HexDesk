@@ -140,8 +140,9 @@ pub(crate) async fn fetch_item_list(
     let force = force.unwrap_or(false) || is_incomplete(&state.catalogue());
     let fetched = tauri::async_runtime::spawn_blocking(move || wfcd::fetch_items(None, force))
         .await
-        .map_err(|e| e.to_string())??;
-    let (result, details) = match fetched {
+        .map_err(|e| e.to_string())?;
+    report_status(&state, &fetched);
+    let (result, details) = match fetched? {
         cache::Fetched::New(built, _) => built,
         cache::Fetched::NotModified => return Ok(state.catalogue().items.len()),
     };
@@ -149,6 +150,48 @@ pub(crate) async fn fetch_item_list(
     let count = apply_catalogue(&state, result, details);
     let _ = app.emit(events::CATALOGUE_UPDATED, count);
     Ok(count)
+}
+
+/// Records how a catalogue refresh went, for the source status the UI shows.
+fn report_status<T>(state: &AppState, fetched: &Result<cache::Fetched<T>, String>) {
+    let stored_at = || {
+        let modified = std::fs::metadata(&state.catalogue_path)
+            .ok()?
+            .modified()
+            .ok()?;
+        Some(
+            modified
+                .duration_since(std::time::UNIX_EPOCH)
+                .ok()?
+                .as_secs(),
+        )
+    };
+    let (source, last_updated, warning) = match fetched {
+        Ok(cache::Fetched::New(..)) => (cache::Source::Refreshed, Some(cache::now_unix()), None),
+        Ok(cache::Fetched::NotModified) => (cache::Source::Fresh, Some(cache::now_unix()), None),
+        Err(e) if is_incomplete(&state.catalogue()) => (
+            cache::Source::Fallback,
+            None,
+            Some(format!(
+                "catalogue: nothing stored and the refresh failed: {e}"
+            )),
+        ),
+        Err(e) => (
+            cache::Source::Stale,
+            stored_at(),
+            Some(format!(
+                "catalogue: showing the stored copy, the refresh failed: {e}"
+            )),
+        ),
+    };
+    cache::set_status(
+        "catalogue",
+        cache::CacheStatus {
+            source,
+            last_updated,
+            warning,
+        },
+    );
 }
 
 /// Stores and publishes a new build as one snapshot. Dispositions, wiki
@@ -271,6 +314,12 @@ pub(crate) fn get_recipes_bulk(
         .collect()
 }
 
+/// Every relic with its rewards. See [`hexdesk_catalogue::relic_list`].
+#[tauri::command]
+pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_catalogue::Relic> {
+    state.catalogue().relics()
+}
+
 /// Returns the relic drop map: component unique_name → relic unique_names.
 #[tauri::command]
 pub(crate) fn get_relic_drops(state: State<AppState>) -> HashMap<String, Vec<String>> {
@@ -345,8 +394,9 @@ pub fn refresh_catalogue(app: &tauri::AppHandle, force: bool) -> Result<(), Stri
     // A valid ETag is not enough when the stored catalogue is gone: an
     // unchanged answer would leave it empty until the sources change.
     let cache_missing = !state.catalogue_path.exists();
-    let fetched = wfcd::fetch_items(None, force || cache_missing)?;
-    let (result, details) = match fetched {
+    let fetched = wfcd::fetch_items(None, force || cache_missing);
+    report_status(&state, &fetched);
+    let (result, details) = match fetched? {
         cache::Fetched::New(built, _) => built,
         cache::Fetched::NotModified => return Ok(()),
     };

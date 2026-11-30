@@ -2,16 +2,13 @@ import { Check, CheckCheck, Lock, Search } from "lucide-react";
 import { imageSources } from "../../api/catalog";
 import type { Ownership } from "../../domain/completionist";
 import {
-  findRewardItem,
-  intactRelic,
+  DROP_RATES,
   matchesTerms,
-  primeParent,
   REFINEMENTS,
   REFINEMENT_LABEL,
   refinementCounts,
   relicComplete,
   rewardState,
-  type CatalogIndex,
   type DropReward,
   type Rarity,
   type RelicDrop,
@@ -27,7 +24,6 @@ export const RARITY_TONE: Readonly<Record<Rarity, Parameters<typeof domainTone>[
 };
 
 type Shared = {
-  index: CatalogIndex;
   own: Ownership;
   baseUrl: string | undefined;
   ignoreFormaKuva: boolean;
@@ -35,15 +31,8 @@ type Shared = {
   highlight: readonly string[];
 };
 
-function rewardImage(reward: DropReward, { index, baseUrl }: Shared): string[] {
-  const item = findRewardItem(reward.itemName, index);
-  const parent = primeParent(reward.itemName);
-  const parentItem = parent ? index.byName.get(parent.toLowerCase()) : undefined;
-  return [...new Set([...imageSources(item?.image_name ?? undefined, baseUrl), ...imageSources(parentItem?.image_name ?? undefined, baseUrl)])];
-}
-
 function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) {
-  const state = rewardState(reward, shared.index, shared.own, shared.ignoreFormaKuva);
+  const state = rewardState(reward, shared.own, shared.ignoreFormaKuva);
   const highlighted = shared.highlight.length > 0 && matchesTerms(shared.highlight, reward.itemName);
   const label = reward.itemName.replace(" Blueprint", " BP");
   return (
@@ -54,8 +43,11 @@ function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) 
       )}
       style={domainTone(RARITY_TONE[reward.rarity])}
     >
-      <ItemImage sources={rewardImage(reward, shared)} name={reward.itemName} size="md" />
-      <span className="line-clamp-2 text-xs" title={`${reward.itemName} — ${reward.rarity} (${reward.chance.toFixed(1)}%)`}>
+      <ItemImage sources={imageSources(reward.imageName ?? undefined, shared.baseUrl)} name={reward.itemName} size="md" />
+      <span
+        className="line-clamp-2 text-xs"
+        title={`${reward.itemName} — ${reward.rarity} (${(DROP_RATES.intact[reward.rarity] * 100).toFixed(1)}%)`}
+      >
         {label}
       </span>
       <span className="flex flex-wrap justify-center gap-1">
@@ -83,10 +75,10 @@ function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) 
 
 /** Relic with owned counts per refinement and its six rewards. */
 export function RelicCard({ drop, shared }: { drop: RelicDrop; shared: Shared }) {
-  const counts = refinementCounts(drop, shared.index, shared.own);
-  const vaulted = intactRelic(drop, shared.index)?.vaulted === true;
-  const complete = relicComplete(drop, shared.index, shared.own, shared.ignoreFormaKuva);
-  const icon = intactRelic(drop, shared.index)?.image_name ?? undefined;
+  const counts = refinementCounts(drop, shared.own);
+  const vaulted = drop.vaulted === true;
+  const complete = relicComplete(drop, shared.own, shared.ignoreFormaKuva);
+  const icon = drop.imageName ?? undefined;
   return (
     <li>
       <Card as="article" padding="sm" className={cn("h-full", counts.total === 0 && "border-dashed")}>
@@ -118,7 +110,7 @@ export function RelicCard({ drop, shared }: { drop: RelicDrop; shared: Shared })
         </p>
         <ul aria-label={`${drop.fullName} rewards`} className="grid grid-cols-3 gap-1.5">
           {drop.rewards.map((reward) => (
-            <RewardTile key={reward.itemName} reward={reward} shared={shared} />
+            <RewardTile key={reward.uniqueName} reward={reward} shared={shared} />
           ))}
         </ul>
       </Card>

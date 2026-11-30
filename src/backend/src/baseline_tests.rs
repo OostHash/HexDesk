@@ -139,6 +139,7 @@ fn catalogue() {
         list
     };
     assert_snapshot("catalogue-weapons", &sorted(result.weapons()));
+    assert_snapshot("catalogue-relics", &result.relics());
     assert_snapshot("catalogue-craftable", &sorted(result.craftable()));
     let mut detailed: Vec<&str> = result
         .items

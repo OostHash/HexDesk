@@ -87,7 +87,7 @@ describe("RelicsScreen — relics", () => {
 
   it("shows an error with retry", async () => {
     const screen = await renderScreen("?scenario=error");
-    await expect.element(page.getByRole("alert").getByText("Could not load relic drop data")).toBeVisible();
+    await expect.element(page.getByRole("alert").getByText("Could not load the relics")).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Retry" })).toBeVisible();
   });
 });

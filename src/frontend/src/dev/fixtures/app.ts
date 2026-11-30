@@ -10,8 +10,7 @@ const NOW_S = 1_794_484_800;
 const CACHES: CacheStatuses = {
   worldstate: { source: "fresh", last_updated: NOW_S - 42, warning: null },
   "bulk-prices": { source: "refreshed", last_updated: NOW_S - 5 * 60, warning: null },
-  catalogue: { source: "fresh", last_updated: NOW_S - 3 * 3600, warning: null },
-  "drop-data": { source: "stale", last_updated: NOW_S - 2 * 86_400, warning: "Download failed, using the cached copy" },
+  catalogue: { source: "stale", last_updated: NOW_S - 2 * 86_400, warning: "catalogue: showing the stored copy, the refresh failed: timed out" },
   "riven-db": { source: "fresh", last_updated: NOW_S - 86_400, warning: null },
   "wfm-top": { source: "fresh", last_updated: NOW_S - 2 * 3600, warning: null },
 };

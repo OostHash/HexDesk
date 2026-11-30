@@ -110,6 +110,11 @@ impl Catalogue {
         }
     }
 
+    /// See [`crate::relic_list`].
+    pub fn relics(&self) -> Vec<crate::Relic> {
+        crate::relic_list(&self.items, &self.relic_rewards, &self.recipes)
+    }
+
     /// See [`crate::weapon_list`].
     pub fn weapons(&self) -> Vec<CatalogItem> {
         weapon_list(&self.items, &self.corrections)

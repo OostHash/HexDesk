@@ -437,6 +437,7 @@ pub fn run() {
                 "relic_drops_cache.json",
                 "relic_rewards_cache.json",
                 "syndicate_catalog.json",
+                "drop-data-v1.json",
             ] {
                 let _ = std::fs::remove_file(cache_dir.join(name));
             }
@@ -629,7 +630,7 @@ pub fn run() {
             player::get_reward_cards,
             captures::get_capture,
             captures::set_overlay_screenshot,
-            wfcd::get_drop_data,
+            catalogue::get_relics,
             pricing::get_cache_statuses,
             pricing::refresh_all_caches,
             tray::hide_main_window,

@@ -7,6 +7,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- Relics, the planner, Prime Sets and the item window take their relic
+  rewards from the item catalogue instead of a separate download, and match
+  each reward to its item directly instead of by name. The Data panel shows
+  the catalogue's status in place of Drop Data.
+
 ### Fixed
 
 - Forma Blueprint could show up as "2X Forma Blueprint" worth 25 ducats
