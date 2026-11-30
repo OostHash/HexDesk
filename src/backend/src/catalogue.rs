@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
+
+use hexdesk_model::{ItemId, ItemIndex};
 use tauri::{Emitter, Manager, State};
 use tracing::info;
 
@@ -639,27 +641,20 @@ pub(crate) fn get_all_items(state: State<AppState>) -> Vec<CatalogItem> {
 pub(crate) fn get_items_by_paths(paths: Vec<String>, state: State<AppState>) -> Vec<CatalogItem> {
     let all = get_all_items_inner(&state);
 
-    // Normalise: strip /Lotus/StoreItems/ so comparisons are consistent.
-    let normalized: Vec<String> = paths
-        .iter()
-        .map(|p| p.replace("/Lotus/StoreItems/", "/Lotus/"))
-        .collect();
+    let requested: std::collections::HashSet<ItemId> =
+        paths.iter().map(|p| ItemId::from_path(p)).collect();
 
     // Collect the prime-set prefixes of the directly-matched items (e.g. "Lex Prime").
     let prefixes: Vec<String> = all
         .iter()
-        .filter(|i| {
-            let norm = i.unique_name.replace("/Lotus/StoreItems/", "/Lotus/");
-            normalized.contains(&norm) || paths.contains(&i.unique_name)
-        })
+        .filter(|i| requested.contains(&ItemId::from_path(&i.unique_name)))
         .filter_map(|i| prime_set_prefix(&i.name))
         .collect();
 
     // Keep an item if it was requested directly OR its name shares a set prefix.
     all.into_iter()
         .filter(|i| {
-            let norm = i.unique_name.replace("/Lotus/StoreItems/", "/Lotus/");
-            if normalized.contains(&norm) || paths.contains(&i.unique_name) {
+            if requested.contains(&ItemId::from_path(&i.unique_name)) {
                 return true;
             }
             let iname = i.name.to_lowercase();
@@ -1299,21 +1294,32 @@ pub(crate) fn load_items_cache(path: &PathBuf) -> Option<Vec<WfcdItem>> {
     }
 }
 
-/// Remove known duplicate entries caused by the game listing the same warframe under
-/// two name orderings (e.g. "Orion & Sirius" vs "Sirius & Orion").
-/// Extend this list whenever DE adds another dual-character warframe with swapped names.
+/// Alternate paths of one item, as (alias, canonical). The game lists a
+/// dual-character warframe under both characters ("Orion & Sirius" and
+/// "Sirius & Orion"); the catalogue keeps one. Extend this list whenever DE
+/// adds another such warframe.
+const KNOWN_ALIASES: &[(&str, &str)] = &[
+    (
+        "/Lotus/Powersuits/SiriusOrion/OrionSuit",
+        "/Lotus/Powersuits/SiriusOrion/SiriusSuit",
+    ),
+    (
+        "/Lotus/Powersuits/SiriusOrion/OrionSuitBlueprint",
+        "/Lotus/Types/Recipes/WarframeRecipes/SiriusOrionBlueprint",
+    ),
+];
+
+/// Drops the items whose path is a known alias of another item in the list.
 fn dedup_known_aliases(mut items: Vec<WfcdItem>) -> Vec<WfcdItem> {
-    // Each tuple: (alias to drop, canonical name to keep)
-    const ALIASES: &[(&str, &str)] = &[
-        ("Orion & Sirius", "Sirius & Orion"),
-        ("Orion & Sirius Blueprint", "Sirius & Orion Blueprint"),
-    ];
-    for (alias, canonical) in ALIASES {
-        let has_canonical = items.iter().any(|i| i.name == *canonical);
-        if has_canonical {
-            items.retain(|i| &i.name.as_str() != alias);
-        }
+    let mut index = ItemIndex::new(
+        items
+            .iter()
+            .map(|i| (i.unique_name.as_str(), i.name.as_str())),
+    );
+    for (alias, canonical) in KNOWN_ALIASES {
+        index.add_alias(alias, canonical);
     }
+    items.retain(|i| !index.is_alias_of_known(&ItemId::from_path(&i.unique_name)));
     items
 }
 

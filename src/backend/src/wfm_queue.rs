@@ -7,7 +7,7 @@ use crate::app_state::AppState;
 use crate::catalogue::fix_category;
 use crate::events;
 use crate::inventory_state::{load_inventory_state_cache, CachedItem};
-use crate::resolver::{self, ItemResolver};
+use crate::resolver::ItemResolver;
 use crate::wfm::to_wfm_slug;
 use hexdesk_persist::atomic_write;
 
@@ -74,8 +74,8 @@ pub(crate) fn start_wfm_queue(
             let Some(resolved) = resolver.by_unique(&item.unique_name) else {
                 continue;
             };
-            for slug in resolver::slug_variants(&resolved.slug) {
-                m.insert(slug, (item.unique_name.clone(), true));
+            for slug in hexdesk_model::MarketSlug::new(resolved.slug.as_str()).variants() {
+                m.insert(slug.to_string(), (item.unique_name.clone(), true));
             }
         }
         m

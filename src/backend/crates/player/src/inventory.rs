@@ -2,7 +2,9 @@
 
 use std::collections::HashMap;
 
-use crate::{catalogue_path, Millis};
+use hexdesk_model::ItemId;
+
+use crate::Millis;
 
 /// Where a count comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
@@ -87,12 +89,12 @@ impl Inventory {
     /// How many of an item the player has, split into the scan and the
     /// rewards since. `name` labels the evidence.
     pub fn count(&self, path: &str, name: &str) -> Count {
-        let path = catalogue_path(path);
-        let now = self.counts.get(&path).copied().unwrap_or(0);
+        let id = ItemId::from_path(path);
+        let now = self.counts.get(id.as_str()).copied().unwrap_or(0);
         let rewards: Vec<&(Millis, String, i64)> = self
             .rewards
             .iter()
-            .filter(|(_, p, _)| catalogue_path(p) == path)
+            .filter(|(_, p, _)| ItemId::from_path(p) == id)
             .collect();
         let from_rewards: i64 = rewards.iter().map(|(_, _, n)| n).sum();
         let mut count = Count::default();
@@ -118,7 +120,7 @@ impl Inventory {
             item: name.to_string(),
             count: self
                 .crafting
-                .get(&catalogue_path(path))
+                .get(ItemId::from_path(path).as_str())
                 .copied()
                 .unwrap_or(0),
             source: Source::Foundry,

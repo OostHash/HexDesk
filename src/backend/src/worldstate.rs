@@ -298,17 +298,10 @@ fn path_display_name(path: &str) -> String {
     out
 }
 
-/// Map store item paths to catalog unique_names where possible.
-/// /Lotus/StoreItems/X   → /Lotus/X        (direct catalog items like mods, primes)
-/// /Lotus/Types/StoreItems/... → unchanged  (bundle packages — no catalog entry)
-pub(crate) fn store_to_unique(path: &str) -> String {
-    path.replacen("/Lotus/StoreItems/", "/Lotus/", 1)
-}
-
 /// Resolve a store item path to a display name using the catalog, falling back to path parsing.
 fn item_display_name(path: &str, catalog: &std::collections::HashMap<String, String>) -> String {
     // Try /Lotus/StoreItems/X → /Lotus/X mapping
-    let unique = store_to_unique(path);
+    let unique = hexdesk_model::ItemId::from_path(path).to_string();
     if let Some(name) = catalog.get(&unique) {
         return name.clone();
     }
@@ -479,7 +472,7 @@ pub(crate) fn parse_worldstate_value(
                                 let name = item_display_name(raw_path, catalog);
                                 json!({
                                     "name": name,
-                                    "uniqueName": store_to_unique(raw_path),
+                                    "uniqueName": hexdesk_model::ItemId::from_path(raw_path),
                                     "primePrice": item["PrimePrice"].as_i64().unwrap_or(0),
                                     "regularPrice": item["RegularPrice"].as_i64().unwrap_or(0),
                                 })
@@ -521,7 +514,10 @@ pub(crate) fn parse_worldstate_value(
                             let is_regal = raw_path.contains("/MegaPrimeVault/");
                             let mut obj = serde_json::Map::new();
                             obj.insert("name".into(), json!(name));
-                            obj.insert("uniqueName".into(), json!(store_to_unique(raw_path)));
+                            obj.insert(
+                                "uniqueName".into(),
+                                json!(hexdesk_model::ItemId::from_path(raw_path)),
+                            );
                             if is_regal {
                                 obj.insert("regalAyaPrice".into(), json!(price));
                             } else {

@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use crate::catalogue_path;
+use hexdesk_model::{ItemId, ItemIndex};
 
 /// One catalogue item.
 #[derive(Debug, Clone, PartialEq)]
@@ -34,42 +34,42 @@ pub struct RecipeLine {
 #[derive(Debug, Clone, Default)]
 pub struct Catalogue {
     items: Vec<Item>,
-    by_path: HashMap<String, usize>,
-    by_name: HashMap<String, usize>,
-    recipes: HashMap<String, Vec<RecipeLine>>,
+    by_path: HashMap<ItemId, usize>,
+    index: ItemIndex,
+    recipes: HashMap<ItemId, Vec<RecipeLine>>,
 }
 
 impl Catalogue {
     /// `recipes` maps the path of a built item to its ingredients.
     pub fn new(items: Vec<Item>, recipes: HashMap<String, Vec<RecipeLine>>) -> Catalogue {
         let mut by_path = HashMap::new();
-        let mut by_name = HashMap::new();
         for (i, item) in items.iter().enumerate() {
-            by_path.entry(catalogue_path(&item.path)).or_insert(i);
-            by_name.entry(item.name.to_lowercase()).or_insert(i);
+            by_path.entry(ItemId::from_path(&item.path)).or_insert(i);
         }
+        let index = ItemIndex::new(items.iter().map(|i| (i.path.as_str(), i.name.as_str())));
         let recipes = recipes
             .into_iter()
-            .map(|(built, lines)| (catalogue_path(&built), lines))
+            .map(|(built, lines)| (ItemId::from_path(&built), lines))
             .collect();
         Catalogue {
             items,
             by_path,
-            by_name,
+            index,
             recipes,
         }
     }
 
     pub fn item(&self, path: &str) -> Option<&Item> {
         self.by_path
-            .get(&catalogue_path(path))
+            .get(&ItemId::from_path(path))
             .map(|&i| &self.items[i])
     }
 
+    /// The item with this display name, case-insensitively. When several
+    /// items share the name, the first in catalogue order.
     pub fn named(&self, name: &str) -> Option<&Item> {
-        self.by_name
-            .get(&name.to_lowercase())
-            .map(|&i| &self.items[i])
+        let id = self.index.resolve_name(name).first()?.clone();
+        self.by_path.get(&id).map(|&i| &self.items[i])
     }
 
     pub fn items(&self) -> &[Item] {
@@ -78,15 +78,21 @@ impl Catalogue {
 
     /// The ingredients of a built item.
     pub fn recipe(&self, built: &str) -> Option<&[RecipeLine]> {
-        self.recipes.get(&catalogue_path(built)).map(Vec::as_slice)
+        self.recipes
+            .get(&ItemId::from_path(built))
+            .map(Vec::as_slice)
     }
 
     /// Built items whose recipe uses `ingredient`.
     pub fn built_with(&self, ingredient: &str) -> impl Iterator<Item = &str> + '_ {
-        let ingredient = catalogue_path(ingredient);
+        let ingredient = ItemId::from_path(ingredient);
         self.recipes
             .iter()
-            .filter(move |(_, lines)| lines.iter().any(|l| catalogue_path(&l.path) == ingredient))
+            .filter(move |(_, lines)| {
+                lines
+                    .iter()
+                    .any(|l| ItemId::from_path(&l.path) == ingredient)
+            })
             .map(|(built, _)| built.as_str())
     }
 }
