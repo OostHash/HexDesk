@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { buildPriceIndex, type CatalogItem } from "../domain/relics";
+import type { CatalogItem } from "../domain/relics";
 import { invoke } from "./invoke";
 
 /** Catalogue data lives under ["catalog"], so catalogue-updated (TauriEventBridge) refreshes it. */
@@ -28,17 +28,13 @@ export function useCatalogByUniqueName(): ReadonlyMap<string, CatalogItem> {
 }
 
 /**
- * Platinum prices by item name (warframe.market cache). Missing prices count
- * as 0; the screen keeps working without them.
+ * Market prices by unique name, live and bulk. Missing prices count as 0;
+ * the screen keeps working without them.
  */
 export function usePlatPrices(): ReadonlyMap<string, number> {
   const query = useQuery({
     queryKey: relicKeys.prices,
-    queryFn: async () => {
-      const items = await invoke("fetch_wfm_items");
-      const prices = await invoke("wfm_get_cached_prices");
-      return buildPriceIndex(items, prices);
-    },
+    queryFn: async () => new Map(Object.entries(await invoke("get_item_prices"))),
     staleTime: 5 * 60_000,
   });
   return query.data ?? EMPTY_PRICES;

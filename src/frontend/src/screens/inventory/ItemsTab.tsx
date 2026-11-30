@@ -4,9 +4,9 @@ import { imageSources, useImageBaseUrl } from "../../api/catalog";
 import { useBulkPrices, useChangeLog, useCrafting, useItemListStatus, useModCounts, useOwnership } from "../../api/inventory";
 import { useFilterPresets } from "../../api/presets";
 import { useCardMeta } from "../../api/items";
-import { useCatalogList, useWfmLookup } from "../../api/market";
+import { useCatalogList, useMarketItems } from "../../api/market";
 import { cardSubline, itemRows, limitRows, rankRows } from "../../domain/items";
-import { normalizeForWfm } from "../../domain/market";
+import { slugOf } from "../../domain/market";
 import { openItemInfo } from "../../state/itemInfo";
 import { openItemWindow } from "../../state/itemWindow";
 import { useSaveSettings, useSettings } from "../../api/settings";
@@ -90,7 +90,7 @@ export function ItemsTab() {
   const crafting = useCrafting();
   const baseUrl = useImageBaseUrl();
   const cardMeta = useCardMeta();
-  const lookup = useWfmLookup();
+  const market = useMarketItems();
   const listStatus = useItemListStatus();
   const { data: settings } = useSettings();
   const saveSettings = useSaveSettings();
@@ -140,7 +140,7 @@ export function ItemsTab() {
     const meta = cardMeta[item.unique_name];
     const building = buildingByItem.has(item.unique_name);
     const recent = recentDelta(changes, item.unique_name, recentFrom, nowSec);
-    const slug = lookup.get(normalizeForWfm(item.name));
+    const slug = slugOf(market, item.unique_name);
     const ranked = item.category === "Mods" || item.category === "Arcanes";
     return {
       name: item.name,

@@ -6,7 +6,7 @@ import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
 import type { ChangeEntry } from "../domain/inventory";
 import type { CardMeta, ItemDetails } from "../domain/items";
-import type { PrimeSet, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
+import type { MarketEntry, PrimeSet, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
 import type { CatalogItem, RelicDrop } from "../domain/relics";
 import type { BackendCard } from "../domain/relicReward";
 import type { SnapshotPoint, TopItem, TrackedItem, Trade } from "../domain/statistics";
@@ -46,6 +46,7 @@ export interface CommandMap {
   /** Raw drop tables JSON; force re-downloads. */
   get_relics: { args: undefined; result: RelicDrop[] };
   get_prime_sets: { args: undefined; result: PrimeSet[] };
+  get_market_items: { args: undefined; result: Record<string, MarketEntry> };
   fetch_wfm_items: { args: undefined; result: Array<{ id: string; item_name: string; url_name: string }> };
   /** url_name to cached platinum price (null when unknown). */
   wfm_get_cached_prices: { args: undefined; result: Record<string, number | null> };

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
-import { buildWfmLookup, type LivePrice, type PriceMap } from "../domain/market";
+import { useEffect } from "react";
+import type { LivePrice, MarketEntry, MarketMap, PriceMap } from "../domain/market";
 import type { CommandArgs } from "./commands";
 import type { EventMap } from "./events";
 import { invoke } from "./invoke";
@@ -30,12 +30,16 @@ export function useWfmItems() {
   return useQuery({ queryKey: marketKeys.items, queryFn: () => invoke("fetch_wfm_items"), staleTime: Infinity });
 }
 
-const EMPTY_LOOKUP: ReadonlyMap<string, string> = new Map();
+const EMPTY_MARKET: MarketMap = new Map();
 
-/** Normalised item name → warframe.market slug. */
-export function useWfmLookup(): ReadonlyMap<string, string> {
-  const { data } = useWfmItems();
-  return useMemo(() => (data ? buildWfmLookup(data) : EMPTY_LOOKUP), [data]);
+/** What warframe.market lists each catalogue item as, by unique name (refreshed on catalogue-updated). */
+export function useMarketItems(): MarketMap {
+  const { data } = useQuery({
+    queryKey: ["catalog", "market"] as const,
+    queryFn: async () => new Map<string, MarketEntry>(Object.entries(await invoke("get_market_items"))),
+    staleTime: Infinity,
+  });
+  return data ?? EMPTY_MARKET;
 }
 
 const EMPTY_PRICES: PriceMap = new Map();

@@ -2,8 +2,8 @@ import { BookOpen } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { imageSources, useImageBaseUrl } from "../api/catalog";
 import { openExternal } from "../api/links";
-import { prioritisePrice, useCatalogList, useWfmLookup } from "../api/market";
-import { normalizeForWfm, type MarketTarget } from "../domain/market";
+import { prioritisePrice, useCatalogList, useMarketItems } from "../api/market";
+import type { MarketTarget } from "../domain/market";
 import { wikiUrl } from "../domain/wiki";
 import { ItemImage } from "../patterns/ItemImage";
 import { TableScaleProvider, TableScaleStepper, useTableScale } from "../patterns/TableScale";
@@ -31,19 +31,21 @@ const TAB_LABEL: Readonly<Record<ItemWindowTab, string>> = { market: "Market", i
 /**
  * The catalogue item and the warframe.market item of a request. A request
  * from the market names only the market item, and one from a card only the
- * catalogue item; the other is found by name.
+ * catalogue item; the other is found through the market entries of the
+ * catalogue (get_market_items).
  */
 function useResolved(request: ItemWindowRequest | null): { item: ItemInfoTarget | null; market: MarketTarget | null } {
   const catalog = useCatalogList();
   const { sets } = useSetData();
-  const lookup = useWfmLookup();
+  const entries = useMarketItems();
   return useMemo(() => {
     if (!request) return { item: null, market: null };
     let item = request.item;
     if (!item && request.market) {
-      const name = request.market.name.toLowerCase();
-      const set = name.endsWith(" set") ? sets.find((s) => `${s.name} set`.toLowerCase() === name) : undefined;
-      const found = set ? null : catalog.data?.find((i) => i.name.toLowerCase() === name);
+      const slug = request.market.slug;
+      const set = sets.find((s) => entries.get(s.parent.unique_name)?.set?.slug === slug);
+      const unique = set ? undefined : [...entries].find(([, entry]) => entry.item?.slug === slug)?.[0];
+      const found = unique === undefined ? undefined : catalog.data?.find((i) => i.unique_name === unique);
       item = set
         ? setTarget(set)
         : found
@@ -52,11 +54,12 @@ function useResolved(request: ItemWindowRequest | null): { item: ItemInfoTarget 
     }
     let market = request.market;
     if (!market && item) {
-      const slug = lookup.get(normalizeForWfm(item.name));
+      const entry = entries.get(item.uniqueName);
+      const slug = (item.set === undefined ? entry?.item?.slug : entry?.set?.slug) ?? null;
       market = slug ? { slug, name: item.name, imageName: item.imageName, rank: null } : null;
     }
     return { item, market };
-  }, [request, catalog.data, sets, lookup]);
+  }, [request, catalog.data, sets, entries]);
 }
 
 /** What an empty tab says, so a tab never just disappears. */

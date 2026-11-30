@@ -2,7 +2,7 @@ import { CircleCheck } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { useRecipes, useRelicDrops, useRelicNames } from "../../api/foundry";
 import { useOwnership } from "../../api/inventory";
-import { useLivePrices, usePrimeSets, useWfmLookup } from "../../api/market";
+import { useLivePrices, useMarketItems, usePrimeSets } from "../../api/market";
 import { useDropData } from "../../api/relics";
 import { useSettings } from "../../api/settings";
 import { ownedRelicsFor } from "../../domain/foundry";
@@ -31,7 +31,7 @@ const NO_SETS: readonly PrimeSet[] = [];
 export function useSetData() {
   const primeSets = usePrimeSets();
   const { ownership: own } = useOwnership();
-  const lookup = useWfmLookup();
+  const market = useMarketItems();
   const { prices } = useLivePrices();
   const relicDrops = useRelicDrops();
   const relicNames = useRelicNames();
@@ -43,7 +43,7 @@ export function useSetData() {
   const { data: settings } = useSettings();
   const storedSellFrom = settings?.sellFrom;
   const sellFrom = useMemo(() => sellFromSetting(storedSellFrom), [storedSellFrom]);
-  const ctx: SetContext = useMemo(() => ({ own, sellFrom, required, lookup, prices }), [own, sellFrom, required, lookup, prices]);
+  const ctx: SetContext = useMemo(() => ({ own, sellFrom, required, market, prices }), [own, sellFrom, required, market, prices]);
   return { sets, ctx, relics, isPending: primeSets.isPending };
 }
 

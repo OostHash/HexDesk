@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ownership } from "../../src/domain/completionist.ts";
 import {
-  buildWfmLookup,
   DEFAULT_SET_FILTERS,
   DEFAULT_MOD_FILTERS,
   ducatTotals,
@@ -22,6 +21,7 @@ import {
   activeSetFilterCount,
   visibleSets,
   whisper,
+  type MarketMap,
   type PrimeSet,
   type SetFilters,
   type SetContext,
@@ -64,16 +64,23 @@ describe("prime sets", () => {
   };
 
   const recipes = [[{ unique_name: "/aks/barrel", name: "Barrel", count: 2, result_count: 1, components: [] }]];
-  const lookup = buildWfmLookup([
-    { id: "1", item_name: "Ash Prime Set", url_name: "ash_prime_set" },
-    { id: "2", item_name: "Aksomati Prime Set", url_name: "aksomati_prime_set" },
-    { id: "3", item_name: "Ash Prime Chassis", url_name: "ash_prime_chassis" },
+  // As get_market_items gives them: the market lists the chassis blueprint as
+  // the built chassis, and each prime as its set.
+  const listed = (slug: string) => ({ id: slug, slug, name: slug });
+  const market: MarketMap = new Map([
+    ["/ash", { item: null, set: listed("ash_prime_set") }],
+    ["/aks", { item: null, set: listed("aksomati_prime_set") }],
+    ["/ash/bp", { item: listed("ash_prime_blueprint"), set: null }],
+    ["/ash/chassisbp", { item: listed("ash_prime_chassis"), set: null }],
+    ["/ash/systemsbp", { item: listed("ash_prime_systems_blueprint"), set: null }],
+    ["/aks/barrel", { item: listed("aksomati_prime_barrel"), set: null }],
+    ["/aks/bp", { item: listed("aksomati_prime_blueprint"), set: null }],
   ]);
   const ctx = (quantities: Record<string, number>): SetContext => ({
     own: own(quantities),
     sellFrom: DEFAULT_SELL_FROM,
     required: requiredCounts(recipes),
-    lookup,
+    market,
     prices: new Map([
       ["ash_prime_set", { sell_median: 80 }],
       ["aksomati_prime_set", { sell_median: 120 }],
@@ -82,8 +89,7 @@ describe("prime sets", () => {
   const f = (patch: Partial<SetFilters>): SetFilters => ({ ...DEFAULT_SET_FILTERS, ...patch });
   const names = (rows: ReturnType<typeof visibleSets>) => rows.map((r) => r.set.name);
 
-  it("maps Blueprint names to slugs without the suffix", () => {
-    expect(lookup.get("ash_prime_chassis_blueprint")).toBe("ash_prime_chassis");
+  it("takes each part's slug from its market entry", () => {
     expect(setParts(ashSet(), ctx({})).find((p) => p.label === "Chassis Blueprint")?.slug).toBe("ash_prime_chassis");
   });
 
@@ -203,7 +209,7 @@ describe("prime sets", () => {
   });
 
   it("queues owned sets first, set slug before parts", () => {
-    const order = queueOrder(sets, { own: own({ "/aks/bp": 1 }), lookup });
+    const order = queueOrder(sets, { own: own({ "/aks/bp": 1 }), market });
     expect(order[0]).toBe("aksomati_prime_set");
     expect(order.indexOf("ash_prime_set")).toBeGreaterThan(order.indexOf("aksomati_prime_blueprint"));
   });
@@ -214,7 +220,7 @@ describe("mods", () => {
   const ctx = {
     own: own({ "/serration": 1 }),
     mods,
-    lookup: new Map([["arcane_grace", "arcane_grace"]]),
+    market: new Map([["/grace", { item: { id: "g", slug: "arcane_grace", name: "Arcane Grace" }, set: null }]]),
     prices: new Map([["arcane_grace", { sell_median: 30 }]]),
     meta: {
       "/serration": {
