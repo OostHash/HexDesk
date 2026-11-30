@@ -1,0 +1,230 @@
+{
+ "/Lotus/StoreItems/Types/BoosterPacks/CalendarArtifactPack": {
+  "value": "Arcane Enhancements"
+ },
+ "/Lotus/StoreItems/Types/BoosterPacks/CalendarMajorArtifactPack": {
+  "value": "Arcane Enhancements: Double Pack"
+ },
+ "/Lotus/StoreItems/Types/Game/ShipScenes/CorpusShipScene": {
+  "value": "Corpus Interior Decorations"
+ },
+ "/Lotus/StoreItems/Types/Game/ShipScenes/PrimeLisetFiligreeScene": {
+  "value": "Filigree Prime Decoration"
+ },
+ "/Lotus/StoreItems/Types/Gameplay/NarmerSorties/ArchonCrystalGreen": {
+  "value": "Emerald Archon Shard"
+ },
+ "/Lotus/StoreItems/Upgrades/Mods/FusionBundles/CircuitSilverSteelPathFusionBundle": {
+  "value": "6,000 Endo"
+ },
+ "/Lotus/StoreItems/Upgrades/Skins/Clan/TwitchNecraloidBadgeItem": {
+  "value": "Necraseal Emblem"
+ },
+ "/Lotus/StoreItems/Upgrades/Skins/Liset/LisetSkinTwitchPrime": {
+  "value": "Spektaka Liset Skin"
+ },
+ "/Lotus/StoreItems/Upgrades/Skins/MeleeDangles/TwitchPrimeMeleeDangle": {
+  "value": "Spektaka Prime Sugatra"
+ },
+ "/Lotus/StoreItems/Upgrades/Skins/Scarves/AmazonOniSyandana": {
+  "value": "Stezia Sumbha Syandana"
+ },
+ "/Lotus/StoreItems/Upgrades/Skins/Scarves/InfMembraneCape": {
+  "value": "Apis Syandana"
+ },
+ "/Lotus/StoreItems/Upgrades/Skins/Scarves/PrimeTwitchScarf": {
+  "value": "Vistapa Prime Syandana"
+ },
+ "/Lotus/StoreItems/Upgrades/Skins/Scarves/TwitchPrimeScarf": {
+  "value": "Spektaka Prime Syandana"
+ },
+ "/Lotus/StoreItems/Upgrades/Skins/Sigils/TwitchPrimeSigil": {
+  "value": "Static Reactor Prime Sigil"
+ },
+ "/Lotus/Types/Challenges/Calendar1999/CalendarDestroyPropsEasy": {
+  "value": "Starve the beast",
+  "desc": "Destroy 75 Containers"
+ },
+ "/Lotus/Types/Challenges/Calendar1999/CalendarKillScaldraEnemiesHard": {
+  "value": "Punish Scaldra",
+  "desc": "Kill 500 Scaldra Troops"
+ },
+ "/Lotus/Types/Challenges/Calendar1999/CalendarKillScaldraEnemiesWithAbilitiesMedium": {
+  "value": "Shock and Awe",
+  "desc": "Kill 150 Scaldra Troops with Abilities"
+ },
+ "/Lotus/Types/Challenges/Calendar1999/CalendarKillScaldraEnemiesWithMeleeMedium": {
+  "value": "Make it personal",
+  "desc": "Kill 150 Scaldra Troops with Melee Weapons"
+ },
+ "/Lotus/Types/Challenges/Calendar1999/CalendarKillTechrotEnemiesEasy": {
+  "value": "Purge the infection",
+  "desc": "Kill 250 Techrot"
+ },
+ "/Lotus/Types/Challenges/Calendar1999/CalendarKillTechrotEnemiesWithAbilitiesEasy": {
+  "value": "Null and Void",
+  "desc": "Kill 100 Techrot with Abilities"
+ },
+ "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker": {
+  "value": "Exilus Weapon Adapter"
+ },
+ "/Lotus/Types/StoreItems/Packages/Calendar/CalendarKuvaBundleSmall": {
+  "value": "2000 x Kuva"
+ },
+ "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVMagNovaPrimeDualPack": {
+  "value": "Mag & Nova Prime Dual Pack"
+ },
+ "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNecraloidBundle": {
+  "value": "Necraloid Bundle"
+ },
+ "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNezhaOctaviaPrimeDualPack": {
+  "value": "Nezha & Octavia Prime Dual Pack"
+ },
+ "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVWispHildrynPrimeDualPack": {
+  "value": "Wisp & Hildryn Prime Dual Pack"
+ },
+ "/Lotus/Upgrades/Calendar/AbilityStrength": {
+  "value": "Power Gains",
+  "desc": "Increase Ability Strength +25%.\n+25% Ability Strength"
+ },
+ "/Lotus/Upgrades/Calendar/CompanionDamage": {
+  "value": "Got Your Back",
+  "desc": "Specters and companions gain +250% damage."
+ },
+ "/Lotus/Upgrades/Calendar/EnergyRestoration": {
+  "value": "Espresso Shots",
+  "desc": "Increase energy restoration by 2/s."
+ },
+ "/Lotus/Upgrades/Calendar/GenerateOmniOrbsOnWeakKill": {
+  "value": "Involuntary Transfusion",
+  "desc": "Weakpoint kills have a 25% chance to generate an Universal Orb."
+ },
+ "/Lotus/Upgrades/Calendar/MagazineCapacity": {
+  "value": "Heavy Mags",
+  "desc": "Increase magazine capacity by 25%"
+ },
+ "/Lotus/Upgrades/Calendar/MeleeAttackSpeed": {
+  "value": "No Quarter",
+  "desc": "+25% Melee Attack Speed."
+ },
+ "/Lotus/Upgrades/Calendar/RadiationProcOnTakeDamage": {
+  "value": "Psionic Feedback",
+  "desc": "On Damaged 10% chance to set off a 250 damage, 5m radius blast of radiation on taking damage."
+ },
+ "/Lotus/Upgrades/Calendar/RefundBulletOnStatusProc": {
+  "value": "Free Shot",
+  "desc": "Triggering a status proc has a 10% chance to reload the triggering bullet into the clip."
+ },
+ "AlchemicalShields": {
+  "value": "Alchemical Invulnerability",
+  "desc": "10% of enemies are equipped with an impervious Elemental Barrier that can only be destroyed by an Amphor of the corresponding element."
+ },
+ "AoeDebuff": {
+  "value": "Low Yield",
+  "desc": "Blast radius of weapons with radial attacks set to 3m."
+ },
+ "ArbitersSyndicate": {
+  "value": "Arbiters of Hexis"
+ },
+ "CephalonSudaSyndicate": {
+  "value": "Cephalon Suda"
+ },
+ "ChannelDrain": {
+  "value": "Channeled Greed",
+  "desc": "While a Channeled Ability is active, maximum shields and overshields are reduced each second. 10s cooldown to fully recover."
+ },
+ "ContactDamage": {
+  "value": "Secondary Wounds",
+  "desc": "Gain 1 Puncture Status Effect every time you take damage."
+ },
+ "DecayingFlesh": {
+  "value": "Permanent Injury",
+  "desc": "Max health reduced each time health damage is taken"
+ },
+ "Deflectors": {
+  "value": "Fortified Foes",
+  "desc": "Guardian Eximus units may be encountered, including Guardian Eximus Necramechs."
+ },
+ "DrainingResiduals": {
+  "value": "Devil's Bargain",
+  "desc": "Allies within 4m of slain enemies gain 25% Fire Rate at the cost of -50% Ammo Efficiency."
+ },
+ "EfervonFog": {
+  "value": "Dense Fog",
+  "desc": "Efervon gas blankets the level. Enemies may drop filters that can provide a temporary reprieve."
+ },
+ "EscalateImmediately": {
+  "value": "Cache Crash",
+  "desc": "Consequences of opening a Supply Cache are active from the start and will intensify if the Supply Cache is opened. Failure to open a Supply Cache doubles the kill count required to finish the mission."
+ },
+ "EventSyndicate": {
+  "value": "Operations Syndicate"
+ },
+ "ExplosiveCrawlers": {
+  "value": "Explosive Potential",
+  "desc": "Rupturing Fragments replace Shuffling Fragments."
+ },
+ "ExplosiveSummer": {
+  "value": "Excessive Explosives",
+  "desc": "All supply crates are replaced with explosive barrels."
+ },
+ "FactionSwarm_Techrot": {
+  "value": "Techrot Speed Run",
+  "desc": "All enemies are replaced with Techrot and move much faster."
+ },
+ "FragileNodes": {
+  "value": "Unified Purpose",
+  "desc": "Enemies can target and destroy Conduits."
+ },
+ "GestatingTumors": {
+  "value": "Sporogenesis",
+  "desc": "Techrot Tumors appear near Hell-Scrubbers, increasing the rate of life support decay with each active tumor."
+ },
+ "GrowingIncursion": {
+  "value": "Fissure Cascade",
+  "desc": "Fissures rip into the mission, causing the Enemy Level to go up by 1 every 10s. Destroy them to stop the level from increasing further."
+ },
+ "HostileOvergrowth": {
+  "value": "It's Alive",
+  "desc": "Within the underground, hostile overgrowths will attack if players stops moving."
+ },
+ "KahlSyndicate": {
+  "value": "Kahl's Garrison"
+ },
+ "Knifestep": {
+  "value": "Knifestep Syndrome",
+  "desc": "Lose 2 Health when moving. Jumping pauses the effect."
+ },
+ "MutatedEnemies": {
+  "value": "Parallel Evolution",
+  "desc": "As the Legacyte evolves other enemies present also gain new abilities."
+ },
+ "OperatorLockout": {
+  "value": "Transference Distortion",
+  "desc": "Transference into Operator and Drifter is blocked."
+ },
+ "PointBlank": {
+  "value": "Myopic Munitions",
+  "desc": "Enemies will only take damage if a player is within 15m of them."
+ },
+ "Quicksand": {
+  "value": "Entanglement",
+  "desc": "Allies within 4m of slain enemies endure reduced Movement Speed and Parkour Velocity."
+ },
+ "ShieldedFoes": {
+  "value": "Bolstered Belligerents",
+  "desc": "All enemies have Overguard equal to 50% of their max health."
+ },
+ "TimeDilation": {
+  "value": "Abbreviated Abilities",
+  "desc": "Ability durations reduced by 50%."
+ },
+ "VoidAberration": {
+  "value": "Vampyric Liminus",
+  "desc": "Slow moving, immortal, Duviri Liminus drain health and energy from allies who get too close."
+ },
+ "Voidburst": {
+  "value": "Postmortal Surges",
+  "desc": "Slain enemies burts with Void energy."
+ }
+}

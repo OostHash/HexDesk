@@ -1,0 +1,661 @@
+{
+  "/Lotus/Powersuits/Ninja/AshPrime": [
+    {
+      "components": [],
+      "count": 1,
+      "name": "Ash Prime Blueprint",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint"
+    },
+    {
+      "components": [
+        {
+          "components": [],
+          "count": 1,
+          "name": "Ash Prime Chassis Blueprint",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint"
+        },
+        {
+          "components": [],
+          "count": 3,
+          "name": "Gallium",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Gallium"
+        },
+        {
+          "components": [],
+          "count": 1000,
+          "name": "Nano Spores",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Nanospores"
+        },
+        {
+          "components": [],
+          "count": 400,
+          "name": "Rubedo",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Rubedo"
+        }
+      ],
+      "count": 1,
+      "name": "Ash Prime Chassis",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent"
+    },
+    {
+      "components": [
+        {
+          "components": [],
+          "count": 1,
+          "name": "Ash Prime Neuroptics Blueprint",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint"
+        },
+        {
+          "components": [],
+          "count": 150,
+          "name": "Alloy Plate",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/AlloyPlate"
+        },
+        {
+          "components": [],
+          "count": 2,
+          "name": "Neural Sensors",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/NeuralSensor"
+        },
+        {
+          "components": [],
+          "count": 1000,
+          "name": "Salvage",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Salvage"
+        },
+        {
+          "components": [],
+          "count": 750,
+          "name": "Rubedo",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Rubedo"
+        }
+      ],
+      "count": 1,
+      "name": "Ash Prime Neuroptics",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetComponent"
+    },
+    {
+      "components": [
+        {
+          "components": [],
+          "count": 1,
+          "name": "Orokin Cell Blueprint",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Recipes/Components/OrokinCellResourceBlueprint"
+        },
+        {
+          "components": [],
+          "count": 50000,
+          "name": "Alloy Plate",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/AlloyPlate"
+        },
+        {
+          "components": [],
+          "count": 50000,
+          "name": "Nano Spores",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Nanospores"
+        },
+        {
+          "components": [],
+          "count": 25000,
+          "name": "Salvage",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Salvage"
+        }
+      ],
+      "count": 1,
+      "name": "Orokin Cell",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/OrokinCell"
+    },
+    {
+      "components": [
+        {
+          "components": [],
+          "count": 1,
+          "name": "Ash Prime Systems Blueprint",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint"
+        },
+        {
+          "components": [],
+          "count": 3,
+          "name": "Control Module",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/ControlModule"
+        },
+        {
+          "components": [
+            {
+              "components": [],
+              "count": 1,
+              "name": "Orokin Cell Blueprint",
+              "result_count": 1,
+              "unique_name": "/Lotus/Types/Recipes/Components/OrokinCellResourceBlueprint"
+            },
+            {
+              "components": [],
+              "count": 50000,
+              "name": "Alloy Plate",
+              "result_count": 1,
+              "unique_name": "/Lotus/Types/Items/MiscItems/AlloyPlate"
+            },
+            {
+              "components": [],
+              "count": 50000,
+              "name": "Nano Spores",
+              "result_count": 1,
+              "unique_name": "/Lotus/Types/Items/MiscItems/Nanospores"
+            },
+            {
+              "components": [],
+              "count": 25000,
+              "name": "Salvage",
+              "result_count": 1,
+              "unique_name": "/Lotus/Types/Items/MiscItems/Salvage"
+            }
+          ],
+          "count": 1,
+          "name": "Orokin Cell",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/OrokinCell"
+        },
+        {
+          "components": [],
+          "count": 1000,
+          "name": "Ferrite",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Ferrite"
+        },
+        {
+          "components": [],
+          "count": 500,
+          "name": "Circuits",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Circuits"
+        }
+      ],
+      "count": 1,
+      "name": "Ash Prime Systems",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsComponent"
+    }
+  ],
+  "/Lotus/Powersuits/Ninja/Ninja": [
+    {
+      "components": [],
+      "count": 1,
+      "name": "Ash Blueprint",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshBlueprint"
+    },
+    {
+      "components": [
+        {
+          "components": [],
+          "count": 1,
+          "name": "Ash Chassis Blueprint",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshChassisBlueprint"
+        },
+        {
+          "components": [],
+          "count": 1,
+          "name": "Morphics",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Morphic"
+        },
+        {
+          "components": [],
+          "count": 1000,
+          "name": "Ferrite",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Ferrite"
+        },
+        {
+          "components": [],
+          "count": 300,
+          "name": "Rubedo",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Rubedo"
+        }
+      ],
+      "count": 1,
+      "name": "Ash Chassis",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshChassisComponent"
+    },
+    {
+      "components": [
+        {
+          "components": [],
+          "count": 1,
+          "name": "Ash Neuroptics Blueprint",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshHelmetBlueprint"
+        },
+        {
+          "components": [],
+          "count": 150,
+          "name": "Alloy Plate",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/AlloyPlate"
+        },
+        {
+          "components": [],
+          "count": 1,
+          "name": "Neural Sensors",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/NeuralSensor"
+        },
+        {
+          "components": [],
+          "count": 150,
+          "name": "Polymer Bundle",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/PolymerBundle"
+        },
+        {
+          "components": [],
+          "count": 500,
+          "name": "Rubedo",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Rubedo"
+        }
+      ],
+      "count": 1,
+      "name": "Ash Neuroptics",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshHelmetComponent"
+    },
+    {
+      "components": [
+        {
+          "components": [],
+          "count": 1,
+          "name": "Orokin Cell Blueprint",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Recipes/Components/OrokinCellResourceBlueprint"
+        },
+        {
+          "components": [],
+          "count": 50000,
+          "name": "Alloy Plate",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/AlloyPlate"
+        },
+        {
+          "components": [],
+          "count": 50000,
+          "name": "Nano Spores",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Nanospores"
+        },
+        {
+          "components": [],
+          "count": 25000,
+          "name": "Salvage",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Salvage"
+        }
+      ],
+      "count": 1,
+      "name": "Orokin Cell",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/OrokinCell"
+    },
+    {
+      "components": [
+        {
+          "components": [],
+          "count": 1,
+          "name": "Ash Systems Blueprint",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshSystemsBlueprint"
+        },
+        {
+          "components": [],
+          "count": 1,
+          "name": "Control Module",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/ControlModule"
+        },
+        {
+          "components": [],
+          "count": 1,
+          "name": "Morphics",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Morphic"
+        },
+        {
+          "components": [],
+          "count": 500,
+          "name": "Salvage",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Salvage"
+        },
+        {
+          "components": [],
+          "count": 500,
+          "name": "Plastids",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Plastids"
+        }
+      ],
+      "count": 1,
+      "name": "Ash Systems",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshSystemsComponent"
+    }
+  ],
+  "/Lotus/Types/Items/MiscItems/ControlModule": [
+    {
+      "components": [],
+      "count": 10000,
+      "name": "Alloy Plate",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/AlloyPlate"
+    },
+    {
+      "components": [],
+      "count": 1,
+      "name": "ControlModuleResourceBlueprint",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/Components/ControlModuleResourceBlueprint"
+    },
+    {
+      "components": [],
+      "count": 10000,
+      "name": "Ferrite",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Ferrite"
+    },
+    {
+      "components": [],
+      "count": 25000,
+      "name": "Nano Spores",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Nanospores"
+    },
+    {
+      "components": [],
+      "count": 10000,
+      "name": "Salvage",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Salvage"
+    }
+  ],
+  "/Lotus/Types/Items/MiscItems/Gallium": [
+    {
+      "components": [],
+      "count": 1,
+      "name": "GalliumResourceBlueprint",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/Components/GalliumResourceBlueprint"
+    },
+    {
+      "components": [],
+      "count": 10000,
+      "name": "Ferrite",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Ferrite"
+    },
+    {
+      "components": [],
+      "count": 25000,
+      "name": "Nano Spores",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Nanospores"
+    },
+    {
+      "components": [],
+      "count": 5000,
+      "name": "Polymer Bundle",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/PolymerBundle"
+    },
+    {
+      "components": [],
+      "count": 10000,
+      "name": "Salvage",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Salvage"
+    }
+  ],
+  "/Lotus/Types/Items/MiscItems/Morphic": [
+    {
+      "components": [],
+      "count": 1,
+      "name": "MorphicsResourceBlueprint",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/Components/MorphicsResourceBlueprint"
+    },
+    {
+      "components": [],
+      "count": 10000,
+      "name": "Ferrite",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Ferrite"
+    },
+    {
+      "components": [],
+      "count": 25000,
+      "name": "Nano Spores",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Nanospores"
+    },
+    {
+      "components": [],
+      "count": 5000,
+      "name": "Polymer Bundle",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/PolymerBundle"
+    },
+    {
+      "components": [],
+      "count": 10000,
+      "name": "Salvage",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Salvage"
+    }
+  ],
+  "/Lotus/Types/Items/MiscItems/NeuralSensor": [
+    {
+      "components": [],
+      "count": 50000,
+      "name": "Alloy Plate",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/AlloyPlate"
+    },
+    {
+      "components": [],
+      "count": 1,
+      "name": "NeuralSensorResourceBlueprint",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/Components/NeuralSensorResourceBlueprint"
+    },
+    {
+      "components": [],
+      "count": 50000,
+      "name": "Nano Spores",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Nanospores"
+    },
+    {
+      "components": [],
+      "count": 25000,
+      "name": "Salvage",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Salvage"
+    }
+  ],
+  "/Lotus/Types/Items/MiscItems/OrokinCell": [
+    {
+      "components": [],
+      "count": 50000,
+      "name": "Alloy Plate",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/AlloyPlate"
+    },
+    {
+      "components": [],
+      "count": 1,
+      "name": "Orokin Cell Blueprint",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/Components/OrokinCellResourceBlueprint"
+    },
+    {
+      "components": [],
+      "count": 50000,
+      "name": "Nano Spores",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Nanospores"
+    },
+    {
+      "components": [],
+      "count": 25000,
+      "name": "Salvage",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/Salvage"
+    }
+  ],
+  "/Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex": [
+    {
+      "components": [],
+      "count": 1,
+      "name": "Lex Prime Barrel",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel"
+    },
+    {
+      "components": [],
+      "count": 1,
+      "name": "Lex Prime Blueprint",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint"
+    },
+    {
+      "components": [
+        {
+          "components": [],
+          "count": 1,
+          "name": "Orokin Cell Blueprint",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Recipes/Components/OrokinCellResourceBlueprint"
+        },
+        {
+          "components": [],
+          "count": 50000,
+          "name": "Alloy Plate",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/AlloyPlate"
+        },
+        {
+          "components": [],
+          "count": 50000,
+          "name": "Nano Spores",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Nanospores"
+        },
+        {
+          "components": [],
+          "count": 25000,
+          "name": "Salvage",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Salvage"
+        }
+      ],
+      "count": 10,
+      "name": "Orokin Cell",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/OrokinCell"
+    },
+    {
+      "components": [],
+      "count": 1,
+      "name": "Lex Prime Receiver",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+    }
+  ],
+  "/Lotus/Weapons/Tenno/Rifle/BratonPrime": [
+    {
+      "components": [],
+      "count": 1,
+      "name": "Braton Prime Barrel",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel"
+    },
+    {
+      "components": [],
+      "count": 1,
+      "name": "Braton Prime Blueprint",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+    },
+    {
+      "components": [
+        {
+          "components": [],
+          "count": 1,
+          "name": "Orokin Cell Blueprint",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Recipes/Components/OrokinCellResourceBlueprint"
+        },
+        {
+          "components": [],
+          "count": 50000,
+          "name": "Alloy Plate",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/AlloyPlate"
+        },
+        {
+          "components": [],
+          "count": 50000,
+          "name": "Nano Spores",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Nanospores"
+        },
+        {
+          "components": [],
+          "count": 25000,
+          "name": "Salvage",
+          "result_count": 1,
+          "unique_name": "/Lotus/Types/Items/MiscItems/Salvage"
+        }
+      ],
+      "count": 10,
+      "name": "Orokin Cell",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Items/MiscItems/OrokinCell"
+    },
+    {
+      "components": [],
+      "count": 1,
+      "name": "Braton Prime Receiver",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver"
+    },
+    {
+      "components": [],
+      "count": 1,
+      "name": "Braton Prime Stock",
+      "result_count": 1,
+      "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock"
+    }
+  ]
+}

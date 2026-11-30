@@ -70,25 +70,34 @@ const PRICING_BASE: &str = "https://raw.githubusercontent.com/OostHash/HexDeskPr
 ///   by_slug: authoritative WFM slug         → median sell price  (for wfm_price_cache)
 #[tracing::instrument(target = "hexdesk::market", level = "debug", skip_all)]
 pub(crate) fn fetch_relics_run_data() -> (HashMap<String, u32>, HashMap<String, u32>) {
-    // items.json gives the authoritative name → WFM slug mapping for every tradeable item.
-    let name_to_slug: HashMap<String, String> = crate::net::get_json::<Vec<serde_json::Value>>(
+    let items = crate::net::get_json::<Vec<serde_json::Value>>(
         &format!("{}/items.json", PRICING_BASE),
         None,
     )
     .ok()
-    .unwrap_or_default()
-    .into_iter()
-    .filter_map(|v| {
-        let name = v["i18n"]["en"]["name"].as_str()?.to_lowercase();
-        let slug = v["slug"].as_str()?.to_string();
-        Some((name, slug))
-    })
-    .collect();
-
+    .unwrap_or_default();
     let price_json: serde_json::Value =
         crate::net::get_json(&format!("{}/price_history_latest.json", PRICING_BASE), None)
             .ok()
             .unwrap_or_default();
+    parse_bulk_prices(items, &price_json)
+}
+
+/// The bulk prices from the HexDeskPricing `items.json` and
+/// `price_history_latest.json` bodies, as (by_name, by_slug).
+pub(crate) fn parse_bulk_prices(
+    items: Vec<serde_json::Value>,
+    price_json: &serde_json::Value,
+) -> (HashMap<String, u32>, HashMap<String, u32>) {
+    // items.json gives the authoritative name → WFM slug mapping for every tradeable item.
+    let name_to_slug: HashMap<String, String> = items
+        .into_iter()
+        .filter_map(|v| {
+            let name = v["i18n"]["en"]["name"].as_str()?.to_lowercase();
+            let slug = v["slug"].as_str()?.to_string();
+            Some((name, slug))
+        })
+        .collect();
 
     let mut by_name: HashMap<String, u32> = HashMap::new();
     let mut by_slug: HashMap<String, u32> = HashMap::new();

@@ -1096,19 +1096,7 @@ impl Wfm {
             .map_err(fail("Item list could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
-        let items = json["data"]
-            .as_array()
-            .ok_or_else(|| invalid("Item list could not be loaded: the answer has no data array"))?
-            .iter()
-            .filter_map(|v| {
-                Some(WfmItem {
-                    id: v["id"].as_str().unwrap_or("").to_string(),
-                    item_name: sanitize_display_name(v["i18n"]["en"]["name"].as_str()?),
-                    url_name: v["slug"].as_str()?.to_string(),
-                })
-            })
-            .collect();
-        Ok(items)
+        parse_items(&json)
     }
 
     // ── Pricing ───────────────────────────────────────────────────────────────
@@ -1123,17 +1111,7 @@ impl Wfm {
         match send(&Request::get(&url)) {
             Ok(resp) => {
                 let json: serde_json::Value = resp.into_json().map_err(unreadable)?;
-                let h48 = json["payload"]["statistics_closed"]["48hours"].as_array();
-                let d90 = json["payload"]["statistics_closed"]["90days"].as_array();
-                let vol_48: f64 = h48
-                    .map(|arr| arr.iter().filter_map(|e| e["volume"].as_f64()).sum())
-                    .unwrap_or(0.0);
-                let p = if vol_48 >= 3.0 {
-                    h48.and_then(|arr| trimmed_median_from_stats(arr))
-                } else {
-                    None
-                };
-                Ok(p.or_else(|| d90.and_then(|arr| trimmed_median_from_stats(arr))))
+                Ok(price_from_statistics(&json))
             }
             // 404 = item not on WFM, not a transient error — treat as unlisted.
             Err(HttpError::Status { code: 404, .. }) => Ok(None),
@@ -1347,6 +1325,39 @@ pub fn sanitize_display_name(name: &str) -> String {
         .collect::<String>()
         .trim()
         .to_string()
+}
+
+/// The items of a warframe.market `/v2/items` answer.
+pub(crate) fn parse_items(json: &serde_json::Value) -> Result<Vec<WfmItem>, DiagError> {
+    let items = json["data"]
+        .as_array()
+        .ok_or_else(|| invalid("Item list could not be loaded: the answer has no data array"))?
+        .iter()
+        .filter_map(|v| {
+            Some(WfmItem {
+                id: v["id"].as_str().unwrap_or("").to_string(),
+                item_name: sanitize_display_name(v["i18n"]["en"]["name"].as_str()?),
+                url_name: v["slug"].as_str()?.to_string(),
+            })
+        })
+        .collect();
+    Ok(items)
+}
+
+/// The price in a warframe.market `/v1/items/{slug}/statistics` answer: the
+/// 48-hour median when there were at least three trades, else the 90-day one.
+pub(crate) fn price_from_statistics(json: &serde_json::Value) -> Option<u32> {
+    let h48 = json["payload"]["statistics_closed"]["48hours"].as_array();
+    let d90 = json["payload"]["statistics_closed"]["90days"].as_array();
+    let vol_48: f64 = h48
+        .map(|arr| arr.iter().filter_map(|e| e["volume"].as_f64()).sum())
+        .unwrap_or(0.0);
+    let p = if vol_48 >= 3.0 {
+        h48.and_then(|arr| trimmed_median_from_stats(arr))
+    } else {
+        None
+    };
+    p.or_else(|| d90.and_then(|arr| trimmed_median_from_stats(arr)))
 }
 
 /// Trimmed median of per-bucket price medians. Drops the cheapest and dearest

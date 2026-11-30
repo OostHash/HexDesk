@@ -19,6 +19,8 @@ use window_state::{restore_window_state, save_window_state};
 // ─── Modules ──────────────────────────────────────────────────────────────────
 
 mod app_state;
+#[cfg(test)]
+mod baseline_tests;
 mod blob_capture;
 mod cache;
 mod captures;

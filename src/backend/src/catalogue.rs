@@ -315,10 +315,26 @@ fn get_all_items_inner(state: &AppState) -> Vec<CatalogItem> {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone();
-    let corrections = &state.corrections;
-    let items = &items;
-    let bp_names = &bp_names;
+    let owned_paths: Vec<String> = state
+        .current_quantities
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .keys()
+        .cloned()
+        .collect();
+    build_all_items(&items, &bp_names, &state.corrections, &owned_paths)
+}
 
+/// The catalogue list the frontend shows, built from the WFCD items, the
+/// blueprint names and the corrections. `owned_paths` are the paths the
+/// player owns; blueprints among them that no source knows are added with a
+/// name derived from the path.
+pub(crate) fn build_all_items(
+    items: &[wfcd::WfcdItem],
+    bp_names: &HashMap<String, (String, Option<u32>)>,
+    corrections: &HashMap<String, crate::app_state::CorrectionEntry>,
+    owned_paths: &[String],
+) -> Vec<CatalogItem> {
     // ExportRecipes is the authoritative source for blueprint items — their paths
     // match what the Warframe API returns in data.Recipes.
     // WFCD is authoritative for everything else (main warframes, weapons, parts).
@@ -581,11 +597,7 @@ fn get_all_items_inner(state: &AppState) -> Vec<CatalogItem> {
     {
         let covered: std::collections::HashSet<String> =
             result.iter().map(|i| i.unique_name.clone()).collect();
-        let quantities = state
-            .current_quantities
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        for path in quantities.keys() {
+        for path in owned_paths {
             if covered.contains(path) {
                 continue;
             }
@@ -772,22 +784,13 @@ fn apply_catalogue(state: &AppState, result: wfcd::FetchResult) -> Result<usize,
         let _ = hexdesk_persist::atomic_write(&state.recipes_cache_path, json.as_bytes());
     }
 
-    let patched_items: Vec<WfcdItem> = result
-        .items
-        .into_iter()
-        .map(|mut i| {
-            i.name = patch_item_name(&i.unique_name, &i.name);
-            i.category = patch_item_category(&i.name, &i.category, &i.unique_name);
-            i
-        })
-        .collect();
     if let Ok(json) = serde_json::to_string(&result.relic_drops) {
         let _ = hexdesk_persist::atomic_write(&state.relic_drops_cache_path, json.as_bytes());
     }
     if let Ok(json) = serde_json::to_string(&result.relic_rewards) {
         let _ = hexdesk_persist::atomic_write(&state.relic_rewards_cache_path, json.as_bytes());
     }
-    let deduped = dedup_known_aliases(patched_items);
+    let deduped = patch_items(result.items);
 
     // Write mod_max_rank into inventory_state_cache.json for every mod/arcane so it is
     // available at startup without requiring wfcd_items to be loaded first.
@@ -1165,6 +1168,20 @@ pub(crate) fn get_relic_drops(state: State<AppState>) -> HashMap<String, Vec<Str
 
 /// WFCD has a recurring bug where dual-pistol component weapons get the parent's
 /// name prepended. These overrides replace the bad names with the correct ones.
+/// The WFCD items with their names and categories corrected and known alias
+/// paths merged, as the rest of the app keeps them.
+pub(crate) fn patch_items(items: Vec<WfcdItem>) -> Vec<WfcdItem> {
+    let patched = items
+        .into_iter()
+        .map(|mut i| {
+            i.name = patch_item_name(&i.unique_name, &i.name);
+            i.category = patch_item_category(&i.name, &i.category, &i.unique_name);
+            i
+        })
+        .collect();
+    dedup_known_aliases(patched)
+}
+
 fn patch_item_name(unique_name: &str, name: &str) -> String {
     match unique_name {
         "/Lotus/Weapons/Tenno/Pistols/Magnum/Magnum" => "Magnus".into(),

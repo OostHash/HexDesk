@@ -50,10 +50,11 @@ export default mergeConfig(
           },
         },
         {
-          // Tooling tests (lint rules, token generation) run in Node.
+          // Tooling tests (lint rules, token generation) and the baseline
+          // data snapshots run in Node.
           test: {
             name: "node",
-            include: ["tests/tooling/**/*.test.ts"],
+            include: ["tests/tooling/**/*.test.ts", "tests/baseline/**/*.test.ts"],
             environment: "node",
           },
         },

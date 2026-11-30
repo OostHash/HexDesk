@@ -1,0 +1,4164 @@
+{
+ "WorldSeed": "RODXEdH5lisMttbaxZ9vGrwzduCEFqBgKe9ZBAE5Sxaov6Z9ezocz1fyxK3eWaRWbLsSRw9YC6hi5fqi1ad7XPfc6lM6SjvlWaTWLKxp59gvQrUwEhg0ZSmnJW31NzG5AuZyPFH8IHrHGO7wGxaw/p4IasJp6kCCqQWvEYWkpfw=",
+ "Version": 10,
+ "MobileVersion": "5.3.8.0",
+ "BuildLabel": "2026.10.28.09.54/8e7dGXr3Omgob8q-e55qeg",
+ "Time": 1796052494,
+ "Events": [
+  {
+   "_id": {
+    "$oid": "62d31b87106360aa5703954d"
+   },
+   "Messages": [
+    {
+     "LanguageCode": "en",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "fr",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "it",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "de",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "es",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "pt",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "ru",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "pl",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "uk",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "tr",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "ja",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "zh",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "ko",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    },
+    {
+     "LanguageCode": "tc",
+     "Message": "/Lotus/Language/CommunityMessages/JoinDiscord"
+    }
+   ],
+   "Prop": "https://discord.com/invite/playwarframe",
+   "Icon": "/Lotus/Interface/Icons/DiscordIconNoBacker.png",
+   "Priority": false,
+   "MobileOnly": false,
+   "Community": true
+  },
+  {
+   "_id": {
+    "$oid": "67ae4e9fca4611344608d246"
+   },
+   "Messages": [
+    {
+     "LanguageCode": "en",
+     "Message": "Check out the official Warframe Wiki "
+    }
+   ],
+   "Prop": "https://wiki.warframe.com/",
+   "Priority": false,
+   "MobileOnly": false,
+   "Community": true
+  },
+  {
+   "_id": {
+    "$oid": "6824c85b6c30b5a005004018"
+   },
+   "Messages": [
+    {
+     "LanguageCode": "en",
+     "Message": "Visit the official Warframe Forums!"
+    }
+   ],
+   "Prop": "https://forums.warframe.com/",
+   "Priority": false,
+   "MobileOnly": false,
+   "Community": true
+  },
+  {
+   "_id": {
+    "$oid": "6855a1d787107cb1060a5c18"
+   },
+   "Messages": [
+    {
+     "LanguageCode": "ja",
+     "Message": "公式Blueskyアカウント開設のお知らせ"
+    }
+   ],
+   "Prop": "http://bit.ly/4ncDPFs",
+   "Date": {
+    "$date": {
+     "$numberLong": "1750441980000"
+    }
+   },
+   "ImageUrl": "https://media.invisioncic.com/Mwarframe/monthly_2021_01/Wiki-background.thumb.jpg.f568775e1b4eab008c7c6d3802c942aa.jpg",
+   "Priority": false,
+   "MobileOnly": false,
+   "Community": true
+  }
+ ],
+ "Goals": [],
+ "Alerts": [
+  {
+   "_id": {
+    "$oid": "6ae391d00626089aa60f1071"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1794855600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796065200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode147",
+    "missionType": "MT_TERRITORY",
+    "faction": "FC_GRINEER",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/UtilityUnlocker",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Grineer/GrineerShipyardsInterception",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/GrineerShipyardsDefenseA",
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert",
+    "maxWaveNum": 2
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "6ae3922e1fd7fa768c07b109"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1794855600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796065200000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode216",
+    "missionType": "MT_EXCAVATE",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+       "ItemCount": 2
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusIcePlanetExcavation",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusExcavationA",
+    "minEnemyLevel": 20,
+    "maxEnemyLevel": 30,
+    "descText": "/Lotus/Language/Alerts/TennoUnitedAlert",
+    "maxWaveNum": 5
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "6b07efcb98f2dd94c70e60d1"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795809600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796068800000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode123",
+    "missionType": "MT_SURVIVAL",
+    "faction": "FC_CORPUS",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/Forma",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Corpus/CorpusShipSurvivalRaid",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/CorpusShipEnemySpecs/CorpusShipSurvivalA",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc",
+    "maxWaveNum": 10
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  },
+  {
+   "_id": {
+    "$oid": "6b07f0276712bc27000ecd4b"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795809600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796068800000"
+    }
+   },
+   "MissionInfo": {
+    "location": "SolNode706",
+    "missionType": "MT_CAPTURE",
+    "faction": "FC_INFESTATION",
+    "difficulty": 1,
+    "missionReward": {
+     "credits": 10000,
+     "countedItems": [
+      {
+       "ItemType": "/Lotus/Types/Items/MiscItems/WeaponUtilityUnlocker",
+       "ItemCount": 1
+      }
+     ]
+    },
+    "levelOverride": "/Lotus/Levels/Proc/Orokin/OrokinTowerDerelictCapture",
+    "enemySpec": "/Lotus/Types/Game/EnemySpecs/InfestedSquadD",
+    "extraEnemySpec": "/Lotus/Types/Game/EnemySpecs/GamemodeExtraEnemySpecs/CorpusCaptureTargets",
+    "minEnemyLevel": 10,
+    "maxEnemyLevel": 15,
+    "descText": "/Lotus/Language/Alerts/LotusGiftDesc"
+   },
+   "Tag": "LotusGift",
+   "ForceUnlock": true
+  }
+ ],
+ "Sorties": [
+  {
+   "_id": {
+    "$oid": "6b0c568e09f0d1b42ab6c4ea"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795971600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796058000000"
+    }
+   },
+   "Reward": "/Lotus/Types/Game/MissionDecks/SortieRewards",
+   "Seed": 72150,
+   "Boss": "SORTIE_BOSS_LEPHANTIS",
+   "ExtraDrops": [],
+   "Variants": [
+    {
+     "missionType": "MT_SABOTAGE",
+     "modifierType": "SORTIE_MODIFIER_EXIMUS",
+     "node": "SolNode707",
+     "tileset": "OrokinDerelictTileset"
+    },
+    {
+     "missionType": "MT_MOBILE_DEFENSE",
+     "modifierType": "SORTIE_MODIFIER_SECONDARY_ONLY",
+     "node": "SolNode39",
+     "tileset": "GrineerForestTileset"
+    },
+    {
+     "missionType": "MT_INTEL",
+     "modifierType": "SORTIE_MODIFIER_LOW_ENERGY",
+     "node": "SettlementNode12",
+     "tileset": "CorpusShipTileset"
+    }
+   ],
+   "Twitter": true
+  }
+ ],
+ "LiteSorties": [
+  {
+   "_id": {
+    "$oid": "6b0cb8fe4dece2c53492ee67"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795996800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796601600000"
+    }
+   },
+   "Reward": "/Lotus/Types/Game/MissionDecks/ArchonSortieRewards",
+   "Seed": 72150,
+   "Boss": "SORTIE_BOSS_AMAR",
+   "Missions": [
+    {
+     "missionType": "MT_EXTERMINATION",
+     "node": "SolNode45"
+    },
+    {
+     "missionType": "MT_DEFENSE",
+     "node": "SolNode58"
+    },
+    {
+     "missionType": "MT_ASSASSINATION",
+     "node": "SolNode99"
+    }
+   ]
+  }
+ ],
+ "SyndicateMissions": [
+  {
+   "_id": {
+    "$oid": "6b0c59d6e991600d1ceda22c"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795971542796"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796057940000"
+    }
+   },
+   "Tag": "ArbitersSyndicate",
+   "Seed": 72150,
+   "Nodes": [
+    "SolNode30",
+    "SolNode22",
+    "SolNode138",
+    "SolNode126",
+    "SolNode62",
+    "SolNode175",
+    "SolNode59"
+   ]
+  },
+  {
+   "_id": {
+    "$oid": "6b0c59d6e991600d1ceda22d"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795971542796"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796057940000"
+    }
+   },
+   "Tag": "CephalonSudaSyndicate",
+   "Seed": 44688,
+   "Nodes": [
+    "SolNode15",
+    "SolNode11",
+    "SolNode50",
+    "SettlementNode15",
+    "SolNode38",
+    "SolNode172",
+    "SolNode214"
+   ]
+  },
+  {
+   "_id": {
+    "$oid": "6b0c59d6e991600d1ceda230"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795971542796"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796057940000"
+    }
+   },
+   "Tag": "KahlSyndicate",
+   "Seed": 39736,
+   "Nodes": []
+  },
+  {
+   "_id": {
+    "$oid": "6b0c59d6e991600d1ceda22f"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795971542796"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796057940000"
+    }
+   },
+   "Tag": "EventSyndicate",
+   "Seed": 85476,
+   "Nodes": []
+  }
+ ],
+ "ActiveMissions": [
+  {
+   "_id": {
+    "$oid": "6b0d7e5640f1e47e61226e25"
+   },
+   "Region": 16,
+   "Seed": 17994,
+   "Activation": {
+    "$date": {
+     "$numberLong": "1796046422146"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796053358755"
+    }
+   },
+   "Node": "SettlementNode15",
+   "MissionType": "MT_MOBILE_DEFENSE",
+   "Modifier": "VoidT2"
+  },
+  {
+   "_id": {
+    "$oid": "6b0d8036dc18fb9c1b114c9a"
+   },
+   "Region": 19,
+   "Seed": 83354,
+   "Activation": {
+    "$date": {
+     "$numberLong": "1796046902375"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796053889590"
+    }
+   },
+   "Node": "SolNode744",
+   "MissionType": "MT_SURVIVAL",
+   "Modifier": "VoidT5",
+   "Hard": true
+  },
+  {
+   "_id": {
+    "$oid": "6b0d83ba4b9691e46eaf52e3"
+   },
+   "Region": 10,
+   "Seed": 70641,
+   "Activation": {
+    "$date": {
+     "$numberLong": "1796047802234"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796053760043"
+    }
+   },
+   "Node": "SolNode132",
+   "MissionType": "MT_INTEL",
+   "Modifier": "VoidT2",
+   "Hard": true
+  },
+  {
+   "_id": {
+    "$oid": "6b0d84aa0d32fe90b7aed0dd"
+   },
+   "Region": 19,
+   "Seed": 52397,
+   "Activation": {
+    "$date": {
+     "$numberLong": "1796048042506"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796053960646"
+    }
+   },
+   "Node": "SolNode748",
+   "MissionType": "MT_RESCUE",
+   "Modifier": "VoidT5"
+  }
+ ],
+ "GlobalUpgrades": [],
+ "FlashSales": [
+  {
+   "TypeName": "/Lotus/Types/StoreItems/Packages/2026Bundles/TC2026DigitalPack",
+   "ShowInMarket": true,
+   "HideFromMarket": true,
+   "StartDate": {
+    "$date": {
+     "$numberLong": "1784300400000"
+    }
+   },
+   "EndDate": {
+    "$date": {
+     "$numberLong": "1894576500000"
+    }
+   }
+  },
+  {
+   "TypeName": "/Lotus/Types/StoreItems/Packages/2025Bundles/WukongDeluxeSupporterPack",
+   "ShowInMarket": true,
+   "HideFromMarket": true,
+   "StartDate": {
+    "$date": {
+     "$numberLong": "1786374000000"
+    }
+   },
+   "EndDate": {
+    "$date": {
+     "$numberLong": "1895352120000"
+    }
+   }
+  },
+  {
+   "TypeName": "/Lotus/Types/StoreItems/Packages/2024Bundles/JadeShadowsSupporterPack",
+   "ShowInMarket": true,
+   "HideFromMarket": true,
+   "StartDate": {
+    "$date": {
+     "$numberLong": "1740585600000"
+    }
+   },
+   "EndDate": {
+    "$date": {
+     "$numberLong": "1895961600000"
+    }
+   }
+  },
+  {
+   "TypeName": "/Lotus/Types/StoreItems/Packages/2025Bundles/NokkoSupporterPack",
+   "ShowInMarket": true,
+   "HideFromMarket": true,
+   "StartDate": {
+    "$date": {
+     "$numberLong": "1786374000000"
+    }
+   },
+   "EndDate": {
+    "$date": {
+     "$numberLong": "1895352120000"
+    }
+   }
+  }
+ ],
+ "SkuSales": [],
+ "InGameMarket": {
+  "LandingPage": {
+   "Categories": [
+    {
+     "Icon": "newplayer",
+     "Name": "/Lotus/Language/Store/NewPlayerCategoryTitle",
+     "Items": [
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/2026Q3Battlekit",
+      "/Lotus/StoreItems/Powersuits/MonkeyKing/MonkeyKing",
+      "/Lotus/StoreItems/Weapons/Tenno/Melee/SwordsAndBoards/MeleeContestWinnerOne/TennoSwordShield",
+      "/Lotus/StoreItems/Upgrades/Skins/Effects/WerewolfEphemera",
+      "/Lotus/StoreItems/Types/StoreItems/SlotItems/TwoWeaponSlotItem",
+      "/Lotus/StoreItems/Powersuits/Wisp/Wisp",
+      "/Lotus/StoreItems/Weapons/Tenno/Shotgun/Shotgun",
+      "/Lotus/StoreItems/Powersuits/Rhino/Rhino",
+      "/Lotus/StoreItems/Weapons/Corpus/Pistols/CrpAirPistol/CrpAirPistolArray",
+      "/Lotus/Types/StoreItems/Boosters/AffinityBooster3DayStoreItem"
+     ],
+     "CategoryName": "NEW_PLAYER",
+     "AddToMenu": true
+    },
+    {
+     "Icon": "sale",
+     "Name": "/Lotus/Language/Menu/Store_Sale",
+     "Items": [
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/GaussGrendelDeluxePack",
+      "/Lotus/Types/StoreItems/Packages/2025Bundles/TOPCompSupPack",
+      "/Lotus/Types/StoreItems/Packages/2025Bundles/TOPGeminiSupPack",
+      "/Lotus/Types/StoreItems/Packages/2025Bundles/TOPUrielWFSupPack",
+      "/Lotus/Types/StoreItems/Packages/2024Bundles/WeaponStarterPack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/FollieSupporterPack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/JS2CompleteSupporterPack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/JS2SiriusOrionSupporterPack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/JS2GeminiSkinsSupporterPack",
+      "/Lotus/StoreItems/Upgrades/Skins/SteamWorkshop/Primary/ArcaPlasmor/SWArcosoliumSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Operator/Accessories/SWEternaliaEyeAcc",
+      "/Lotus/StoreItems/Upgrades/Skins/SteamWorkshop/Melee/Hammer/SWMaulleusHammerSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Bard/SWNetrahymnSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/AntiMatter/SWNetraselleNovaSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/ConcreteFrame/SWQorvexSarcophagoHelmet",
+      "/Lotus/StoreItems/Upgrades/Skins/Operator/Accessories/SWStygeanEyeAcc",
+      "/Lotus/StoreItems/Upgrades/Skins/Scarves/SWXikonosSyandana",
+      "/Lotus/StoreItems/Upgrades/Skins/Scarves/SWArmalystSyandana",
+      "/Lotus/StoreItems/Upgrades/Skins/Scarves/SWAropanexSyandana",
+      "/Lotus/StoreItems/Upgrades/Skins/Sentient/SWCalibanScionHelmet",
+      "/Lotus/StoreItems/Upgrades/Skins/Armor/SWCorachrixPauldrons/SWCorachrixPauldrons",
+      "/Lotus/StoreItems/Upgrades/Skins/Scarves/SWEklisSyandana",
+      "/Lotus/StoreItems/Upgrades/Skins/Scarves/SWFeiSyandana",
+      "/Lotus/StoreItems/Upgrades/Skins/Garuda/SWSakhuraHelmet",
+      "/Lotus/StoreItems/Upgrades/Skins/Runner/SWGaussNitrolystSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Priest/SWAlgalystSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Liset/SWHerulystLisetSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Armor/SWLamassuShoulderArmor/SWLamassuShoulderArmorA",
+      "/Lotus/StoreItems/Upgrades/Skins/Necro/SWNekrosAusirylystSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/SteamWorkshop/Melee/Claws/SWNinurtaClawsSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Bard/SWMandachoralystSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Odalisk/SWKollapsarSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Scarves/SWRetrorolystSyandana",
+      "/Lotus/StoreItems/Upgrades/Skins/Fairy/SWPixialystSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Werewolf/VorunaDemionnaSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/BrokenFrame/SWXakuDeatheaSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Armor/SWXulatuChest/SWXulatuChestArmor",
+      "/Lotus/StoreItems/Upgrades/Skins/SteamWorkshop/Melee/Tonfa/SWYamexTonfaSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Scarves/SWEzrielSyandana"
+     ],
+     "CategoryName": "SALE",
+     "AddToMenu": true
+    },
+    {
+     "Icon": "new",
+     "Name": "/Lotus/Language/Menu/Store_New",
+     "Items": [
+      "/Lotus/Types/StoreItems/Packages/PrimeAccess2Tier3StoreItem",
+      "/Lotus/Types/StoreItems/Packages/PrimeAccess2CompleteStoreItem",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/IcebladeNarinSupporterPack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/2026Q3Battlekit",
+      "/Lotus/Types/StoreItems/Packages/DeluxeBundles/QorvexDeluxeSkinBundle",
+      "/Lotus/Types/StoreItems/Packages/BansheeDeluxe2SkinBundle",
+      "/Lotus/StoreItems/Upgrades/Skins/Crowns/SWGothicaSignaCrown",
+      "/Lotus/StoreItems/Upgrades/Skins/Crowns/SWVermisSignaCrown",
+      "/Lotus/StoreItems/Upgrades/Skins/Geode/SWCitrineHeliotropiaHelmet",
+      "/Lotus/StoreItems/Upgrades/Skins/Choir/SWCovenJadeSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Scarves/SWReliquiaSyandana"
+     ],
+     "CategoryName": "NEW",
+     "AddToMenu": false
+    },
+    {
+     "Icon": "community",
+     "Name": "/Lotus/Language/Store/CommunityCategoryTitle",
+     "Items": [
+      "/Lotus/StoreItems/Upgrades/Skins/Liset/Mustache05HoodOrnament",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/FanChannel/AvatarImageMovemberBaruukBright",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/FanChannel/AvatarImageMovemberBaruukBW",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/AvatarImageMovember",
+      "/Lotus/StoreItems/Upgrades/Skins/Mustache/Stache",
+      "/Lotus/StoreItems/Upgrades/Skins/Mustache/Stache02",
+      "/Lotus/StoreItems/Upgrades/Skins/Mustache/Stache03",
+      "/Lotus/StoreItems/Upgrades/Skins/Mustache/Stache04",
+      "/Lotus/StoreItems/Upgrades/Skins/Mustache/Stache05",
+      "/Lotus/StoreItems/Upgrades/Skins/Mustache/Stache06",
+      "/Lotus/StoreItems/Upgrades/Skins/Mustache/Stache07",
+      "/Lotus/StoreItems/Upgrades/Skins/Mustache/Stache08",
+      "/Lotus/StoreItems/Upgrades/Skins/Mustache/Stache09",
+      "/Lotus/StoreItems/Upgrades/Skins/Mustache/Stache10",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/AvatarImageConqueraGlyphIX",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/AvatarImageConqueraGlyphVIII",
+      "/Lotus/StoreItems/Types/Items/ShipDecos/QTCC2in1Display",
+      "/Lotus/StoreItems/Upgrades/Skins/Scarves/ZephyrQTCCSyandana",
+      "/Lotus/StoreItems/Upgrades/Skins/Tengu/ZephyrQTCCBodySkin",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/AvatarImageConqueraGlyphVI",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/AvatarImageConqueraGlyphVII",
+      "/Lotus/StoreItems/Types/Items/ShipDecos/Conquera2024Display",
+      "/Lotus/StoreItems/Upgrades/Skins/Clan/QTCC2024EmblemItem",
+      "/Lotus/StoreItems/Upgrades/Skins/Operator/Tattoos/TattooTennoH",
+      "/Lotus/StoreItems/Upgrades/Skins/Operator/Tattoos/TattooTennoI",
+      "/Lotus/StoreItems/Upgrades/Skins/Sigils/QTCC2023ConqueraSigil",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/AvatarImageConqueraGlyphUpdated",
+      "/Lotus/StoreItems/Types/Items/ShipDecos/Venus/Conquera2023CommunityDisplay",
+      "/Lotus/StoreItems/Interface/Graphics/CustomUI/Backgrounds/ConqueraBackground",
+      "/Lotus/StoreItems/Interface/Graphics/CustomUI/ConqueraStyle",
+      "/Lotus/StoreItems/Upgrades/Skins/Armor/TnCharityRibbonArmor/ConqueraArmorL",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/ImageConquera2022A",
+      "/Lotus/StoreItems/Upgrades/Skins/Armor/TnCharityRibbonArmor/ConqueraArmorA",
+      "/Lotus/StoreItems/Upgrades/Skins/Effects/Conquera2022Ephemera",
+      "/Lotus/StoreItems/Upgrades/Skins/Armor/TnCharityRibbonArmor/ConqueraChestRibbon",
+      "/Lotus/StoreItems/Upgrades/Skins/Effects/ConqueraEphemera",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/ImageConquera2021C",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/ImageConquera2021D",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/ImageConquera2021A",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/ImageConquera2021B",
+      "/Lotus/StoreItems/Types/Items/ShipDecos/Conquera2021Deco",
+      "/Lotus/StoreItems/Upgrades/Skins/Scarves/TnCharityRibbonSyandana",
+      "/Lotus/StoreItems/Upgrades/Skins/Sigils/ConqueraSigil",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/ImageConquera"
+     ],
+     "CategoryName": "COMMUNITY",
+     "AddToMenu": true
+    },
+    {
+     "Icon": "popular",
+     "Name": "/Lotus/Language/Menu/StorePopular",
+     "Items": [
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/IcebladeNarinSupporterPack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/2026Q3Battlekit",
+      "/Lotus/Types/StoreItems/Packages/PrimeAccess2Tier3StoreItem",
+      "/Lotus/Types/StoreItems/Packages/PrimeAccess2CompleteStoreItem",
+      "/Lotus/StoreItems/Upgrades/Skins/Wisp/WF1999WispSkin",
+      "/Lotus/Types/StoreItems/Packages/DeluxeBundles/GaussGrendelDeluxeIISkinBundle",
+      "/Lotus/Types/StoreItems/Packages/HeirloomPackMesa",
+      "/Lotus/StoreItems/Upgrades/Skins/Koumei/UnlockKoumeiNoble",
+      "/Lotus/StoreItems/Upgrades/Skins/Saryn/WF1999SarynSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Decree/BansheeDeluxeBSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Cowgirl/MesaHeirloomSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Pagemaster/PagemasterDeluxeSkin",
+      "/Lotus/Types/StoreItems/Packages/JS2SiriusOrionBundle",
+      "/Lotus/StoreItems/Upgrades/Skins/Berserker/ValkyrHeirloomSkin"
+     ],
+     "CategoryName": "POPULAR",
+     "AddToMenu": true
+    },
+    {
+     "Icon": "tennogen",
+     "Name": "/Lotus/Language/Menu/Store_Tennogen",
+     "Items": [
+      "/Lotus/StoreItems/Upgrades/Skins/Crowns/SWGothicaSignaCrown",
+      "/Lotus/StoreItems/Upgrades/Skins/Crowns/SWVermisSignaCrown",
+      "/Lotus/StoreItems/Upgrades/Skins/Geode/SWCitrineHeliotropiaHelmet",
+      "/Lotus/StoreItems/Upgrades/Skins/Choir/SWCovenJadeSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Scarves/SWReliquiaSyandana"
+     ],
+     "CategoryName": "TENNOGEN",
+     "AddToMenu": false
+    },
+    {
+     "Icon": "heirloom",
+     "Name": "/Lotus/Language/Store/HeirloomCategoryTitle",
+     "Items": [
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/MesaHeirloomPack",
+      "/Lotus/StoreItems/Upgrades/Skins/Cowgirl/MesaHeirloomSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Crowns/HeirloomMesaCrown",
+      "/Lotus/StoreItems/Types/StoreItems/SuitCustomizations/ColourPickerMesaHeirloom",
+      "/Lotus/StoreItems/Types/Items/ShipDecos/TarotCardMesaHeirloom",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/HeirloomMesaGlyph",
+      "/Lotus/StoreItems/Upgrades/Skins/Sigils/HeirloomMesaSigil",
+      "/Lotus/StoreItems/Upgrades/Skins/Trapper/VaubanHeirloomSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Crowns/HeirloomVaubanCrown",
+      "/Lotus/StoreItems/Types/StoreItems/SuitCustomizations/ColourPickerVaubanHeirloom",
+      "/Lotus/StoreItems/Types/Items/ShipDecos/TarotCardVaubanHeirloom",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/HeirloomVaubanGlyph",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/HeirloomVaubanGlyphSumo",
+      "/Lotus/StoreItems/Upgrades/Skins/Sigils/HeirloomVaubanSigil",
+      "/Lotus/StoreItems/Upgrades/Skins/Sigils/HeirloomVaubanSigilSumo",
+      "/Lotus/Types/StoreItems/Packages/HeirloomPackValkyr",
+      "/Lotus/StoreItems/Upgrades/Skins/Berserker/ValkyrHeirloomSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Crowns/HeirloomValkyrCrown",
+      "/Lotus/StoreItems/Types/StoreItems/SuitCustomizations/ColourPickerValkyrHeirloom",
+      "/Lotus/StoreItems/Types/Items/ShipDecos/TarotCardValkyrHeirloom",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/HeirloomValkyrGlyph",
+      "/Lotus/StoreItems/Upgrades/Skins/Sigils/HeirloomValkyrSigil",
+      "/Lotus/Types/StoreItems/Packages/HeirloomPackRhino",
+      "/Lotus/StoreItems/Upgrades/Skins/Rhino/RhinoHeirloomSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Crowns/HeirloomRhinoCrown",
+      "/Lotus/StoreItems/Types/StoreItems/SuitCustomizations/ColourPickerRhinoHeirloom",
+      "/Lotus/StoreItems/Types/Items/ShipDecos/TarotCardRhinoHeirloom",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/HeirloomRhinoGlyph",
+      "/Lotus/StoreItems/Upgrades/Skins/Sigils/HeirloomRhinoSigil",
+      "/Lotus/Types/StoreItems/Packages/HeirloomPackEmber",
+      "/Lotus/StoreItems/Upgrades/Skins/Ember/EmberHeirloomSkin",
+      "/Lotus/StoreItems/Upgrades/Skins/Crowns/HeirloomEmberCrown",
+      "/Lotus/StoreItems/Types/StoreItems/SuitCustomizations/ColourPickerEmberHeirloom",
+      "/Lotus/StoreItems/Types/Items/ShipDecos/TarotCardEmberHeirloom",
+      "/Lotus/StoreItems/Types/StoreItems/AvatarImages/HeirloomEmberGlyph",
+      "/Lotus/StoreItems/Upgrades/Skins/Sigils/HeirloomEmberSigil"
+     ],
+     "CategoryName": "HEIRLOOM",
+     "AddToMenu": false
+    },
+    {
+     "Icon": "wishlist",
+     "Name": "/Lotus/Language/Menu/Store_Wishlist",
+     "Items": [],
+     "CategoryName": "WISH_LIST",
+     "AddToMenu": false
+    },
+    {
+     "Icon": "premiumbundles",
+     "Name": "/Lotus/Language/Store/Store_PremiumBundles",
+     "Items": [
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/IcebladeNarinSupporterPack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/2026Q3Battlekit",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/MesaHeirloomPack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/JS2GeminiSkinsSupporterPack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/JS2SiriusOrionSupporterPack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/JS2CompleteSupporterPack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/FollieSupporterPack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/GaussGrendelDeluxePack",
+      "/Lotus/Types/StoreItems/Packages/2026Bundles/2026Q1Battlekit",
+      "/Lotus/Types/StoreItems/Packages/PrimeAccess2Tier3StoreItem",
+      "/Lotus/Types/StoreItems/Packages/PrimeAccess2CompleteStoreItem",
+      "/Lotus/Types/StoreItems/Packages/2025Bundles/TOPCompSupPack",
+      "/Lotus/Types/StoreItems/Packages/2025Bundles/TOPGeminiSupPack",
+      "/Lotus/Types/StoreItems/Packages/2025Bundles/TOPUrielWFSupPack",
+      "/Lotus/Types/StoreItems/Packages/PrimeAccess2Tier2StoreItem",
+      "/Lotus/Types/StoreItems/Packages/PrimeAccess2StoreItem",
+      "/Lotus/Types/StoreItems/Packages/PrimeAccess2Tier1StoreItem",
+      "/Lotus/Types/StoreItems/Packages/PrimeAccess2AccessoryStoreItem",
+      "/Lotus/Types/StoreItems/Packages/PrimeAccessory2StoreItem",
+      "/Lotus/Types/StoreItems/Packages/2024Bundles/WeaponStarterPack"
+     ],
+     "CategoryName": "PREMIUM_BUNDLES",
+     "AddToMenu": false
+    }
+   ]
+  }
+ },
+ "Invasions": [
+  {
+   "_id": {
+    "$oid": "6b0caaef30fe7124d9e15856"
+   },
+   "Faction": "FC_GRINEER",
+   "DefenderFaction": "FC_CORPUS",
+   "Node": "SolNode209",
+   "Count": 32181,
+   "Goal": 38000,
+   "LocTag": "/Lotus/Language/Menu/GrineerInvasionGeneric",
+   "Completed": false,
+   "ChainID": {
+    "$oid": "6b093883f018ebee512ad82d"
+   },
+   "AttackerReward": {
+    "countedItems": [
+     {
+      "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/LatronWraithBarrel",
+      "ItemCount": 1
+     }
+    ]
+   },
+   "AttackerMissionInfo": {
+    "seed": 168201,
+    "faction": "FC_CORPUS"
+   },
+   "DefenderReward": {
+    "countedItems": [
+     {
+      "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/SnipetronVandalStock",
+      "ItemCount": 1
+     }
+    ]
+   },
+   "DefenderMissionInfo": {
+    "seed": 651641,
+    "faction": "FC_GRINEER"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795993262430"
+    }
+   }
+  },
+  {
+   "_id": {
+    "$oid": "6b0b55ea15c3043db297793d"
+   },
+   "Faction": "FC_INFESTATION",
+   "DefenderFaction": "FC_CORPUS",
+   "Node": "SolNode51",
+   "Count": -30003,
+   "Goal": 30000,
+   "LocTag": "/Lotus/Language/Menu/InfestedInvasionBoss",
+   "Completed": true,
+   "ChainID": {
+    "$oid": "6b0b17cfe8973b28da117c78"
+   },
+   "AttackerReward": [],
+   "AttackerMissionInfo": {
+    "seed": 238923,
+    "faction": "FC_CORPUS"
+   },
+   "DefenderReward": {
+    "countedItems": [
+     {
+      "ItemType": "/Lotus/Types/Items/MiscItems/InfestedAladCoordinate",
+      "ItemCount": 1
+     }
+    ]
+   },
+   "DefenderMissionInfo": {
+    "seed": 435841,
+    "faction": "FC_INFESTATION",
+    "missionReward": []
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795905001683"
+    }
+   }
+  },
+  {
+   "_id": {
+    "$oid": "6b0bcb1a64d2960a8fce2377"
+   },
+   "Faction": "FC_CORPUS",
+   "DefenderFaction": "FC_GRINEER",
+   "Node": "SolNode191",
+   "Count": 11535,
+   "Goal": 40000,
+   "LocTag": "/Lotus/Language/Menu/CorpusInvasionGeneric",
+   "Completed": false,
+   "ChainID": {
+    "$oid": "6b0bcb1a64d2960a8fce2377"
+   },
+   "AttackerReward": {
+    "countedItems": [
+     {
+      "ItemType": "/Lotus/Types/Items/Research/EnergyComponent",
+      "ItemCount": 3
+     }
+    ]
+   },
+   "AttackerMissionInfo": {
+    "seed": 65200,
+    "faction": "FC_GRINEER"
+   },
+   "DefenderReward": {
+    "countedItems": [
+     {
+      "ItemType": "/Lotus/Types/Items/Research/ChemComponent",
+      "ItemCount": 3
+     }
+    ]
+   },
+   "DefenderMissionInfo": {
+    "seed": 642262,
+    "faction": "FC_CORPUS"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795987260209"
+    }
+   }
+  },
+  {
+   "_id": {
+    "$oid": "6b0c01023245ce5547cc9ed9"
+   },
+   "Faction": "FC_INFESTATION",
+   "DefenderFaction": "FC_CORPUS",
+   "Node": "SolNode104",
+   "Count": -30029,
+   "Goal": 30000,
+   "LocTag": "/Lotus/Language/Menu/InfestedInvasionBoss",
+   "Completed": true,
+   "ChainID": {
+    "$oid": "6b0bd34e08769fc4beaa9aa6"
+   },
+   "AttackerReward": [],
+   "AttackerMissionInfo": {
+    "seed": 303570,
+    "faction": "FC_CORPUS"
+   },
+   "DefenderReward": {
+    "countedItems": [
+     {
+      "ItemType": "/Lotus/Types/Items/Research/BioComponent",
+      "ItemCount": 1
+     }
+    ]
+   },
+   "DefenderMissionInfo": {
+    "seed": 723482,
+    "faction": "FC_INFESTATION",
+    "missionReward": []
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795948801717"
+    }
+   }
+  }
+ ],
+ "HubEvents": [],
+ "NodeOverrides": [
+  {
+   "_id": {
+    "$oid": "549b18e9b029cef5991d6aec"
+   },
+   "Node": "EuropaHUB",
+   "Hide": true
+  },
+  {
+   "_id": {
+    "$oid": "54a1737aeb658f6cbccf70ff"
+   },
+   "Node": "ErisHUB",
+   "Hide": true
+  },
+  {
+   "_id": {
+    "$oid": "54a736ddec12f80bd6e9e326"
+   },
+   "Node": "VenusHUB",
+   "Hide": true
+  },
+  {
+   "_id": {
+    "$oid": "5ad9f9bb6df82a56eabf3d44"
+   },
+   "Node": "SolNode802",
+   "Seed": 11232857
+  }
+ ],
+ "VoidTraders": [
+  {
+   "_id": {
+    "$oid": "5d1e07a0a38e4a4fdd7cefca"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1796997600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1797170400000"
+    }
+   },
+   "Character": "Baro'Ki Teel",
+   "Node": "MercuryHUB"
+  }
+ ],
+ "PrimeVaultTraders": [
+  {
+   "_id": {
+    "$oid": "631f8c4ac36af423770eaa97"
+   },
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795719600000"
+    }
+   },
+   "InitialStartDate": {
+    "$date": {
+     "$numberLong": "1662738144266"
+    }
+   },
+   "Node": "TradeHUB1",
+   "Manifest": [
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVSevagothPrimeSinglePack",
+     "PrimePrice": 6
+    },
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVSevagothHydroidPrimeDualPack",
+     "PrimePrice": 10
+    },
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVHydroidPrimeSinglePack",
+     "PrimePrice": 6
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Powersuits/Wraith/SevagothPrime",
+     "PrimePrice": 3
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Weapons/Tenno/Pistols/PrimeEpitaph/PrimeEpitaphSidearmWeapon",
+     "PrimePrice": 2
+    },
+    {
+     "PrimePrice": 2,
+     "ItemType": "/Lotus/StoreItems/Types/Sentinels/SentinelPowersuits/NautilusPrimeSentinelPowerSuit"
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Crowns/PrimeSevagothHaloCrown",
+     "PrimePrice": 2
+    },
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNavicPrimeSentAccessories",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/ShipDecos/HydroidPrimeBobbleHead",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/ShipDecos/SevagothPrimeBobbleHead",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Powersuits/Pirate/HydroidPrime",
+     "PrimePrice": 3
+    },
+    {
+     "PrimePrice": 2,
+     "ItemType": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVSpritsailPrimeArmorSet"
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/MeleeDangles/PrimeDangleEMeleeDangle",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Weapons/Tenno/Melee/Swords/PrimeNamiSkyla/PrimeNamiSkyla",
+     "PrimePrice": 2
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Weapons/Tenno/Pistols/PrimeBallistica/PrimeBallistica",
+     "PrimePrice": 2
+    },
+    {
+     "RegularPrice": 1,
+     "ItemType": "/Lotus/StoreItems/Types/Game/Projections/T1VoidProjectionSevagothHydroidVaultABronze"
+    },
+    {
+     "RegularPrice": 1,
+     "ItemType": "/Lotus/StoreItems/Types/Game/Projections/T2VoidProjectionSevagothHydroidVaultABronze"
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Game/Projections/T3VoidProjectionSevagothHydroidVaultABronze",
+     "RegularPrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Game/Projections/T3VoidProjectionSevagothHydroidVaultBBronze",
+     "RegularPrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Game/Projections/T4VoidProjectionSevagothHydroidVaultABronze",
+     "RegularPrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Game/Projections/T4VoidProjectionSevagothHydroidVaultBBronze",
+     "RegularPrice": 1
+    }
+   ],
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1799349600000"
+    }
+   },
+   "EvergreenManifest": [
+    {
+     "ItemType": "/Lotus/StoreItems/Weapons/Tenno/Rifle/BratonPrime",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Weapons/Tenno/LongGuns/PrimeBurston/PrimeBurston",
+     "PrimePrice": 2
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Weapons/Tenno/Melee/DualDagger/FangPrimeDagger",
+     "PrimePrice": 2
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Weapons/Tenno/Pistols/PrimeLex/PrimeLex",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Scarves/PrimeTwitchScarf",
+     "PrimePrice": 2
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Scarves/TwitchPrimeScarf",
+     "PrimePrice": 2
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/MeleeDangles/TwitchPrimeMeleeDangle",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Liset/LisetSkinTwitchPrime",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Sigils/TwitchPrimeSigil",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNecraloidBundle",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Clan/TwitchNecraloidBadgeItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Scarves/InfMembraneCape",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Scarves/AmazonOniSyandana",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Game/ShipScenes/PrimeLisetFiligreeScene",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Game/ShipScenes/CorpusShipScene",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVVayasPrimeAccessories",
+     "PrimePrice": 2
+    },
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVAviaPrimeArmorSet",
+     "PrimePrice": 2
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Scarves/PrimeAviaSyandana",
+     "PrimePrice": 2
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Scarves/LasBackpackMedkitSyandana",
+     "PrimePrice": 1
+    },
+    {
+     "PrimePrice": 1,
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Scarves/TC2025OrokinScarf"
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Effects/TwitchEphemera",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Loki/LokiTwitchSkin",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/StoreItems/AvatarImages/AvatarImageLokiActionTwitch",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVVervArmorSet",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Promo/Twitch/LisetSkinTwitch",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Sigils/TwitchPromo2021Sigil",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Clan/TwitchPromo2021BadgeItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Weapons/Redeemer/RedeemerTwitchSkin",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Promo/Twitch/Twitch2021AfurisSkin",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Promo/Twitch/TwitchRubicoSkin",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Promo/Twitch/TwitchPentaSkin",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Scarves/Twitch2021Syandana",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVVervSentrexSentAccessories",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Kubrows/Armor/Twitch2021IfritKubrowArmor",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Catbrows/Armor/Twitch2021MyrdinCatbrowArmor",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/ShipDecos/LisetPropCleaningDroneTwitch",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Game/QuartersWallpapers/TwitchPrimeWallpaper",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Scarves/FlameScarfRefresh",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/MeleeDangles/FireMeleeDangleRefresh",
+     "RegularPrice": 6
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Effects/OpulaEphemera",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/OpulaArmourBundle",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/PrimeColorPackA",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/StoreItems/SuitCustomizations/ColourPickerPrimeDayItemA",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/StoreItems/SuitCustomizations/ColourPickerTwitchItemC",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Promo/Twitch/TigrisTwitchSkin",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Promo/Twitch/TwitchAnkyros",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Sigils/TwitchProminenceSigil",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Promo/Twitch/ExcaliburTwitchSkin",
+     "RegularPrice": 12
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Volt/VoltTwitchSkin",
+     "RegularPrice": 12
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Scarves/TnLargeCapeTwitch",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Bard/BardTwitchSkin",
+     "PrimePrice": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVIridosArmorSet",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Characters/Tenno/Accessory/Scarves/U17IntermScarf/IridosUdyatSkin/UdyatPrimeGamingSyandana",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Promo/Twitch/PyranaTwitchSkin",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Promo/Twitch/OgrisTwitchSkin",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Weapons/Tonfa/KronenTwitchSkin",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Promo/Twitch/AkjagaraIridosSkin",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Liset/LisetInsectSkinIridos",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Necramech/TefilahIridosSkin",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/ShipDecos/LisetPropShawzinTwitch",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/StoreItems/AvatarImages/AvatarImageOctaviaActionTwitch",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Effects/OvergrowthEphemera",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/ShipDecos/ResourceDecoItemCetusWispTwitch",
+     "RegularPrice": 7
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/StoreItems/AvatarImages/AvatarImageSwitch2Glyph",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Sigils/Switch2Sigil",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Upgrades/Skins/Koumei/KoumeiWarfanSkin",
+     "RegularPrice": 10
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/GaussPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/GaraPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/GrendelPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/HildrynPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/HydroidPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/KhoraPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/NekrosPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/NidusPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/OberonPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/OctaviaPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/RevenantPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/VaubanPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/ProteaPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/WispPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/SongItems/YareliPrimeSongItem",
+     "RegularPrice": 5
+    },
+    {
+     "ItemType": "/Lotus/StoreItems/Types/Items/MiscItems/PrimeBucks",
+     "RegularPrice": 1
+    },
+    {
+     "ItemType": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVVoidTraceBundle",
+     "RegularPrice": 1
+    }
+   ],
+   "ScheduleInfo": [
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1667498400000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "0"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVEquinoxWukongPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1669921200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "0"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVValkyrSarynPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1672945200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1668711600000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVOberonPrimeSinglePack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1675364400000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1671130800000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVVoltLokiPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1677783600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1674154800000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVAtlasVaubanPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1680804000000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1676473200000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNekrosOberonPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1683223200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1679594400000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVMagRhinoPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1685718000000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1682013600000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNekrosOberonPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1688666400000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1684433100000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVInarosAshPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1691085600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1687456800000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVBansheeMiragePrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1694109600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1689876000000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVFrostMagPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1696528800000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1692900000000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVEquinoxWukongPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1698948000000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1695319200000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVZephyrChromaPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1703185200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1697738400000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNezhaOctaviaPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1704394800000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1697738400000"
+      }
+     },
+     "FeaturedItem": "/Lotus/StoreItems/Types/StoreItems/Packages/MegaPrimeVault/LastChanceItemC"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1705604400000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "0"
+      }
+     },
+     "FeaturedItem": "/Lotus/StoreItems/Types/StoreItems/Packages/MegaPrimeVault/LastChanceItemC"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1706814000000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "0"
+      }
+     },
+     "FeaturedItem": "/Lotus/StoreItems/Types/StoreItems/Packages/MegaPrimeVault/LastChanceItemC"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1708023600000"
+      }
+     },
+     "FeaturedItem": "/Lotus/StoreItems/Types/StoreItems/Packages/MegaPrimeVault/LastChanceItemC"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1710439200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1706814000000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVBansheeMiragePrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1712858400000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1709233200000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVTitaniaGaraPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1715277600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1711648800000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVInarosAshPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1717696800000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1714068000000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVEquinoxWukongPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1720116000000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1716487200000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVZephyrChromaPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1722535200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1718906400000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVHarrowNekrosPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1724954400000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1721325600000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVMesaLimboPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1727373600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1723744800000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNezhaOctaviaPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1729792800000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1726164000000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNovaTrinityPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1732215600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1728583200000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVGarudaKhoraPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1734030000000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1731006000000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVIvaraOberonPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1736449200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1732820400000"
+      }
+     },
+     "FeaturedItem": "/Lotus/StoreItems/Types/StoreItems/Packages/MegaPrimeVault/LastChanceItemC"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1738868400000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1734030000000"
+      }
+     },
+     "FeaturedItem": "/Lotus/StoreItems/Types/StoreItems/Packages/MegaPrimeVault/LastChanceItemB"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1739473200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1732820400000"
+      }
+     },
+     "FeaturedItem": "/Lotus/StoreItems/Types/StoreItems/Packages/MegaPrimeVault/LastChanceItemA"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1741888800000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1738868400000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVInarosAshPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1744308000000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1740682800000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNidusSarynPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1746727200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1743098400000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVBansheeMiragePrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1749146400000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1745517600000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNekrosOberonPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1751565600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1747940280000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVRevenantBaruukPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1753984800000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1750356000000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVTitaniaGaraPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1756404000000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1752775200000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVEquinoxWukongPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1758823200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1755194400000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVZephyrChromaPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1761242400000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1757613600000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVMagNovaPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1763665200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1760032800000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNezhaOctaviaPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1766084400000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1762455600000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVWispHildrynPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1768503600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1764874800000"
+      }
+     },
+     "FeaturedItem": "/Lotus/StoreItems/Types/StoreItems/Packages/MegaPrimeVault/LastChanceItemC"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1770922800000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1766084400000"
+      }
+     },
+     "FeaturedItem": "/Lotus/StoreItems/Types/StoreItems/Packages/MegaPrimeVault/LastChanceItemB"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1771527600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1768503600000"
+      }
+     },
+     "FeaturedItem": "/Lotus/StoreItems/Types/StoreItems/Packages/MegaPrimeVault/LastChanceItemA"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1773943200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1770922800000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVAtlasVaubanPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1776362400000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1772737200000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNovaTrinityPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1778781600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1775152800000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVGaussGrendelPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1781200800000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1777572000000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVRhinoNyxPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1783620000000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1779991200000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVEquinoxWukongPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1786039200000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1782410400000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVTitaniaGaraPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1788458400000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1784829600000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVRevenantBaruukPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1790877600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1787248800000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVBansheeMiragePrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1793296800000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1789668000000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVProteaIvaraPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1795719600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1792087200000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVNidusSarynPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1799349600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1794510000000"
+      }
+     },
+     "FeaturedItem": "/Lotus/Types/StoreItems/Packages/MegaPrimeVault/MPVSevagothHydroidPrimeDualPack"
+    },
+    {
+     "Expiry": {
+      "$date": {
+       "$numberLong": "1801767600000"
+      }
+     },
+     "PreviewHiddenUntil": {
+      "$date": {
+       "$numberLong": "1796929200000"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "VoidStorms": [
+  {
+   "_id": {
+    "$oid": "6b0d7cb248c91a97b46e0b5d"
+   },
+   "Node": "CrewBattleNode509",
+   "Activation": {
+    "$date": {
+     "$numberLong": "1796048403351"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796053803351"
+    }
+   },
+   "ActiveMissionTier": "VoidT1"
+  },
+  {
+   "_id": {
+    "$oid": "6b0d7cb248c91a97b46e0b5e"
+   },
+   "Node": "CrewBattleNode512",
+   "Activation": {
+    "$date": {
+     "$numberLong": "1796048403353"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796053803353"
+    }
+   },
+   "ActiveMissionTier": "VoidT1"
+  },
+  {
+   "_id": {
+    "$oid": "6b0d7cb248c91a97b46e0b5f"
+   },
+   "Node": "CrewBattleNode533",
+   "Activation": {
+    "$date": {
+     "$numberLong": "1796048403355"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796053803355"
+    }
+   },
+   "ActiveMissionTier": "VoidT2"
+  },
+  {
+   "_id": {
+    "$oid": "6b0d7cb248c91a97b46e0b60"
+   },
+   "Node": "CrewBattleNode521",
+   "Activation": {
+    "$date": {
+     "$numberLong": "1796048403356"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796053803356"
+    }
+   },
+   "ActiveMissionTier": "VoidT3"
+  }
+ ],
+ "PrimeAccessAvailability": {
+  "State": "PRIME2"
+ },
+ "DailyDeals": [
+  {
+   "StoreItem": "/Lotus/StoreItems/Weapons/Tenno/Melee/LongSword/LongSword",
+   "Activation": {
+    "$date": {
+     "$numberLong": "1796022000000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796115600000"
+    }
+   },
+   "Discount": 80,
+   "OriginalPrice": 150,
+   "SalePrice": 30,
+   "AmountTotal": 190,
+   "AmountSold": 20
+  }
+ ],
+ "LibraryInfo": {
+  "LastCompletedTargetType": "/Lotus/Types/Game/Library/Targets/Research7Target"
+ },
+ "PVPChallengeInstances": [
+  {
+   "_id": {
+    "$oid": "6b08e7a6034da6f32e496111"
+   },
+   "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeGameModeWins",
+   "startDate": {
+    "$date": {
+     "$numberLong": "1795745702911"
+    }
+   },
+   "endDate": {
+    "$date": {
+     "$numberLong": "1796350502911"
+    }
+   },
+   "params": [
+    {
+     "n": "ScriptParamValue",
+     "v": 6
+    }
+   ],
+   "isGenerated": true,
+   "PVPMode": "PVPMODE_ALL",
+   "subChallenges": [],
+   "Category": "PVPChallengeTypeCategory_WEEKLY"
+  },
+  {
+   "_id": {
+    "$oid": "6b08e7a6034da6f32e496112"
+   },
+   "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeGameModeComplete",
+   "startDate": {
+    "$date": {
+     "$numberLong": "1795745702911"
+    }
+   },
+   "endDate": {
+    "$date": {
+     "$numberLong": "1796350502911"
+    }
+   },
+   "params": [
+    {
+     "n": "ScriptParamValue",
+     "v": 20
+    }
+   ],
+   "isGenerated": true,
+   "PVPMode": "PVPMODE_ALL",
+   "subChallenges": [],
+   "Category": "PVPChallengeTypeCategory_WEEKLY"
+  },
+  {
+   "_id": {
+    "$oid": "6b08e7a6034da6f32e496113"
+   },
+   "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeOtherChallengeCompleteANY",
+   "startDate": {
+    "$date": {
+     "$numberLong": "1795745702911"
+    }
+   },
+   "endDate": {
+    "$date": {
+     "$numberLong": "1796350502911"
+    }
+   },
+   "params": [
+    {
+     "n": "ScriptParamValue",
+     "v": 10
+    }
+   ],
+   "isGenerated": true,
+   "PVPMode": "PVPMODE_ALL",
+   "subChallenges": [],
+   "Category": "PVPChallengeTypeCategory_WEEKLY"
+  },
+  {
+   "_id": {
+    "$oid": "6b08e7a6034da6f32e496114"
+   },
+   "challengeTypeRefID": "/Lotus/PVPChallengeTypes/PVPTimedChallengeWeeklyStandardSet",
+   "startDate": {
+    "$date": {
+     "$numberLong": "1795745702911"
+    }
+   },
+   "endDate": {
+    "$date": {
+     "$numberLong": "1796350502911"
+    }
+   },
+   "params": [
+    {
+     "n": "ScriptParamValue",
+     "v": 0
+    }
+   ],
+   "isGenerated": true,
+   "PVPMode": "PVPMODE_NONE",
+   "subChallenges": [
+    {
+     "$oid": "6b08e7a6034da6f32e496111"
+    },
+    {
+     "$oid": "6b08e7a6034da6f32e496112"
+    },
+    {
+     "$oid": "6b08e7a6034da6f32e496113"
+    }
+   ],
+   "Category": "PVPChallengeTypeCategory_WEEKLY_ROOT"
+  }
+ ],
+ "PersistentEnemies": [],
+ "PVPAlternativeModes": [],
+ "PVPActiveTournaments": [],
+ "ProjectPct": [
+  40.387792886886174,
+  93.64072848347456,
+  0
+ ],
+ "ConstructionProjects": [],
+ "TwitchPromos": [],
+ "ExperimentRecommended": [],
+ "EndlessXpSchedule": [
+  {
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795996800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796601600000"
+    }
+   },
+   "CategoryChoices": [
+    {
+     "Category": "EXC_NORMAL",
+     "Choices": [
+      "Excalibur",
+      "Trinity",
+      "Ember"
+     ]
+    },
+    {
+     "Category": "EXC_HARD",
+     "Choices": [
+      "Torid",
+      "DualToxocyst",
+      "DualIchor",
+      "Miter",
+      "Atomos"
+     ]
+    }
+   ]
+  }
+ ],
+ "ForceLogoutVersion": 0,
+ "FeaturedGuilds": [
+  {
+   "_id": {
+    "$oid": "5d33660357904a02cd186a6e"
+   },
+   "Name": "The Fox Inn#367",
+   "Tier": 5,
+   "AllianceId": {
+    "$oid": "5d549117a38e4a7da27802dd"
+   },
+   "Emblem": true,
+   "HiddenPlatforms": {
+    "PLATFORM_SWITCH": true,
+    "PLATFORM_IOS": true,
+    "PLATFORM_CROSS_PLATFORM": true
+   },
+   "IconOverride": 5
+  },
+  {
+   "_id": {
+    "$oid": "65316da7934657f5ab0ed2a5"
+   },
+   "Name": "Acton#126",
+   "Tier": 2,
+   "Emblem": true,
+   "AllianceId": {
+    "$oid": "64750757e2bc7e55240cd443"
+   },
+   "HiddenPlatforms": {
+    "PLATFORM_IOS": true
+   },
+   "IconOverride": 6
+  },
+  {
+   "_id": {
+    "$oid": "518da3e208c56f656d0027bf"
+   },
+   "AllianceId": {
+    "$oid": "5346a1d606c56ffd5f1bc289"
+   },
+   "Name": "Sword of The Stars#599",
+   "Tier": 4,
+   "Emblem": true,
+   "HiddenPlatforms": {
+    "PLATFORM_IOS": true
+   },
+   "IconOverride": 6
+  },
+  {
+   "_id": {
+    "$oid": "59fa073e069a1b296e019410"
+   },
+   "Name": "Black Lagoons#460",
+   "Tier": 4,
+   "Emblem": true,
+   "AllianceId": {
+    "$oid": "5ec428291fbe6e2e877c8bf8"
+   },
+   "HiddenPlatforms": {
+    "PLATFORM_IOS": true
+   },
+   "IconOverride": 5
+  }
+ ],
+ "SeasonInfo": {
+  "Activation": {
+   "$date": {
+    "$numberLong": "1786548600000"
+   }
+  },
+  "Expiry": {
+   "$date": {
+    "$numberLong": "1804464000000"
+   }
+  },
+  "AffiliationTag": "RadioLegionIntermission16Syndicate",
+  "Season": 18,
+  "Phase": 0,
+  "Params": "",
+  "ActiveChallenges": [
+   {
+    "_id": {
+     "$oid": "001900160000000000000223"
+    },
+    "Daily": true,
+    "Activation": {
+     "$date": {
+      "$numberLong": "1795824000000"
+     }
+    },
+    "Expiry": {
+     "$date": {
+      "$numberLong": "1796083200000"
+     }
+    },
+    "Challenge": "/Lotus/Types/Challenges/Seasons/Daily/SeasonDailyKillEnemiesWhileOnKDrive"
+   },
+   {
+    "_id": {
+     "$oid": "001900160000000000000224"
+    },
+    "Daily": true,
+    "Activation": {
+     "$date": {
+      "$numberLong": "1795910400000"
+     }
+    },
+    "Expiry": {
+     "$date": {
+      "$numberLong": "1796169600000"
+     }
+    },
+    "Challenge": "/Lotus/Types/Challenges/Seasons/Daily/SeasonDailyToppingOffTheTank"
+   },
+   {
+    "_id": {
+     "$oid": "001900170000000000000232"
+    },
+    "Daily": true,
+    "Activation": {
+     "$date": {
+      "$numberLong": "1795996800000"
+     }
+    },
+    "Expiry": {
+     "$date": {
+      "$numberLong": "1796256000000"
+     }
+    },
+    "Challenge": "/Lotus/Types/Challenges/Seasons/Daily/SeasonDailySuspendFiveEnemies"
+   },
+   {
+    "_id": {
+     "$oid": "001900170000000000000225"
+    },
+    "Activation": {
+     "$date": {
+      "$numberLong": "1795996800000"
+     }
+    },
+    "Expiry": {
+     "$date": {
+      "$numberLong": "1796601600000"
+     }
+    },
+    "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyPermanentCompleteMissions17"
+   },
+   {
+    "_id": {
+     "$oid": "001900170000000000000226"
+    },
+    "Activation": {
+     "$date": {
+      "$numberLong": "1795996800000"
+     }
+    },
+    "Expiry": {
+     "$date": {
+      "$numberLong": "1796601600000"
+     }
+    },
+    "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyPermanentKillEximus17"
+   },
+   {
+    "_id": {
+     "$oid": "001900170000000000000227"
+    },
+    "Activation": {
+     "$date": {
+      "$numberLong": "1795996800000"
+     }
+    },
+    "Expiry": {
+     "$date": {
+      "$numberLong": "1796601600000"
+     }
+    },
+    "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyPermanentKillEnemies17"
+   },
+   {
+    "_id": {
+     "$oid": "001900170000000000000228"
+    },
+    "Activation": {
+     "$date": {
+      "$numberLong": "1795996800000"
+     }
+    },
+    "Expiry": {
+     "$date": {
+      "$numberLong": "1796601600000"
+     }
+    },
+    "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyCompleteCapture"
+   },
+   {
+    "_id": {
+     "$oid": "001900170000000000000229"
+    },
+    "Activation": {
+     "$date": {
+      "$numberLong": "1795996800000"
+     }
+    },
+    "Expiry": {
+     "$date": {
+      "$numberLong": "1796601600000"
+     }
+    },
+    "Challenge": "/Lotus/Types/Challenges/Seasons/Weekly/SeasonWeeklyShotgunOffense"
+   },
+   {
+    "_id": {
+     "$oid": "001900170000000000000230"
+    },
+    "Activation": {
+     "$date": {
+      "$numberLong": "1795996800000"
+     }
+    },
+    "Expiry": {
+     "$date": {
+      "$numberLong": "1796601600000"
+     }
+    },
+    "Challenge": "/Lotus/Types/Challenges/Seasons/WeeklyHard/SeasonWeeklyHardAntiquarian",
+    "HasPrerequisites": true
+   },
+   {
+    "_id": {
+     "$oid": "001900170000000000000231"
+    },
+    "Activation": {
+     "$date": {
+      "$numberLong": "1795996800000"
+     }
+    },
+    "Expiry": {
+     "$date": {
+      "$numberLong": "1796601600000"
+     }
+    },
+    "Challenge": "/Lotus/Types/Challenges/Seasons/WeeklyHard/SeasonWeeklyHardElementaryMyDear",
+    "HasPrerequisites": true
+   }
+  ]
+ },
+ "KnownCalendarSeasons": [
+  {
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795996800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796601600000"
+    }
+   },
+   "Days": [
+    {
+     "day": 185,
+     "events": [
+      {
+       "type": "CET_CHALLENGE",
+       "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarKillTechrotEnemiesWithAbilitiesEasy"
+      }
+     ]
+    },
+    {
+     "day": 189,
+     "events": [
+      {
+       "type": "CET_REWARD",
+       "reward": "/Lotus/Types/StoreItems/Boosters/AffinityBooster3DayStoreItem"
+      },
+      {
+       "type": "CET_REWARD",
+       "reward": "/Lotus/StoreItems/Types/Recipes/Components/OrokinCatalystBlueprint"
+      }
+     ]
+    },
+    {
+     "day": 191,
+     "events": []
+    },
+    {
+     "day": 199,
+     "events": [
+      {
+       "type": "CET_CHALLENGE",
+       "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarKillTechrotEnemiesEasy"
+      }
+     ]
+    },
+    {
+     "day": 201,
+     "events": [
+      {
+       "type": "CET_UPGRADE",
+       "upgrade": "/Lotus/Upgrades/Calendar/CompanionDamage"
+      },
+      {
+       "type": "CET_UPGRADE",
+       "upgrade": "/Lotus/Upgrades/Calendar/MeleeAttackSpeed"
+      },
+      {
+       "type": "CET_UPGRADE",
+       "upgrade": "/Lotus/Upgrades/Calendar/AbilityStrength"
+      }
+     ]
+    },
+    {
+     "day": 204,
+     "events": [
+      {
+       "type": "CET_REWARD",
+       "reward": "/Lotus/StoreItems/Upgrades/Mods/FusionBundles/CircuitSilverSteelPathFusionBundle"
+      },
+      {
+       "type": "CET_REWARD",
+       "reward": "/Lotus/StoreItems/Types/Items/MiscItems/WeaponPrimaryArcaneUnlocker"
+      }
+     ]
+    },
+    {
+     "day": 226,
+     "events": [
+      {
+       "type": "CET_CHALLENGE",
+       "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarDestroyPropsEasy"
+      }
+     ]
+    },
+    {
+     "day": 229,
+     "events": [
+      {
+       "type": "CET_REWARD",
+       "reward": "/Lotus/StoreItems/Types/BoosterPacks/CalendarMajorArtifactPack"
+      },
+      {
+       "type": "CET_REWARD",
+       "reward": "/Lotus/Types/StoreItems/Boosters/ModDropChanceBooster3DayStoreItem"
+      }
+     ]
+    },
+    {
+     "day": 232,
+     "events": [
+      {
+       "type": "CET_CHALLENGE",
+       "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarKillScaldraEnemiesWithAbilitiesMedium"
+      }
+     ]
+    },
+    {
+     "day": 240,
+     "events": [
+      {
+       "type": "CET_UPGRADE",
+       "upgrade": "/Lotus/Upgrades/Calendar/GenerateOmniOrbsOnWeakKill"
+      },
+      {
+       "type": "CET_UPGRADE",
+       "upgrade": "/Lotus/Upgrades/Calendar/MeleeSlideFowardMomentumOnEnemyHit"
+      },
+      {
+       "type": "CET_UPGRADE",
+       "upgrade": "/Lotus/Upgrades/Calendar/RefundBulletOnStatusProc"
+      }
+     ]
+    },
+    {
+     "day": 241,
+     "events": [
+      {
+       "type": "CET_REWARD",
+       "reward": "/Lotus/Types/StoreItems/Packages/Calendar/CalendarKuvaBundleSmall"
+      },
+      {
+       "type": "CET_REWARD",
+       "reward": "/Lotus/StoreItems/Types/BoosterPacks/CalendarArtifactPack"
+      }
+     ]
+    },
+    {
+     "day": 245,
+     "events": [
+      {
+       "type": "CET_CHALLENGE",
+       "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarKillScaldraEnemiesWithMeleeMedium"
+      }
+     ]
+    },
+    {
+     "day": 246,
+     "events": [
+      {
+       "type": "CET_UPGRADE",
+       "upgrade": "/Lotus/Upgrades/Calendar/RadiationProcOnTakeDamage"
+      },
+      {
+       "type": "CET_UPGRADE",
+       "upgrade": "/Lotus/Upgrades/Calendar/MagazineCapacity"
+      },
+      {
+       "type": "CET_UPGRADE",
+       "upgrade": "/Lotus/Upgrades/Calendar/EnergyRestoration"
+      }
+     ]
+    },
+    {
+     "day": 249,
+     "events": [
+      {
+       "type": "CET_REWARD",
+       "reward": "/Lotus/StoreItems/Types/BoosterPacks/CalendarMajorArtifactPack"
+      },
+      {
+       "type": "CET_REWARD",
+       "reward": "/Lotus/StoreItems/Types/Gameplay/NarmerSorties/ArchonCrystalGreen"
+      }
+     ]
+    },
+    {
+     "day": 253,
+     "events": [
+      {
+       "type": "CET_CHALLENGE",
+       "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarKillScaldraEnemiesHard"
+      }
+     ]
+    },
+    {
+     "day": 269,
+     "events": [
+      {
+       "type": "CET_REWARD",
+       "reward": "/Lotus/StoreItems/Types/BoosterPacks/CalendarArtifactPack"
+      },
+      {
+       "type": "CET_REWARD",
+       "reward": "/Lotus/StoreItems/Types/Recipes/Components/FormaBlueprint"
+      }
+     ]
+    }
+   ],
+   "Season": "CST_SUMMER",
+   "YearIteration": 25,
+   "Version": 19,
+   "UpgradeAvaliabilityRequirements": [
+    "/Lotus/Upgrades/Calendar/1999UpgradeApplicationRequirement"
+   ]
+  }
+ ],
+ "Conquests": [
+  {
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795996800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796601600000"
+    }
+   },
+   "Type": "CT_LAB",
+   "Missions": [
+    {
+     "faction": "FC_MITW",
+     "missionType": "MT_EXTERMINATION",
+     "difficulties": [
+      {
+       "type": "CD_NORMAL",
+       "deviation": "GrowingIncursion",
+       "risks": [
+        "ExplosiveCrawlers"
+       ]
+      },
+      {
+       "type": "CD_HARD",
+       "deviation": "GrowingIncursion",
+       "risks": [
+        "ExplosiveCrawlers",
+        "Deflectors"
+       ]
+      }
+     ]
+    },
+    {
+     "faction": "FC_MITW",
+     "missionType": "MT_ARTIFACT",
+     "difficulties": [
+      {
+       "type": "CD_NORMAL",
+       "deviation": "FragileNodes",
+       "risks": [
+        "DrainingResiduals"
+       ]
+      },
+      {
+       "type": "CD_HARD",
+       "deviation": "FragileNodes",
+       "risks": [
+        "DrainingResiduals",
+        "PointBlank"
+       ]
+      }
+     ]
+    },
+    {
+     "faction": "FC_MITW",
+     "missionType": "MT_ALCHEMY",
+     "difficulties": [
+      {
+       "type": "CD_NORMAL",
+       "deviation": "AlchemicalShields",
+       "risks": [
+        "ShieldedFoes"
+       ]
+      },
+      {
+       "type": "CD_HARD",
+       "deviation": "AlchemicalShields",
+       "risks": [
+        "ShieldedFoes",
+        "Quicksand"
+       ]
+      }
+     ]
+    }
+   ],
+   "Variables": [
+    "OperatorLockout",
+    "AoeDebuff",
+    "TimeDilation",
+    "ContactDamage"
+   ],
+   "RandomSeed": 689045
+  },
+  {
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795996800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796601600000"
+    }
+   },
+   "Type": "CT_HEX",
+   "Missions": [
+    {
+     "faction": "FC_SCALDRA",
+     "missionType": "MT_SURVIVAL",
+     "difficulties": [
+      {
+       "type": "CD_NORMAL",
+       "deviation": "GestatingTumors",
+       "risks": [
+        "HostileOvergrowth"
+       ]
+      },
+      {
+       "type": "CD_HARD",
+       "deviation": "GestatingTumors",
+       "risks": [
+        "HostileOvergrowth",
+        "EfervonFog"
+       ]
+      }
+     ]
+    },
+    {
+     "faction": "FC_TECHROT",
+     "missionType": "MT_ENDLESS_CAPTURE",
+     "difficulties": [
+      {
+       "type": "CD_NORMAL",
+       "deviation": "MutatedEnemies",
+       "risks": [
+        "ExplosiveSummer"
+       ]
+      },
+      {
+       "type": "CD_HARD",
+       "deviation": "MutatedEnemies",
+       "risks": [
+        "ExplosiveSummer",
+        "Voidburst"
+       ]
+      }
+     ]
+    },
+    {
+     "faction": "FC_TECHROT",
+     "missionType": "MT_EXTERMINATION",
+     "difficulties": [
+      {
+       "type": "CD_NORMAL",
+       "deviation": "EscalateImmediately",
+       "risks": [
+        "FactionSwarm_Techrot"
+       ]
+      },
+      {
+       "type": "CD_HARD",
+       "deviation": "EscalateImmediately",
+       "risks": [
+        "FactionSwarm_Techrot",
+        "ShieldedFoes"
+       ]
+      }
+     ]
+    }
+   ],
+   "Variables": [
+    "OperatorLockout",
+    "ChannelDrain",
+    "DecayingFlesh",
+    "Knifestep"
+   ],
+   "RandomSeed": 132421
+  }
+ ],
+ "Descents": [
+  {
+   "Activation": {
+    "$date": {
+     "$numberLong": "1795996800000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1796601600000"
+    }
+   },
+   "RandSeed": 286441621,
+   "Challenges": [
+    {
+     "Index": 1,
+     "Type": "DT_SHRINE_DEFENSE",
+     "Challenge": "SecuritySpin",
+     "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Narmer/PNWNarmerDesertGrineerExterminate"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHSecuritySpinAura"
+     ]
+    },
+    {
+     "Index": 2,
+     "Type": "DT_LOOT_CREATURES",
+     "Challenge": "BasicLootCreatures",
+     "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 3,
+     "Type": "DT_ALCHEMY",
+     "Challenge": "HeadShotsOnly",
+     "Level": "/Lotus/Levels/DevilTower/ArenaCherry.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHTauGrineerSpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Gameplay/EntratiLab/LabConquest/GenericFortifiedFoesWeakpointAura"
+     ]
+    },
+    {
+     "Index": 4,
+     "Type": "DT_COLLECTION",
+     "Challenge": "NC_Darkness",
+     "Level": "/Lotus/Levels/DevilTower/ArenaPeach.level",
+     "Specs": [],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura"
+     ]
+    },
+    {
+     "Index": 5,
+     "Type": "DT_EXCAVATION",
+     "Challenge": "VeryToxic",
+     "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Narmer/PNWNarmerForestGrineerExterminate"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/ToxicLeechEnhancementAura"
+     ]
+    },
+    {
+     "Index": 6,
+     "Type": "DT_PRESURE_GAUGE",
+     "Challenge": "ToxicFire",
+     "Level": "/Lotus/Levels/DevilTower/ArenaCoconut.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/CorpusInfestedMix"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/ToxicFireEnhancementAura"
+     ]
+    },
+    {
+     "Index": 7,
+     "Type": "DT_PROTOFRAME",
+     "Challenge": "Wisp",
+     "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomWisp.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 8,
+     "Type": "DT_EXTERMINATE",
+     "Challenge": "FireAndIce",
+     "Level": "/Lotus/Levels/DevilTower/ArenaEggplant.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHForestGrineerExterminate"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/FireAndIceEnhancementAura"
+     ]
+    },
+    {
+     "Index": 9,
+     "Type": "DT_SABOTAGE_HIVE",
+     "Challenge": "VoidAberration",
+     "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHVaniaScaldraTechrot"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHVoidAberrationAura"
+     ]
+    },
+    {
+     "Index": 10,
+     "Type": "DT_SABOTAGE_DEFENSE",
+     "Challenge": "ShockingLeech",
+     "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHCorpusGasExterminateMixed"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/ShockingLeechEnhancementAura"
+     ]
+    },
+    {
+     "Index": 11,
+     "Type": "DT_INTERCEPTION",
+     "Challenge": "GlassMaker",
+     "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHEntratiExterminateSpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/GlassMakerAura"
+     ]
+    },
+    {
+     "Index": 12,
+     "Type": "DT_CAPTURE",
+     "Challenge": "RocketsOnly",
+     "Level": "/Lotus/Levels/DevilTower/ArenaPeach.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHGrineerSealabExterminate"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/RocketSpawnAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/RocketsOnlyAura"
+     ]
+    },
+    {
+     "Index": 13,
+     "Type": "DT_LOOT",
+     "Challenge": "BasicLoot",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 14,
+     "Type": "DT_PROTOFRAME",
+     "Challenge": "Harrow",
+     "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomHarrow.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 15,
+     "Type": "DT_BOSS",
+     "Challenge": "HyenaPack",
+     "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/CorpusExterminateRobots"
+     ],
+     "Auras": []
+    },
+    {
+     "Index": 16,
+     "Type": "DT_COLLECTION",
+     "Challenge": "NC_VoidAberration",
+     "Level": "/Lotus/Levels/DevilTower/ArenaAvocado.level",
+     "Specs": [],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHVoidAberrationAura"
+     ]
+    },
+    {
+     "Index": 17,
+     "Type": "DT_DEFENSE",
+     "Challenge": "RangedArcadiaOnly",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHRangeOnlySpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHArcadeAutomataAura"
+     ]
+    },
+    {
+     "Index": 18,
+     "Type": "DT_EXCAVATION",
+     "Challenge": "Sentients",
+     "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHSentientSurvival"
+     ],
+     "Auras": []
+    },
+    {
+     "Index": 19,
+     "Type": "DT_EXTERMINATE",
+     "Challenge": "SpikeCeiling",
+     "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/OrokinExterminateB"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHSpikeOrbAura"
+     ]
+    },
+    {
+     "Index": 20,
+     "Type": "DT_INFESTED_SALVAGE",
+     "Challenge": "FreezeInShoot",
+     "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHInfestedMicroplanet"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/FreezeNShootEnhancementAura"
+     ]
+    },
+    {
+     "Index": 21,
+     "Type": "DT_PROTOFRAME",
+     "Challenge": "Devil",
+     "Level": "/Lotus/Levels/DevilTower/BossArenaUriel.level",
+     "Specs": [],
+     "Auras": []
+    }
+   ]
+  },
+  {
+   "Activation": {
+    "$date": {
+     "$numberLong": "1796601600000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1797206400000"
+    }
+   },
+   "RandSeed": 2361256218,
+   "Challenges": [
+    {
+     "Index": 1,
+     "Type": "DT_COLLECTION",
+     "Challenge": "NC_Darkness",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
+     "Specs": [],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura"
+     ]
+    },
+    {
+     "Index": 2,
+     "Type": "DT_UNIQUE",
+     "Challenge": "RaceHorse",
+     "Level": "/Lotus/Levels/DevilTower/SpecialChallengeArena02.level",
+     "Specs": [],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHHorseAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DisableSelfReviveAura"
+     ]
+    },
+    {
+     "Index": 3,
+     "Type": "DT_MIMICS",
+     "Challenge": "BasicMimics",
+     "Level": "/Lotus/Levels/DevilTower/ArenaCoconut.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 4,
+     "Type": "DT_EXTERMINATE",
+     "Challenge": "FireAndIce",
+     "Level": "/Lotus/Levels/DevilTower/ArenaPeach.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/CorpusInfestedMix"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/FireAndIceEnhancementAura"
+     ]
+    },
+    {
+     "Index": 5,
+     "Type": "DT_PRESURE_GAUGE",
+     "Challenge": "VoidAberration",
+     "Level": "/Lotus/Levels/DevilTower/ArenaCoconut.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/VaniaExterminateScaldraNoBalloonSpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHVoidAberrationAura"
+     ]
+    },
+    {
+     "Index": 6,
+     "Type": "DT_ALCHEMY",
+     "Challenge": "Sunlight",
+     "Level": "/Lotus/Levels/DevilTower/ArenaCherry.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHEntratiAlchemySpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/SunlightAura"
+     ]
+    },
+    {
+     "Index": 7,
+     "Type": "DT_PROTOFRAME",
+     "Challenge": "Wisp",
+     "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomWisp.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 8,
+     "Type": "DT_BOSS",
+     "Challenge": "99TankP2",
+     "Level": "/Lotus/Levels/DevilTower/BossArenaSmall.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 9,
+     "Type": "DT_INFESTED_SALVAGE",
+     "Challenge": "Sentients",
+     "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHSentientSurvival"
+     ],
+     "Auras": []
+    },
+    {
+     "Index": 10,
+     "Type": "DT_EXCAVATION",
+     "Challenge": "FieryTrail",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHForestGrineerExterminate"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/FieryTrailAura"
+     ]
+    },
+    {
+     "Index": 11,
+     "Type": "DT_LOOT_CREATURES",
+     "Challenge": "BasicLootCreatures",
+     "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 12,
+     "Type": "DT_BREAK_TARGETS",
+     "Challenge": "NC_NarmerPhobia",
+     "Level": "/Lotus/Levels/DevilTower/ArenaCherry.level",
+     "Specs": [],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHNarmerPhobiaAura"
+     ]
+    },
+    {
+     "Index": 13,
+     "Type": "DT_NETRACELLS",
+     "Challenge": "ShockingLeech",
+     "Level": "/Lotus/Levels/DevilTower/ArenaEggplant.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHDesertGrineerExterminate"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/ShockingLeechEnhancementAura"
+     ]
+    },
+    {
+     "Index": 14,
+     "Type": "DT_PROTOFRAME",
+     "Challenge": "Harrow",
+     "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomHarrow.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 15,
+     "Type": "DT_EXTERMINATE",
+     "Challenge": "GrenadesOnly",
+     "Level": "/Lotus/Levels/DevilTower/ArenaCherry.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/TauOrokinEmpireSpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/GrenadeSpawnAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/GrenadesOnlyAura"
+     ]
+    },
+    {
+     "Index": 16,
+     "Type": "DT_COLLECTION",
+     "Challenge": "NC_SecuritySpin",
+     "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
+     "Specs": [],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHSecuritySpinAura"
+     ]
+    },
+    {
+     "Index": 17,
+     "Type": "DT_CAPTURE",
+     "Challenge": "BlitzLeech",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHTauGrineerSpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/BlitzLeechEnhancementAura"
+     ]
+    },
+    {
+     "Index": 18,
+     "Type": "DT_DEFENSE",
+     "Challenge": "RocketsOnly",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/Tau12MinWarDaxSpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/RocketSpawnAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/RocketsOnlyAura"
+     ]
+    },
+    {
+     "Index": 19,
+     "Type": "DT_INTERCEPTION",
+     "Challenge": "HardShell",
+     "Level": "/Lotus/Levels/DevilTower/ArenaCoconut.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHCorpusExterminateHumans"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/HardShellEnhancementAura"
+     ]
+    },
+    {
+     "Index": 20,
+     "Type": "DT_SABOTAGE_DEFENSE",
+     "Challenge": "Darkness",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHVaniaScaldraTechrot"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura"
+     ]
+    },
+    {
+     "Index": 21,
+     "Type": "DT_PROTOFRAME",
+     "Challenge": "Devil",
+     "Level": "/Lotus/Levels/DevilTower/BossArenaUriel.level",
+     "Specs": [],
+     "Auras": []
+    }
+   ]
+  },
+  {
+   "Activation": {
+    "$date": {
+     "$numberLong": "1797206400000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1797811200000"
+    }
+   },
+   "RandSeed": 2014536293,
+   "Challenges": [
+    {
+     "Index": 1,
+     "Type": "DT_EXCAVATION",
+     "Challenge": "ToxicFire",
+     "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/Tau12MinWarDaxSpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/ToxicFireEnhancementAura"
+     ]
+    },
+    {
+     "Index": 2,
+     "Type": "DT_MIMICS",
+     "Challenge": "BasicMimics",
+     "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 3,
+     "Type": "DT_BREAK_TARGETS",
+     "Challenge": "BasicBreakTargets",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 4,
+     "Type": "DT_PRESURE_GAUGE",
+     "Challenge": "FreezeInShoot",
+     "Level": "/Lotus/Levels/DevilTower/ArenaAvocado.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/VaniaExterminateScaldraNoBalloonSpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/FreezeNShootEnhancementAura"
+     ]
+    },
+    {
+     "Index": 5,
+     "Type": "DT_RACE",
+     "Challenge": "BasicRace",
+     "Level": "/Lotus/Levels/DevilTower/ArenaAvocado.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 6,
+     "Type": "DT_EXTERMINATE",
+     "Challenge": "HardShell",
+     "Level": "/Lotus/Levels/DevilTower/ArenaAvocado.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/OrokinExterminateB"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/HardShellEnhancementAura"
+     ]
+    },
+    {
+     "Index": 7,
+     "Type": "DT_PROTOFRAME",
+     "Challenge": "Wisp",
+     "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomWisp.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 8,
+     "Type": "DT_INTERCEPTION",
+     "Challenge": "JadeGuardian",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHEntratiAlchemySpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/JadeGuardianEnhancementAura"
+     ]
+    },
+    {
+     "Index": 9,
+     "Type": "DT_BOSS",
+     "Challenge": "99TankP2",
+     "Level": "/Lotus/Levels/DevilTower/BossArenaSmall.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 10,
+     "Type": "DT_NETRACELLS",
+     "Challenge": "GiantRealm",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Duviri/Arena/DuviriMITWSurvivalSpecA"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/GiantRealmAura"
+     ]
+    },
+    {
+     "Index": 11,
+     "Type": "DT_ALCHEMY",
+     "Challenge": "SecuritySpin",
+     "Level": "/Lotus/Levels/DevilTower/ArenaGrape.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Duviri/Arena/DuviriExterminateHardmodeA"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHSecuritySpinAura"
+     ]
+    },
+    {
+     "Index": 12,
+     "Type": "DT_EXCAVATION",
+     "Challenge": "Manics",
+     "Level": "/Lotus/Levels/DevilTower/ArenaAvocado.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHManicSpec"
+     ],
+     "Auras": []
+    },
+    {
+     "Index": 13,
+     "Type": "DT_LOOT",
+     "Challenge": "BasicLoot",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 14,
+     "Type": "DT_PROTOFRAME",
+     "Challenge": "Harrow",
+     "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomHarrow.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 15,
+     "Type": "DT_SHRINE_DEFENSE",
+     "Challenge": "ArbitrationDrones",
+     "Level": "/Lotus/Levels/DevilTower/ArenaEggplant.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHGrineerExterminateFire"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHArbitrationSupportAura"
+     ]
+    },
+    {
+     "Index": 16,
+     "Type": "DT_SABOTAGE_DEFENSE",
+     "Challenge": "Darkness",
+     "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHGrineerNightwatchExterminate"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura"
+     ]
+    },
+    {
+     "Index": 17,
+     "Type": "DT_INTERCEPTION",
+     "Challenge": "SpikeCeiling",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/CorpusGrineerInvasionHard"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHSpikeOrbAura"
+     ]
+    },
+    {
+     "Index": 18,
+     "Type": "DT_BREAK_TARGETS",
+     "Challenge": "NC_VoidAberration",
+     "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
+     "Specs": [],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHVoidAberrationAura"
+     ]
+    },
+    {
+     "Index": 19,
+     "Type": "DT_DEFENSE",
+     "Challenge": "HeadShotsOnly",
+     "Level": "/Lotus/Levels/DevilTower/ArenaPeach.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Narmer/PNWNarmerDesertGrineerExterminate"
+     ],
+     "Auras": [
+      "/Lotus/Types/Gameplay/EntratiLab/LabConquest/GenericFortifiedFoesWeakpointAura"
+     ]
+    },
+    {
+     "Index": 20,
+     "Type": "DT_CAPTURE",
+     "Challenge": "PowerHouse",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHCorpusGasExterminateMixed"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/PowerHouseEnhancementAura"
+     ]
+    },
+    {
+     "Index": 21,
+     "Type": "DT_PROTOFRAME",
+     "Challenge": "Devil",
+     "Level": "/Lotus/Levels/DevilTower/BossArenaUriel.level",
+     "Specs": [],
+     "Auras": []
+    }
+   ]
+  },
+  {
+   "Activation": {
+    "$date": {
+     "$numberLong": "1797811200000"
+    }
+   },
+   "Expiry": {
+    "$date": {
+     "$numberLong": "1798416000000"
+    }
+   },
+   "RandSeed": 109307360,
+   "Challenges": [
+    {
+     "Index": 1,
+     "Type": "DT_INTERCEPTION",
+     "Challenge": "Sentients",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHSentientSurvival"
+     ],
+     "Auras": []
+    },
+    {
+     "Index": 2,
+     "Type": "DT_UNIQUE",
+     "Challenge": "HorseCombatOnly",
+     "Level": "/Lotus/Levels/DevilTower/SpecialChallengeArena03.level",
+     "Specs": [],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHHorseAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DisableSelfReviveAura"
+     ]
+    },
+    {
+     "Index": 3,
+     "Type": "DT_EXTERMINATE",
+     "Challenge": "ArbitrationDrones",
+     "Level": "/Lotus/Levels/DevilTower/ArenaCherry.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHInfestedMicroplanet"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHArbitrationSupportAura"
+     ]
+    },
+    {
+     "Index": 4,
+     "Type": "DT_MIMICS",
+     "Challenge": "BasicMimics",
+     "Level": "/Lotus/Levels/DevilTower/ArenaCherry.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 5,
+     "Type": "DT_CAPTURE",
+     "Challenge": "SecuritySpin",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHGrineerSealabExterminate"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHSecuritySpinAura"
+     ]
+    },
+    {
+     "Index": 6,
+     "Type": "DT_SHRINE_DEFENSE",
+     "Challenge": "JadeGuardian",
+     "Level": "/Lotus/Levels/DevilTower/ArenaEggplant.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/CorpusExterminateRobots"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/JadeGuardianEnhancementAura"
+     ]
+    },
+    {
+     "Index": 7,
+     "Type": "DT_PROTOFRAME",
+     "Challenge": "Wisp",
+     "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomWisp.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 8,
+     "Type": "DT_PRESURE_GAUGE",
+     "Challenge": "HardShell",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHGrineerZarimanExterminate"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/HardShellEnhancementAura"
+     ]
+    },
+    {
+     "Index": 9,
+     "Type": "DT_SABOTAGE_HIVE",
+     "Challenge": "RangedArcadiaOnly",
+     "Level": "/Lotus/Levels/DevilTower/ArenaBagel.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHRangeOnlySpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHArcadeAutomataAura"
+     ]
+    },
+    {
+     "Index": 10,
+     "Type": "DT_INTERCEPTION",
+     "Challenge": "Sunlight",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHEntratiAlchemySpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/SunlightAura"
+     ]
+    },
+    {
+     "Index": 11,
+     "Type": "DT_NETRACELLS",
+     "Challenge": "FireAndIce",
+     "Level": "/Lotus/Levels/DevilTower/ArenaCherry.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHTauGrineerSpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/FireAndIceEnhancementAura"
+     ]
+    },
+    {
+     "Index": 12,
+     "Type": "DT_EXTERMINATE",
+     "Challenge": "MineField",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHCorpusGasExterminateMixed"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHMineFieldAura"
+     ]
+    },
+    {
+     "Index": 13,
+     "Type": "DT_LOOT",
+     "Challenge": "BasicLoot",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMango.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 14,
+     "Type": "DT_PROTOFRAME",
+     "Challenge": "Harrow",
+     "Level": "/Lotus/Levels/DevilTower/ProtoframeRoomHarrow.level",
+     "Specs": [],
+     "Auras": []
+    },
+    {
+     "Index": 15,
+     "Type": "DT_BREAK_TARGETS",
+     "Challenge": "NC_VoidAberration",
+     "Level": "/Lotus/Levels/DevilTower/ArenaWaffle.level",
+     "Specs": [],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DarknessAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHVoidAberrationAura"
+     ]
+    },
+    {
+     "Index": 16,
+     "Type": "DT_UNIQUE",
+     "Challenge": "HorseCombatOnly",
+     "Level": "/Lotus/Levels/DevilTower/SpecialChallengeArena03.level",
+     "Specs": [],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHHorseAura",
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/DisableSelfReviveAura"
+     ]
+    },
+    {
+     "Index": 17,
+     "Type": "DT_SHRINE_DEFENSE",
+     "Challenge": "Manics",
+     "Level": "/Lotus/Levels/DevilTower/ArenaAvocado.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/Tau/CoHManicSpec"
+     ],
+     "Auras": []
+    },
+    {
+     "Index": 18,
+     "Type": "DT_ALCHEMY",
+     "Challenge": "VeryToxic",
+     "Level": "/Lotus/Levels/DevilTower/ArenaAvocado.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/VaniaExterminateTechrotSpec"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/ToxicLeechEnhancementAura"
+     ]
+    },
+    {
+     "Index": 19,
+     "Type": "DT_BOSS",
+     "Challenge": "Octopede",
+     "Level": "/Lotus/Levels/DevilTower/BossArenaSmall.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/EntratiLab/EntratiSwarmSpec"
+     ],
+     "Auras": []
+    },
+    {
+     "Index": 20,
+     "Type": "DT_INTERCEPTION",
+     "Challenge": "UnseenFoes",
+     "Level": "/Lotus/Levels/DevilTower/ArenaMelon.level",
+     "Specs": [
+      "/Lotus/Types/Game/EnemySpecs/CorpusInfestedMix"
+     ],
+     "Auras": [
+      "/Lotus/Types/Scripts/Tau/CoH/Complications/CoHUnseenFoesAura"
+     ]
+    },
+    {
+     "Index": 21,
+     "Type": "DT_PROTOFRAME",
+     "Challenge": "Devil",
+     "Level": "/Lotus/Levels/DevilTower/BossArenaUriel.level",
+     "Specs": [],
+     "Auras": []
+    }
+   ]
+  }
+ ],
+ "Tmp": "{\"pgr\":{\"ts\":\"1786549500\",\"en\":\"Amir and Kaya messing with radio. May affect your time. Sorry. A.\",\"fr\":\"Amir et Kaya s'amusent avec la radio. Cela pourrait perturber le temps. Désolé. A.\",\"it\":\"Amir e Kaya stanno giocando con la radio. Potrebbe influire sul tempo. Mi dispiace. A.\",\"de\":\"Amir und Kaya spielen mit dem Radio rum. Das könnte deine Zeit beeinflussen. Entschuldigung. A.\",\"es\":\"Amir y Kaya están jugando con la radio. Esto puede afectar tu tiempo. Una disculpa. A.\",\"pt\":\"O Amir e a Kaya estão mexendo no rádio, isso pode afetar sua conexão. Foi mal.\",\"ru\":\"Амир и Кайя вмешиваются в работу радио. Это может повлиять на ваше время. Извините. А.\",\"pl\":\"Amir i Kaya majstrują przy radiu. To może wpłynąć na twój czas. Sorry. A.\",\"uk\":\"Амір і Кая граються з радіо. Це може впливати на ваш час. Вибачайте. А.\",\"tr\":\"Amir ve Kaya radyoyla uğraşıyor. Bu, zaman kavramını etkileyebilir. Özür dilerim. A.\",\"ja\":\"AmirとKayaがラジオをハイジャックした。時空に歪みができるかもしれない。すまない。-Arthur\",\"zh\":\"阿米尔和卡娅在摆弄收音机。这可能会影响到你的时间。抱歉。——亚瑟留。\",\"ko\":\"아미르와 카야가 라디오로 장난질을 치고 있군. 네 시간에도 영향이 갈 지도 모른다. 미안하다. A.\",\"tc\":\"阿米爾和卡婭在亂搞無線電，可能會干擾到你的時間。抱歉了。－亞瑟。\",\"th\":\"Amir กับ Kaya กำลังปรับแต่งสัญญาณวิทยุอยู่ ซึ่งอาจส่งผลกระทบต่อเวลา ต้องขออภัยด้วย จาก A.\"},\"mbrt\":true,\"fbst\":{\"a\":1796025600,\"e\":1796032800,\"n\":1796054400},\"Skt\":\"an:2;ios:2;ps:2;xb:2;sw:1;otr:2\",\"tcend26\":true,\"icbdata\":{\"Loadout\":{\"ItemType\":\"/Lotus/Powersuits/Duelist/Duelist\",\"Skins\":[\"/Lotus/Upgrades/Skins/Duelist/DuelistHelmet\",\"/Lotus/Upgrades/Skins/Armor/WarframeDefaults/EmptyCustomization\",\"/Lotus/Upgrades/Skins/Armor/WarframeDefaults/EmptyCustomization\",\"\",\"\",\"/Lotus/Upgrades/Skins/Duelist/DuelistNobleAnims\",\"/Lotus/Upgrades/Skins/Armor/WarframeDefaults/EmptyCustomization\",\"/Lotus/Upgrades/Skins/Duelist/DuelistSkin\",\"/Lotus/Upgrades/Skins/Armor/WarframeDefaults/EmptyCustomization\",\"/Lotus/Upgrades/Skins/Armor/WarframeDefaults/EmptyCustomization\",\"/Lotus/Upgrades/Skins/Armor/WarframeDefaults/EmptyCustomization\",\"/Lotus/Upgrades/Skins/Armor/WarframeDefaults/EmptyCustomization\",\"\",\"\",\"\",\"\",\"/Lotus/Upgrades/Skins/Armor/WarframeDefaults/EmptyCustomization\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"/Lotus/Upgrades/Skins/Crowns/DuelistCrown\",\"/Lotus/Upgrades/Skins/Voices/DefaultWarframeVoiceItem\"]},\"Date\":{\"$date\":{\"$numberLong\":\"1790197350442\"}}},\"rttf\":true,\"sfn\":555,\"QTCCFloofCount:/Lotus/Types/Items/ShipDecos/Plushies/PlushyVoruna\":63933,\"QTCCFloofLimit:/Lotus/Types/Items/ShipDecos/Plushies/PlushyVoruna\":40000,\"QTCCFloofCount:/Lotus/Types/Items/ShipDecos/Plushies/PlushyValkyr\":49868,\"QTCCFloofLimit:/Lotus/Types/Items/ShipDecos/Plushies/PlushyValkyr\":40000}",
+ "WeeklyVaultBonusRewards": [
+  {
+   "WeekCount": 668,
+   "BonusRegion": "/Lotus/Language/Locations/Ceres",
+   "Rewards": [
+    {
+     "RewardClaimed": false,
+     "PointThreshold": 500,
+     "ItemCount": 50,
+     "Reward": "/Lotus/StoreItems/Types/Restoratives/SyndicateTeamEnergyTotem"
+    },
+    {
+     "RewardClaimed": false,
+     "PointThreshold": 1000,
+     "ItemCount": 7000,
+     "Reward": "/Lotus/StoreItems/Types/Items/MiscItems/Kuva"
+    },
+    {
+     "RewardClaimed": false,
+     "PointThreshold": 1500,
+     "ItemCount": 2,
+     "Reward": "/Lotus/StoreItems/Types/PickUps/Credits/50000Credits"
+    },
+    {
+     "RewardClaimed": false,
+     "PointThreshold": 2000,
+     "ItemCount": 21000,
+     "Reward": "/Lotus/StoreItems/Types/Items/MiscItems/Kuva"
+    }
+   ]
+  },
+  {
+   "WeekCount": 669,
+   "BonusRegion": "/Lotus/Language/Locations/Saturn",
+   "Rewards": [
+    {
+     "RewardClaimed": false,
+     "PointThreshold": 500,
+     "ItemCount": 1,
+     "Reward": "/Lotus/StoreItems/Types/Items/FusionTreasures/OroFusexF"
+    },
+    {
+     "RewardClaimed": false,
+     "PointThreshold": 1000,
+     "ItemCount": 1,
+     "Reward": "/Lotus/StoreItems/Types/PickUps/Credits/50000Credits"
+    },
+    {
+     "RewardClaimed": false,
+     "PointThreshold": 1500,
+     "ItemCount": 2,
+     "Reward": "/Lotus/StoreItems/Types/BoosterPacks/RandomProjection"
+    },
+    {
+     "RewardClaimed": false,
+     "PointThreshold": 2000,
+     "ItemCount": 100,
+     "Reward": "/Lotus/StoreItems/Upgrades/Mods/FusionBundles/UncommonFusionBundle"
+    }
+   ]
+  }
+ ]
+}

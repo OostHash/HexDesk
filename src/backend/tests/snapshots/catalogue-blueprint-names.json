@@ -1,0 +1,46 @@
+{
+  "/Lotus/Types/Recipes/Components/OrokinCellResourceBlueprint": [
+    "Orokin Cell Blueprint",
+    null
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/AshBlueprint": [
+    "Ash Blueprint",
+    null
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/AshChassisBlueprint": [
+    "Ash Chassis Blueprint",
+    null
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/AshHelmetBlueprint": [
+    "Ash Neuroptics Blueprint",
+    null
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint": [
+    "Ash Prime Blueprint",
+    45
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint": [
+    "Ash Prime Chassis Blueprint",
+    15
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint": [
+    "Ash Prime Neuroptics Blueprint",
+    45
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint": [
+    "Ash Prime Systems Blueprint",
+    100
+  ],
+  "/Lotus/Types/Recipes/WarframeRecipes/AshSystemsBlueprint": [
+    "Ash Systems Blueprint",
+    null
+  ],
+  "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint": [
+    "Braton Prime Blueprint",
+    15
+  ],
+  "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint": [
+    "Lex Prime Blueprint",
+    45
+  ]
+}

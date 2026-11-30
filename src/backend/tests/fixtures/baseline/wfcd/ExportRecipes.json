@@ -1,0 +1,312 @@
+{
+ "/Lotus/Types/Recipes/Components/OrokinCellResourceBlueprint": {
+  "resultType": "/Lotus/Types/Items/MiscItems/OrokinCell",
+  "buildPrice": 15000,
+  "buildTime": 3600,
+  "skipBuildTimePrice": 2,
+  "consumeOnUse": false,
+  "num": 1,
+  "codexSecret": false,
+  "ingredients": [
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/AlloyPlate",
+    "ItemCount": 50000
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Nanospores",
+    "ItemCount": 50000
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Salvage",
+    "ItemCount": 25000
+   }
+  ],
+  "tradable": false,
+  "platinumCost": 100
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshBlueprint": {
+  "resultType": "/Lotus/Powersuits/Ninja/Ninja",
+  "buildPrice": 25000,
+  "buildTime": 259200,
+  "skipBuildTimePrice": 50,
+  "consumeOnUse": true,
+  "num": 1,
+  "codexSecret": false,
+  "ingredients": [
+   {
+    "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/AshHelmetComponent",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/AshChassisComponent",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/AshSystemsComponent",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/OrokinCell",
+    "ItemCount": 1
+   }
+  ],
+  "tradable": false,
+  "creditsCost": 35000
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshChassisBlueprint": {
+  "resultType": "/Lotus/Types/Recipes/WarframeRecipes/AshChassisComponent",
+  "buildPrice": 15000,
+  "buildTime": 43200,
+  "skipBuildTimePrice": 25,
+  "consumeOnUse": true,
+  "num": 1,
+  "codexSecret": false,
+  "ingredients": [
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Morphic",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Ferrite",
+    "ItemCount": 1000
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Rubedo",
+    "ItemCount": 300
+   }
+  ],
+  "tradable": false,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshHelmetBlueprint": {
+  "resultType": "/Lotus/Types/Recipes/WarframeRecipes/AshHelmetComponent",
+  "buildPrice": 15000,
+  "buildTime": 43200,
+  "skipBuildTimePrice": 25,
+  "consumeOnUse": true,
+  "num": 1,
+  "codexSecret": false,
+  "ingredients": [
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/AlloyPlate",
+    "ItemCount": 150
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/NeuralSensor",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/PolymerBundle",
+    "ItemCount": 150
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Rubedo",
+    "ItemCount": 500
+   }
+  ],
+  "tradable": false,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint": {
+  "resultType": "/Lotus/Powersuits/Ninja/AshPrime",
+  "buildPrice": 25000,
+  "buildTime": 259200,
+  "skipBuildTimePrice": 50,
+  "consumeOnUse": true,
+  "num": 1,
+  "codexSecret": false,
+  "primeSellingPrice": 45,
+  "ingredients": [
+   {
+    "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetComponent",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsComponent",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/OrokinCell",
+    "ItemCount": 1
+   }
+  ],
+  "tradable": true,
+  "creditsCost": 25000,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint": {
+  "resultType": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent",
+  "buildPrice": 15000,
+  "buildTime": 43200,
+  "skipBuildTimePrice": 25,
+  "consumeOnUse": true,
+  "num": 1,
+  "codexSecret": false,
+  "primeSellingPrice": 15,
+  "ingredients": [
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Gallium",
+    "ItemCount": 3
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Nanospores",
+    "ItemCount": 1000
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Rubedo",
+    "ItemCount": 400
+   }
+  ],
+  "tradable": true,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint": {
+  "resultType": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetComponent",
+  "buildPrice": 15000,
+  "buildTime": 43200,
+  "skipBuildTimePrice": 25,
+  "consumeOnUse": true,
+  "num": 1,
+  "codexSecret": false,
+  "primeSellingPrice": 45,
+  "ingredients": [
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/AlloyPlate",
+    "ItemCount": 150
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/NeuralSensor",
+    "ItemCount": 2
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Salvage",
+    "ItemCount": 1000
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Rubedo",
+    "ItemCount": 750
+   }
+  ],
+  "tradable": true,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint": {
+  "resultType": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsComponent",
+  "buildPrice": 15000,
+  "buildTime": 43200,
+  "skipBuildTimePrice": 25,
+  "consumeOnUse": true,
+  "num": 1,
+  "codexSecret": false,
+  "primeSellingPrice": 65,
+  "ingredients": [
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/ControlModule",
+    "ItemCount": 3
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/OrokinCell",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Ferrite",
+    "ItemCount": 1000
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Circuits",
+    "ItemCount": 500
+   }
+  ],
+  "tradable": true,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshSystemsBlueprint": {
+  "resultType": "/Lotus/Types/Recipes/WarframeRecipes/AshSystemsComponent",
+  "buildPrice": 15000,
+  "buildTime": 43200,
+  "skipBuildTimePrice": 25,
+  "consumeOnUse": true,
+  "num": 1,
+  "codexSecret": false,
+  "ingredients": [
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/ControlModule",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Morphic",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Salvage",
+    "ItemCount": 500
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/Plastids",
+    "ItemCount": 500
+   }
+  ],
+  "tradable": false,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint": {
+  "resultType": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+  "buildPrice": 15000,
+  "buildTime": 43200,
+  "skipBuildTimePrice": 50,
+  "consumeOnUse": true,
+  "num": 1,
+  "codexSecret": false,
+  "primeSellingPrice": 25,
+  "ingredients": [
+   {
+    "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/OrokinCell",
+    "ItemCount": 10
+   }
+  ],
+  "tradable": true,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint": {
+  "resultType": "/Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex",
+  "buildPrice": 15000,
+  "buildTime": 43200,
+  "skipBuildTimePrice": 50,
+  "consumeOnUse": true,
+  "num": 1,
+  "codexSecret": false,
+  "primeSellingPrice": 25,
+  "ingredients": [
+   {
+    "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver",
+    "ItemCount": 1
+   },
+   {
+    "ItemType": "/Lotus/Types/Items/MiscItems/OrokinCell",
+    "ItemCount": 10
+   }
+  ],
+  "tradable": true,
+  "excludeFromMarket": true
+ }
+}

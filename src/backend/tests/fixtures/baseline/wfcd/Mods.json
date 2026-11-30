@@ -1,0 +1,298 @@
+[
+ {
+  "uniqueName": "/Lotus/Upgrades/Mods/Warframe/Expert/AvatarAbilityDurationModExpert",
+  "name": "Primed Continuity",
+  "polarity": "madurai",
+  "rarity": "Legendary",
+  "codexSecret": true,
+  "baseDrain": 4,
+  "fusionLimit": 10,
+  "compatName": "WARFRAME",
+  "type": "Warframe Mod",
+  "levelStats": [
+   {
+    "stats": [
+     "+5% Ability Duration"
+    ]
+   },
+   {
+    "stats": [
+     "+10% Ability Duration"
+    ]
+   },
+   {
+    "stats": [
+     "+15% Ability Duration"
+    ]
+   },
+   {
+    "stats": [
+     "+20% Ability Duration"
+    ]
+   },
+   {
+    "stats": [
+     "+25% Ability Duration"
+    ]
+   },
+   {
+    "stats": [
+     "+30% Ability Duration"
+    ]
+   },
+   {
+    "stats": [
+     "+35% Ability Duration"
+    ]
+   },
+   {
+    "stats": [
+     "+40% Ability Duration"
+    ]
+   },
+   {
+    "stats": [
+     "+45% Ability Duration"
+    ]
+   },
+   {
+    "stats": [
+     "+50% Ability Duration"
+    ]
+   },
+   {
+    "stats": [
+     "+55% Ability Duration"
+    ]
+   }
+  ],
+  "imageName": "AbilityDurationMod.jpg",
+  "category": "Mods",
+  "isAugment": true,
+  "tradable": true,
+  "wikiAvailable": true,
+  "wikiaThumbnail": "https://wiki.warframe.com/images/PrimedContinuityMod.png?6a171",
+  "wikiaUrl": "https://wiki.warframe.com/w/Primed_Continuity",
+  "transmutable": false,
+  "introduced": {
+   "name": "Hotfix 15.6.3",
+   "url": "https://wiki.warframe.com/w/Update_15%23Hotfix_15.6.3",
+   "aliases": [
+    "15.6.3"
+   ],
+   "parent": "15.6",
+   "date": "2014-12-12"
+  },
+  "releaseDate": "2014-12-12",
+  "isPrime": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Upgrades/Mods/Rifle/Beginner/WeaponDamageAmountModBeginner",
+  "name": "Serration",
+  "polarity": "madurai",
+  "rarity": "Uncommon",
+  "codexSecret": true,
+  "baseDrain": 2,
+  "fusionLimit": 3,
+  "compatName": "Rifle",
+  "type": "Primary Mod",
+  "levelStats": [
+   {
+    "stats": [
+     "+10% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+20% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+30% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+40% Damage"
+    ]
+   }
+  ],
+  "imageName": "RifleDamageAmountMod.jpg",
+  "category": "Mods",
+  "drops": [],
+  "tradable": true,
+  "wikiAvailable": true,
+  "wikiaThumbnail": "https://wiki.warframe.com/images/FlawedSerrationMod.png?7f1cd",
+  "wikiaUrl": "https://wiki.warframe.com/w/Flawed_Serration",
+  "transmutable": false,
+  "introduced": {
+   "name": "Update 14.0",
+   "url": "https://wiki.warframe.com/w/Update_14%23Update_14.0",
+   "aliases": [
+    "Update 14",
+    "14",
+    "14.0"
+   ],
+   "parent": "14.0",
+   "date": "2014-07-18"
+  },
+  "releaseDate": "2014-07-18",
+  "isPrime": false,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Upgrades/Mods/Rifle/Intermediate/WeaponDamageAmountModIntermediate",
+  "name": "Serration",
+  "polarity": "madurai",
+  "rarity": "Uncommon",
+  "codexSecret": false,
+  "baseDrain": 4,
+  "fusionLimit": 5,
+  "compatName": "Rifle",
+  "type": "Primary Mod",
+  "levelStats": [
+   {
+    "stats": [
+     "+15% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+30% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+45% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+60% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+75% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+90% Damage"
+    ]
+   }
+  ],
+  "imageName": "RifleDamageAmountMod.jpg",
+  "category": "Mods",
+  "drops": [],
+  "tradable": true,
+  "wikiAvailable": true,
+  "wikiaThumbnail": "https://wiki.warframe.com/images/SerrationMod.png?0b8ff",
+  "wikiaUrl": "https://wiki.warframe.com/w/Serration",
+  "transmutable": true,
+  "introduced": {
+   "name": "Vanilla",
+   "url": "https://wiki.warframe.com/w/Closed_Beta_Updates%23Vanilla",
+   "aliases": [
+    "0",
+    "0.0"
+   ],
+   "parent": "0.0",
+   "date": "2012-10-25"
+  },
+  "releaseDate": "2012-10-25",
+  "isPrime": false,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Upgrades/Mods/Rifle/WeaponDamageAmountMod",
+  "name": "Serration",
+  "polarity": "madurai",
+  "rarity": "Uncommon",
+  "codexSecret": false,
+  "baseDrain": 4,
+  "fusionLimit": 10,
+  "compatName": "Rifle",
+  "type": "Primary Mod",
+  "levelStats": [
+   {
+    "stats": [
+     "+15% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+30% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+45% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+60% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+75% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+90% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+105% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+120% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+135% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+150% Damage"
+    ]
+   },
+   {
+    "stats": [
+     "+165% Damage"
+    ]
+   }
+  ],
+  "imageName": "RifleDamageAmountMod.jpg",
+  "category": "Mods",
+  "drops": [],
+  "tradable": true,
+  "wikiAvailable": true,
+  "wikiaThumbnail": "https://wiki.warframe.com/images/SerrationMod.png?0b8ff",
+  "wikiaUrl": "https://wiki.warframe.com/w/Serration",
+  "transmutable": true,
+  "introduced": {
+   "name": "Vanilla",
+   "url": "https://wiki.warframe.com/w/Closed_Beta_Updates%23Vanilla",
+   "aliases": [
+    "0",
+    "0.0"
+   ],
+   "parent": "0.0",
+   "date": "2012-10-25"
+  },
+  "releaseDate": "2012-10-25",
+  "isPrime": false,
+  "masterable": false
+ }
+]

@@ -1,0 +1,2630 @@
+{
+  "acceltra": {
+    "notes": "",
+    "safe_negatives": [
+      "Impact",
+      "Zoom"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ],
+        [
+          "CORRO",
+          "VIRAL"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ],
+      [
+        "CORRO",
+        "VIRAL"
+      ]
+    ],
+    "weapon": "acceltra"
+  },
+  "ack & brunt": {
+    "notes": "",
+    "safe_negatives": [
+      "Heavy Attack Efficiency",
+      "Slide Critical Chance",
+      "Finisher Damage"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Attack Speed"
+        ],
+        [
+          "Range"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Range",
+          "Attack Speed"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Attack Speed"
+      ],
+      [
+        "Range"
+      ],
+      [
+        "Critical Damage",
+        "Range",
+        "Attack Speed"
+      ],
+      [
+        "Electricity"
+      ],
+      [
+        "SDMG"
+      ]
+    ],
+    "weapon": "ack & brunt"
+  },
+  "acrid": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Fire Rate",
+          "Critical Chance"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ],
+      [
+        [
+          "Base Damage",
+          "Multishot",
+          "Status Chance"
+        ],
+        [
+          "SDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Fire Rate",
+        "Critical Chance"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ],
+      [
+        "Base Damage",
+        "Multishot",
+        "Status Chance"
+      ],
+      [
+        "SDMG"
+      ]
+    ],
+    "weapon": "acrid"
+  },
+  "aegrit": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Chance"
+        ],
+        [
+          "Critical Damage"
+        ],
+        [
+          "Base Damage"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Chance"
+      ],
+      [
+        "Critical Damage"
+      ],
+      [
+        "Base Damage"
+      ]
+    ],
+    "weapon": "aegrit"
+  },
+  "aeolak": {
+    "notes": "(NOTE: having 2 quality of life stats are good for use but don't sell well(Reload Speed AND Fire Rate), if Puncture is enough to not proc it's worse.)",
+    "safe_negatives": [
+      "Impact",
+      "Puncture",
+      "Zoom",
+      "Recoil"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate",
+          "Reload Speed"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate",
+        "Reload Speed"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "aeolak"
+  },
+  "afentis": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ],
+        [
+          "CORRO",
+          "VIRAL"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ],
+      [
+        "CORRO",
+        "VIRAL"
+      ]
+    ],
+    "weapon": "afentis"
+  },
+  "afuris": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Puncture",
+      "Projectile Flight Speed"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Fire Rate",
+          "Critical Chance",
+          "Punch Through"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Fire Rate",
+        "Critical Chance",
+        "Punch Through"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "afuris"
+  },
+  "akarius": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Multishot"
+        ],
+        [
+          "Base Damage",
+          "Status Chance",
+          "ELEMENT"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Fire Rate"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "AEFF"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Multishot"
+      ],
+      [
+        "Base Damage",
+        "Status Chance",
+        "ELEMENT"
+      ],
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Fire Rate"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "AEFF"
+      ]
+    ],
+    "weapon": "akarius"
+  },
+  "akaten": {
+    "notes": "",
+    "safe_negatives": [
+      "Slide Critical Chance",
+      "Heavy Attack Efficiency",
+      "Finisher Damage",
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Chance"
+        ],
+        [
+          "Critical Damage"
+        ],
+        [
+          "Base Damage"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Chance"
+      ],
+      [
+        "Critical Damage"
+      ],
+      [
+        "Base Damage"
+      ]
+    ],
+    "weapon": "akaten"
+  },
+  "akbolto": {
+    "notes": "(NOTE: negative Puncture hurts some if you can reliablly proc it because each stack of Puncture gives 5%Critical Chance each with max stack of 5)",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Fire Rate",
+          "Critical Chance",
+          "Punch Through"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Fire Rate",
+        "Critical Chance",
+        "Punch Through"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "akbolto"
+  },
+  "akbronco": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Fire Rate",
+          "Critical Chance",
+          "Punch Through",
+          "Status Chance"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "SDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Fire Rate",
+        "Critical Chance",
+        "Punch Through",
+        "Status Chance"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "SDMG"
+      ]
+    ],
+    "weapon": "akbronco"
+  },
+  "akjagara": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Projectile Flight Speed",
+      "Slash"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Fire Rate",
+          "Critical Chance",
+          "Punch Through"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Fire Rate",
+        "Critical Chance",
+        "Punch Through"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "akjagara"
+  },
+  "aklato": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Projectile Flight Speed"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Fire Rate",
+          "Punch Through"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Fire Rate",
+        "Punch Through"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "aklato"
+  },
+  "aklex": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Projectile Flight Speed",
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Fire Rate",
+          "Critical Chance",
+          "Punch Through"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Fire Rate",
+        "Critical Chance",
+        "Punch Through"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "aklex"
+  },
+  "akmagnus": {
+    "notes": "(NOTE: negative Puncture hurts some if you can reliablly proc it because each stack of Puncture gives 5%Critical Chance each with max stack of 5)",
+    "safe_negatives": [
+      "Zoom",
+      "Impact",
+      "Puncture",
+      "Projectile Flight Speed",
+      "Recoil"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Fire Rate",
+          "Critical Chance",
+          "Punch Through"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Fire Rate",
+        "Critical Chance",
+        "Punch Through"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "akmagnus"
+  },
+  "aksomati": {
+    "notes": "(NOTE: negative Puncture hurts some if you can reliablly proc it because each stack of Puncture gives 5%Critical Chance each with max stack of 5)",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Puncture",
+      "Projectile Flight Speed"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Fire Rate",
+          "Critical Chance",
+          "Punch Through"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Fire Rate",
+        "Critical Chance",
+        "Punch Through"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "aksomati"
+  },
+  "aksondol": {
+    "notes": "(NOTE: negative Puncture hurts some if you can reliablly proc it because each stack of Puncture gives 5%Critical Chance each with max stack of 5)",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Fire Rate",
+          "Critical Chance",
+          "Punch Through"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Fire Rate",
+        "Critical Chance",
+        "Punch Through"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "aksondol"
+  },
+  "alternox": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Multishot",
+          "Base Damage",
+          "Critical Chance",
+          "Critical Damage",
+          "Fire Rate"
+        ],
+        [
+          "CORRO",
+          "VIRAL"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Multishot",
+        "Base Damage",
+        "Critical Chance",
+        "Critical Damage",
+        "Fire Rate"
+      ],
+      [
+        "CORRO",
+        "VIRAL"
+      ]
+    ],
+    "weapon": "alternox"
+  },
+  "amanata": {
+    "notes": "",
+    "safe_negatives": [
+      "Heavy Attack Efficiency",
+      "Slide Critical Chance",
+      "Finisher Damage"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Attack Speed"
+        ],
+        [
+          "Range"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Range",
+          "Attack Speed"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Attack Speed"
+      ],
+      [
+        "Range"
+      ],
+      [
+        "Critical Damage",
+        "Range",
+        "Attack Speed"
+      ],
+      [
+        "Electricity"
+      ],
+      [
+        "SDMG"
+      ]
+    ],
+    "weapon": "amanata"
+  },
+  "ambassador": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "ambassador"
+  },
+  "amphis": {
+    "notes": "",
+    "safe_negatives": [
+      "Heavy Attack Efficiency",
+      "Slide Critical Chance",
+      "Finisher Damage",
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Attack Speed"
+        ],
+        [
+          "Range"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Range",
+          "Attack Speed"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Attack Speed"
+      ],
+      [
+        "Range"
+      ],
+      [
+        "Critical Damage",
+        "Range",
+        "Attack Speed"
+      ],
+      [
+        "Electricity"
+      ],
+      [
+        "SDMG"
+      ]
+    ],
+    "weapon": "amphis"
+  },
+  "amprex": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ],
+        [
+          "CORRO",
+          "VIRAL"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ],
+      [
+        "CORRO",
+        "VIRAL"
+      ]
+    ],
+    "weapon": "amprex"
+  },
+  "anku": {
+    "notes": "",
+    "safe_negatives": [
+      "Heavy Attack Efficiency",
+      "Slide Critical Chance",
+      "Finisher Damage",
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Attack Speed"
+        ],
+        [
+          "Range"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Range",
+          "Attack Speed"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Attack Speed"
+      ],
+      [
+        "Range"
+      ],
+      [
+        "Critical Damage",
+        "Range",
+        "Attack Speed"
+      ],
+      [
+        "Electricity"
+      ],
+      [
+        "SDMG"
+      ]
+    ],
+    "weapon": "anku"
+  },
+  "ankyros": {
+    "notes": "",
+    "safe_negatives": [
+      "Heavy Attack Efficiency",
+      "Slide Critical Chance",
+      "Finisher Damage",
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Attack Speed"
+        ],
+        [
+          "Range"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Range",
+          "Attack Speed"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Attack Speed"
+      ],
+      [
+        "Range"
+      ],
+      [
+        "Critical Damage",
+        "Range",
+        "Attack Speed"
+      ],
+      [
+        "Electricity"
+      ],
+      [
+        "SDMG"
+      ]
+    ],
+    "weapon": "ankyros"
+  },
+  "arbucep": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ]
+    ],
+    "weapon": "arbucep"
+  },
+  "arca plasmor": {
+    "notes": "",
+    "safe_negatives": [
+      "Recoil",
+      "Zoom"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate",
+          "Reload Speed"
+        ],
+        [
+          "CORRO",
+          "VIRAL"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate",
+        "Reload Speed"
+      ],
+      [
+        "CORRO",
+        "VIRAL"
+      ]
+    ],
+    "weapon": "arca plasmor"
+  },
+  "arca titron": {
+    "notes": "(NOTE: Electricity is for melee infuence, negative Heavy Attack Efficiency is harmful for heavy builds)",
+    "safe_negatives": [
+      "Slide Critical Chance",
+      "Finisher Damage",
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Attack Speed"
+        ],
+        [
+          "Range"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Range",
+          "Attack Speed"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG",
+          "Base Damage"
+        ]
+      ],
+      [
+        [
+          "Critical Chance"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Attack Speed"
+      ],
+      [
+        "Range"
+      ],
+      [
+        "Critical Damage",
+        "Range",
+        "Attack Speed"
+      ],
+      [
+        "Electricity"
+      ],
+      [
+        "SDMG",
+        "Base Damage"
+      ],
+      [
+        "Critical Chance"
+      ],
+      [
+        "SDMG"
+      ]
+    ],
+    "weapon": "arca titron"
+  },
+  "argo & vel": {
+    "notes": "",
+    "safe_negatives": [
+      "Heavy Attack Efficiency",
+      "Slide Critical Chance",
+      "Finisher Damage"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Attack Speed"
+        ],
+        [
+          "Range"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Range",
+          "Attack Speed"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Attack Speed"
+      ],
+      [
+        "Range"
+      ],
+      [
+        "Critical Damage",
+        "Range",
+        "Attack Speed"
+      ],
+      [
+        "Electricity"
+      ],
+      [
+        "SDMG"
+      ]
+    ],
+    "weapon": "argo & vel"
+  },
+  "argonak": {
+    "notes": "",
+    "safe_negatives": [
+      "Impact",
+      "Zoom",
+      "Recoil"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "argonak"
+  },
+  "artax": {
+    "notes": "",
+    "safe_negatives": [
+      "Damage to Infested"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Base Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Toxicity",
+          "CORRO",
+          "VIRAL"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Base Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Toxicity",
+        "CORRO",
+        "VIRAL"
+      ]
+    ],
+    "weapon": "artax"
+  },
+  "arum spinosa": {
+    "notes": "",
+    "safe_negatives": [
+      "Heavy Attack Efficiency",
+      "Slide Critical Chance",
+      "Finisher Damage"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Attack Speed"
+        ],
+        [
+          "Range"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Range",
+          "Attack Speed"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG"
+        ]
+      ],
+      [
+        [
+          "Critical Chance",
+          "Critical Damage",
+          "Initial Combo",
+          "Base Damage"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Attack Speed"
+      ],
+      [
+        "Range"
+      ],
+      [
+        "Critical Damage",
+        "Range",
+        "Attack Speed"
+      ],
+      [
+        "Electricity"
+      ],
+      [
+        "SDMG"
+      ],
+      [
+        "Critical Chance",
+        "Critical Damage",
+        "Initial Combo",
+        "Base Damage"
+      ]
+    ],
+    "weapon": "arum spinosa"
+  },
+  "astilla": {
+    "notes": "",
+    "safe_negatives": [
+      "Impact",
+      "Recoil",
+      "Zoom"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ],
+        [
+          "CORRO",
+          "VIRAL"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ],
+      [
+        "CORRO",
+        "VIRAL"
+      ]
+    ],
+    "weapon": "astilla"
+  },
+  "atterax": {
+    "notes": "",
+    "safe_negatives": [
+      "Heavy Attack Efficiency",
+      "Slide Critical Chance",
+      "Finisher Damage"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Attack Speed"
+        ],
+        [
+          "Range"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Range",
+          "Attack Speed"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Attack Speed"
+      ],
+      [
+        "Range"
+      ],
+      [
+        "Critical Damage",
+        "Range",
+        "Attack Speed"
+      ],
+      [
+        "Electricity"
+      ],
+      [
+        "SDMG"
+      ]
+    ],
+    "weapon": "atterax"
+  },
+  "attica": {
+    "notes": "(NOTE: negative Puncture hurts some if you can reliablly proc it because each stack of Puncture gives 5%Critical Chance each with max stack of 5)",
+    "safe_negatives": [
+      "Puncture",
+      "Zoom",
+      "Recoil"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "attica"
+  },
+  "ax-52": {
+    "notes": "(NOTE: negative Puncture hurts some if you can reliablly proc it because each stack of Puncture gives 5%Critical Chance each with max stack of 5, positive Critical Chance isn't as wanted for use because the zoom in function giving 100%Critical Chance on headshot)",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "ax-52"
+  },
+  "azothane": {
+    "notes": "",
+    "safe_negatives": [
+      "Heavy Attack Efficiency",
+      "Slide Critical Chance",
+      "Finisher Damage",
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Attack Speed"
+        ],
+        [
+          "Range"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Range",
+          "Attack Speed"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Attack Speed"
+      ],
+      [
+        "Range"
+      ],
+      [
+        "Critical Damage",
+        "Range",
+        "Attack Speed"
+      ],
+      [
+        "Electricity"
+      ],
+      [
+        "SDMG"
+      ]
+    ],
+    "weapon": "azothane"
+  },
+  "balla": {
+    "notes": "",
+    "safe_negatives": [
+      "Heavy Attack Efficiency",
+      "Slide Critical Chance",
+      "Finisher Damage",
+      "Impact",
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Attack Speed"
+        ],
+        [
+          "Range"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Range",
+          "Attack Speed"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Attack Speed"
+      ],
+      [
+        "Range"
+      ],
+      [
+        "Critical Damage",
+        "Range",
+        "Attack Speed"
+      ],
+      [
+        "Electricity"
+      ],
+      [
+        "SDMG"
+      ]
+    ],
+    "weapon": "balla"
+  },
+  "basmu": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Ammo Maximum"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage",
+          "Multishot",
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ],
+        [
+          "CORRO",
+          "VIRAL",
+          "WeakDMG"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage",
+        "Multishot",
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ],
+      [
+        "CORRO",
+        "VIRAL",
+        "WeakDMG"
+      ]
+    ],
+    "weapon": "basmu"
+  },
+  "batoten": {
+    "notes": "",
+    "safe_negatives": [
+      "Slide Critical Chance",
+      "Heavy Attack Efficiency",
+      "Finisher Damage",
+      "Impact",
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Chance"
+        ],
+        [
+          "Critical Damage"
+        ],
+        [
+          "Base Damage"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Chance"
+      ],
+      [
+        "Critical Damage"
+      ],
+      [
+        "Base Damage"
+      ]
+    ],
+    "weapon": "batoten"
+  },
+  "bo": {
+    "notes": "(NOTE: NEGATIVE Impact not wanted if you're doing a build for incarnon around the 5th EVOFLASHING BLEED: 40% chance of slash on impact status effect)",
+    "safe_negatives": [
+      "Heavy Attack Efficiency",
+      "Slide Critical Chance",
+      "Finisher Damage",
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Attack Speed"
+        ],
+        [
+          "Range"
+        ]
+      ],
+      [
+        [
+          "Critical Damage",
+          "Range",
+          "Attack Speed"
+        ],
+        [
+          "Electricity"
+        ],
+        [
+          "SDMG",
+          "Heat"
+        ]
+      ],
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Base Damage"
+        ],
+        [
+          "Critical Chance",
+          "Status Chance"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Attack Speed"
+      ],
+      [
+        "Range"
+      ],
+      [
+        "Critical Damage",
+        "Range",
+        "Attack Speed"
+      ],
+      [
+        "Electricity"
+      ],
+      [
+        "SDMG",
+        "Heat"
+      ],
+      [
+        "Base Damage"
+      ],
+      [
+        "Critical Chance",
+        "Status Chance"
+      ]
+    ],
+    "weapon": "bo"
+  },
+  "burst laser": {
+    "notes": "",
+    "safe_negatives": [
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Base Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Toxicity",
+          "CORRO",
+          "VIRAL"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Base Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Toxicity",
+        "CORRO",
+        "VIRAL"
+      ]
+    ],
+    "weapon": "burst laser"
+  },
+  "cortege": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ]
+    ],
+    "weapon": "cortege"
+  },
+  "corvas": {
+    "notes": "(NOTE: Cold/Electricity/Damage to Corpus are for profit taker)",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Fire Rate",
+          "Damage to Corpus",
+          "Critical Chance",
+          "Base Damage",
+          "Cold",
+          "Electricity"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Fire Rate",
+        "Damage to Corpus",
+        "Critical Chance",
+        "Base Damage",
+        "Cold",
+        "Electricity"
+      ]
+    ],
+    "weapon": "corvas"
+  },
+  "cryotra": {
+    "notes": "",
+    "safe_negatives": [
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Multishot"
+        ],
+        [
+          "Status Chance"
+        ],
+        [
+          "Fire Rate",
+          "Punch Through"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Multishot"
+      ],
+      [
+        "Status Chance"
+      ],
+      [
+        "Fire Rate",
+        "Punch Through"
+      ]
+    ],
+    "weapon": "cryotra"
+  },
+  "cyngas": {
+    "notes": "(NOTE: negative Puncture hurts some if you can reliablly proc it because each stack of Puncture gives 5%Critical Chance each with max stack of 5)",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Impact",
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ]
+    ],
+    "weapon": "cyngas"
+  },
+  "deconstructor": {
+    "notes": "",
+    "safe_negatives": [
+      "Slide Critical Chance",
+      "Heavy Attack Efficiency",
+      "Finisher Damage",
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Base Damage"
+        ],
+        [
+          "Status Chance"
+        ],
+        [
+          "ELEMENT"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Base Damage"
+      ],
+      [
+        "Status Chance"
+      ],
+      [
+        "ELEMENT"
+      ]
+    ],
+    "weapon": "deconstructor"
+  },
+  "deth machine rifle": {
+    "notes": "",
+    "safe_negatives": [
+      "Damage to Infested"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Multishot"
+        ],
+        [
+          "Status Chance"
+        ],
+        [
+          "Fire Rate",
+          "Punch Through"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Multishot"
+      ],
+      [
+        "Status Chance"
+      ],
+      [
+        "Fire Rate",
+        "Punch Through"
+      ]
+    ],
+    "weapon": "deth machine rifle"
+  },
+  "dual decurion": {
+    "notes": "(NOTE: negative Puncture hurts some if you can reliablly proc it because each stack of Puncture gives 5%Critical Chance each with max stack of 5)",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Impact",
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Fire Rate",
+          "Damage to Corpus",
+          "Critical Chance",
+          "Base Damage",
+          "Cold",
+          "Electricity",
+          "Ammo Maximum"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Fire Rate",
+        "Damage to Corpus",
+        "Critical Chance",
+        "Base Damage",
+        "Cold",
+        "Electricity",
+        "Ammo Maximum"
+      ]
+    ],
+    "weapon": "dual decurion"
+  },
+  "fluctus": {
+    "notes": "(NOTE: Cold/Electricity/Damage to Corpus are for profit taker)",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ]
+    ],
+    "weapon": "fluctus"
+  },
+  "grattler": {
+    "notes": "(NOTE: negative Puncture hurts some if you can reliablly proc it because each stack of Puncture gives 5%Critical Chance each with max stack of 5)",
+    "safe_negatives": [
+      "Puncture",
+      "Recoil",
+      "Zoom"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Fire Rate",
+          "Damage to Corpus",
+          "Critical Chance",
+          "Base Damage"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Fire Rate",
+        "Damage to Corpus",
+        "Critical Chance",
+        "Base Damage"
+      ]
+    ],
+    "weapon": "grattler"
+  },
+  "helstrum": {
+    "notes": "",
+    "safe_negatives": [
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Multishot"
+        ],
+        [
+          "Status Chance"
+        ],
+        [
+          "Fire Rate",
+          "Projectile Flight Speed"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Multishot"
+      ],
+      [
+        "Status Chance"
+      ],
+      [
+        "Fire Rate",
+        "Projectile Flight Speed"
+      ]
+    ],
+    "weapon": "helstrum"
+  },
+  "imperator": {
+    "notes": "(NOTE: negative Puncture hurts some if you can reliablly proc it because each stack of Puncture gives 5%Critical Chance each with max stack of 5, Cold/Electricity/Damage to Corpus are for profit taker)",
+    "safe_negatives": [
+      "Puncture",
+      "Recoil",
+      "Zoom",
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Fire Rate",
+          "Damage to Corpus",
+          "Critical Chance",
+          "Base Damage",
+          "Cold",
+          "Electricity"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Fire Rate",
+        "Damage to Corpus",
+        "Critical Chance",
+        "Base Damage",
+        "Cold",
+        "Electricity"
+      ]
+    ],
+    "weapon": "imperator"
+  },
+  "kuva ayanga": {
+    "notes": "(NOTE: negative Puncture hurts some if you can reliablly proc it because each stack of Puncture gives 5%Critical Chance each with max stack of 5)",
+    "safe_negatives": [
+      "Impact",
+      "Recoil",
+      "Zoom"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Base Damage",
+          "Critical Chance",
+          "Fire Rate"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Base Damage",
+        "Critical Chance",
+        "Fire Rate"
+      ]
+    ],
+    "weapon": "kuva ayanga"
+  },
+  "lacerten": {
+    "notes": "",
+    "safe_negatives": [
+      "Slide Critical Chance",
+      "Heavy Attack Efficiency",
+      "Finisher Damage",
+      "Impact"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Chance"
+        ],
+        [
+          "Critical Damage"
+        ],
+        [
+          "Base Damage"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Chance"
+      ],
+      [
+        "Critical Damage"
+      ],
+      [
+        "Base Damage"
+      ]
+    ],
+    "weapon": "lacerten"
+  },
+  "larkspur": {
+    "notes": "(NOTE: negative Puncture hurts some if you can reliablly proc it because each stack of Puncture gives 5%Critical Chance each with max stack of 5)",
+    "safe_negatives": [
+      "Recoil",
+      "Impact",
+      "Puncture",
+      "Zoom"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Multishot"
+        ],
+        [
+          "Base Damage",
+          "Toxicity",
+          "Status Chance",
+          "Fire Rate",
+          "CORRO",
+          "VIRAL"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Multishot"
+      ],
+      [
+        "Base Damage",
+        "Toxicity",
+        "Status Chance",
+        "Fire Rate",
+        "CORRO",
+        "VIRAL"
+      ]
+    ],
+    "weapon": "larkspur"
+  },
+  "laser rifle": {
+    "notes": "",
+    "safe_negatives": [
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Base Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Toxicity",
+          "CORRO",
+          "VIRAL"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Base Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Toxicity",
+        "CORRO",
+        "VIRAL"
+      ]
+    ],
+    "weapon": "laser rifle"
+  },
+  "mandonel": {
+    "notes": "",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Fire Rate",
+          "Damage to Corpus",
+          "Critical Chance",
+          "Base Damage"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Fire Rate",
+        "Damage to Corpus",
+        "Critical Chance",
+        "Base Damage"
+      ]
+    ],
+    "weapon": "mandonel"
+  },
+  "mausolon": {
+    "notes": "(NOTE: Cold/Electricity/Damage to Corpus are for profit taker)",
+    "safe_negatives": [
+      "Zoom",
+      "Recoil",
+      "Impact",
+      "Puncture"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Critical Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Fire Rate",
+          "Critical Chance",
+          "Base Damage"
+        ]
+      ],
+      [
+        [
+          "Critical Chance"
+        ],
+        [
+          "Fire Rate"
+        ],
+        [
+          "Cold",
+          "Electricity",
+          "Base Damage",
+          "Critical Damage",
+          "Multishot",
+          "Damage to Corpus"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Critical Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Fire Rate",
+        "Critical Chance",
+        "Base Damage"
+      ],
+      [
+        "Critical Chance"
+      ],
+      [
+        "Fire Rate"
+      ],
+      [
+        "Cold",
+        "Electricity",
+        "Base Damage",
+        "Critical Damage",
+        "Multishot",
+        "Damage to Corpus"
+      ]
+    ],
+    "weapon": "mausolon"
+  },
+  "multron": {
+    "notes": "",
+    "safe_negatives": [
+      "Damage to Infested"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Base Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Toxicity",
+          "CORRO",
+          "VIRAL"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Base Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Toxicity",
+        "CORRO",
+        "VIRAL"
+      ]
+    ],
+    "weapon": "multron"
+  },
+  "stinger": {
+    "notes": "",
+    "safe_negatives": [
+      "Damage to Infested"
+    ],
+    "stat_alternatives": [
+      [
+        [
+          "Base Damage"
+        ],
+        [
+          "Multishot"
+        ],
+        [
+          "Toxicity",
+          "CORRO",
+          "VIRAL"
+        ]
+      ]
+    ],
+    "stat_groups": [
+      [
+        "Base Damage"
+      ],
+      [
+        "Multishot"
+      ],
+      [
+        "Toxicity",
+        "CORRO",
+        "VIRAL"
+      ]
+    ],
+    "weapon": "stinger"
+  }
+}

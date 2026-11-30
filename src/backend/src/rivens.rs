@@ -253,7 +253,7 @@ fn load_riven_csv_from_url() -> Result<HashMap<String, RivenEntry>, String> {
     Ok(combined)
 }
 
-fn parse_riven_csv(csv: &str) -> HashMap<String, RivenEntry> {
+pub(crate) fn parse_riven_csv(csv: &str) -> HashMap<String, RivenEntry> {
     let mut map = HashMap::new();
     let mut lines = csv.lines();
 

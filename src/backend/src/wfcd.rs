@@ -97,14 +97,28 @@ pub struct FetchResult {
 /// Returns a set of lower-cased names like "xaku prime neuroptics blueprint".
 #[tracing::instrument(target = "hexdesk::catalogue", level = "debug", skip_all)]
 fn fetch_wiki_reward_names() -> HashSet<String> {
+    let url_mod = "https://wiki.warframe.com/api.php?\
+                   action=parse&page=Module:Void&prop=wikitext&format=json";
+    let url_br = "https://wiki.warframe.com/api.php?\
+                  action=parse&page=Void_Relic/ByRelic&prop=text&format=json";
+    parse_wiki_reward_names(
+        crate::net::get_text(url_mod).ok().as_deref(),
+        crate::net::get_text(url_br).ok().as_deref(),
+    )
+}
+
+/// The lower-cased relic reward names in the wiki's `Module:Void` and
+/// `Void_Relic/ByRelic` API answers. A missing answer adds nothing.
+pub(crate) fn parse_wiki_reward_names(
+    void_module: Option<&str>,
+    by_relic: Option<&str>,
+) -> HashSet<String> {
     let mut names: HashSet<String> = HashSet::new();
 
     // ── Source A: Module:Void wikitext ────────────────────────────────────────
     // Structured Lua table with Item + Part fields per relic reward entry.
-    let url_mod = "https://wiki.warframe.com/api.php?\
-                   action=parse&page=Module:Void&prop=wikitext&format=json";
-    if let Ok(body) = crate::net::get_text(url_mod) {
-        let wikitext = serde_json::from_str::<serde_json::Value>(&body)
+    if let Some(body) = void_module {
+        let wikitext = serde_json::from_str::<serde_json::Value>(body)
             .ok()
             .and_then(|v| v["parse"]["wikitext"]["*"].as_str().map(|s| s.to_string()))
             .unwrap_or_default();
@@ -131,10 +145,8 @@ fn fetch_wiki_reward_names() -> HashSet<String> {
     // This page lists every relic with its Common / Uncommon / Rare reward columns.
     // We extract all linked item names from the rendered HTML — these are the
     // canonical display names used on the reward selection screen.
-    let url_br = "https://wiki.warframe.com/api.php?\
-                  action=parse&page=Void_Relic/ByRelic&prop=text&format=json";
-    if let Some(html) = crate::net::get_text(url_br).ok().and_then(|b| {
-        serde_json::from_str::<serde_json::Value>(&b)
+    if let Some(html) = by_relic.and_then(|b| {
+        serde_json::from_str::<serde_json::Value>(b)
             .ok()
             .and_then(|v| v["parse"]["text"]["*"].as_str().map(|s| s.to_string()))
     }) {
@@ -339,7 +351,7 @@ fn add_missing_relic_rewards(
 /// be owned, and node entries are discarded downstream in any case.
 const CATEGORY_BASE: &str =
     "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/";
-const CATEGORIES: [&str; 21] = [
+pub(crate) const CATEGORIES: [&str; 21] = [
     "Arcanes",
     "Arch-Gun",
     "Arch-Melee",
@@ -762,7 +774,7 @@ fn fetch_items_with(
     let ducat_exceptions_json = bodies.get("DucatExceptions");
 
     info!(raw_items = all_items.len(), "catalogue sources assembled");
-    let result = fetch_from_wfcd(
+    let mut result = fetch_from_wfcd(
         &all_items,
         recipes_json,
         syndicates_json,
@@ -771,6 +783,10 @@ fn fetch_items_with(
         dict_json,
         ducat_exceptions_json,
     )?;
+    // Fetched outside the builder, so the builder runs on its inputs alone.
+    // Not blocking on failure: an unreachable wiki leaves the existing
+    // prime/forma filters in the overlay catalog builder to decide.
+    result.wiki_reward_names = fetch_wiki_reward_names();
     info!(
         items = result.items.len(),
         recipes = result.recipes.len(),
@@ -1490,7 +1506,7 @@ fn parse_relics_rewards(
 }
 
 #[tracing::instrument(target = "hexdesk::catalogue", level = "debug", skip_all)]
-fn fetch_from_wfcd(
+pub(crate) fn fetch_from_wfcd(
     all_items_raw: &[&serde_json::Value],
     recipes_json: Option<&serde_json::Value>,
     syndicates_json: Option<&serde_json::Value>,
@@ -2238,11 +2254,6 @@ fn fetch_from_wfcd(
         })
         .collect();
 
-    // Fetch the canonical reward name list from the Warframe Wiki.
-    // This is non-blocking on failure — if the wiki is unreachable, we fall back
-    // to the existing prime/forma filters in the overlay catalog builder.
-    let wiki_reward_names = fetch_wiki_reward_names();
-
     // Propagate imageName from items that have one to same-named items that don't.
     // StoreItems proxy entries (e.g. /Lotus/StoreItems/.../Kuva) often lack imageName while
     // the canonical inventory path (/Lotus/Types/.../Kuva) has it. If the scanner ever
@@ -2289,7 +2300,8 @@ fn fetch_from_wfcd(
         relic_drops,
         relic_rewards,
         blueprint_names,
-        wiki_reward_names,
+        // Filled in by the caller, which fetches them separately.
+        wiki_reward_names: HashSet::new(),
         syndicate_catalog,
         weapon_dispositions,
     })
