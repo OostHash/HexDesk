@@ -1,0 +1,17 @@
+//! HexDesk model: value types shared by the crates, without any I/O.
+//!
+//! - [`Frame`] and [`Rect`]: a picture of the game and a part of it.
+//! - [`TextRead`], [`Line`] and [`Word`]: the text OCR read in a picture.
+//! - [`Request`] and [`Response`]: an HTTP request a domain crate describes
+//!   and the response it is handed. `hexdesk-net` sends them.
+//!
+//! Domain crates depend on this crate instead of on the infrastructure crates
+//! that produce or consume these values, so they stay free of I/O.
+
+mod frame;
+mod http;
+mod text;
+
+pub use frame::{bgra_to_bmp, bmp_to_rgb, Frame, Rect};
+pub use http::{Method, Request, Response};
+pub use text::{Line, TextRead, Word};

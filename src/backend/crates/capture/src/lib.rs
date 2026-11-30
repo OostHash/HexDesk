@@ -11,17 +11,14 @@
 //! ocrs, and an error for capture until it is written for them.
 
 mod engine;
-mod frame;
 mod screen;
-mod text;
 
 pub use engine::{
     languages, prepare_provider, provider_ready, recognize_bmp, recognize_bmp_with, set_model_dir,
     Provider,
 };
-pub use frame::{bgra_to_bmp, Frame, Rect};
+pub use hexdesk_model::{bgra_to_bmp, Frame, Line, Rect, TextRead, Word};
 pub use screen::{capture_game, capture_window, Capture, Method};
-pub use text::{Line, TextRead, Word};
 
 /// Reads the text in a frame.
 pub fn recognize(frame: &Frame) -> Result<TextRead, String> {

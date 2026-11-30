@@ -12,7 +12,7 @@ use rten::Model;
 use sha2::{Digest, Sha256};
 
 use super::EngineError;
-use crate::text::{Line, TextRead, Word};
+use hexdesk_model::{Line, TextRead, Word};
 
 struct ModelFile {
     name: &'static str,
@@ -154,7 +154,7 @@ pub(crate) fn recognize(bmp: &[u8], width: u32, height: u32) -> Result<TextRead,
     };
     let failed =
         |step: &str, e: &dyn std::fmt::Display| EngineError::Failed(format!("[{step}] {e}"));
-    let rgb = crate::frame::bmp_to_rgb(bmp, width, height);
+    let rgb = hexdesk_model::bmp_to_rgb(bmp, width, height);
     let source = ImageSource::from_bytes(&rgb, (width, height)).map_err(|e| failed("image", &e))?;
     let input = engine
         .prepare_input(source)

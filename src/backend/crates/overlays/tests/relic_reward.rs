@@ -4,7 +4,7 @@
 //! the json and blacked out in the picture; `rewards.txt` lists every relic
 //! reward as path and name.
 
-use hexdesk_capture::{Frame, TextRead};
+use hexdesk_model::{Frame, TextRead};
 use hexdesk_overlays::read::reward::{
     read_reward_screen, Confirm, RewardInput, RewardRead, RewardScreen, Verdict,
 };

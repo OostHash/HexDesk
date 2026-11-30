@@ -13,7 +13,7 @@ mod words;
 
 use std::collections::{HashMap, HashSet};
 
-use hexdesk_capture::{Frame, TextRead};
+use hexdesk_model::{Frame, TextRead};
 
 pub use confirm::{Confirm, ShownCard, Verdict};
 pub use pixels::IconType;
@@ -758,7 +758,7 @@ fn base_of(name: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hexdesk_capture::{Line, Word};
+    use hexdesk_model::{Line, Word};
 
     fn ocr_words(words: &[&str]) -> HashSet<String> {
         words.iter().map(|s| s.to_string()).collect()

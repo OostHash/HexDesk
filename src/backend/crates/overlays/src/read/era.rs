@@ -25,7 +25,7 @@ pub fn era_from_text(text: &str) -> Option<&'static str> {
 /// The era of a relic list, from the lines in its top fifth: the era line
 /// and the title. Relic names further down name eras too ("Lith A1 Relic"
 /// on the "ALL" list), so they are left out.
-pub fn era_of_list(read: &hexdesk_capture::TextRead) -> Option<&'static str> {
+pub fn era_of_list(read: &hexdesk_model::TextRead) -> Option<&'static str> {
     let head: Vec<&str> = read
         .lines
         .iter()
