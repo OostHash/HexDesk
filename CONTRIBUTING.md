@@ -32,6 +32,63 @@ pnpm desktop:dev
 - `src/frontend` — React + TypeScript UI (Vite, Vitest, Playwright).
 - `.github/workflows` — CI checks and the release workflow.
 
+## Backend crates and I/O
+
+The backend is split into crates under `src/backend/crates`. Every crate is
+one of three kinds:
+
+- **Domain crates** hold data models, parsing, validation and rules, such as
+  `hexdesk-blob`, `hexdesk-items`, `hexdesk-overlays` and `hexdesk-player`.
+  They do no I/O. `hexdesk-model` holds the value types that several crates
+  share, such as pictures, OCR text and HTTP requests and responses; every
+  crate may depend on it.
+- **Infrastructure crates** do the I/O: `hexdesk-net` (HTTP),
+  `hexdesk-persist` (files and SQLite), `hexdesk-platform` (operating system
+  and game process), `hexdesk-capture` (screen capture and OCR),
+  `hexdesk-logging` and `hexdesk-diag`.
+- **The application** in `src/backend` wires them together: Tauri commands,
+  events, windows, the app lifecycle and credentials.
+
+### Domain crates
+
+- No dependency on `ureq`, Tauri, `rusqlite`, `windows` or `windows-sys`, or
+  on an infrastructure crate, and no use of `std::fs`, `std::net`,
+  `std::thread` or `std::process`.
+- A domain crate does not send requests. It describes a request (URL,
+  headers, body) and parses the response bytes it is given. When a source
+  needs several requests, the next request is derived from the previous
+  response.
+- The current time is passed in by the caller. A domain crate never reads the
+  clock, and gets paths, locale and other machine facts from its caller too.
+- Errors are typed per crate.
+- Tests use recorded responses and a fixed time, without network or disk.
+
+### Network
+
+- Every external request goes through `hexdesk-net`. It sets a timeout on
+  every request and the HexDesk user agent, sends conditional requests with
+  the stored ETag, retries with backoff, shares one response between
+  identical requests in flight and keeps per-host rate limits.
+- Long-lived connections, such as the warframe.market WebSocket, live in
+  `hexdesk-net` as well; the domain crate builds and reads the messages.
+- Credentials are passed in by the application for each request.
+  `hexdesk-net` does not store them.
+
+### Storage
+
+- All file and SQLite access goes through `hexdesk-persist`.
+- Files are replaced atomically, and only after the new content has been
+  validated. An existing cache is never deleted before its replacement is
+  ready.
+
+### Concurrency
+
+- Network and file I/O are blocking calls. Work that can take long runs on
+  worker threads, and every data pipeline has its own, so a slow source
+  never delays another.
+- Async Tauri commands hand blocking work to `spawn_blocking`. Tokio is used
+  only where Tauri or a library requires it.
+
 ## Planning
 
 - Work is tracked in GitHub issues. Every change starts with an issue; use the
