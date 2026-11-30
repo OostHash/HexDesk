@@ -115,6 +115,11 @@ impl Catalogue {
         crate::relic_list(&self.items, &self.relic_rewards, &self.recipes)
     }
 
+    /// See [`crate::prime_sets`].
+    pub fn prime_sets(&self) -> Vec<crate::PrimeSet> {
+        crate::prime_sets(&self.list, &self.recipes, &self.relic_drops)
+    }
+
     /// See [`crate::weapon_list`].
     pub fn weapons(&self) -> Vec<CatalogItem> {
         weapon_list(&self.items, &self.corrections)

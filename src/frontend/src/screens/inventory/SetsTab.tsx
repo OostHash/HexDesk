@@ -140,7 +140,7 @@ export function SetsTab() {
     setFilters({ ...filters, ...patch });
   };
   const building = (s: PrimeSet) =>
-    crafting.some((c) => c.unique_name === s.parent?.unique_name || s.parts.some((p) => p.unique_name === c.unique_name));
+    crafting.some((c) => c.unique_name === s.parent.unique_name || s.parts.some((p) => p.unique_name === c.unique_name));
   const withParts = counts.withParts[filters.group] ?? 0;
   const total = counts.total[filters.group] ?? 0;
 

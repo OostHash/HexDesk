@@ -631,6 +631,7 @@ pub fn run() {
             captures::get_capture,
             captures::set_overlay_screenshot,
             catalogue::get_relics,
+            catalogue::get_prime_sets,
             pricing::get_cache_statuses,
             pricing::refresh_all_caches,
             tray::hide_main_window,

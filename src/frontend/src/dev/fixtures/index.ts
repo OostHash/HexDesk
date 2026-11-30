@@ -1,7 +1,7 @@
 import type { CommandArgs, CommandName, CommandResult } from "../../api/commands";
 import { resolveFixture, type Fixture, type Scenario } from "./scenario";
 import { OWNED_QUANTITIES, researchLabStores, savedInventory, syndicateStores, weaponCatalog } from "./completionist";
-import { allItems, RELIC_QUANTITIES, relicList, wfmItems, wfmPrices } from "./relics";
+import { allItems, primeSets, RELIC_QUANTITIES, relicList, wfmItems, wfmPrices } from "./relics";
 import { craftableItems, FOUNDRY_QUANTITIES, FOUNDRY_RELICS, recipesBulk, relicDrops } from "./foundry";
 import {
   createOrder,
@@ -55,6 +55,7 @@ export const fixtures: Fixtures = {
   get_card_meta: cardMeta,
   get_item_details: itemDetails,
   get_relics: relicList,
+  get_prime_sets: primeSets,
   fetch_wfm_items: { default: (args) => [...wfmItems.default(args), ...MARKET_WFM_ITEMS], empty: () => [] },
   wfm_get_cached_prices: { default: (args) => ({ ...wfmPrices.default(args), ...MARKET_PRICES }), empty: () => ({}) },
   get_bulk_prices: bulkPrices,

@@ -1,3 +1,4 @@
+import type { PrimeSet } from "../../domain/market";
 import type { CatalogItem, DropReward, Rarity, RelicDrop } from "../../domain/relics";
 import type { Fixture } from "./scenario";
 
@@ -95,6 +96,16 @@ export const RELIC_MASTERY: Record<string, number> = { "/Prime/Ember": 30, "/Pri
 
 export const allItems: Fixture<CatalogItem[]> = { default: () => items, empty: () => [] };
 export const relicList: Fixture<RelicDrop[]> = { default: () => relics, empty: () => [] };
+/** Each fixture prime with its five parts, as get_prime_sets builds them from the recipes. */
+export const primeSets: Fixture<PrimeSet[]> = {
+  default: () =>
+    PRIMES.flatMap((prime) => {
+      const parent = items.find((i) => i.unique_name === `/Prime/${prime}`);
+      const parts = PARTS.flatMap((part) => items.filter((i) => i.unique_name === `/Prime/${prime}/${part}`));
+      return parent ? [{ name: parent.name, parent, parts }] : [];
+    }),
+  empty: () => [],
+};
 export const wfmItems: Fixture<Array<{ id: string; item_name: string; url_name: string }>> = {
   default: () =>
     items

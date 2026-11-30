@@ -7,7 +7,7 @@ use crate::corrections::CorrectionEntry;
 use crate::rules::{acquired_source_label, camel_to_words, fix_category, resolve_masterable};
 use crate::types::WfcdItem;
 
-#[derive(serde::Serialize, Clone, Debug)]
+#[derive(serde::Serialize, Clone, Debug, PartialEq)]
 pub struct CatalogItem {
     pub unique_name: String,
     pub name: String,

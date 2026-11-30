@@ -314,6 +314,12 @@ pub(crate) fn get_recipes_bulk(
         .collect()
 }
 
+/// Every prime item with its relic parts. See [`hexdesk_catalogue::prime_sets`].
+#[tauri::command]
+pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_catalogue::PrimeSet> {
+    state.catalogue().prime_sets()
+}
+
 /// Every relic with its rewards. See [`hexdesk_catalogue::relic_list`].
 #[tauri::command]
 pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_catalogue::Relic> {

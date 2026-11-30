@@ -13,6 +13,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   rewards from the item catalogue instead of a separate download, and match
   each reward to its item directly instead of by name. The Data panel shows
   the catalogue's status in place of Drop Data.
+- Prime Sets lists each prime item with the relic parts of its recipe. The
+  Kavasa collar set now goes by its full name, Kavasa Prime Kubrow Collar.
 
 ### Fixed
 

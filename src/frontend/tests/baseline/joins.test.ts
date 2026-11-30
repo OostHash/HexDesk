@@ -6,21 +6,15 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { buildSets, buildWfmLookup, type WfmItem } from "../../src/domain/market.ts";
-import type { CatalogItem } from "../../src/domain/relics.ts";
+import { buildWfmLookup, type WfmItem } from "../../src/domain/market.ts";
 
 const backend = (path: string) => fileURLToPath(new URL(`../../../backend/tests/${path}`, import.meta.url));
 const readJson = async <T>(path: string): Promise<T> => JSON.parse(await readFile(backend(path), "utf8")) as T;
 const snapshot = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 
-const catalog = await readJson<CatalogItem[]>("snapshots/catalogue-items.json");
 const wfmItems = await readJson<WfmItem[]>("snapshots/market-items.json");
 
 describe("frontend joins on the baseline data", () => {
-  it("builds prime sets from display names", async () => {
-    await expect(snapshot(buildSets(catalog))).toMatchFileSnapshot("snapshots/prime-sets.json");
-  });
-
   it("maps display names to market slugs", async () => {
     const lookup = Object.fromEntries([...buildWfmLookup(wfmItems)].sort(([a], [b]) => a.localeCompare(b)));
     await expect(snapshot(lookup)).toMatchFileSnapshot("snapshots/market-slugs.json");
