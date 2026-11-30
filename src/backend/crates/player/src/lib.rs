@@ -9,16 +9,19 @@
 //!
 //! [`ScanState`] keeps what each section of the account blob last said, so a
 //! blob that lacks a section updates every other section and keeps that one.
+//! [`PlayerState`] is what the player owns, kept between runs.
 
 pub mod catalogue;
 pub mod inventory;
 pub mod scan;
 pub mod sets;
+pub mod state;
 
 pub use catalogue::{Catalogue, Item, RecipeLine};
 pub use inventory::{Count, Evidence, Inventory, Source};
 pub use scan::{SavedScan, SavedSection, ScanOutcome, ScanState, SectionOutcome, EMPTY_AFTER};
 pub use sets::{RewardCard, SetPart};
+pub use state::{is_unique_path, modular_component_path, ModularPart, OwnedItem, PlayerState};
 
 /// Milliseconds since the Unix epoch.
 pub type Millis = i64;

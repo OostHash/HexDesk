@@ -21,6 +21,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Bulk prices are only downloaded when they changed, and the last ones stay
   in use when the download fails. The Data panel also shows the market item
   list.
+- The saved inventory keeps only what you own. Names, categories and other
+  item facts always come from the current catalogue, and a saved inventory
+  from an earlier version is converted on the next start.
+- The highest rank for a mod or arcane order on warframe.market is found by
+  the item itself instead of by its name.
 
 ### Fixed
 

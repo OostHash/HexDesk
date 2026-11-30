@@ -5,7 +5,7 @@ use tauri::State;
 
 use crate::app_state::AppState;
 use crate::db::QuantityChange;
-use crate::inventory_state::{is_unique_path, load_inventory_state_cache, modular_component_path};
+use crate::inventory_state::{is_unique_path, load_player_state, modular_component_path};
 use crate::memory_scanner;
 
 #[derive(serde::Serialize, Clone)]
@@ -98,14 +98,14 @@ pub(crate) fn get_monitor_status(state: State<AppState>) -> bool {
     state.monitor_active.load(Ordering::SeqCst)
 }
 
-/// The rivens from the last account blob, from the inventory cache. Runs in a
-/// blocking thread so the large cache read does not stall the UI.
+/// The rivens from the last account blob, from the stored player state. Runs
+/// in a blocking thread so the large file read does not stall the UI.
 #[tauri::command]
 pub(crate) async fn get_rivens(
     state: tauri::State<'_, AppState>,
 ) -> Result<Vec<hexdesk_blob::BlobRivenEntry>, String> {
     let path = state.inventory_state_cache_path.clone();
-    tauri::async_runtime::spawn_blocking(move || load_inventory_state_cache(&path).rivens)
+    tauri::async_runtime::spawn_blocking(move || load_player_state(&path).rivens)
         .await
         .map_err(|e| e.to_string())
 }
@@ -120,9 +120,9 @@ pub(crate) struct SavedInventory {
 /// Called once on startup so the frontend can restore state without waiting for Warframe to run.
 #[tauri::command]
 pub(crate) fn get_saved_inventory(state: tauri::State<'_, AppState>) -> SavedInventory {
-    let cache = load_inventory_state_cache(&state.inventory_state_cache_path);
+    let player = load_player_state(&state.inventory_state_cache_path);
     SavedInventory {
-        consumed_suits: cache.consumed_suits(),
+        consumed_suits: player.consumed_suits(),
     }
 }
 
@@ -167,10 +167,6 @@ pub(crate) fn clear_cache(state: State<AppState>) -> Result<(), String> {
 
 pub(crate) struct MonitorCatalog {
     pub path_to_name: HashMap<String, String>,
-    pub path_to_ducat: HashMap<String, u32>,
-    pub path_to_vaulted: HashMap<String, bool>,
-    pub path_to_tradable: HashMap<String, bool>,
-    pub path_to_masterable: HashMap<String, bool>,
     pub path_to_category: HashMap<String, String>,
     pub alias_excluded: std::collections::HashSet<String>,
     pub ignored_paths: std::collections::HashSet<String>,
@@ -178,13 +174,11 @@ pub(crate) struct MonitorCatalog {
     pub path_aliases: HashMap<String, String>,
     pub unique_names: Vec<String>,
     pub display_names: Vec<String>,
-    pub relic_drops_snapshot: HashMap<String, Vec<String>>,
 }
 
 pub(crate) fn build_monitor_catalog(
     wfcd_items: &[crate::wfcd::WfcdItem],
     corrections: &std::collections::HashMap<String, crate::app_state::CorrectionEntry>,
-    relic_drops: &std::collections::HashMap<String, Vec<String>>,
 ) -> MonitorCatalog {
     let mut unique_names: Vec<String> = wfcd_items.iter().map(|i| i.unique_name.clone()).collect();
     let mut display_names: Vec<String> = wfcd_items.iter().map(|i| i.name.clone()).collect();
@@ -226,22 +220,6 @@ pub(crate) fn build_monitor_catalog(
         }
     }
 
-    let path_to_ducat: HashMap<String, u32> = wfcd_items
-        .iter()
-        .filter_map(|i| i.ducats.map(|d| (i.unique_name.clone(), d)))
-        .collect();
-    let path_to_vaulted: HashMap<String, bool> = wfcd_items
-        .iter()
-        .filter_map(|i| i.vaulted.map(|v| (i.unique_name.clone(), v)))
-        .collect();
-    let path_to_tradable: HashMap<String, bool> = wfcd_items
-        .iter()
-        .filter_map(|i| i.tradable.map(|t| (i.unique_name.clone(), t)))
-        .collect();
-    let path_to_masterable: HashMap<String, bool> = wfcd_items
-        .iter()
-        .filter_map(|i| i.masterable.map(|m| (i.unique_name.clone(), m)))
-        .collect();
     let mut path_to_category: HashMap<String, String> = wfcd_items
         .iter()
         .map(|i| {
@@ -300,10 +278,6 @@ pub(crate) fn build_monitor_catalog(
 
     MonitorCatalog {
         path_to_name,
-        path_to_ducat,
-        path_to_vaulted,
-        path_to_tradable,
-        path_to_masterable,
         path_to_category,
         alias_excluded,
         ignored_paths,
@@ -311,7 +285,6 @@ pub(crate) fn build_monitor_catalog(
         path_aliases,
         unique_names,
         display_names,
-        relic_drops_snapshot: relic_drops.clone(),
     }
 }
 
@@ -367,8 +340,8 @@ pub(crate) fn apply_blob_to_state(
     state.current_forma_counts.clear();
     for entry in &blob.unique_items {
         // Modular weapons are keyed by their component path (prism/tip/barrel),
-        // exactly like `build_inventory_from_blob` keys the inventory cache the
-        // state is seeded from. Keying them by the generic wrapper type here
+        // exactly like `PlayerState::from_blob` keys the stored player state
+        // this state is seeded from. Keying them by the generic wrapper type here
         // makes the first pass lose the seeded quantity, which gets reported as
         // a drop to zero even though nothing was consumed.
         let canonical = modular_component_path(entry)
@@ -474,42 +447,41 @@ pub(crate) struct MonitorStartupState {
     pub current_forma_counts: HashMap<String, u32>,
 }
 
+/// Mods, arcanes and rivens of the stored state, each total the sum of its
+/// copies by rank.
+fn ranked_mods(
+    player: &crate::inventory_state::PlayerState,
+) -> HashMap<String, hexdesk_blob::ModCount> {
+    player
+        .items
+        .iter()
+        .filter_map(|(path, v)| {
+            v.ranks().map(|by_rank| {
+                let total = by_rank.values().sum();
+                (path.to_string(), hexdesk_blob::ModCount { total, by_rank })
+            })
+        })
+        .collect()
+}
+
 pub(crate) fn init_monitor_startup_state(
     shared_quantities: &std::sync::Arc<std::sync::Mutex<HashMap<String, i64>>>,
     shared_mods: &std::sync::Arc<std::sync::Mutex<HashMap<String, hexdesk_blob::ModCount>>>,
-    inventory_state_cache_path: &std::path::PathBuf,
+    inventory_state_cache_path: &std::path::Path,
 ) -> MonitorStartupState {
     let mut known: HashMap<String, i64> = shared_quantities
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone();
 
-    let startup_cache = load_inventory_state_cache(inventory_state_cache_path);
+    let startup = load_player_state(inventory_state_cache_path);
 
-    let prev_mods: HashMap<String, hexdesk_blob::ModCount> = startup_cache
-        .items
-        .iter()
-        .filter(|(_, v)| v.mod_ranks.is_some())
-        .map(|(path, v)| {
-            let by_rank: HashMap<u8, i64> = v
-                .mod_ranks
-                .as_ref()
-                .map(|ranks| {
-                    ranks
-                        .iter()
-                        .filter_map(|(r, &c)| r.parse::<u8>().ok().map(|rank| (rank, c)))
-                        .collect()
-                })
-                .unwrap_or_default();
-            let total = by_rank.values().sum();
-            (path.clone(), hexdesk_blob::ModCount { total, by_rank })
-        })
-        .collect();
+    let prev_mods: HashMap<String, hexdesk_blob::ModCount> = ranked_mods(&startup);
 
-    for (path, item) in &startup_cache.items {
+    for (path, item) in &startup.items {
         if item.amount > 0
             && item.mod_ranks.is_none()
-            && (item.is_stackable || !is_unique_path(path))
+            && (item.is_stackable || !is_unique_path(path.as_str()))
         {
             known.entry(path.to_string()).or_insert(item.amount);
         }
@@ -521,7 +493,7 @@ pub(crate) fn init_monitor_startup_state(
         }
     }
 
-    let mut unique_stable: HashMap<String, u8> = startup_cache
+    let mut unique_stable: HashMap<String, u8> = startup
         .items
         .iter()
         .filter(|(k, v)| {
@@ -529,9 +501,9 @@ pub(crate) fn init_monitor_startup_state(
                 && v.amount > 0
                 && !v.subsumed
                 && !v.is_stackable
-                && is_unique_path(k)
+                && is_unique_path(k.as_str())
         })
-        .map(|(k, _)| (k.clone(), 4u8))
+        .map(|(k, _)| (k.to_string(), 4u8))
         .collect();
     let mut confirmed_unique: std::collections::HashSet<String> =
         unique_stable.keys().cloned().collect();
@@ -544,46 +516,28 @@ pub(crate) fn init_monitor_startup_state(
         if !from_shared.is_empty() {
             from_shared
         } else {
-            startup_cache
-                .items
-                .iter()
-                .filter(|(_, v)| v.mod_ranks.is_some())
-                .map(|(path, v)| {
-                    let by_rank: HashMap<u8, i64> = v
-                        .mod_ranks
-                        .as_ref()
-                        .map(|ranks| {
-                            ranks
-                                .iter()
-                                .filter_map(|(r, &c)| r.parse::<u8>().ok().map(|rank| (rank, c)))
-                                .collect()
-                        })
-                        .unwrap_or_default();
-                    let total = by_rank.values().sum();
-                    (path.clone(), hexdesk_blob::ModCount { total, by_rank })
-                })
-                .collect()
+            prev_mods.clone()
         }
     };
 
-    let current_mastery_rank = startup_cache.mastery_rank;
-    let current_mastery_data: HashMap<String, u32> = startup_cache
+    let current_mastery_rank = startup.mastery_rank;
+    let current_mastery_data: HashMap<String, u32> = startup
         .items
         .iter()
         .filter(|(_, v)| v.mastery_rank > 0)
-        .map(|(k, v)| (k.clone(), v.mastery_rank))
+        .map(|(k, v)| (k.to_string(), v.mastery_rank))
         .collect();
-    let current_consumed_suits: Vec<String> = startup_cache.consumed_suits();
-    let current_socketed_shards: HashMap<String, Vec<hexdesk_blob::ArchonShard>> = startup_cache
+    let current_consumed_suits: Vec<String> = startup.consumed_suits();
+    let current_socketed_shards: HashMap<String, Vec<hexdesk_blob::ArchonShard>> = startup
         .items
         .iter()
         .filter(|(_, v)| !v.archon_shards.is_empty())
-        .map(|(k, v)| (k.clone(), v.archon_shards.clone()))
+        .map(|(k, v)| (k.to_string(), v.archon_shards.clone()))
         .collect();
-    let current_forma_counts: HashMap<String, u32> = startup_cache
+    let current_forma_counts: HashMap<String, u32> = startup
         .items
         .iter()
-        .filter_map(|(k, v)| v.forma_count.map(|n| (k.clone(), n)))
+        .filter_map(|(k, v)| v.forma_count.map(|n| (k.to_string(), n)))
         .collect();
 
     for suit in &current_consumed_suits {

@@ -4,7 +4,7 @@
 //! Relic Reward cards.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use hexdesk_model::ItemId;
 use hexdesk_player::{Catalogue, Inventory, Item, Millis, RecipeLine, RewardCard};
@@ -35,10 +35,14 @@ pub(crate) fn reward_applied(path: &str, count: i64) {
     ));
 }
 
-/// The catalogue: every item, and the first level of each recipe.
-pub(crate) fn catalogue(app: &tauri::AppHandle) -> Catalogue {
-    let state = app.state::<AppState>();
-    let snapshot = state.catalogue();
+/// The catalogue of the current snapshot.
+pub(crate) fn catalogue(app: &tauri::AppHandle) -> Arc<Catalogue> {
+    app.state::<AppState>().player_catalogue()
+}
+
+/// The player rules' view of a catalogue snapshot: every item, and the first
+/// level of each recipe.
+pub(crate) fn catalogue_of(snapshot: &hexdesk_catalogue::Catalogue) -> Catalogue {
     let items = snapshot
         .items
         .iter()

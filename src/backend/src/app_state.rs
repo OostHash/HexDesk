@@ -34,9 +34,11 @@ pub struct AppState {
     pub inventory_state_cache_path: PathBuf,
     pub settings: Arc<hexdesk_persist::Settings>,
     pub conn: Mutex<rusqlite::Connection>,
-    /// The current catalogue. Read it with [`AppState::catalogue`] and
-    /// replace it with [`AppState::publish_catalogue`].
-    pub catalogue_snapshot: RwLock<Arc<Catalogue>>,
+    /// The current catalogue and the player rules' view of it, built from
+    /// the same snapshot. Read them with [`AppState::catalogue`] and
+    /// [`AppState::player_catalogue`]; replace both with
+    /// [`AppState::publish_catalogue`].
+    pub catalogue_snapshot: RwLock<CatalogueSnapshot>,
     /// The warframe.market item list by game item. Read it with
     /// [`AppState::market`].
     pub market_index: RwLock<Arc<MarketIndex>>,
@@ -110,6 +112,20 @@ pub struct AppState {
     pub overlays_enabled: Arc<AtomicBool>,
 }
 
+/// A published catalogue with the player rules' view of it, so the view is
+/// built once per snapshot and never mixes two of them.
+pub struct CatalogueSnapshot {
+    catalogue: Arc<Catalogue>,
+    player: Arc<hexdesk_player::Catalogue>,
+}
+
+impl CatalogueSnapshot {
+    pub fn new(catalogue: Arc<Catalogue>) -> CatalogueSnapshot {
+        let player = Arc::new(crate::player::catalogue_of(&catalogue));
+        CatalogueSnapshot { catalogue, player }
+    }
+}
+
 impl AppState {
     /// The current catalogue snapshot. Every part of it comes from the same
     /// build, and it stays whole while the caller holds it, whatever is
@@ -119,7 +135,19 @@ impl AppState {
             &self
                 .catalogue_snapshot
                 .read()
-                .unwrap_or_else(|e| e.into_inner()),
+                .unwrap_or_else(|e| e.into_inner())
+                .catalogue,
+        )
+    }
+
+    /// The player rules' view of the current catalogue snapshot.
+    pub fn player_catalogue(&self) -> Arc<hexdesk_player::Catalogue> {
+        Arc::clone(
+            &self
+                .catalogue_snapshot
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .player,
         )
     }
 
@@ -135,9 +163,10 @@ impl AppState {
 
     /// Replaces the catalogue snapshot at once.
     pub fn publish_catalogue(&self, catalogue: Arc<Catalogue>) {
+        let snapshot = CatalogueSnapshot::new(catalogue);
         *self
             .catalogue_snapshot
             .write()
-            .unwrap_or_else(|e| e.into_inner()) = catalogue;
+            .unwrap_or_else(|e| e.into_inner()) = snapshot;
     }
 }
