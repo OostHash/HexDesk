@@ -2,9 +2,9 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
-import { prepaintScript } from "./src/state/prepaint";
+import { prepaintScript } from "./src/state/prepaint.ts";
 
-/** Injects the pre-paint script as the first thing in <head> (plan 6.10). */
+/** Injects the pre-paint script as the first thing in <head>. */
 const prepaint = (): Plugin => ({
   name: "ff-prepaint",
   transformIndexHtml: () => [{ tag: "script", children: prepaintScript(), injectTo: "head-prepend" }],
@@ -20,9 +20,13 @@ export default defineConfig({
 
   // Only index.html is a build input. mock.html (mocked Tauri IPC) is dev-only.
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       input: fileURLToPath(new URL("./index.html", import.meta.url)),
     },
+    // The app loads its bundle from disk, not over a network, so Vite's
+    // 500 kB default does not apply. The limit still flags a bundle that
+    // suddenly grows.
+    chunkSizeWarningLimit: 2000,
   },
 
   // Crawl all sources (dynamic imports included) so every dependency is
@@ -36,7 +40,7 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     host: host || false,
-    hmr: host ? { protocol: "ws", host, port: 1421 } : undefined,
+    ws: host ? { protocol: "ws", host, port: 1421 } : undefined,
     watch: { ignored: ["../backend/**"] },
   },
 });
