@@ -169,7 +169,7 @@ pub(crate) fn start_wfm_top_scan(app: tauri::AppHandle) {
             saved_at: now_secs,
             items: results.clone(),
         }) {
-            let _ = std::fs::write(&disk_cache_path, json);
+            let _ = hexdesk_persist::atomic_write(&disk_cache_path, json.as_bytes());
         }
         state.wfm.set_top_items(results.clone());
         info!(

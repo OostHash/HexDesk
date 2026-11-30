@@ -1,6 +1,6 @@
 use rusqlite::{params, Connection, Result};
 use serde::{Deserialize, Serialize};
-use std::path::PathBuf;
+use std::path::Path;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct QuantityChange {
@@ -32,22 +32,21 @@ pub struct Trade {
     pub trade_type: String, // "sale" | "purchase" | "trade" | "" (legacy)
 }
 
-pub fn init_db(db_path: &PathBuf) -> Result<Connection> {
-    let conn = Connection::open(db_path)?;
-    conn.execute_batch("PRAGMA journal_mode=WAL;")?;
-    migrate(&conn)?;
+pub fn init_db(db_path: &Path) -> Result<Connection> {
+    let conn = hexdesk_persist::open_database(db_path, MIGRATIONS)?;
+    // Prune entries older than 7 days so the log doesn't grow unbounded.
+    conn.execute_batch(
+        "DELETE FROM quantity_changes WHERE timestamp < unixepoch('now', '-7 days');",
+    )?;
     Ok(conn)
 }
 
-/// Schema migrations keyed by version number.
-/// To add a schema change in a future release: add an `if version < N` block
-/// with the ALTER/CREATE SQL and bump `pragma_update` to N.
-fn migrate(conn: &Connection) -> Result<()> {
-    let version: i32 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-
-    if version < 2 {
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS quantity_changes (
+/// The schema changes, oldest first. To change the schema, add a migration
+/// with the next version number; never edit one that has shipped.
+pub(crate) const MIGRATIONS: &[hexdesk_persist::Migration] = &[
+    hexdesk_persist::Migration {
+        version: 2,
+        sql: "CREATE TABLE IF NOT EXISTS quantity_changes (
                 id          INTEGER PRIMARY KEY AUTOINCREMENT,
                 unique_name TEXT    NOT NULL,
                 item_name   TEXT    NOT NULL,
@@ -89,30 +88,17 @@ fn migrate(conn: &Connection) -> Result<()> {
                 quantity    INTEGER NOT NULL,
                 UNIQUE(unique_name, date)
             );",
-        )?;
-        conn.pragma_update(None, "user_version", 2)?;
-    }
-
-    if version < 3 {
-        conn.execute_batch(
-            "ALTER TABLE trades ADD COLUMN session_id TEXT NOT NULL DEFAULT '';
+    },
+    hexdesk_persist::Migration {
+        version: 3,
+        sql: "ALTER TABLE trades ADD COLUMN session_id TEXT NOT NULL DEFAULT '';
              ALTER TABLE trades ADD COLUMN trade_type TEXT NOT NULL DEFAULT '';",
-        )?;
-        conn.pragma_update(None, "user_version", 3)?;
-    }
-
-    if version < 4 {
-        conn.execute_batch("ALTER TABLE quantity_changes ADD COLUMN rank INTEGER;")?;
-        conn.pragma_update(None, "user_version", 4)?;
-    }
-
-    // Prune entries older than 7 days so the log doesn't grow unbounded.
-    conn.execute_batch(
-        "DELETE FROM quantity_changes WHERE timestamp < unixepoch('now', '-7 days');",
-    )?;
-
-    Ok(())
-}
+    },
+    hexdesk_persist::Migration {
+        version: 4,
+        sql: "ALTER TABLE quantity_changes ADD COLUMN rank INTEGER;",
+    },
+];
 
 // ── Tracked items / daily snapshots ──────────────────────────────────────────
 

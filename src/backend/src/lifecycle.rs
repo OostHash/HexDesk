@@ -44,7 +44,7 @@ pub(crate) async fn factory_reset(
 
     // Ask the next launch to delete the DB once it can (before opening a connection).
     let marker = paths::factory_reset_marker();
-    std::fs::write(&marker, b"").map_err(|e| e.to_string())?;
+    hexdesk_persist::atomic_write(&marker, b"").map_err(|e| e.to_string())?;
 
     app.restart();
 }

@@ -13,8 +13,6 @@ pub(crate) async fn refresh_bulk_prices(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    let _ = std::fs::remove_file(&state.relics_run_prices_cache_path);
-
     let (by_name, by_slug) = tauri::async_runtime::spawn_blocking(fetch_relics_run_data)
         .await
         .map_err(|e| e.to_string())?;
@@ -26,7 +24,7 @@ pub(crate) async fn refresh_bulk_prices(
     let today = jiff::ZonedDateTime::now().strftime("%Y-%m-%d").to_string();
     let j = serde_json::json!({ "date": today, "by_name": &by_name, "by_slug": &by_slug });
     if let Ok(s) = serde_json::to_string(&j) {
-        let _ = std::fs::write(&state.relics_run_prices_cache_path, s);
+        let _ = hexdesk_persist::atomic_write(&state.relics_run_prices_cache_path, s.as_bytes());
     }
 
     *state.relics_run_prices.lock().map_err(|e| e.to_string())? = by_name;
@@ -122,7 +120,6 @@ pub(crate) fn fetch_relics_run_data() -> (HashMap<String, u32>, HashMap<String, 
 pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
     let path = state.relics_run_prices_cache_path.clone();
-    let _ = std::fs::remove_file(&path);
     let (by_name, by_slug) = fetch_relics_run_data();
     if by_name.is_empty() {
         return Err("bulk prices fetch returned no data".to_string());
@@ -130,7 +127,7 @@ pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, _force: bool) -> Result<
     let today = jiff::ZonedDateTime::now().strftime("%Y-%m-%d").to_string();
     let j = serde_json::json!({ "date": today, "by_name": &by_name, "by_slug": &by_slug });
     if let Ok(s) = serde_json::to_string(&j) {
-        let _ = std::fs::write(&path, s);
+        let _ = hexdesk_persist::atomic_write(&path, s.as_bytes());
     }
     *state
         .relics_run_prices

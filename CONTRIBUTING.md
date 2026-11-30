@@ -76,10 +76,17 @@ one of three kinds:
 
 ### Storage
 
-- All file and SQLite access goes through `hexdesk-persist`.
-- Files are replaced atomically, and only after the new content has been
-  validated. An existing cache is never deleted before its replacement is
-  ready.
+- App data, caches and user data are written through `hexdesk-persist`,
+  which replaces a file atomically. A replacement is written only after it
+  has been validated, and an existing cache is never deleted before its
+  replacement is ready.
+- The SQLite database is opened with `hexdesk_persist::open_database`, which
+  also runs the schema migrations. The queries stay with the code that owns
+  the data.
+- `hexdesk-logging`, `hexdesk-diag`, `hexdesk-platform` and
+  `hexdesk-capture` handle their own files: logs, diagnostics exports, game
+  files and OCR models. Development tooling and tests may use `std::fs`
+  directly.
 
 ### Concurrency
 

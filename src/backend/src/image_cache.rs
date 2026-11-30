@@ -195,7 +195,7 @@ pub(crate) async fn prewarm_image_cache(state: tauri::State<'_, AppState>) -> Re
                     std::thread::spawn(move || {
                         let url = format!("https://cdn.warframestat.us/img/{}", name);
                         if let Ok(buf) = crate::net::get(&url, Some(IMAGE_TIMEOUT)) {
-                            let _ = std::fs::write(dir.join(&name), buf);
+                            let _ = hexdesk_persist::atomic_write(&dir.join(&name), &buf);
                         }
                     })
                 })
