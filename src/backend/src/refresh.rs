@@ -1,15 +1,16 @@
-//! Background refresh loop.
+//! Background refresh.
 //!
-//! One thread ticks every five seconds over a fixed table of tasks, each with
-//! its own interval. A task that fails climbs a backoff ladder instead of
-//! retrying on its normal schedule. An outage then costs a handful of requests
-//! rather than one per interval. A success drops the task back to the ladder's foot.
+//! Every task in a fixed table runs on its own thread with its own interval,
+//! so a slow or hanging source never delays another. A task that fails climbs
+//! a backoff ladder instead of retrying on its normal schedule. An outage then
+//! costs a handful of requests rather than one per interval. A success drops
+//! the task back to the ladder's foot.
 //!
-//! Every task is a cache-ladder call, so a run whose data is still fresh is a
-//! disk read and nothing more.
+//! Tasks that go through the cache ladder in `src/backend/src/cache.rs` only
+//! read the disk while their data is still fresh.
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Emitter};
@@ -90,50 +91,60 @@ const TASKS: &[Task] = &[
     },
 ];
 
-/// Set by the manual refresh; consumed by the next tick, which then runs every
-/// task at once and tells each one to ignore its ETag.
-static FORCE_ALL: AtomicBool = AtomicBool::new(false);
+/// Raised by every manual refresh. A task thread that sees a number it has
+/// not run for yet runs at once and tells its task to ignore its ETag.
+static FORCE_GENERATION: AtomicU64 = AtomicU64::new(0);
 
 pub fn force_all() {
-    FORCE_ALL.store(true, Ordering::SeqCst);
+    FORCE_GENERATION.fetch_add(1, Ordering::SeqCst);
 }
 
+/// Starts one thread per task.
 pub fn spawn(app: AppHandle) {
-    std::thread::spawn(move || {
-        let now = Instant::now();
-        let mut due: Vec<Instant> = TASKS.iter().map(|t| first_due(t, now)).collect();
-        let mut failures: Vec<usize> = TASKS.iter().map(|_| 0).collect();
+    let launch = Instant::now();
+    for task in TASKS {
+        let app = app.clone();
+        let spawned = std::thread::Builder::new()
+            .name(format!("refresh-{}", task.name))
+            .spawn(move || run_task(&app, task, first_due(task, launch)));
+        if let Err(e) = spawned {
+            warn!(task = task.name, error = %e, "refresh thread could not be started");
+        }
+    }
+}
 
-        loop {
-            std::thread::sleep(TICK);
-            let force = FORCE_ALL.swap(false, Ordering::SeqCst);
+/// Runs `task` whenever it is due or a manual refresh asks for it, forever.
+fn run_task(app: &AppHandle, task: &'static Task, mut due: Instant) {
+    let mut failures = 0usize;
+    let mut seen_generation = FORCE_GENERATION.load(Ordering::SeqCst);
+    loop {
+        std::thread::sleep(TICK);
+        let generation = FORCE_GENERATION.load(Ordering::SeqCst);
+        let force = generation != seen_generation;
+        seen_generation = generation;
+        if !force && Instant::now() < due {
+            continue;
+        }
 
-            for (i, task) in TASKS.iter().enumerate() {
-                if !force && Instant::now() < due[i] {
-                    continue;
-                }
+        // A panic in the fetcher must not end this task's refreshes for the
+        // rest of the session.
+        let result = catch_unwind(AssertUnwindSafe(|| (task.run)(app, force)))
+            .unwrap_or_else(|_| Err(format!("{} refresh panicked", task.name)));
 
-                // A panic in one fetcher must not take the whole loop, and
-                // with it every other refresh, down with it.
-                let result = catch_unwind(AssertUnwindSafe(|| (task.run)(&app, force)))
-                    .unwrap_or_else(|_| Err(format!("{} refresh panicked", task.name)));
-
-                match result {
-                    Ok(()) => {
-                        failures[i] = 0;
-                        due[i] = Instant::now() + task.interval;
-                    }
-                    Err(e) => {
-                        warn!(task = task.name, error = %e, "refresh failed");
-                        due[i] = Instant::now() + backoff_delay(failures[i]);
-                        failures[i] = failures[i].saturating_add(1);
-                    }
-                }
-
-                let _ = app.emit(events::CACHE_STATUS, cache::statuses());
+        match result {
+            Ok(()) => {
+                failures = 0;
+                due = Instant::now() + task.interval;
+            }
+            Err(e) => {
+                warn!(task = task.name, error = %e, "refresh failed");
+                due = Instant::now() + backoff_delay(failures);
+                failures = failures.saturating_add(1);
             }
         }
-    });
+
+        let _ = app.emit(events::CACHE_STATUS, cache::statuses());
+    }
 }
 
 #[cfg(test)]
