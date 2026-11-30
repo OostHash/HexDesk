@@ -1,6 +1,6 @@
 //! WFCD `Relics.json`: what each relic drops, at which rarity.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use tracing::warn;
 
@@ -61,18 +61,29 @@ pub(crate) fn merge_relic_drops(
 
 /// Catalogues relic rewards that no item in `items` has yet, as Blueprints like
 /// every other relic reward. Returns how many were added.
+///
+/// Relics can name one reward differently: a relic that drops two Forma
+/// Blueprints lists "2X Forma Blueprint" under the same uniqueName as "Forma
+/// Blueprint". The item takes the name without a quantity, else the shortest.
 pub(crate) fn add_missing_relic_rewards(
     items: &mut Vec<WfcdItem>,
     relic_rewards: &HashMap<String, Vec<RelicReward>>,
 ) -> usize {
-    let mut known: HashSet<String> = items.iter().map(|i| i.unique_name.clone()).collect();
-    let mut missing: Vec<&RelicReward> = relic_rewards
-        .values()
-        .flatten()
-        .filter(|r| !r.unique_name.is_empty() && !r.name.is_empty())
-        .filter(|r| known.insert(r.unique_name.clone()))
-        .collect();
-    missing.sort_by(|a, b| a.unique_name.cmp(&b.unique_name));
+    let known: HashSet<&str> = items.iter().map(|i| i.unique_name.as_str()).collect();
+    let mut best: BTreeMap<&str, &RelicReward> = BTreeMap::new();
+    for r in relic_rewards.values().flatten() {
+        if r.unique_name.is_empty() || r.name.is_empty() || known.contains(r.unique_name.as_str()) {
+            continue;
+        }
+        best.entry(&r.unique_name)
+            .and_modify(|kept| {
+                if name_rank(&r.name) < name_rank(&kept.name) {
+                    *kept = r;
+                }
+            })
+            .or_insert(r);
+    }
+    let missing: Vec<RelicReward> = best.into_values().cloned().collect();
     let added = missing.len();
     items.extend(missing.into_iter().map(|r| WfcdItem {
         name: r.name.clone(),
@@ -91,6 +102,16 @@ pub(crate) fn add_missing_relic_rewards(
         masterable: None,
     }));
     added
+}
+
+/// Orders the names relics give one reward: without a quantity prefix
+/// ("2X ") first, then shorter, then alphabetically.
+fn name_rank(name: &str) -> (bool, usize, &str) {
+    let has_quantity = name
+        .split_once(' ')
+        .and_then(|(first, _)| first.strip_suffix(['X', 'x']))
+        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    (has_quantity, name.len(), name)
 }
 
 /// Relics.json reward items, uniqueName → name.
@@ -411,5 +432,27 @@ mod tests {
         assert_eq!(added.name, "Citrine Prime Systems Blueprint");
         assert_eq!(added.category, "Blueprints");
         assert_eq!(added.ducats, None, "the rarity backfill sets ducats later");
+    }
+
+    #[test]
+    fn a_reward_named_differently_by_two_relics_takes_the_name_without_a_quantity() {
+        let reward = |name: &str| RelicReward {
+            unique_name: "/Recipes/FormaBlueprint".into(),
+            name: name.into(),
+            rarity: "Bronze".into(),
+            image_name: None,
+        };
+        // Every key order the map may iterate in gives the same name.
+        for keys in [["A", "B"], ["B", "A"]] {
+            let rewards = HashMap::from([
+                (keys[0].to_string(), vec![reward("2X Forma Blueprint")]),
+                (keys[1].to_string(), vec![reward("Forma Blueprint")]),
+            ]);
+            let mut items = Vec::new();
+            assert_eq!(add_missing_relic_rewards(&mut items, &rewards), 1);
+            assert_eq!(items[0].name, "Forma Blueprint");
+        }
+        assert!(name_rank("2X Forma Blueprint") > name_rank("Forma Blueprint"));
+        assert!(!name_rank("Xaku Prime Blueprint").0);
     }
 }

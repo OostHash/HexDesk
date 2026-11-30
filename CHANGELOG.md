@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+
+- Forma Blueprint could show up as "2X Forma Blueprint" worth 25 ducats
+  after a catalogue update. It is now always Forma Blueprint, worth 0.
+
 ## [1.3.0] - 2026-11-30
 
 ### Added
