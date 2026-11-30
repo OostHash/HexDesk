@@ -22,9 +22,3 @@ pub use sets::{RewardCard, SetPart};
 
 /// Milliseconds since the Unix epoch.
 pub type Millis = i64;
-
-/// A catalogue path as the catalogue writes it: the game's paths for store
-/// items carry an extra "/StoreItems" segment.
-pub fn catalogue_path(path: &str) -> String {
-    path.replace("/Lotus/StoreItems/", "/Lotus/")
-}

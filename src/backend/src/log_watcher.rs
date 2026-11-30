@@ -498,7 +498,7 @@ pub(crate) fn collect_void_projection_state(
 
 /// Apply the local player's EE.log reward before the next memory scan completes.
 pub(crate) fn apply_reward_inventory_update(app: &tauri::AppHandle, store_path: String) {
-    let inv_path = crate::worldstate::store_to_unique(&store_path);
+    let inv_path = hexdesk_model::ItemId::from_path(&store_path).to_string();
     let state: tauri::State<AppState> = app.state();
     let (old_qty, new_qty) = {
         let mut quantities = state

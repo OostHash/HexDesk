@@ -6,7 +6,8 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use hexdesk_player::{catalogue_path, Catalogue, Inventory, Item, Millis, RecipeLine, RewardCard};
+use hexdesk_model::ItemId;
+use hexdesk_player::{Catalogue, Inventory, Item, Millis, RecipeLine, RewardCard};
 use tauri::Manager;
 
 use crate::app_state::AppState;
@@ -81,7 +82,9 @@ pub(crate) fn inventory(app: &tauri::AppHandle) -> Inventory {
         .unwrap_or_else(|e| e.into_inner())
         .iter()
     {
-        *counts.entry(catalogue_path(path)).or_insert(0) += n;
+        *counts
+            .entry(ItemId::from_path(path).to_string())
+            .or_insert(0) += n;
     }
     for (path, &n) in state
         .unique_quantities
@@ -89,7 +92,9 @@ pub(crate) fn inventory(app: &tauri::AppHandle) -> Inventory {
         .unwrap_or_else(|e| e.into_inner())
         .iter()
     {
-        counts.entry(catalogue_path(path)).or_insert(n);
+        counts
+            .entry(ItemId::from_path(path).to_string())
+            .or_insert(n);
     }
     let mut crafting: HashMap<String, i64> = HashMap::new();
     for job in state
@@ -99,7 +104,7 @@ pub(crate) fn inventory(app: &tauri::AppHandle) -> Inventory {
         .iter()
     {
         *crafting
-            .entry(catalogue_path(&job.unique_name))
+            .entry(ItemId::from_path(&job.unique_name).to_string())
             .or_insert(0) += 1;
     }
     Inventory {
@@ -134,6 +139,13 @@ pub(crate) fn get_reward_cards(app: tauri::AppHandle, paths: Vec<String>) -> Vec
                 let mut card = hexdesk_player::sets::reward_card(&catalogue, &inventory, path);
                 card.name = text.to_string();
                 return card;
+            }
+            if catalogue.item(path).is_none() {
+                hexdesk_diag::info!(
+                    relic_reward,
+                    path = %ItemId::from_path(path),
+                    "Reward path matches no catalogue item"
+                );
             }
             let card = hexdesk_player::sets::reward_card(&catalogue, &inventory, path);
             hexdesk_diag::info!(relic_reward, "Reward card: {}", card.explain(&time_of_day));

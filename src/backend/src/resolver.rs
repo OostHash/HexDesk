@@ -6,6 +6,7 @@
 
 use crate::wfcd::WfcdItem;
 use crate::wfm::to_wfm_slug;
+use hexdesk_model::{ItemIndex, NameMatch};
 use std::collections::HashMap;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -18,22 +19,13 @@ pub struct ResolvedItem {
 /// Built per call, not stored in `AppState`: the index is cheap to rebuild.
 pub struct ItemResolver {
     by_unique: HashMap<String, ResolvedItem>,
-    /// Lower-cased display name → `unique_name`.
-    by_display: HashMap<String, String>,
+    index: ItemIndex,
 }
 
 impl ItemResolver {
     pub fn from_items(items: &[WfcdItem]) -> Self {
         let mut by_unique = HashMap::with_capacity(items.len());
-        let mut by_display = HashMap::with_capacity(items.len());
-
         for item in items {
-            // First writer wins: the catalog can list one display name twice,
-            // and keeping the first keeps resolution stable.
-            by_display
-                .entry(item.name.to_lowercase())
-                .or_insert_with(|| item.unique_name.clone());
-
             by_unique.insert(
                 item.unique_name.clone(),
                 ResolvedItem {
@@ -44,33 +36,40 @@ impl ItemResolver {
             );
         }
 
-        Self {
-            by_unique,
-            by_display,
-        }
+        let index = ItemIndex::new(
+            items
+                .iter()
+                .map(|i| (i.unique_name.as_str(), i.name.as_str())),
+        );
+        Self { by_unique, index }
     }
 
     pub fn by_unique(&self, unique_name: &str) -> Option<&ResolvedItem> {
         self.by_unique.get(unique_name)
     }
 
-    /// Case-insensitive: observed labels vary in case.
+    /// Case-insensitive: observed labels vary in case. When several items
+    /// share the name, the first in catalogue order. A name that matches
+    /// nothing or several items is logged.
     pub fn by_display(&self, display_name: &str) -> Option<&ResolvedItem> {
-        let unique = self.by_display.get(&display_name.to_lowercase())?;
-        self.by_unique.get(unique)
+        let matched = self.index.resolve_name(display_name);
+        match &matched {
+            NameMatch::Known(_) => {}
+            NameMatch::Ambiguous(ids) => tracing::debug!(
+                target: "hexdesk::catalogue",
+                name = display_name,
+                candidates = ids.len(),
+                chosen = %ids[0],
+                "display name matches several items"
+            ),
+            NameMatch::Unknown => tracing::debug!(
+                target: "hexdesk::catalogue",
+                name = display_name,
+                "display name matches no item"
+            ),
+        }
+        self.by_unique.get(matched.first()?.as_str())
     }
-}
-
-/// A slug and its blueprint-suffix sibling. warframe.market lists a prime
-/// component blueprint under the suffixless slug (`nautilus_prime_systems`)
-/// while the catalog names it "... Blueprint", so a price can arrive under
-/// either spelling.
-pub fn slug_variants(slug: &str) -> [String; 2] {
-    let sibling = match slug.strip_suffix("_blueprint") {
-        Some(base) => base.to_string(),
-        None => format!("{}_blueprint", slug),
-    };
-    [slug.to_string(), sibling]
 }
 
 #[cfg(test)]
@@ -156,14 +155,15 @@ mod tests {
     }
 
     #[test]
-    fn slug_variants_adds_and_strips_blueprint_suffix() {
+    fn a_shared_display_name_resolves_to_the_first_item() {
+        let mut items = fixture();
+        let mut twin = items[1].clone();
+        twin.unique_name = "/Lotus/Upgrades/Mods/Rifle/OtherSerration".to_string();
+        items.push(twin);
+        let r = ItemResolver::from_items(&items);
         assert_eq!(
-            slug_variants("nautilus_prime_systems_blueprint"),
-            ["nautilus_prime_systems_blueprint", "nautilus_prime_systems"]
-        );
-        assert_eq!(
-            slug_variants("serration"),
-            ["serration", "serration_blueprint"]
+            r.by_display("Serration").unwrap().unique_name,
+            "/Lotus/Upgrades/Mods/Rifle/WeaponDamageAmountMod"
         );
     }
 }
