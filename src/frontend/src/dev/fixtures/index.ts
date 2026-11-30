@@ -17,7 +17,7 @@ import {
 import { rivenFixtures } from "./rivens";
 import { statisticsFixtures } from "./statistics";
 import { tradingFixtures } from "./trading";
-import { bulkPrices, changeLog, INVENTORY_ITEMS, INVENTORY_QUANTITIES, itemListStatus } from "./inventory";
+import { changeLog, INVENTORY_ITEMS, INVENTORY_QUANTITIES, itemListStatus, itemPrices } from "./inventory";
 import { appFixtures } from "./app";
 import { cardMeta, itemDetails } from "./items";
 import { overlayFixtures } from "./overlays";
@@ -58,7 +58,7 @@ export const fixtures: Fixtures = {
   get_prime_sets: primeSets,
   fetch_wfm_items: { default: (args) => [...wfmItems.default(args), ...MARKET_WFM_ITEMS], empty: () => [] },
   wfm_get_cached_prices: { default: (args) => ({ ...wfmPrices.default(args), ...MARKET_PRICES }), empty: () => ({}) },
-  get_bulk_prices: bulkPrices,
+  get_item_prices: itemPrices,
   get_change_log: changeLog,
   get_item_list_status: itemListStatus,
   get_craftable_items: craftableItems,

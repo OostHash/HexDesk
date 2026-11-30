@@ -77,9 +77,11 @@ pub struct AppState {
     /// Overlay.tsx pulls this on mount so it never misses rewards that arrived before
     /// its relic-rewards listener was registered.
     pub pending_relic_rewards: Mutex<Option<serde_json::Value>>,
-    /// relics.run daily bulk price cache: item display name (lowercase) → median sell price.
-    pub relics_run_prices: Mutex<HashMap<String, u32>>,
-    pub relics_run_prices_cache_path: PathBuf,
+    /// Every market price by slug, live and bulk. Shared with the price
+    /// queue thread.
+    pub prices: Arc<Mutex<hexdesk_market::PriceStore>>,
+    /// Where `prices` is kept between runs.
+    pub prices_path: PathBuf,
     /// Raw worldstate + Steam news from the last upstream fetch, with the time it
     /// was taken. Every window polls worldstate on its own timer, so without this
     /// two open windows mean two fetch pairs a minute against DE and Steam.

@@ -158,14 +158,12 @@ fn catalogue() {
 
 #[test]
 fn bulk_prices() {
-    let items: Vec<Value> = serde_json::from_value(fixture("pricing/items.json"))
-        .expect("the pricing items fixture is a list");
-    let (by_name, by_slug) =
-        hexdesk_market::bulk::parse(items, &fixture("pricing/price_history_latest.json"));
-    assert_snapshot(
-        "bulk-prices",
-        &serde_json::json!({ "by_name": by_name, "by_slug": by_slug }),
-    );
+    let by_slug = hexdesk_market::bulk::parse(
+        &fixture("pricing/items.json"),
+        &fixture("pricing/price_history_latest.json"),
+    )
+    .expect("the pricing fixtures are usable");
+    assert_snapshot("bulk-prices", &by_slug);
 }
 
 #[test]

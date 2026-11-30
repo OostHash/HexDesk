@@ -52,9 +52,6 @@ pub(crate) struct CachedItem {
     /// Ducat trade-in value from the WFCD catalog (prime parts/blueprints only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) ducat_price: Option<u32>,
-    /// Last-fetched warframe.market 48-hour median sell price (platinum).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) wfm_price: Option<u32>,
     /// Whether this item is currently vaulted (None = not applicable / unknown).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) vaulted: Option<bool>,
@@ -70,10 +67,6 @@ pub(crate) struct CachedItem {
     /// Whether levelling this item grants mastery XP (from WFCD).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) masterable: Option<bool>,
-    /// True when this item is listed and tradeable on warframe.market.
-    /// Set to false if a WFM price fetch confirmed the item is not listed.
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub(crate) tradeable_wfm: bool,
     /// True when this item was detected via the FlavourItems array (glyphs, skins,
     /// colour palettes, animation sets, etc.).
     #[serde(default, skip_serializing_if = "is_false")]
@@ -175,7 +168,6 @@ pub(crate) fn build_inventory_from_blob(params: BlobBuildParams<'_>) -> Inventor
         path_to_tradable,
         path_to_masterable,
         relic_drops,
-        existing_wfm_prices,
         excluded_paths,
         stackable_paths,
     } = params;
@@ -342,7 +334,7 @@ pub(crate) fn build_inventory_from_blob(params: BlobBuildParams<'_>) -> Inventor
         }
     }
 
-    // Catalog-derived fields + carry forward fetched WFM prices.
+    // Catalog-derived fields.
     for (path, item) in items.iter_mut() {
         item.ducat_price = path_to_ducat.get(path).copied();
         item.vaulted = path_to_vaulted.get(path).copied();
@@ -350,14 +342,6 @@ pub(crate) fn build_inventory_from_blob(params: BlobBuildParams<'_>) -> Inventor
         item.masterable = path_to_masterable.get(path).copied();
         item.category = path_to_category.get(path).cloned().unwrap_or_default();
         item.relic_reward = relic_drops.contains_key(path.as_str());
-        let tradeable =
-            item.ducat_price.is_some() || matches!(item.category.as_str(), "Mods" | "Arcanes");
-        item.tradeable_wfm = tradeable;
-        if tradeable {
-            if let Some(&p) = existing_wfm_prices.get(path) {
-                item.wfm_price = Some(p);
-            }
-        }
     }
 
     for path in excluded_paths {

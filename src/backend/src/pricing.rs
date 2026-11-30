@@ -1,97 +1,197 @@
+//! Market prices: the one price store, kept on disk, and the daily bulk
+//! prices that fill it.
+
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::Path;
+use std::sync::Mutex;
+
+use hexdesk_market::PriceStore;
 use tauri::{Emitter, Manager, State};
+use tracing::{info, warn};
 
 use crate::app_state::AppState;
 use crate::{cache, refresh};
 
-/// Delete the bulk price cache and re-fetch from the HexDeskPricing mirror.
-/// Updates both relics_run_prices and the WFM price cache in-place.
-#[tauri::command]
-pub(crate) async fn refresh_bulk_prices(
-    app: tauri::AppHandle,
-    state: State<'_, AppState>,
-) -> Result<(), String> {
-    let (by_name, by_slug) = tauri::async_runtime::spawn_blocking(fetch_relics_run_data)
-        .await
-        .map_err(|e| e.to_string())?;
+/// Where the bulk price files and their ETags are kept between refreshes.
+const BULK_DIR: &str = "bulk_prices";
 
-    if by_name.is_empty() {
-        return Err("Failed to fetch bulk prices — check your internet connection.".to_string());
-    }
-
-    let today = jiff::ZonedDateTime::now().strftime("%Y-%m-%d").to_string();
-    let j = serde_json::json!({ "date": today, "by_name": &by_name, "by_slug": &by_slug });
-    if let Ok(s) = serde_json::to_string(&j) {
-        let _ = hexdesk_persist::atomic_write(&state.relics_run_prices_cache_path, s.as_bytes());
-    }
-
-    *state.relics_run_prices.lock().map_err(|e| e.to_string())? = by_name;
-    for (slug, price) in by_slug {
-        state.wfm.cache_price(slug, Some(price));
-    }
-    let _ = app.emit(crate::events::BULK_PRICES_UPDATED, ());
-    Ok(())
+/// The price store kept at `path`; empty when there is none.
+pub(crate) fn load_store(path: &Path) -> PriceStore {
+    std::fs::read(path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or_default()
 }
 
-/// Return the in-memory bulk price map (lowercase display name → plat).
-/// Loaded at startup from relics_run_prices.json and refreshed daily.
+/// Writes `store` to `path` in one atomic write.
+pub(crate) fn save_store(path: &Path, store: &Mutex<PriceStore>) {
+    let bytes = {
+        let store = store.lock().unwrap_or_else(|e| e.into_inner());
+        serde_json::to_vec(&*store)
+    };
+    match bytes {
+        Ok(bytes) => {
+            if let Err(e) = hexdesk_persist::atomic_write(path, &bytes) {
+                warn!("cannot store the prices: {e}");
+            }
+        }
+        Err(e) => warn!("cannot serialize the prices: {e}"),
+    }
+}
+
+/// The current price of every catalogue item warframe.market lists, by
+/// unique name. Items without a current price are left out.
 #[tauri::command]
-pub(crate) fn get_bulk_prices(state: State<'_, AppState>) -> HashMap<String, u32> {
+pub(crate) fn get_item_prices(state: State<'_, AppState>) -> HashMap<String, u32> {
+    item_prices(&state)
+}
+
+/// See [`get_item_prices`].
+pub(crate) fn item_prices(state: &AppState) -> HashMap<String, u32> {
+    let now = cache::now_unix();
+    let entries = crate::market::entries(&state.catalogue(), &state.market());
+    let store = state.prices.lock().unwrap_or_else(|e| e.into_inner());
+    entries
+        .into_iter()
+        .filter_map(|(unique, entry)| {
+            let plat = store.get(&entry.item?.slug, now)?.plat?;
+            Some((unique, plat))
+        })
+        .collect()
+}
+
+/// Fetches the bulk prices again, whether or not they changed.
+#[tauri::command]
+pub(crate) async fn refresh_bulk_prices(app: tauri::AppHandle) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || refresh_bulk_prices_task(&app, true))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// One bulk price file: downloaded when its ETag changed, else the stored
+/// copy, with whether it was downloaded. The body is `None` when it is
+/// neither downloaded nor stored.
+fn bulk_file(
+    dir: &Path,
+    name: &str,
+    url: &str,
+    etags: &mut HashMap<String, String>,
+    force: bool,
+) -> Result<(Option<serde_json::Value>, bool), String> {
+    let path = dir.join(format!("{name}.json"));
+    let stored = || {
+        std::fs::read(&path)
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+    };
+    let etag = if force {
+        None
+    } else {
+        etags.get(name).cloned()
+    };
+    match cache::get_conditional(url, etag.as_deref())? {
+        cache::Fetched::NotModified => Ok((stored(), false)),
+        cache::Fetched::New(body, new_etag) => {
+            if let Err(e) = hexdesk_persist::atomic_write(&path, body.as_bytes()) {
+                warn!("cannot store {name}: {e}");
+            }
+            match new_etag {
+                Some(tag) => etags.insert(name.to_string(), tag),
+                None => etags.remove(name),
+            };
+            Ok((serde_json::from_str(&body).ok(), true))
+        }
+    }
+}
+
+/// Puts the bulk prices of the day in the price store when a bulk file
+/// changed, or when the store holds no current bulk price. A price file
+/// without its item list is refused: its prices would land under guessed
+/// slugs.
+pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let dir = crate::paths::cache_dir().join(BULK_DIR);
+    let _ = std::fs::create_dir_all(&dir);
+    let etags_path = dir.join("etags.json");
+    let mut etags: HashMap<String, String> = std::fs::read(&etags_path)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default();
+
+    let report = |source, warning: Option<String>| {
+        cache::set_status(
+            "bulk-prices",
+            cache::CacheStatus {
+                source,
+                last_updated: Some(cache::now_unix()),
+                warning,
+            },
+        )
+    };
+    let has_bulk = |now| {
+        state
+            .prices
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .has_bulk(now)
+    };
+
+    let fetched = bulk_file(
+        &dir,
+        "items",
+        &hexdesk_market::bulk::items().url,
+        &mut etags,
+        force,
+    )
+    .and_then(|items| {
+        let prices = bulk_file(
+            &dir,
+            "prices",
+            &hexdesk_market::bulk::prices().url,
+            &mut etags,
+            force,
+        )?;
+        Ok((items, prices))
+    });
+    if let Ok(bytes) = serde_json::to_vec(&etags) {
+        let _ = hexdesk_persist::atomic_write(&etags_path, &bytes);
+    }
+    let ((items, items_new), (prices, prices_new)) = match fetched {
+        Ok(files) => files,
+        Err(e) => {
+            let source = if has_bulk(cache::now_unix()) {
+                cache::Source::Stale
+            } else {
+                cache::Source::Fallback
+            };
+            report(
+                source,
+                Some(format!("bulk prices: the refresh failed: {e}")),
+            );
+            return Err(e);
+        }
+    };
+
+    let now = cache::now_unix();
+    if !items_new && !prices_new && has_bulk(now) {
+        report(cache::Source::Fresh, None);
+        return Ok(());
+    }
+    let by_slug =
+        hexdesk_market::bulk::parse(&items.unwrap_or_default(), &prices.unwrap_or_default())
+            .map_err(|e| {
+                let message = format!("bulk prices: {e}");
+                report(cache::Source::Stale, Some(message.clone()));
+                message
+            })?;
+    info!(target: "hexdesk::market", prices = by_slug.len(), "bulk prices stored");
     state
-        .relics_run_prices
+        .prices
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .clone()
-}
-
-/// Load today's relics.run price cache from disk.
-/// Returns (by_name, by_slug) or None if missing/stale.
-pub(crate) fn load_relics_run_cache(
-    path: &PathBuf,
-) -> Option<(HashMap<String, u32>, HashMap<String, u32>)> {
-    let s = std::fs::read_to_string(path).ok()?;
-    let v: serde_json::Value = serde_json::from_str(&s).ok()?;
-    let today = jiff::ZonedDateTime::now().strftime("%Y-%m-%d").to_string();
-    if v.get("date").and_then(|d| d.as_str()) != Some(today.as_str()) {
-        return None;
-    }
-    let by_name: HashMap<String, u32> = serde_json::from_value(v["by_name"].clone()).ok()?;
-    let by_slug: HashMap<String, u32> = serde_json::from_value(v["by_slug"].clone()).ok()?;
-    Some((by_name, by_slug))
-}
-
-/// The bulk prices from the HexDeskPricing mirror, as (by lower-cased name,
-/// by slug). Empty when a file could not be loaded.
-#[tracing::instrument(target = "hexdesk::market", level = "debug", skip_all)]
-pub(crate) fn fetch_relics_run_data() -> (HashMap<String, u32>, HashMap<String, u32>) {
-    let items =
-        crate::net::get_json::<Vec<serde_json::Value>>(&hexdesk_market::bulk::items().url, None)
-            .unwrap_or_default();
-    let prices: serde_json::Value =
-        crate::net::get_json(&hexdesk_market::bulk::prices().url, None).unwrap_or_default();
-    hexdesk_market::bulk::parse(items, &prices)
-}
-
-pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
-    let state = app.state::<AppState>();
-    let path = state.relics_run_prices_cache_path.clone();
-    let (by_name, by_slug) = fetch_relics_run_data();
-    if by_name.is_empty() {
-        return Err("bulk prices fetch returned no data".to_string());
-    }
-    let today = jiff::ZonedDateTime::now().strftime("%Y-%m-%d").to_string();
-    let j = serde_json::json!({ "date": today, "by_name": &by_name, "by_slug": &by_slug });
-    if let Ok(s) = serde_json::to_string(&j) {
-        let _ = hexdesk_persist::atomic_write(&path, s.as_bytes());
-    }
-    *state
-        .relics_run_prices
-        .lock()
-        .unwrap_or_else(|e| e.into_inner()) = by_name;
-    for (slug, price) in by_slug {
-        state.wfm.cache_price(slug, Some(price));
-    }
+        .set_bulk(by_slug, now);
+    save_store(&state.prices_path, &state.prices);
+    report(cache::Source::Refreshed, None);
     let _ = app.emit(crate::events::BULK_PRICES_UPDATED, ());
     Ok(())
 }

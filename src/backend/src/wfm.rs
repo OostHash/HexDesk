@@ -113,8 +113,6 @@ fn method_name(method: Method) -> &'static str {
 
 pub struct Wfm {
     session: Mutex<Option<WfmSession>>,
-    /// slug → (price, fetched_at). None price = unlisted. Shared with the prefetch thread.
-    price_cache: Mutex<std::collections::HashMap<String, (Option<u32>, Instant)>>,
     /// Top-items-by-volume result, cached in memory for the session.
     top_cache: Mutex<Option<(Instant, Vec<WfmTopItem>)>>,
     /// Prime-set (name, slug) pairs, fetched once per session.
@@ -125,7 +123,6 @@ impl Default for Wfm {
     fn default() -> Self {
         Self {
             session: Mutex::new(None),
-            price_cache: Mutex::new(std::collections::HashMap::new()),
             top_cache: Mutex::new(None),
             prime_sets_cache: Mutex::new(None),
         }
@@ -706,69 +703,6 @@ impl Wfm {
             .and_then(|r| r.into_json::<serde_json::Value>().ok())
             .map(|json| parse::prime_sets(&json))
             .unwrap_or_default()
-    }
-
-    // ── Price cache ───────────────────────────────────────────────────────────
-
-    /// How long a "not listed" entry stays cached before we re-check.
-    const NEGATIVE_PRICE_TTL: Duration = Duration::from_secs(60 * 60);
-    /// How long a priced entry stays cached before we re-check.
-    const POSITIVE_PRICE_TTL: Duration = Duration::from_secs(6 * 60 * 60);
-
-    fn price_entry_live(price: Option<u32>, fetched_at: Instant) -> bool {
-        let ttl = if price.is_some() {
-            Self::POSITIVE_PRICE_TTL
-        } else {
-            Self::NEGATIVE_PRICE_TTL
-        };
-        fetched_at.elapsed() < ttl
-    }
-
-    /// The cached price for a slug when the entry is still live: `Some(price_opt)`
-    /// when the slug was fetched recently, `None` when never fetched or TTL expired.
-    pub fn cached_price(&self, slug: &str) -> Option<Option<u32>> {
-        let guard = self.price_cache.lock().unwrap_or_else(|e| e.into_inner());
-        guard.get(slug).and_then(|&(price, ts)| {
-            if Self::price_entry_live(price, ts) {
-                Some(price)
-            } else {
-                None
-            }
-        })
-    }
-
-    pub fn is_price_cached(&self, slug: &str) -> bool {
-        self.cached_price(slug).is_some()
-    }
-
-    pub fn cache_price(&self, slug: String, price: Option<u32>) {
-        self.price_cache
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .insert(slug, (price, Instant::now()));
-    }
-
-    pub fn uncache_price(&self, slug: &str) {
-        self.price_cache
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .remove(slug);
-    }
-
-    /// A clone of the whole slug → price cache (live entries only).
-    pub fn cached_prices(&self) -> std::collections::HashMap<String, Option<u32>> {
-        self.price_cache
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .iter()
-            .filter_map(|(slug, &(price, ts))| {
-                if Self::price_entry_live(price, ts) {
-                    Some((slug.clone(), price))
-                } else {
-                    None
-                }
-            })
-            .collect()
     }
 
     // ── Top items cache ───────────────────────────────────────────────────────

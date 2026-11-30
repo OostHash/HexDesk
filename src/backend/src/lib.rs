@@ -4,13 +4,12 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use tauri::{Emitter, Manager, State};
+use tauri::{Manager, State};
 use tracing::info;
 
 use app_state::{load_corrections, AppState};
 use image_cache::serve_image_files;
 use inventory_state::{is_unique_path, load_inventory_state_cache};
-use pricing::{fetch_relics_run_data, load_relics_run_cache};
 use wfm::Wfm;
 use window_state::{restore_window_state, save_window_state};
 
@@ -78,7 +77,6 @@ pub struct BlobBuildParams<'a> {
     path_to_tradable: &'a HashMap<String, bool>,
     path_to_masterable: &'a HashMap<String, bool>,
     relic_drops: &'a HashMap<String, Vec<String>>,
-    existing_wfm_prices: &'a HashMap<String, u32>,
     excluded_paths: &'a std::collections::HashSet<String>,
     stackable_paths: &'a std::collections::HashSet<String>,
 }
@@ -91,8 +89,6 @@ struct InitialState {
     unique: HashMap<String, i64>,
     mods: HashMap<String, hexdesk_blob::ModCount>,
     auction_ids: Vec<String>,
-    relics_run_prices: HashMap<String, u32>,
-    wfm_prices: HashMap<String, Option<u32>>,
     corrections: HashMap<String, app_state::CorrectionEntry>,
 }
 
@@ -123,7 +119,6 @@ struct InitialCachePaths<'a> {
     catalogue_path: &'a std::path::PathBuf,
     inventory_state_cache_path: &'a std::path::PathBuf,
     auction_ids_path: &'a std::path::PathBuf,
-    relics_run_prices_cache_path: &'a std::path::PathBuf,
     corrections_path: &'a std::path::PathBuf,
 }
 
@@ -132,7 +127,6 @@ fn load_initial_state(paths: InitialCachePaths<'_>) -> InitialState {
         catalogue_path,
         inventory_state_cache_path,
         auction_ids_path,
-        relics_run_prices_cache_path,
         corrections_path,
     } = paths;
     // Inventory state → split into quantities, uniques, mods.
@@ -188,15 +182,6 @@ fn load_initial_state(paths: InitialCachePaths<'_>) -> InitialState {
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default();
 
-    let relics_run = load_relics_run_cache(relics_run_prices_cache_path);
-    let relics_run_prices = relics_run
-        .as_ref()
-        .map(|(by_name, _)| by_name.clone())
-        .unwrap_or_default();
-    let wfm_prices: HashMap<String, Option<u32>> = relics_run
-        .map(|(_, by_slug)| by_slug.into_iter().map(|(k, v)| (k, Some(v))).collect())
-        .unwrap_or_default();
-
     let corrections = load_corrections(corrections_path);
     let catalogue = catalogue::load_catalogue(catalogue_path, corrections.clone());
 
@@ -206,8 +191,6 @@ fn load_initial_state(paths: InitialCachePaths<'_>) -> InitialState {
         unique,
         mods,
         auction_ids,
-        relics_run_prices,
-        wfm_prices,
         corrections,
     }
 }
@@ -279,48 +262,6 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             app: app.handle().clone(),
             flag: state.monitor_active.clone(),
             relic_rewards: relic_rewards_map,
-        });
-    }
-
-    // Background: load relics.run prices.
-    {
-        let app_handle = app.handle().clone();
-        tauri::async_runtime::spawn(async move {
-            let state = app_handle.state::<AppState>();
-            let (by_name, by_slug) = match load_relics_run_cache(
-                &state.relics_run_prices_cache_path,
-            ) {
-                Some(cached) => cached,
-                None => {
-                    let data = tauri::async_runtime::spawn_blocking(fetch_relics_run_data)
-                        .await
-                        .unwrap_or_default();
-                    if !data.0.is_empty() {
-                        let today = jiff::ZonedDateTime::now().strftime("%Y-%m-%d").to_string();
-                        let j = serde_json::json!({ "date": today, "by_name": &data.0, "by_slug": &data.1 });
-                        if let Ok(s) = serde_json::to_string(&j) {
-                            let _ = hexdesk_persist::atomic_write(
-                                &state.relics_run_prices_cache_path,
-                                s.as_bytes(),
-                            );
-                        }
-                    }
-                    data
-                }
-            };
-            if by_name.is_empty() {
-                return;
-            }
-            *state
-                .relics_run_prices
-                .lock()
-                .unwrap_or_else(|e| e.into_inner()) = by_name;
-            for (slug, price) in by_slug {
-                if !state.wfm.is_price_cached(&slug) {
-                    state.wfm.cache_price(slug, Some(price));
-                }
-            }
-            let _ = app_handle.emit(events::BULK_PRICES_UPDATED, ());
         });
     }
 
@@ -403,7 +344,7 @@ pub fn run() {
     let img_cache_dir = cache_dir.join("img_cache");
     let _ = std::fs::create_dir_all(&img_cache_dir);
     let auction_ids_path = data_dir.join("auction_ids.json");
-    let relics_run_prices_cache_path = cache_dir.join("relics_run_prices.json");
+    let prices_path = cache_dir.join("prices.json");
 
     // ── Factory reset ──────────────────────────────────────────────────────
     let reset_marker = paths::factory_reset_marker();
@@ -431,7 +372,7 @@ pub fn run() {
         const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
         if settings.snapshot().last_version() != Some(CURRENT_VERSION) {
             let _ = std::fs::remove_file(&catalogue_path);
-            // Files earlier versions kept the catalogue in.
+            // Files earlier versions kept the catalogue and the bulk prices in.
             for name in [
                 "items_cache.json",
                 "recipes_cache.json",
@@ -439,6 +380,7 @@ pub fn run() {
                 "relic_rewards_cache.json",
                 "syndicate_catalog.json",
                 "drop-data-v1.json",
+                "relics_run_prices.json",
             ] {
                 let _ = std::fs::remove_file(cache_dir.join(name));
             }
@@ -457,7 +399,6 @@ pub fn run() {
         catalogue_path: &catalogue_path,
         inventory_state_cache_path: &inventory_state_cache_path,
         auction_ids_path: &auction_ids_path,
-        relics_run_prices_cache_path: &relics_run_prices_cache_path,
         corrections_path: &config_dir.join("corrections.json"),
     });
 
@@ -485,13 +426,7 @@ pub fn run() {
             current_mods: Arc::new(Mutex::new(initial.mods)),
             current_crafting: Arc::new(Mutex::new(vec![])),
             monitor_active: Arc::new(AtomicBool::new(false)),
-            wfm: {
-                let w = Arc::new(Wfm::new());
-                for (slug, price) in initial.wfm_prices {
-                    w.cache_price(slug, price);
-                }
-                w
-            },
+            wfm: Arc::new(Wfm::new()),
             wfm_price_queue: Arc::new(Mutex::new(std::collections::VecDeque::new())),
             wfm_priority_queue: Arc::new(Mutex::new(std::collections::VecDeque::new())),
             wfm_queue_started: Arc::new(AtomicBool::new(false)),
@@ -502,8 +437,8 @@ pub fn run() {
             img_server_port: Mutex::new(0),
             local_player_name: Arc::new(Mutex::new(None)),
             pending_relic_rewards: Mutex::new(None),
-            relics_run_prices: Mutex::new(initial.relics_run_prices),
-            relics_run_prices_cache_path,
+            prices: Arc::new(Mutex::new(pricing::load_store(&prices_path))),
+            prices_path,
             worldstate_cache: Mutex::new(None),
             corrections: initial.corrections,
             force_pid_check: Arc::new(AtomicBool::new(false)),
@@ -548,7 +483,7 @@ pub fn run() {
             wfm_top::get_wfm_top_items,
             wfm_commands::get_item_price,
             pricing::refresh_bulk_prices,
-            pricing::get_bulk_prices,
+            pricing::get_item_prices,
             updater::check_for_update,
             updater::install_update,
             lifecycle::factory_reset,

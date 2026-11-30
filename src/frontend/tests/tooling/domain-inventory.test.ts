@@ -44,7 +44,7 @@ const own = (o: Partial<Ownership> = {}): Ownership => ({ quantities: { "/a": 2,
 const ctx = (o: Partial<InventoryContext> = {}): InventoryContext => ({
   items,
   own: own(),
-  prices: new Map([["ash prime systems", 20]]),
+  prices: new Map([["/a", 20]]),
   lastChanged: { "/c": 1000 },
   mods: { "/m": { total: 3, by_rank: { "0": 1, "10": 2 } } },
   ...o,
