@@ -1,0 +1,18 @@
+[package]
+name = "hexdesk-worldstate"
+version.workspace = true
+description = "HexDesk worldstate: the DE worldstate, its names and Steam news, parsed without any I/O"
+authors = ["HexDesk contributors"]
+edition = "2021"
+license = "GPL-3.0-only"
+repository = "https://github.com/OostHash/HexDesk"
+publish = false
+
+[lib]
+name = "hexdesk_worldstate"
+
+# Same versions and features as the backend crate, so the lock file gains no
+# new packages.
+[dependencies]
+hexdesk-model = { path = "../model" }
+serde_json = "1"

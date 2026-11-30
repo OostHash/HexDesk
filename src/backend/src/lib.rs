@@ -386,7 +386,7 @@ pub fn run() {
             pending_relic_rewards: Mutex::new(None),
             prices: Arc::new(Mutex::new(pricing::load_store(&prices_path))),
             prices_path,
-            worldstate_cache: Mutex::new(None),
+            worldstate: worldstate::Published::new(&cache_dir),
             corrections: initial.corrections,
             force_pid_check: Arc::new(AtomicBool::new(false)),
             game_running: Arc::new(AtomicBool::new(false)),

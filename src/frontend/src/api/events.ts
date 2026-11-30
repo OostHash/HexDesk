@@ -54,6 +54,8 @@ export interface EventMap {
   /** Check for updates chosen in the tray menu. */
   "tray-check-update": unknown;
   "catalogue-updated": number;
+  /** A new worldstate, new names for it or new news was published. */
+  "worldstate-updated": unknown;
   "inventory-update": InventoryUpdatePayload;
   /** Memory blob capture: "scanning" when it starts, "done" with a summary. */
   "blob-status": { stage: string; detail: string };

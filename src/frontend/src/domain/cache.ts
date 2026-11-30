@@ -34,6 +34,8 @@ export function cacheAge(lastUpdated: number | null, nowMs: number): string {
 
 const CACHE_LABEL: Readonly<Record<string, string>> = {
   worldstate: "Worldstate",
+  "worldstate-names": "Worldstate Names",
+  news: "News",
   "bulk-prices": "Bulk Prices",
   catalogue: "Catalogue",
   "market-items": "Market Items",

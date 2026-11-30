@@ -26,9 +26,16 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   from an earlier version is converted on the next start.
 - The highest rank for a mod or arcane order on warframe.market is found by
   the item itself instead of by its name.
+- The worldstate is fetched in the background and Timers updates as soon as
+  a new one arrives. News is fetched every 30 minutes instead of every
+  minute. The Data panel shows the worldstate, its names and the news
+  separately, and only reports a refresh when new data arrived.
 
 ### Fixed
 
+- Timers and fissure alerts could show node ids and internal paths for a
+  whole session when the names failed to load at start. The names are now
+  kept on disk and fetched again within minutes when they are missing.
 - Forma Blueprint could show up as "2X Forma Blueprint" worth 25 ducats
   after a catalogue update. It is now always Forma Blueprint, worth 0.
 - Inventory → Items could hide an item you own when another item has the

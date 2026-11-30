@@ -30,6 +30,8 @@ pub const RIVEN_UNVEILED: &str = "riven-unveiled";
 pub const INVENTORY_UPDATE: &str = "inventory-update";
 pub const INVENTORY_REWARD: &str = "inventory-reward";
 pub const CATALOGUE_UPDATED: &str = "catalogue-updated";
+/// A new worldstate, new names for it or new news was published.
+pub const WORLDSTATE_UPDATED: &str = "worldstate-updated";
 pub const BULK_PRICES_UPDATED: &str = "bulk-prices-updated";
 pub const TRADE_COMPLETED: &str = "trade-completed";
 

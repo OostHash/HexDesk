@@ -11,12 +11,6 @@ use crate::wfm::Wfm;
 
 use crate::monitor::CraftingJob;
 
-type WorldstateCache = (
-    std::time::Instant,
-    Arc<serde_json::Value>,
-    Arc<serde_json::Value>,
-);
-
 /// Bundled corrections file embedded at compile time. Never absent at runtime.
 const BUNDLED_CORRECTIONS: &str = include_str!("../resources/corrections.json");
 
@@ -84,13 +78,9 @@ pub struct AppState {
     pub prices: Arc<Mutex<hexdesk_market::PriceStore>>,
     /// Where `prices` is kept between runs.
     pub prices_path: PathBuf,
-    /// Raw worldstate + Steam news from the last upstream fetch, with the time it
-    /// was taken. Every window polls worldstate on its own timer, so without this
-    /// two open windows mean two fetch pairs a minute against DE and Steam.
-    /// Only the network payload is cached — parsing still runs per call, so
-    /// activation/expiry filtering stays anchored to the current time. Held
-    /// behind `Arc` so serving a hit shares the ~1MB tree instead of cloning it.
-    pub worldstate_cache: Mutex<Option<WorldstateCache>>,
+    /// The worldstate, its names and the news as the refresh tasks last
+    /// published them.
+    pub worldstate: crate::worldstate::Published,
     /// Merged bundled + user corrections: path → entry.
     /// Bundled file is embedded at compile time; user file from data dir overrides on a per-path basis.
     pub corrections: HashMap<String, CorrectionEntry>,
