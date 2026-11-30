@@ -1,0 +1,250 @@
+//! Requests against a scripted server on the loopback interface.
+
+use super::*;
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::sync::Mutex;
+
+/// One scripted answer: what to send, after how long.
+struct Answer {
+    status: u16,
+    headers: Vec<(&'static str, String)>,
+    body: Vec<u8>,
+    delay: Duration,
+}
+
+fn answer(status: u16, body: &str) -> Answer {
+    Answer {
+        status,
+        headers: Vec::new(),
+        body: body.as_bytes().to_vec(),
+        delay: Duration::ZERO,
+    }
+}
+
+/// What the server received: the request head (lower case) and the body.
+#[derive(Debug, Clone)]
+struct Received {
+    head: String,
+    body: Vec<u8>,
+}
+
+/// Serves `answers` in order, one per connection, and records the requests.
+fn serve(answers: Vec<Answer>) -> (String, Arc<Mutex<Vec<Received>>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let received = Arc::new(Mutex::new(Vec::new()));
+    let log = Arc::clone(&received);
+    std::thread::spawn(move || {
+        for answer in answers {
+            let Ok((mut stream, _)) = listener.accept() else {
+                return;
+            };
+            let mut data = Vec::new();
+            let mut buf = [0u8; 4096];
+            let head_end = loop {
+                let n = stream.read(&mut buf).unwrap_or(0);
+                if n == 0 {
+                    break None;
+                }
+                data.extend_from_slice(&buf[..n]);
+                if let Some(i) = data.windows(4).position(|w| w == b"\r\n\r\n") {
+                    break Some(i + 4);
+                }
+            };
+            let Some(head_end) = head_end else { continue };
+            let head = String::from_utf8_lossy(&data[..head_end]).to_lowercase();
+            let length = head
+                .lines()
+                .find_map(|l| l.strip_prefix("content-length:"))
+                .and_then(|v| v.trim().parse::<usize>().ok())
+                .unwrap_or(0);
+            while data.len() < head_end + length {
+                let n = stream.read(&mut buf).unwrap_or(0);
+                if n == 0 {
+                    break;
+                }
+                data.extend_from_slice(&buf[..n]);
+            }
+            log.lock().unwrap().push(Received {
+                head,
+                body: data[head_end..].to_vec(),
+            });
+
+            std::thread::sleep(answer.delay);
+            let mut out = format!(
+                "HTTP/1.1 {} X\r\nContent-Length: {}\r\nConnection: close\r\n",
+                answer.status,
+                answer.body.len()
+            );
+            for (name, value) in &answer.headers {
+                out.push_str(&format!("{name}: {value}\r\n"));
+            }
+            out.push_str("\r\n");
+            let _ = stream.write_all(out.as_bytes());
+            let _ = stream.write_all(&answer.body);
+        }
+    });
+    (url, received)
+}
+
+fn client() -> Client {
+    Client::new(Config {
+        retry_delays: vec![Duration::from_millis(10), Duration::from_millis(10)],
+        ..Config::default()
+    })
+}
+
+#[test]
+fn a_get_returns_status_headers_and_body_and_sends_the_user_agent() {
+    let (url, received) = serve(vec![Answer {
+        headers: vec![("ETag", "\"v1\"".to_string())],
+        ..answer(200, "hello")
+    }]);
+    let response = client().send(&Request::get(format!("{url}/a"))).unwrap();
+    assert_eq!(response.status, 200);
+    assert_eq!(response.body, b"hello");
+    assert_eq!(response.header("etag"), Some("\"v1\""));
+    let head = &received.lock().unwrap()[0].head;
+    assert!(head.starts_with("get /a "));
+    assert!(head.contains(&format!(
+        "user-agent: hexdesk/{}",
+        env!("CARGO_PKG_VERSION")
+    )));
+}
+
+#[test]
+fn an_error_status_is_a_response() {
+    let (url, _) = serve(vec![answer(404, "missing")]);
+    let response = client().send(&Request::get(url)).unwrap();
+    assert_eq!(response.status, 404);
+    assert_eq!(response.body, b"missing");
+}
+
+#[test]
+fn an_etag_asks_for_304() {
+    let (url, received) = serve(vec![answer(304, "")]);
+    let options = Options {
+        etag: Some("\"v1\"".to_string()),
+        ..Options::default()
+    };
+    let response = client().send_with(&Request::get(url), &options).unwrap();
+    assert_eq!(response.status, 304);
+    assert!(received.lock().unwrap()[0]
+        .head
+        .contains("if-none-match: \"v1\""));
+}
+
+#[test]
+fn a_get_is_retried_after_a_temporary_server_error() {
+    let (url, received) = serve(vec![answer(503, ""), answer(502, ""), answer(200, "ok")]);
+    let response = client().send(&Request::get(url)).unwrap();
+    assert_eq!(response.status, 200);
+    assert_eq!(received.lock().unwrap().len(), 3);
+}
+
+#[test]
+fn retries_stop_when_the_delays_run_out() {
+    let (url, received) = serve(vec![answer(503, ""), answer(503, ""), answer(503, "")]);
+    let response = client().send(&Request::get(url)).unwrap();
+    assert_eq!(response.status, 503);
+    assert_eq!(received.lock().unwrap().len(), 3);
+}
+
+#[test]
+fn a_client_error_is_not_retried() {
+    let (url, received) = serve(vec![answer(404, ""), answer(200, "")]);
+    let response = client().send(&Request::get(url)).unwrap();
+    assert_eq!(response.status, 404);
+    assert_eq!(received.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn a_429_waits_for_retry_after() {
+    let (url, received) = serve(vec![
+        Answer {
+            headers: vec![("Retry-After", "1".to_string())],
+            ..answer(429, "")
+        },
+        answer(200, "ok"),
+    ]);
+    let started = Instant::now();
+    let response = client().send(&Request::get(url)).unwrap();
+    assert_eq!(response.status, 200);
+    assert!(started.elapsed() >= Duration::from_secs(1));
+    assert_eq!(received.lock().unwrap().len(), 2);
+}
+
+#[test]
+fn a_post_sends_its_body_and_is_not_retried() {
+    let (url, received) = serve(vec![answer(503, ""), answer(200, "")]);
+    let request = Request::json(Method::Post, url, b"{\"a\":1}".to_vec());
+    let response = client().send(&request).unwrap();
+    assert_eq!(response.status, 503);
+    let received = received.lock().unwrap();
+    assert_eq!(received.len(), 1);
+    assert_eq!(received[0].body, b"{\"a\":1}");
+    assert!(received[0].head.contains("content-type: application/json"));
+}
+
+#[test]
+fn a_slow_answer_times_out() {
+    let (url, _) = serve(vec![Answer {
+        delay: Duration::from_secs(2),
+        ..answer(200, "late")
+    }]);
+    let client = Client::new(Config {
+        retry_delays: Vec::new(),
+        ..Config::default()
+    });
+    let options = Options {
+        timeout: Some(Duration::from_millis(300)),
+        ..Options::default()
+    };
+    let error = client.send_with(&Request::get(url), &options).unwrap_err();
+    assert!(matches!(error, NetError::Timeout { .. }), "{error:?}");
+}
+
+#[test]
+fn a_body_over_the_limit_is_refused() {
+    let (url, _) = serve(vec![answer(200, "0123456789")]);
+    let client = Client::new(Config {
+        max_body_bytes: 4,
+        retry_delays: Vec::new(),
+        ..Config::default()
+    });
+    let error = client.send(&Request::get(url)).unwrap_err();
+    assert!(matches!(error, NetError::BodyTooLarge { .. }), "{error:?}");
+}
+
+#[test]
+fn a_refused_connection_is_a_temporary_transport_error() {
+    // Bind and drop, so nothing listens on the port.
+    let port = TcpListener::bind("127.0.0.1:0")
+        .unwrap()
+        .local_addr()
+        .unwrap()
+        .port();
+    let client = Client::new(Config {
+        retry_delays: Vec::new(),
+        ..Config::default()
+    });
+    let error = client
+        .send(&Request::get(format!(
+            "http://127.0.0.1:{port}/?token=secret"
+        )))
+        .unwrap_err();
+    assert!(error.is_temporary(), "{error:?}");
+    assert!(!error.to_string().contains("secret"));
+}
+
+#[test]
+fn a_limited_host_spaces_its_requests() {
+    let (url, _) = serve(vec![answer(200, ""), answer(200, "")]);
+    let client = client();
+    client.limit_host("127.0.0.1", Duration::from_millis(300));
+    let started = Instant::now();
+    client.send(&Request::get(format!("{url}/a"))).unwrap();
+    client.send(&Request::get(format!("{url}/b"))).unwrap();
+    assert!(started.elapsed() >= Duration::from_millis(300));
+}

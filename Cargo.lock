@@ -1790,6 +1790,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "hexdesk-net"
+version = "1.3.0"
+dependencies = [
+ "hexdesk-model",
+ "tracing",
+ "ureq",
+]
+
+[[package]]
 name = "hexdesk-ocr-bench"
 version = "1.3.0"
 dependencies = [

@@ -1,0 +1,19 @@
+[package]
+name = "hexdesk-net"
+version.workspace = true
+description = "HexDesk net: every request to an external source, with timeouts, retries, rate limits and shared responses"
+authors = ["HexDesk contributors"]
+edition = "2021"
+license = "GPL-3.0-only"
+repository = "https://github.com/OostHash/HexDesk"
+publish = false
+
+[lib]
+name = "hexdesk_net"
+
+# Same versions and features as the backend crate, so the lock file gains no
+# new packages.
+[dependencies]
+hexdesk-model = { path = "../model" }
+tracing = "0.1"
+ureq = "3"
