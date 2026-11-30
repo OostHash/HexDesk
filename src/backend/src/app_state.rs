@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use hexdesk_catalogue::Catalogue;
 pub use hexdesk_catalogue::CorrectionEntry;
+use hexdesk_market::MarketIndex;
 
 use crate::wfm::Wfm;
 
@@ -36,6 +37,9 @@ pub struct AppState {
     /// The current catalogue. Read it with [`AppState::catalogue`] and
     /// replace it with [`AppState::publish_catalogue`].
     pub catalogue_snapshot: RwLock<Arc<Catalogue>>,
+    /// The warframe.market item list by game item. Read it with
+    /// [`AppState::market`].
+    pub market_index: RwLock<Arc<MarketIndex>>,
     /// Last-known quantities from memory scans. Shared with monitor thread.
     pub current_quantities: Arc<Mutex<HashMap<String, i64>>>,
     /// Stable unique items (weapons/warframes) seen in 2+ consecutive scans.
@@ -115,6 +119,16 @@ impl AppState {
                 .read()
                 .unwrap_or_else(|e| e.into_inner()),
         )
+    }
+
+    /// The current market index.
+    pub fn market(&self) -> Arc<MarketIndex> {
+        Arc::clone(&self.market_index.read().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    /// Replaces the market index at once.
+    pub fn publish_market(&self, index: Arc<MarketIndex>) {
+        *self.market_index.write().unwrap_or_else(|e| e.into_inner()) = index;
     }
 
     /// Replaces the catalogue snapshot at once.

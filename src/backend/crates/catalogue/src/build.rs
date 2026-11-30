@@ -838,6 +838,7 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         relic_drops,
         relic_rewards,
         blueprint_names,
+        blueprint_results: bp_to_result,
         // Filled in by the caller, which fetches them separately.
         wiki_reward_names: HashSet::new(),
         syndicate_catalog,

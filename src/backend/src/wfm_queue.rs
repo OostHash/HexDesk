@@ -4,11 +4,8 @@ use std::sync::atomic::Ordering;
 use tauri::{Emitter, State};
 
 use crate::app_state::AppState;
-use crate::catalogue::fix_category;
 use crate::events;
 use crate::inventory_state::{load_inventory_state_cache, CachedItem};
-use crate::resolver::ItemResolver;
-use crate::wfm::to_wfm_slug;
 use hexdesk_persist::atomic_write;
 
 // ─── WFM price queue ──────────────────────────────────────────────────────────
@@ -35,52 +32,31 @@ pub(crate) fn start_wfm_queue(
         return Ok(());
     }
 
+    // slug → unique_name of every catalogue item warframe.market lists, so a
+    // fetched price can be stored against the item.
+    let slug_map: HashMap<String, String> =
+        crate::market::entries(&state.catalogue(), &state.market())
+            .into_iter()
+            .filter_map(|(unique, entry)| Some((entry.item?.slug, unique)))
+            .collect();
+
     // Pre-populate the in-memory price cache from inventory_state_cache.json so that
     // wfm_get_cached_prices() returns previously-fetched prices immediately on startup
     // and the queue drain skips slugs that already have a fresh price.
     {
         let disk = load_inventory_state_cache(&state.inventory_state_cache_path);
+        let slug_of: HashMap<&str, &str> = slug_map
+            .iter()
+            .map(|(s, u)| (u.as_str(), s.as_str()))
+            .collect();
         for item in disk.items.values() {
-            if !item.name.is_empty() {
-                let slug = to_wfm_slug(&item.name);
-                if !slug.is_empty() {
-                    // Only insert if we have a price; None entries are kept absent so they get re-queued.
-                    if let Some(p) = item.wfm_price {
-                        state.wfm.cache_price(slug, Some(p));
-                    }
-                }
+            // Only insert if we have a price; None entries are kept absent so they get re-queued.
+            if let (Some(slug), Some(p)) = (slug_of.get(item.unique_name.as_str()), item.wfm_price)
+            {
+                state.wfm.cache_price(slug.to_string(), Some(p));
             }
         }
     }
-
-    // Build slug → unique_name + tradeable map from a snapshot of wfcd_items.
-    // Items are loaded once and the thread keeps this snapshot (items rarely change).
-    let slug_map: HashMap<String, (String, bool)> = {
-        let catalogue = state.catalogue();
-        let items = &catalogue.items;
-        let resolver = ItemResolver::from_items(items);
-        let mut m = HashMap::new();
-        for item in items.iter() {
-            let cat = fix_category(
-                &item.name,
-                &item.item_type,
-                &item.product_category,
-                &item.category,
-                &item.unique_name,
-            );
-            let tradeable = item.ducats.is_some() || matches!(cat.as_str(), "Mods" | "Arcanes");
-            if !tradeable {
-                continue;
-            }
-            let Some(resolved) = resolver.by_unique(&item.unique_name) else {
-                continue;
-            };
-            for slug in hexdesk_model::MarketSlug::new(resolved.slug.as_str()).variants() {
-                m.insert(slug.to_string(), (item.unique_name.clone(), true));
-            }
-        }
-        m
-    };
 
     let queue = state.wfm_price_queue.clone();
     let priority_queue = state.wfm_priority_queue.clone();
@@ -127,7 +103,7 @@ pub(crate) fn start_wfm_queue(
             wfm.cache_price(slug.clone(), price);
 
             // Write price + tradeable_wfm into inventory_state_cache.json if we know the item.
-            if let Some((unique_name, _)) = slug_map.get(&slug) {
+            if let Some(unique_name) = slug_map.get(&slug) {
                 let mut inv = load_inventory_state_cache(&cache_path);
                 let entry = inv
                     .items

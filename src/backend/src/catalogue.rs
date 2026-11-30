@@ -336,7 +336,7 @@ pub(crate) fn get_relic_drops(state: State<AppState>) -> HashMap<String, Vec<Str
 /// makes a stored catalogue wrong or incomplete, so upgrading users get a
 /// forced one-time rebuild: the normal refresh only rebuilds when an upstream
 /// ETag changes, which a local logic fix never triggers.
-const CATALOGUE_SCHEMA: u32 = 1;
+const CATALOGUE_SCHEMA: u32 = 2;
 
 /// The stored form of a snapshot. The details index is not stored: it is
 /// built from the category files the catalogue keeps (see
@@ -383,6 +383,7 @@ pub(crate) fn load_catalogue(
                 relic_drops: HashMap::new(),
                 relic_rewards: HashMap::new(),
                 blueprint_names: HashMap::new(),
+                blueprint_results: HashMap::new(),
                 wiki_reward_names: Default::default(),
                 syndicate_catalog: HashMap::new(),
                 weapon_dispositions: HashMap::new(),

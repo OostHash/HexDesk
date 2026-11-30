@@ -5,9 +5,6 @@
 //! a backoff ladder instead of retrying on its normal schedule. An outage then
 //! costs a handful of requests rather than one per interval. A success drops
 //! the task back to the ladder's foot.
-//!
-//! Tasks that go through the cache ladder in `src/backend/src/cache.rs` only
-//! read the disk while their data is still fresh.
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -70,6 +67,12 @@ const TASKS: &[Task] = &[
         interval: Duration::from_secs(24 * 3600),
         due_at_launch: false,
         run: crate::catalogue::refresh_catalogue,
+    },
+    Task {
+        name: "market-items",
+        interval: Duration::from_secs(24 * 3600),
+        due_at_launch: true,
+        run: crate::market::refresh_market_items,
     },
     Task {
         name: "riven-db",

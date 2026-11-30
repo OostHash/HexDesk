@@ -6,7 +6,7 @@ use tauri::{Emitter, Manager, State};
 use crate::app_state::AppState;
 use crate::events;
 use crate::wfcd::WfcdItem;
-use crate::wfm::{sanitize_display_name, to_wfm_slug, WfmTopItem};
+use crate::wfm::{sanitize_display_name, WfmTopItem};
 
 // ── Top WFM items by 7-day trade volume ───────────────────────────────────────
 
@@ -48,18 +48,22 @@ pub(crate) fn start_wfm_top_scan(app: tauri::AppHandle) {
         let refreshing = previous.is_some();
         let disk_cache_path = state.wfm_top_cache_path.clone();
         let catalogue = state.catalogue();
+        let market = state.market();
+        // Only arcanes warframe.market lists, by their market slug.
         let arcane_candidates: Vec<ArcaneCandidate> = catalogue
             .items
             .iter()
             .filter(|i| i.category == "Arcanes")
-            .map(|i| {
-                (
+            .filter_map(|i| {
+                let item = crate::market::entry_of(&catalogue, &market, &i.unique_name)?.item?;
+                Some((
                     sanitize_display_name(&i.name),
-                    to_wfm_slug(&i.name),
+                    item.slug,
                     i.image_name.clone(),
-                )
+                ))
             })
             .collect();
+        drop(market);
         let image_index: HashMap<String, String> = index_images(&catalogue.items);
         drop(catalogue);
         let wfm = state.wfm.clone();

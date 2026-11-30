@@ -35,6 +35,7 @@ mod lifecycle;
 mod locale;
 mod log_watcher;
 mod logging;
+mod market;
 mod mem_regions;
 mod memory_scanner;
 mod monitor;
@@ -478,6 +479,7 @@ pub fn run() {
             settings,
             conn: Mutex::new(conn),
             catalogue_snapshot: std::sync::RwLock::new(Arc::new(initial.catalogue)),
+            market_index: std::sync::RwLock::new(Arc::new(market::load_index(&cache_dir))),
             current_quantities: Arc::new(Mutex::new(initial.quantities)),
             unique_quantities: Arc::new(Mutex::new(initial.unique)),
             current_mods: Arc::new(Mutex::new(initial.mods)),
@@ -632,6 +634,7 @@ pub fn run() {
             captures::set_overlay_screenshot,
             catalogue::get_relics,
             catalogue::get_prime_sets,
+            market::get_market_items,
             pricing::get_cache_statuses,
             pricing::refresh_all_caches,
             tray::hide_main_window,
