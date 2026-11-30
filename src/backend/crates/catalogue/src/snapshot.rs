@@ -1,0 +1,136 @@
+//! One catalogue snapshot: everything a catalogue build produces, built and
+//! published as a whole so a reader never sees parts of two builds.
+
+use std::collections::{HashMap, HashSet};
+
+use hexdesk_items::Index;
+use serde_json::Value;
+
+use crate::build::{build, Bodies};
+use crate::corrections::CorrectionEntry;
+use crate::list::{build_list, craftable_list, weapon_list, CatalogItem};
+use crate::rules::patch_items;
+use crate::types::{FetchResult, RecipeComponent, RelicReward, SyndicateOffer, WfcdItem};
+
+/// The WFCD category files with weapons, warframes and companions, whose
+/// details the item window shows.
+const GEAR_CATEGORIES: [&str; 10] = [
+    "Primary",
+    "Secondary",
+    "Melee",
+    "Arch-Gun",
+    "Arch-Melee",
+    "SentinelWeapons",
+    "Warframes",
+    "Archwing",
+    "Pets",
+    "Sentinels",
+];
+
+/// The catalogue as one value.
+#[derive(Debug, Clone)]
+pub struct Catalogue {
+    /// The items with names and categories patched and known aliases merged.
+    pub items: Vec<WfcdItem>,
+    /// The list the screens show, without the player's path-inferred
+    /// blueprints (see [`crate::owned_blueprints`]).
+    pub list: Vec<CatalogItem>,
+    /// parent unique_name → what it is crafted from.
+    pub recipes: HashMap<String, Vec<RecipeComponent>>,
+    /// component unique_name → the relics that drop it.
+    pub relic_drops: HashMap<String, Vec<String>>,
+    /// relic unique_name or display name → its rewards.
+    pub relic_rewards: HashMap<String, Vec<RelicReward>>,
+    /// blueprint unique_name → (display name, ducats).
+    pub blueprint_names: HashMap<String, (String, Option<u32>)>,
+    /// Lower-cased relic reward names from the wiki.
+    pub wiki_reward_names: HashSet<String>,
+    /// syndicate name → what its store sells.
+    pub syndicate_catalog: HashMap<String, Vec<SyndicateOffer>>,
+    /// weapon unique_name → riven disposition.
+    pub weapon_dispositions: HashMap<String, f32>,
+    /// Details of mods, arcanes, weapons, warframes and companions.
+    pub details: Index,
+    /// The corrections the lists were built with.
+    pub corrections: HashMap<String, CorrectionEntry>,
+}
+
+impl Catalogue {
+    /// Builds the snapshot from the source bodies, the wiki reward names and
+    /// the corrections. Fails when the WFCD categories hold no usable item.
+    pub fn build(
+        bodies: Bodies<'_>,
+        wiki_reward_names: HashSet<String>,
+        corrections: HashMap<String, CorrectionEntry>,
+    ) -> Result<Catalogue, String> {
+        let mut result = build(bodies)?;
+        result.wiki_reward_names = wiki_reward_names;
+        let details = details_index(bodies.categories);
+        Ok(Catalogue::from_parts(result, details, corrections))
+    }
+
+    /// The snapshot of a build result and a details index.
+    pub fn from_parts(
+        result: FetchResult,
+        details: Index,
+        corrections: HashMap<String, CorrectionEntry>,
+    ) -> Catalogue {
+        let items = patch_items(result.items);
+        let list = build_list(&items, &result.blueprint_names, &corrections);
+        Catalogue {
+            items,
+            list,
+            recipes: result.recipes,
+            relic_drops: result.relic_drops,
+            relic_rewards: result.relic_rewards,
+            blueprint_names: result.blueprint_names,
+            wiki_reward_names: result.wiki_reward_names,
+            syndicate_catalog: result.syndicate_catalog,
+            weapon_dispositions: result.weapon_dispositions,
+            details,
+            corrections,
+        }
+    }
+
+    /// See [`crate::weapon_list`].
+    pub fn weapons(&self) -> Vec<CatalogItem> {
+        weapon_list(&self.items, &self.corrections)
+    }
+
+    /// See [`crate::craftable_list`].
+    pub fn craftable(&self) -> Vec<CatalogItem> {
+        let recipe_keys: HashSet<String> = self.recipes.keys().cloned().collect();
+        craftable_list(&self.items, &recipe_keys, &self.corrections)
+    }
+}
+
+/// The details index of the mod, arcane and gear category files among
+/// `categories`. A missing file leaves its items out.
+pub fn details_index(categories: &[(&str, &Value)]) -> Index {
+    let file = |name: &str| categories.iter().find(|(c, _)| *c == name).map(|(_, v)| *v);
+    let mut index = Index::from_values(file("Mods"), file("Arcanes"));
+    for category in GEAR_CATEGORIES {
+        if let Some(body) = file(category) {
+            index.add_category(category, body);
+        }
+    }
+    index
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn the_details_index_covers_mods_and_gear_but_not_other_files() {
+        let mods = json!([{ "uniqueName": "/Mods/Serration", "name": "Serration" }]);
+        let primary = json!([{ "uniqueName": "/Weapons/Braton", "name": "Braton" }]);
+        let misc = json!([{ "uniqueName": "/Misc/Thing", "name": "Thing" }]);
+        let index = details_index(&[("Mods", &mods), ("Primary", &primary), ("Misc", &misc)]);
+        assert!(index.get("/Mods/Serration").is_some());
+        assert!(index.get("/Weapons/Braton").is_some());
+        assert!(index.get("/Misc/Thing").is_none());
+        assert!(details_index(&[]).is_empty());
+    }
+}

@@ -14,7 +14,9 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::{catalogue, pricing, rivens, wfcd, wfm, worldstate};
+use hexdesk_catalogue::Catalogue;
+
+use crate::{pricing, rivens, wfcd, wfm, worldstate};
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/baseline")
@@ -83,46 +85,45 @@ fn wiki_reward_names() -> HashSet<String> {
     )
 }
 
-/// The catalogue built from the WFCD, Public Export Plus and wiki fixtures.
-fn build_catalogue() -> wfcd::FetchResult {
+/// The catalogue built from the WFCD, Public Export Plus and wiki fixtures,
+/// with the bundled corrections.
+fn build_catalogue() -> Catalogue {
     let bodies: HashMap<&str, Value> = wfcd::CATEGORIES
         .iter()
         .map(|c| (*c, fixture(&format!("wfcd/{c}.json"))))
         .collect();
-    let all_items: Vec<&Value> = wfcd::CATEGORIES
-        .iter()
-        .filter_map(|c| bodies[c].as_array())
-        .flatten()
-        .collect();
+    let categories: Vec<(&str, &Value)> =
+        wfcd::CATEGORIES.iter().map(|c| (*c, &bodies[c])).collect();
     let recipes = fixture("wfcd/ExportRecipes.json");
     let syndicates = fixture("wfcd/syndicates.json");
     let resources = fixture("wfcd/ExportResources.json");
     let dict = fixture("wfcd/dict_en.json");
     let ducat_exceptions = fixture("wfcd/DucatExceptions.json");
-    let mut result = hexdesk_catalogue::build(hexdesk_catalogue::Bodies {
-        items: &all_items,
-        recipes: Some(&recipes),
-        syndicates: Some(&syndicates),
-        relics: Some(&bodies["Relics"]),
-        resources: Some(&resources),
-        dict: Some(&dict),
-        ducat_exceptions: Some(&ducat_exceptions),
-    })
-    .expect("the catalogue builds from the fixtures");
-    result.wiki_reward_names = wiki_reward_names();
-    result
+    let corrections =
+        crate::app_state::load_corrections(Path::new("no user corrections in a test"));
+    Catalogue::build(
+        hexdesk_catalogue::Bodies {
+            categories: &categories,
+            recipes: Some(&recipes),
+            syndicates: Some(&syndicates),
+            relics: Some(&bodies["Relics"]),
+            resources: Some(&resources),
+            dict: Some(&dict),
+            ducat_exceptions: Some(&ducat_exceptions),
+        },
+        wiki_reward_names(),
+        corrections,
+    )
+    .expect("the catalogue builds from the fixtures")
 }
 
 #[test]
 fn catalogue() {
     let result = build_catalogue();
-    let items = catalogue::patch_items(result.items.clone());
-    let corrections =
-        crate::app_state::load_corrections(Path::new("no user corrections in a test"));
-    let mut list = catalogue::build_all_items(&items, &result.blueprint_names, &corrections, &[]);
+    let mut list = result.list.clone();
     list.sort_by(|a, b| a.unique_name.cmp(&b.unique_name));
 
-    let mut wfcd_items = items;
+    let mut wfcd_items = result.items.clone();
     wfcd_items.sort_by(|a, b| a.unique_name.cmp(&b.unique_name));
     assert_snapshot("catalogue-wfcd-items", &wfcd_items);
     assert_snapshot("catalogue-items", &list);
@@ -132,6 +133,21 @@ fn catalogue() {
     assert_snapshot("catalogue-blueprint-names", &result.blueprint_names);
     assert_snapshot("catalogue-syndicates", &result.syndicate_catalog);
     assert_snapshot("catalogue-dispositions", &result.weapon_dispositions);
+
+    let sorted = |mut list: Vec<hexdesk_catalogue::CatalogItem>| {
+        list.sort_by(|a, b| a.unique_name.cmp(&b.unique_name));
+        list
+    };
+    assert_snapshot("catalogue-weapons", &sorted(result.weapons()));
+    assert_snapshot("catalogue-craftable", &sorted(result.craftable()));
+    let mut detailed: Vec<&str> = result
+        .items
+        .iter()
+        .map(|i| i.unique_name.as_str())
+        .filter(|u| result.details.get(u).is_some())
+        .collect();
+    detailed.sort();
+    assert_snapshot("catalogue-detailed-items", &detailed);
 
     let mut wiki_names: Vec<String> = result.wiki_reward_names.into_iter().collect();
     wiki_names.sort();
@@ -176,7 +192,8 @@ fn worldstate() {
     let raw = fixture("worldstate/worldState.json");
     // The time the fixture was recorded, so timers come out as they did then.
     let now_ms = raw["Time"].as_i64().expect("the worldstate has a time") * 1000;
-    let names: HashMap<String, String> = catalogue::patch_items(build_catalogue().items)
+    let names: HashMap<String, String> = build_catalogue()
+        .items
         .into_iter()
         .map(|i| (i.unique_name, i.name))
         .collect();

@@ -1725,6 +1725,8 @@ dependencies = [
 name = "hexdesk-catalogue"
 version = "1.3.0"
 dependencies = [
+ "hexdesk-items",
+ "hexdesk-model",
  "regex",
  "serde",
  "serde_json",

@@ -326,22 +326,14 @@ fn fetch_items_with(
         bodies.insert(spec.name.as_str(), json);
     }
 
-    // The builder takes the category files as one flat item list. Order within
-    // it does not matter:
-    // no uniqueName appears in two files, and the builder regroups by category.
-    let arrays: Vec<&Vec<serde_json::Value>> = CATEGORIES
+    let categories: Vec<(&str, &serde_json::Value)> = CATEGORIES
         .iter()
-        .filter_map(|c| bodies.get(c)?.as_array())
+        .filter_map(|c| Some((*c, bodies.get(c)?)))
         .collect();
-    let mut all_items: Vec<&serde_json::Value> =
-        Vec::with_capacity(arrays.iter().map(|a| a.len()).sum());
-    for arr in arrays {
-        all_items.extend(arr.iter());
-    }
 
-    info!(raw_items = all_items.len(), "catalogue sources assembled");
+    info!(categories = categories.len(), "catalogue sources assembled");
     let mut result = hexdesk_catalogue::build(hexdesk_catalogue::Bodies {
-        items: &all_items,
+        categories: &categories,
         recipes: bodies.get(sources::EXPORT_RECIPES),
         syndicates: bodies.get(sources::SYNDICATES),
         relics: bodies.get("Relics"),

@@ -3,6 +3,8 @@ use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
+pub use hexdesk_catalogue::CorrectionEntry;
+
 use crate::wfcd::{RecipeComponent, RelicReward, SyndicateOffer, WfcdItem};
 use crate::wfm::Wfm;
 
@@ -17,38 +19,10 @@ type WorldstateCache = (
 /// Bundled corrections file embedded at compile time. Never absent at runtime.
 const BUNDLED_CORRECTIONS: &str = include_str!("../resources/corrections.json");
 
-/// Load and merge corrections: bundled entries first, then user file overrides on a per-path basis.
+/// The bundled corrections, overridden per path by the user's file.
 pub(crate) fn load_corrections(user_path: &std::path::Path) -> HashMap<String, CorrectionEntry> {
-    let mut map: HashMap<String, CorrectionEntry> =
-        serde_json::from_str::<Vec<CorrectionEntry>>(BUNDLED_CORRECTIONS)
-            .unwrap_or_default()
-            .into_iter()
-            .map(|e| (e.path.clone(), e))
-            .collect();
-    if let Ok(content) = std::fs::read_to_string(user_path) {
-        if let Ok(entries) = serde_json::from_str::<Vec<CorrectionEntry>>(&content) {
-            for e in entries {
-                map.insert(e.path.clone(), e);
-            }
-        }
-    }
-    map
-}
-
-/// One entry in corrections.json — a hand-curated override for a specific Lotus path.
-/// Fields are all optional so a minimal entry can omit unused columns.
-#[derive(Debug, Clone, serde::Deserialize)]
-pub struct CorrectionEntry {
-    pub path: String,
-    /// Display name override. Required unless category is "Ignored".
-    pub name: Option<String>,
-    /// Display category override, or "Ignored" to suppress the path everywhere.
-    pub category: Option<String>,
-    /// Explicit WFM tradeability flag. `false` means skip all WFM price lookups.
-    /// When absent the app auto-detects from ducat_price / category.
-    pub tradeable_wfm: Option<bool>,
-    /// True when this item is stackable (quantity shown rather than binary owned).
-    pub is_stackable: Option<bool>,
+    let user = std::fs::read_to_string(user_path).ok();
+    hexdesk_catalogue::merge_corrections(BUNDLED_CORRECTIONS, user.as_deref())
 }
 
 pub struct AppState {

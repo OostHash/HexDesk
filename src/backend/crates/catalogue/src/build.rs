@@ -22,8 +22,10 @@ use crate::types::{FetchResult, RecipeComponent, WfcdItem};
 /// `None` and costs only what it would have added.
 #[derive(Clone, Copy, Default)]
 pub struct Bodies<'a> {
-    /// Every entry of the WFCD category files, in any order.
-    pub items: &'a [&'a serde_json::Value],
+    /// The WFCD category files by name, such as `("Mods", ...)`. Order does
+    /// not matter: no uniqueName appears in two files, and the builder
+    /// regroups by category.
+    pub categories: &'a [(&'a str, &'a serde_json::Value)],
     pub recipes: Option<&'a serde_json::Value>,
     pub syndicates: Option<&'a serde_json::Value>,
     pub relics: Option<&'a serde_json::Value>,
@@ -37,8 +39,14 @@ pub struct Bodies<'a> {
 /// caller fills it from [`crate::sources::wiki`].
 #[tracing::instrument(target = "hexdesk::catalogue", level = "debug", skip_all)]
 pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
+    let all_items_raw: Vec<&serde_json::Value> = bodies
+        .categories
+        .iter()
+        .filter_map(|(_, file)| file.as_array())
+        .flatten()
+        .collect();
     let Bodies {
-        items: all_items_raw,
+        categories: _,
         recipes: recipes_json,
         syndicates: syndicates_json,
         relics: relics_json,

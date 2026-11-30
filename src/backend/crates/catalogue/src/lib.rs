@@ -1,21 +1,33 @@
 //! HexDesk catalogue: what exists in the game, built from the catalogue
 //! sources without any I/O.
 //!
-//! The app fetches the bodies [`sources`] lists and hands them to [`build`],
-//! which returns the items, recipes, relic drops and rewards, blueprint names
-//! and syndicate offerings in one [`FetchResult`].
+//! The app fetches the bodies [`sources`] lists and hands them to
+//! [`Catalogue::build`], which returns one snapshot: the items and the lists
+//! the screens show, recipes, relic drops and rewards, blueprint names,
+//! syndicate offerings, riven dispositions and item details.
 //!
 //! - [`sources`]: the upstream files, and one module per source that parses
 //!   it: WFCD items and relics, Public Export Plus, syndicates, the wiki
 //!   reward names and the ducat exceptions.
 //! - [`build`]: the rules that join the sources into one catalogue.
+//! - [`rules`] and [`corrections`]: display categories, name patches, known
+//!   aliases and the curated per-path overrides.
+//! - [`Catalogue`]: the snapshot, and the lists built from it.
 
 mod build;
+pub mod corrections;
+mod list;
 mod names;
 mod recipes;
+pub mod rules;
+mod snapshot;
 pub mod sources;
 mod types;
 
 pub use build::{build, Bodies};
+pub use corrections::{merge_corrections, CorrectionEntry};
+pub use list::{build_list, craftable_list, owned_blueprints, weapon_list, CatalogItem};
+pub use rules::{fix_category, patch_items};
+pub use snapshot::{details_index, Catalogue};
 pub use sources::wfcd_items::fallback_items;
 pub use types::{FetchResult, RecipeComponent, RelicReward, SyndicateOffer, WfcdItem};
