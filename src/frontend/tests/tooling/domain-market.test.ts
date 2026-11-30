@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ownership } from "../../src/domain/completionist.ts";
 import {
-  buildSets,
   buildWfmLookup,
   DEFAULT_SET_FILTERS,
   DEFAULT_MOD_FILTERS,
@@ -15,7 +14,6 @@ import {
   matchSet,
   setGroup,
   setGroupCounts,
-  setName,
   setParts,
   sparkline,
   visibleMods,
@@ -24,6 +22,7 @@ import {
   activeSetFilterCount,
   visibleSets,
   whisper,
+  type PrimeSet,
   type SetFilters,
   type SetContext,
 } from "../../src/domain/market.ts";
@@ -46,29 +45,23 @@ const catalog: CatalogItem[] = [
   { unique_name: "/grace", name: "Arcane Grace", category: "Arcanes" },
 ];
 
+const item = (uniqueName: string): CatalogItem => {
+  const found = catalog.find((i) => i.unique_name === uniqueName);
+  if (!found) throw new Error(`fixture item ${uniqueName} missing`);
+  return found;
+};
+
 describe("prime sets", () => {
-  const sets = buildSets(catalog);
-  const ash = sets.find((s) => s.name === "Ash Prime");
+  // As get_prime_sets returns them: the relic parts of each prime's recipe.
+  const sets: PrimeSet[] = [
+    { name: "Ash Prime", parent: item("/ash"), parts: [item("/ash/bp"), { ...item("/ash/chassisbp"), ducats: 15 }, item("/ash/systemsbp")] },
+    { name: "Aksomati Prime", parent: item("/aks"), parts: [item("/aks/barrel"), item("/aks/bp")] },
+  ];
+  const [ash] = sets;
   const ashSet = () => {
     if (!ash) throw new Error("no Ash Prime set");
     return ash;
   };
-
-  it("groups parts by set and finds the parent", () => {
-    expect(setName("Ash Prime Systems Blueprint")).toBe("Ash Prime");
-    expect(sets.map((s) => s.name).sort()).toEqual(["Aksomati Prime", "Ash Prime"]);
-    expect(ash?.parent?.unique_name).toBe("/ash");
-  });
-
-  it("prefers blueprints over built parts and inherits their ducats", () => {
-    const names = ash?.parts.map((p) => p.name).sort();
-    expect(names).toEqual(["Ash Prime Blueprint", "Ash Prime Chassis Blueprint", "Ash Prime Systems Blueprint"]);
-    expect(ash?.parts.find((p) => p.name === "Ash Prime Chassis Blueprint")?.ducats).toBe(15);
-  });
-
-  it("drops sets without tradeable parts (exalted weapons)", () => {
-    expect(sets.some((s) => s.name.startsWith("Garuda"))).toBe(false);
-  });
 
   const recipes = [[{ unique_name: "/aks/barrel", name: "Barrel", count: 2, result_count: 1, components: [] }]];
   const lookup = buildWfmLookup([
@@ -162,7 +155,8 @@ describe("prime sets", () => {
 
   it("groups sets by the built item's category, else Other", () => {
     expect(setGroup(ashSet())).toBe("Warframes");
-    expect(setGroup({ name: "Kavasa Prime", parent: null, parts: [] })).toBe("other");
+    const collar = { unique_name: "/kavasa", name: "Kavasa Prime Kubrow Collar", category: "Skins" };
+    expect(setGroup({ name: "Kavasa Prime Kubrow Collar", parent: collar, parts: [] })).toBe("other");
     expect(names(visibleSets(sets, f({ group: "Secondary" }), ctx({})))).toEqual(["Aksomati Prime"]);
     const counts = setGroupCounts(sets, own({ "/ash/bp": 1 }));
     expect(counts.total).toEqual({ all: 2, Warframes: 1, Secondary: 1 });

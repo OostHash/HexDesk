@@ -2,12 +2,12 @@ import { CircleCheck } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { useRecipes, useRelicDrops, useRelicNames } from "../../api/foundry";
 import { useOwnership } from "../../api/inventory";
-import { useCatalogList, useLivePrices, useWfmLookup } from "../../api/market";
-import { useCatalogIndex, useDropData } from "../../api/relics";
+import { useLivePrices, usePrimeSets, useWfmLookup } from "../../api/market";
+import { useDropData } from "../../api/relics";
 import { useSettings } from "../../api/settings";
 import { ownedRelicsFor } from "../../domain/foundry";
 import { sellFromSetting } from "../../domain/inventory";
-import { buildSets, requiredCounts, setParts, setValue, summarizeSet, type PrimeSet, type SetContext, type SetValue } from "../../domain/market";
+import { requiredCounts, setParts, setValue, summarizeSet, type PrimeSet, type SetContext, type SetValue } from "../../domain/market";
 import { REFINEMENT_LABEL, REFINEMENTS, relicSources, type RelicSource } from "../../domain/relics";
 import { FactList } from "../../patterns/InfoBlocks";
 import { fmt } from "../../patterns/MarketBadges";
@@ -25,24 +25,26 @@ export type RelicLookup = {
   names: ReadonlyMap<string, string>;
 };
 
+const NO_SETS: readonly PrimeSet[] = [];
+
 /** Every prime set, and what the set cards and the set info window need to show them. */
 export function useSetData() {
-  const catalog = useCatalogList();
+  const primeSets = usePrimeSets();
   const { ownership: own } = useOwnership();
   const lookup = useWfmLookup();
   const { prices } = useLivePrices();
   const relicDrops = useRelicDrops();
   const relicNames = useRelicNames();
   const relics: RelicLookup = useMemo(() => ({ drops: relicDrops, names: relicNames }), [relicDrops, relicNames]);
-  const sets = useMemo(() => buildSets(catalog.data ?? []), [catalog.data]);
-  const parentIds = useMemo(() => sets.flatMap((s) => (s.parent ? [s.parent.unique_name] : [])), [sets]);
+  const sets = primeSets.data ?? NO_SETS;
+  const parentIds = useMemo(() => sets.map((s) => s.parent.unique_name), [sets]);
   const recipes = useRecipes(parentIds) ?? EMPTY_RECIPES;
   const required = useMemo(() => requiredCounts(recipes.values()), [recipes]);
   const { data: settings } = useSettings();
   const storedSellFrom = settings?.sellFrom;
   const sellFrom = useMemo(() => sellFromSetting(storedSellFrom), [storedSellFrom]);
   const ctx: SetContext = useMemo(() => ({ own, sellFrom, required, lookup, prices }), [own, sellFrom, required, lookup, prices]);
-  return { sets, ctx, relics, isPending: catalog.isPending };
+  return { sets, ctx, relics, isPending: primeSets.isPending };
 }
 
 function ValueCell({ label, best, children }: { label: string; best: boolean; children: ReactNode }) {
@@ -161,11 +163,11 @@ function MissingPart({ id, own, relics }: { id: string; own: SetContext["own"]; 
 
 export type SetPart = ReturnType<typeof setParts>[number];
 
-export const setImage = (set: PrimeSet) => set.parent?.image_name ?? set.parts[0]?.image_name ?? null;
+export const setImage = (set: PrimeSet) => set.parent.image_name ?? set.parts[0]?.image_name ?? null;
 
 /** The item window target of a set; its name is the set's market name ("Ash Prime Set"). */
 export const setTarget = (set: PrimeSet): ItemInfoTarget => ({
-  uniqueName: set.parent?.unique_name ?? `set:${set.name}`,
+  uniqueName: set.parent.unique_name,
   name: `${set.name} Set`,
   imageName: setImage(set),
   category: "Prime set",
@@ -339,13 +341,12 @@ const SET_RELIC_COLUMNS: ReadonlyArray<TableColumn<SetRelic>> = [
 function SetRelics({ name }: { name: string }) {
   const { sets, ctx } = useSetData();
   const drops = useDropData();
-  const { index } = useCatalogIndex();
   const set = sets.find((s) => s.name === name);
   const relics = useMemo(() => {
     if (!set) return [];
     const byRelic = new Map<string, SetRelic>();
     for (const part of setParts(set, ctx)) {
-      for (const source of relicSources(part.item.name, drops.data ?? [], index, ctx.own)) {
+      for (const source of relicSources(part.item.unique_name, drops.data ?? [], ctx.own)) {
         const entry = byRelic.get(source.relic.fullName) ?? { source, parts: [] };
         entry.parts.push({ label: part.label, rarity: source.rarity, qty: part.qty });
         byRelic.set(source.relic.fullName, entry);
@@ -358,7 +359,7 @@ function SetRelics({ name }: { name: string }) {
         b.parts.length - a.parts.length ||
         a.source.relic.fullName.localeCompare(b.source.relic.fullName),
     );
-  }, [set, ctx, drops.data, index]);
+  }, [set, ctx, drops.data]);
   if (relics.length === 0) return <p className="text-sm text-muted">{drops.isPending ? "Loading relics…" : "No relic drops this set's parts."}</p>;
   return (
     <Table

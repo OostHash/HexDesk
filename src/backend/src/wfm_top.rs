@@ -47,36 +47,21 @@ pub(crate) fn start_wfm_top_scan(app: tauri::AppHandle) {
         let previous = state.wfm.top_items();
         let refreshing = previous.is_some();
         let disk_cache_path = state.wfm_top_cache_path.clone();
-        // One lock for both lookups: the scan needs the arcane list and the
-        // name → image index, and a second lock here would deadlock.
-        let (arcane_candidates, image_index): (Vec<ArcaneCandidate>, HashMap<String, String>) =
-            match state.wfcd_items.lock() {
-                Ok(items) => (
-                    items
-                        .iter()
-                        .filter(|i| i.category == "Arcanes")
-                        .map(|i| {
-                            (
-                                sanitize_display_name(&i.name),
-                                to_wfm_slug(&i.name),
-                                i.image_name.clone(),
-                            )
-                        })
-                        .collect(),
-                    index_images(&items),
-                ),
-                Err(e) => {
-                    WFM_SCAN_RUNNING.store(false, Ordering::SeqCst);
-                    let _ = DiagError::new(
-                        Source::Market,
-                        Kind::Unavailable,
-                        "Top-items scan stopped: the item catalogue could not be read",
-                    )
-                    .caused_by_text(e)
-                    .log();
-                    return;
-                }
-            };
+        let catalogue = state.catalogue();
+        let arcane_candidates: Vec<ArcaneCandidate> = catalogue
+            .items
+            .iter()
+            .filter(|i| i.category == "Arcanes")
+            .map(|i| {
+                (
+                    sanitize_display_name(&i.name),
+                    to_wfm_slug(&i.name),
+                    i.image_name.clone(),
+                )
+            })
+            .collect();
+        let image_index: HashMap<String, String> = index_images(&catalogue.items);
+        drop(catalogue);
         let wfm = state.wfm.clone();
         let progress_app = app.clone();
         let scan_result = tokio::task::spawn_blocking(move || {
@@ -192,19 +177,7 @@ fn index_images(items: &[WfcdItem]) -> HashMap<String, String> {
 
 /// The same index, taken straight from the already-loaded catalogue.
 fn image_index(state: &AppState) -> HashMap<String, String> {
-    match state.wfcd_items.lock() {
-        Ok(items) => index_images(&items),
-        Err(e) => {
-            let _ = DiagError::new(
-                Source::Market,
-                Kind::Internal,
-                "Top-items images skipped: the item catalogue could not be read",
-            )
-            .caused_by_text(e)
-            .log();
-            HashMap::new()
-        }
-    }
+    index_images(&state.catalogue().items)
 }
 
 /// Prime sets are not catalogue entries of their own, so a set's picture is its

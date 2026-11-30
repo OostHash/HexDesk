@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useModCounts, useOwnership } from "../../api/inventory";
 import { useItemDetails } from "../../api/items";
-import { useCatalogIndex, useDropData } from "../../api/relics";
+import { useDropData } from "../../api/relics";
 import { isRanked, maxRankOf, startRank, type ItemDetails } from "../../domain/items";
 import { modQty } from "../../domain/market";
 import { relicSources } from "../../domain/relics";
@@ -59,10 +59,9 @@ export function useItemInfo(target: ItemInfoTarget, extraSections: readonly Info
   const [picked, setRank] = useState<number | null>(null);
   const rank = picked ?? startRank(copies, maxRank);
   const drops = useDropData();
-  const { index } = useCatalogIndex();
   const relics = useMemo(
-    () => (target.set ? [] : relicSources(target.name, drops.data ?? [], index, ownership)),
-    [target.set, target.name, drops.data, index, ownership],
+    () => (target.set ? [] : relicSources(target.uniqueName, drops.data ?? [], ownership)),
+    [target.set, target.uniqueName, drops.data, ownership],
   );
   const ctx: SectionContext = { target, details, rank, setRank, copies, relics };
   const applying = [...SECTIONS, ...extraSections].filter((s) => s.appliesTo(ctx));

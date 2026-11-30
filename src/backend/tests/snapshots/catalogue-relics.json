@@ -1,0 +1,632 @@
+[
+  {
+    "fullName": "Axi A1",
+    "imageName": "RelicAxiD.png",
+    "refinements": [
+      "/Lotus/Types/Game/Projections/T4VoidProjectionEBronze",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionESilver",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionEGold",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionEPlatinum"
+    ],
+    "relicName": "A1",
+    "rewards": [
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": null,
+        "itemName": "Trinity Prime Systems Blueprint",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": null,
+        "itemName": "Fragor Prime Head",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead"
+      },
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": "GenericGunPrimeStock.png",
+        "itemName": "Braton Prime Stock",
+        "parent": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Akstiletto Prime Barrel",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Dual Kamas Prime Handle",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle"
+      },
+      {
+        "builds": null,
+        "ducats": 100,
+        "imageName": null,
+        "itemName": "Nikana Prime Blueprint",
+        "parent": null,
+        "rarity": "Rare",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint"
+      }
+    ],
+    "tier": "Axi",
+    "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionEBronze",
+    "vaulted": true
+  },
+  {
+    "fullName": "Axi A16",
+    "imageName": "RelicAxiD.png",
+    "refinements": [
+      "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBBronze",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBSilver",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBGold",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBPlatinum"
+    ],
+    "relicName": "A16",
+    "rewards": [
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": null,
+        "itemName": "Scourge Prime Blade",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade"
+      },
+      {
+        "builds": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+        "ducats": 15,
+        "imageName": "BratonPrime.png",
+        "itemName": "Braton Prime Blueprint",
+        "parent": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 25,
+        "imageName": null,
+        "itemName": "Fang Prime Handle",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Revenant Prime Systems Blueprint",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Harrow Prime Neuroptics Blueprint",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 100,
+        "imageName": null,
+        "itemName": "Afuris Prime Receiver",
+        "parent": null,
+        "rarity": "Rare",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+      }
+    ],
+    "tier": "Axi",
+    "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBBronze",
+    "vaulted": true
+  },
+  {
+    "fullName": "Axi A17",
+    "imageName": "RelicAxiD.png",
+    "refinements": [
+      "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDBronze",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDSilver",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDGold",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDPlatinum"
+    ],
+    "relicName": "A17",
+    "rewards": [
+      {
+        "builds": null,
+        "ducats": 0,
+        "imageName": null,
+        "itemName": "Forma Blueprint",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": null,
+        "itemName": "Wisp Prime Systems Blueprint",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": "GenericGunPrimeBarrel.png",
+        "itemName": "Braton Prime Barrel",
+        "parent": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Orthos Prime Blueprint",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Shade Prime Blueprint",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 100,
+        "imageName": null,
+        "itemName": "Afuris Prime Receiver",
+        "parent": null,
+        "rarity": "Rare",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver"
+      }
+    ],
+    "tier": "Axi",
+    "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDBronze",
+    "vaulted": true
+  },
+  {
+    "fullName": "Axi A2",
+    "imageName": "RelicAxiD.png",
+    "refinements": [
+      "/Lotus/Types/Game/Projections/T4VoidProjectionPBronze",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionPSilver",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionPGold",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionPPlatinum"
+    ],
+    "relicName": "A2",
+    "rewards": [
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": "GenericGunPrimeReceiver.png",
+        "itemName": "Lex Prime Receiver",
+        "parent": "/Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex",
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+      },
+      {
+        "builds": null,
+        "ducats": 0,
+        "imageName": null,
+        "itemName": "Forma Blueprint",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": "GenericGunPrimeBarrel.png",
+        "itemName": "Lex Prime Barrel",
+        "parent": "/Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex",
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Aklex Prime Blueprint",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint"
+      },
+      {
+        "builds": "/Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex",
+        "ducats": 45,
+        "imageName": "LexPrime.png",
+        "itemName": "Lex Prime Blueprint",
+        "parent": "/Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex",
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 100,
+        "imageName": null,
+        "itemName": "Aklex Prime Link",
+        "parent": null,
+        "rarity": "Rare",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink"
+      }
+    ],
+    "tier": "Axi",
+    "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionPBronze",
+    "vaulted": true
+  },
+  {
+    "fullName": "Axi A7",
+    "imageName": "RelicAxiD.png",
+    "refinements": [
+      "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultABronze",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultASilver",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultAGold",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultAPlatinum"
+    ],
+    "relicName": "A7",
+    "rewards": [
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": null,
+        "itemName": "Carrier Prime Systems",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems"
+      },
+      {
+        "builds": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+        "ducats": 15,
+        "imageName": "BratonPrime.png",
+        "itemName": "Braton Prime Blueprint",
+        "parent": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Akstiletto Prime Receiver",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Fragor Prime Blueprint",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 0,
+        "imageName": null,
+        "itemName": "2X Forma Blueprint",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+      },
+      {
+        "builds": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsComponent",
+        "ducats": 100,
+        "imageName": "GenericWarframePrimeSystem.png",
+        "itemName": "Ash Prime Systems Blueprint",
+        "parent": "/Lotus/Powersuits/Ninja/AshPrime",
+        "rarity": "Rare",
+        "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint"
+      }
+    ],
+    "tier": "Axi",
+    "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultABronze",
+    "vaulted": true
+  },
+  {
+    "fullName": "Axi B1",
+    "imageName": "RelicAxiD.png",
+    "refinements": [
+      "/Lotus/Types/Game/Projections/T4VoidProjectionRBronze",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionRSilver",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionRGold",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionRPlatinum"
+    ],
+    "relicName": "B1",
+    "rewards": [
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": null,
+        "itemName": "Euphona Prime Blueprint",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint"
+      },
+      {
+        "builds": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent",
+        "ducats": 15,
+        "imageName": "GenericWarframePrimeChassis.png",
+        "itemName": "Ash Prime Chassis Blueprint",
+        "parent": "/Lotus/Powersuits/Ninja/AshPrime",
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": null,
+        "itemName": "Fang Prime Blade",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Cernos Prime Blueprint",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Kavasa Prime Buckle",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent"
+      },
+      {
+        "builds": null,
+        "ducats": 100,
+        "imageName": null,
+        "itemName": "Banshee Prime Systems Blueprint",
+        "parent": null,
+        "rarity": "Rare",
+        "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint"
+      }
+    ],
+    "tier": "Axi",
+    "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionRBronze",
+    "vaulted": true
+  },
+  {
+    "fullName": "Axi C13",
+    "imageName": "RelicAxiD.png",
+    "refinements": [
+      "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCBronze",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCSilver",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCGold",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCPlatinum"
+    ],
+    "relicName": "C13",
+    "rewards": [
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": null,
+        "itemName": "Sarofang Prime Handle",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle"
+      },
+      {
+        "builds": null,
+        "ducats": 0,
+        "imageName": null,
+        "itemName": "Forma Blueprint",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Bronco Prime Barrel",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": null,
+        "itemName": "Voruna Prime Chassis Blueprint",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 45,
+        "imageName": "GenericGunPrimeReceiver.png",
+        "itemName": "Braton Prime Receiver",
+        "parent": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver"
+      },
+      {
+        "builds": null,
+        "ducats": 100,
+        "imageName": null,
+        "itemName": "Caliban Prime Neuroptics Blueprint",
+        "parent": null,
+        "rarity": "Rare",
+        "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint"
+      }
+    ],
+    "tier": "Axi",
+    "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCBronze",
+    "vaulted": false
+  },
+  {
+    "fullName": "Axi I3",
+    "imageName": "RelicAxiD.png",
+    "refinements": [
+      "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultABronze",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultASilver",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultAGold",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultAPlatinum"
+    ],
+    "relicName": "I3",
+    "rewards": [
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": null,
+        "itemName": "Panthera Prime Blueprint",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": null,
+        "itemName": "Karyst Prime Blueprint",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 0,
+        "imageName": null,
+        "itemName": "Forma Blueprint",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+      },
+      {
+        "builds": "/Lotus/Powersuits/Ninja/AshPrime",
+        "ducats": 45,
+        "imageName": "AshPrime.png",
+        "itemName": "Ash Prime Blueprint",
+        "parent": "/Lotus/Powersuits/Ninja/AshPrime",
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 25,
+        "imageName": null,
+        "itemName": "Fang Prime Handle",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle"
+      },
+      {
+        "builds": null,
+        "ducats": 100,
+        "imageName": null,
+        "itemName": "Inaros Prime Neuroptics Blueprint",
+        "parent": null,
+        "rarity": "Rare",
+        "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint"
+      }
+    ],
+    "tier": "Axi",
+    "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultABronze",
+    "vaulted": true
+  },
+  {
+    "fullName": "Axi N2",
+    "imageName": "RelicAxiD.png",
+    "refinements": [
+      "/Lotus/Types/Game/Projections/T4VoidProjectionGBronze",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionGSilver",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionGGold",
+      "/Lotus/Types/Game/Projections/T4VoidProjectionGPlatinum"
+    ],
+    "relicName": "N2",
+    "rewards": [
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": null,
+        "itemName": "Carrier Prime Carapace",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace"
+      },
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": "GenericGunPrimeReceiver.png",
+        "itemName": "Lex Prime Receiver",
+        "parent": "/Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex",
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver"
+      },
+      {
+        "builds": null,
+        "ducats": 15,
+        "imageName": null,
+        "itemName": "Bronco Prime Blueprint",
+        "parent": null,
+        "rarity": "Common",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 0,
+        "imageName": null,
+        "itemName": "2X Forma Blueprint",
+        "parent": null,
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+      },
+      {
+        "builds": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetComponent",
+        "ducats": 45,
+        "imageName": "GenericWarframePrimeHelmet.png",
+        "itemName": "Ash Prime Neuroptics Blueprint",
+        "parent": "/Lotus/Powersuits/Ninja/AshPrime",
+        "rarity": "Uncommon",
+        "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint"
+      },
+      {
+        "builds": null,
+        "ducats": 100,
+        "imageName": null,
+        "itemName": "Nikana Prime Hilt",
+        "parent": null,
+        "rarity": "Rare",
+        "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle"
+      }
+    ],
+    "tier": "Axi",
+    "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionGBronze",
+    "vaulted": true
+  }
+]

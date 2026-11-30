@@ -420,9 +420,10 @@ pub(crate) fn get_item_price(
     if let Some(plat) = price {
         let cache_path = &state.inventory_state_cache_path;
         let mut inv = load_inventory_state_cache(cache_path);
-        let items = state.wfcd_items.lock().map_err(internal_error)?;
+        let catalogue = state.catalogue();
+        let items = &catalogue.items;
         // Key the cache entry on the canonical unique_name, not the display string.
-        let unique = ItemResolver::from_items(&items)
+        let unique = ItemResolver::from_items(items)
             .by_display(&item_name)
             .map(|r| r.unique_name.clone());
         if let Some(item) = unique.and_then(|u| items.iter().find(|i| i.unique_name == u)) {

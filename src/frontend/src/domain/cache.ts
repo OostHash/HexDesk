@@ -36,7 +36,6 @@ const CACHE_LABEL: Readonly<Record<string, string>> = {
   worldstate: "Worldstate",
   "bulk-prices": "Bulk Prices",
   catalogue: "Catalogue",
-  "drop-data": "Drop Data",
   "riven-db": "Riven DB",
   "wfm-top": "WFM Top Items",
 };

@@ -72,12 +72,6 @@ const TASKS: &[Task] = &[
         run: crate::catalogue::refresh_catalogue,
     },
     Task {
-        name: "drop-data",
-        interval: Duration::from_secs(24 * 3600),
-        due_at_launch: true,
-        run: crate::wfcd::refresh_drop_data,
-    },
-    Task {
         name: "riven-db",
         interval: Duration::from_secs(24 * 3600),
         due_at_launch: true,

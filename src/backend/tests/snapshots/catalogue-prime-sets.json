@@ -1,0 +1,160 @@
+[
+  {
+    "name": "Ash Prime",
+    "parent": {
+      "category": "Warframes",
+      "ducats": null,
+      "image_name": "AshPrime.png",
+      "masterable": true,
+      "mastery_req": 0,
+      "max_level_cap": null,
+      "name": "Ash Prime",
+      "unique_name": "/Lotus/Powersuits/Ninja/AshPrime",
+      "vaulted": true
+    },
+    "parts": [
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Ash Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint",
+        "vaulted": true
+      },
+      {
+        "category": "Blueprints",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Ash Prime Chassis Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint",
+        "vaulted": true
+      },
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Ash Prime Neuroptics Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint",
+        "vaulted": true
+      },
+      {
+        "category": "Blueprints",
+        "ducats": 100,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Ash Prime Systems Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint",
+        "vaulted": true
+      }
+    ]
+  },
+  {
+    "name": "Braton Prime",
+    "parent": {
+      "category": "Primary",
+      "ducats": null,
+      "image_name": "BratonPrime.png",
+      "masterable": true,
+      "mastery_req": 8,
+      "max_level_cap": null,
+      "name": "Braton Prime",
+      "unique_name": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+      "vaulted": false
+    },
+    "parts": [
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": "GenericGunPrimeBarrel.png",
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Braton Prime Barrel",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel",
+        "vaulted": false
+      },
+      {
+        "category": "Blueprints",
+        "ducats": 15,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Braton Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint",
+        "vaulted": false
+      },
+      {
+        "category": "Parts",
+        "ducats": 45,
+        "image_name": "GenericGunPrimeReceiver.png",
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Braton Prime Receiver",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver",
+        "vaulted": false
+      },
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": "GenericGunPrimeStock.png",
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Braton Prime Stock",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock",
+        "vaulted": false
+      }
+    ]
+  },
+  {
+    "name": "Lex Prime",
+    "parent": {
+      "category": "Secondary",
+      "ducats": null,
+      "image_name": "LexPrime.png",
+      "masterable": true,
+      "mastery_req": 8,
+      "max_level_cap": null,
+      "name": "Lex Prime",
+      "unique_name": "/Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex",
+      "vaulted": false
+    },
+    "parts": [
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": "GenericGunPrimeBarrel.png",
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Lex Prime Barrel",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel",
+        "vaulted": false
+      },
+      {
+        "category": "Blueprints",
+        "ducats": 45,
+        "image_name": null,
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Lex Prime Blueprint",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint",
+        "vaulted": false
+      },
+      {
+        "category": "Parts",
+        "ducats": 15,
+        "image_name": "GenericGunPrimeReceiver.png",
+        "mastery_req": null,
+        "max_level_cap": null,
+        "name": "Lex Prime Receiver",
+        "unique_name": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver",
+        "vaulted": false
+      }
+    ]
+  }
+]

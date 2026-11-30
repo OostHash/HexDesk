@@ -7,6 +7,23 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- Relics, the planner, Prime Sets and the item window take their relic
+  rewards from the item catalogue instead of a separate download, and match
+  each reward to its item directly instead of by name. The Data panel shows
+  the catalogue's status in place of Drop Data.
+- Prime Sets lists each prime item with the relic parts of its recipe. The
+  Kavasa collar set now goes by its full name, Kavasa Prime Kubrow Collar.
+
+### Fixed
+
+- Forma Blueprint could show up as "2X Forma Blueprint" worth 25 ducats
+  after a catalogue update. It is now always Forma Blueprint, worth 0.
+- Inventory → Items could hide an item you own when another item has the
+  same name, such as a companion and the resource it is caught as. Every
+  item you own is listed now.
+
 ## [1.3.0] - 2026-11-30
 
 ### Added

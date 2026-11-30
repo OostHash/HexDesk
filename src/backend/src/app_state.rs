@@ -1,9 +1,11 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 
-use crate::wfcd::{RecipeComponent, RelicReward, SyndicateOffer, WfcdItem};
+use hexdesk_catalogue::Catalogue;
+pub use hexdesk_catalogue::CorrectionEntry;
+
 use crate::wfm::Wfm;
 
 use crate::monitor::CraftingJob;
@@ -17,63 +19,23 @@ type WorldstateCache = (
 /// Bundled corrections file embedded at compile time. Never absent at runtime.
 const BUNDLED_CORRECTIONS: &str = include_str!("../resources/corrections.json");
 
-/// Load and merge corrections: bundled entries first, then user file overrides on a per-path basis.
+/// The bundled corrections, overridden per path by the user's file.
 pub(crate) fn load_corrections(user_path: &std::path::Path) -> HashMap<String, CorrectionEntry> {
-    let mut map: HashMap<String, CorrectionEntry> =
-        serde_json::from_str::<Vec<CorrectionEntry>>(BUNDLED_CORRECTIONS)
-            .unwrap_or_default()
-            .into_iter()
-            .map(|e| (e.path.clone(), e))
-            .collect();
-    if let Ok(content) = std::fs::read_to_string(user_path) {
-        if let Ok(entries) = serde_json::from_str::<Vec<CorrectionEntry>>(&content) {
-            for e in entries {
-                map.insert(e.path.clone(), e);
-            }
-        }
-    }
-    map
-}
-
-/// One entry in corrections.json — a hand-curated override for a specific Lotus path.
-/// Fields are all optional so a minimal entry can omit unused columns.
-#[derive(Debug, Clone, serde::Deserialize)]
-pub struct CorrectionEntry {
-    pub path: String,
-    /// Display name override. Required unless category is "Ignored".
-    pub name: Option<String>,
-    /// Display category override, or "Ignored" to suppress the path everywhere.
-    pub category: Option<String>,
-    /// Explicit WFM tradeability flag. `false` means skip all WFM price lookups.
-    /// When absent the app auto-detects from ducat_price / category.
-    pub tradeable_wfm: Option<bool>,
-    /// True when this item is stackable (quantity shown rather than binary owned).
-    pub is_stackable: Option<bool>,
+    let user = std::fs::read_to_string(user_path).ok();
+    hexdesk_catalogue::merge_corrections(BUNDLED_CORRECTIONS, user.as_deref())
 }
 
 pub struct AppState {
     pub db_path: PathBuf,
-    pub items_cache_path: PathBuf,
-    pub recipes_cache_path: PathBuf,
-    pub relic_drops_cache_path: PathBuf,
-    pub relic_rewards_cache_path: PathBuf,
+    /// Where the catalogue snapshot is stored between runs.
+    pub catalogue_path: PathBuf,
     pub quantities_cache_path: PathBuf,
     pub inventory_state_cache_path: PathBuf,
     pub settings: Arc<hexdesk_persist::Settings>,
     pub conn: Mutex<rusqlite::Connection>,
-    pub wfcd_items: Mutex<Vec<WfcdItem>>,
-    /// parent unique_name → recipe component tree
-    pub recipes: Mutex<HashMap<String, Vec<RecipeComponent>>>,
-    /// component unique_name → relic unique_names that drop it
-    pub relic_drops: Mutex<HashMap<String, Vec<String>>>,
-    /// relic unique_name → sorted reward list (Bronze×3, Silver×2, Gold×1)
-    pub relic_rewards: Mutex<HashMap<String, Vec<RelicReward>>>,
-    /// blueprint_unique → (display_name, ducats). Used to enrich virtual catalog entries.
-    pub blueprint_to_result: Mutex<HashMap<String, (String, Option<u32>)>>,
-    /// Canonical relic reward display names from the Warframe Wiki (lower-cased).
-    pub wiki_reward_names: Mutex<std::collections::HashSet<String>>,
-    /// weapon unique_name → riven disposition (omegaAttenuation). Populated from All.json.
-    pub weapon_dispositions: Mutex<HashMap<String, f32>>,
+    /// The current catalogue. Read it with [`AppState::catalogue`] and
+    /// replace it with [`AppState::publish_catalogue`].
+    pub catalogue_snapshot: RwLock<Arc<Catalogue>>,
     /// Last-known quantities from memory scans. Shared with monitor thread.
     pub current_quantities: Arc<Mutex<HashMap<String, i64>>>,
     /// Stable unique items (weapons/warframes) seen in 2+ consecutive scans.
@@ -96,9 +58,6 @@ pub struct AppState {
     pub wfm_queue_started: Arc<AtomicBool>,
     /// Path to the persisted top-WFM-items cache (survives restarts).
     pub wfm_top_cache_path: PathBuf,
-    /// syndicate name → purchasable items (all known syndicates)
-    pub syndicate_catalog: Mutex<HashMap<String, Vec<SyndicateOffer>>>,
-    pub syndicate_catalog_path: PathBuf,
     /// IDs of riven auctions created via HexDesk — persisted so hidden auctions survive restarts.
     pub auction_ids: Mutex<Vec<String>>,
     pub auction_ids_path: PathBuf,
@@ -143,4 +102,26 @@ pub struct AppState {
     pub riven_overlay_enabled: Arc<AtomicBool>,
     /// When false, all automatically-triggered overlays are suppressed.
     pub overlays_enabled: Arc<AtomicBool>,
+}
+
+impl AppState {
+    /// The current catalogue snapshot. Every part of it comes from the same
+    /// build, and it stays whole while the caller holds it, whatever is
+    /// published meanwhile.
+    pub fn catalogue(&self) -> Arc<Catalogue> {
+        Arc::clone(
+            &self
+                .catalogue_snapshot
+                .read()
+                .unwrap_or_else(|e| e.into_inner()),
+        )
+    }
+
+    /// Replaces the catalogue snapshot at once.
+    pub fn publish_catalogue(&self, catalogue: Arc<Catalogue>) {
+        *self
+            .catalogue_snapshot
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = catalogue;
+    }
 }

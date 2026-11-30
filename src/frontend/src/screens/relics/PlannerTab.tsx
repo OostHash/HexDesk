@@ -10,7 +10,6 @@ import {
   plannerRows,
   REFINEMENTS,
   REFINEMENT_LABEL,
-  type CatalogIndex,
   type PlannerFilters,
   type PlannerOptions,
   type PlannerRow,
@@ -87,10 +86,10 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
   );
 }
 
-type Props = { index: CatalogIndex; own: Ownership; prices: ReadonlyMap<string, number> };
+type Props = { own: Ownership; prices: ReadonlyMap<string, number> };
 
 /** Expected value per refinement, for deciding what to refine and run. */
-export function PlannerTab({ index, own, prices }: Props) {
+export function PlannerTab({ own, prices }: Props) {
   const drops = useDropData();
   const [filters, setFilters] = useState<PlannerFilters>(DEFAULT_PLANNER_FILTERS);
   // The filters are the planner's options plus the table sort.
@@ -103,7 +102,7 @@ export function PlannerTab({ index, own, prices }: Props) {
     setFilters({ ...filters, ...patch });
   };
 
-  const rows = useMemo(() => plannerRows(drops.data ?? [], options, { index, own, prices }), [drops.data, options, index, own, prices]);
+  const rows = useMemo(() => plannerRows(drops.data ?? [], options, { own, prices }), [drops.data, options, own, prices]);
 
   const columns = useMemo<Array<TableColumn<PlannerRow>>>(
     () => [

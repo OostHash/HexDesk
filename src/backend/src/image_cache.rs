@@ -165,11 +165,7 @@ pub(crate) fn get_img_cache_dir(state: State<AppState>) -> String {
 pub(crate) async fn prewarm_image_cache(state: tauri::State<'_, AppState>) -> Result<(), String> {
     use std::collections::HashSet;
     use std::sync::Arc;
-    let items: Vec<_> = state
-        .wfcd_items
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone();
+    let items: Vec<_> = state.catalogue().items.clone();
     let cache_dir = Arc::new(state.img_cache_dir.clone());
 
     tokio::task::spawn_blocking(move || {

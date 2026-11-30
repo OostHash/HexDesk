@@ -1,0 +1,101 @@
+[
+  {
+    "category": "Warframes",
+    "ducats": null,
+    "image_name": "AshPrime.png",
+    "masterable": true,
+    "mastery_req": 0,
+    "max_level_cap": null,
+    "name": "Ash Prime",
+    "unique_name": "/Lotus/Powersuits/Ninja/AshPrime",
+    "vaulted": true
+  },
+  {
+    "category": "Warframes",
+    "ducats": null,
+    "image_name": "Ash.png",
+    "masterable": true,
+    "mastery_req": 0,
+    "max_level_cap": null,
+    "name": "Ash",
+    "unique_name": "/Lotus/Powersuits/Ninja/Ninja",
+    "vaulted": null
+  },
+  {
+    "category": "Resources",
+    "ducats": null,
+    "image_name": "ControlModule.png",
+    "masterable": false,
+    "mastery_req": null,
+    "max_level_cap": null,
+    "name": "Control Module",
+    "unique_name": "/Lotus/Types/Items/MiscItems/ControlModule",
+    "vaulted": null
+  },
+  {
+    "category": "Resources",
+    "ducats": null,
+    "image_name": "ComponentGallium.png",
+    "masterable": false,
+    "mastery_req": null,
+    "max_level_cap": null,
+    "name": "Gallium",
+    "unique_name": "/Lotus/Types/Items/MiscItems/Gallium",
+    "vaulted": null
+  },
+  {
+    "category": "Resources",
+    "ducats": null,
+    "image_name": "ComponentMorphic.png",
+    "masterable": false,
+    "mastery_req": null,
+    "max_level_cap": null,
+    "name": "Morphics",
+    "unique_name": "/Lotus/Types/Items/MiscItems/Morphic",
+    "vaulted": null
+  },
+  {
+    "category": "Resources",
+    "ducats": null,
+    "image_name": "NeuralSensor.png",
+    "masterable": false,
+    "mastery_req": null,
+    "max_level_cap": null,
+    "name": "Neural Sensors",
+    "unique_name": "/Lotus/Types/Items/MiscItems/NeuralSensor",
+    "vaulted": null
+  },
+  {
+    "category": "Resources",
+    "ducats": null,
+    "image_name": "ComponentCell.png",
+    "masterable": false,
+    "mastery_req": null,
+    "max_level_cap": null,
+    "name": "Orokin Cell",
+    "unique_name": "/Lotus/Types/Items/MiscItems/OrokinCell",
+    "vaulted": null
+  },
+  {
+    "category": "Secondary",
+    "ducats": null,
+    "image_name": "LexPrime.png",
+    "masterable": true,
+    "mastery_req": 8,
+    "max_level_cap": null,
+    "name": "Lex Prime",
+    "unique_name": "/Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex",
+    "vaulted": false
+  },
+  {
+    "category": "Primary",
+    "ducats": null,
+    "image_name": "BratonPrime.png",
+    "masterable": true,
+    "mastery_req": 8,
+    "max_level_cap": null,
+    "name": "Braton Prime",
+    "unique_name": "/Lotus/Weapons/Tenno/Rifle/BratonPrime",
+    "vaulted": false
+  }
+]

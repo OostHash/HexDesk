@@ -45,55 +45,10 @@ export const priceOf = (prices: PriceMap, slug: string): number | null => prices
 
 // ── Prime sets ──────────────────────────────────────────────────────────────
 
-const PARENT_CATEGORIES = new Set(["Warframes", "Primary", "Secondary", "Melee", "Companions", "Archwing", "Operator Weapons"]);
-
-export function setName(itemName: string): string {
-  const words = itemName.split(" ");
-  const prime = words.lastIndexOf("Prime");
-  return (prime >= 0 ? words.slice(0, prime + 1) : words.slice(0, 2)).join(" ");
-}
-
 export const partLabel = (itemName: string, set: string) => (itemName.startsWith(set) ? itemName.slice(set.length).trim() || itemName : itemName);
 
-export type PrimeSet = { name: string; parent: CatalogItem | null; parts: CatalogItem[] };
-
-/** Five steps: dedupe, blueprints over built parts, inherited ducats, drop exalted. */
-export function buildSets(catalog: readonly CatalogItem[]): PrimeSet[] {
-  const ducatsByName = new Map<string, number>();
-  const parents = new Map<string, CatalogItem>();
-  const groups = new Map<string, CatalogItem[]>();
-  for (const i of catalog) {
-    if (i.ducats != null) ducatsByName.set(i.name, i.ducats);
-    if (!i.name.includes("Prime")) continue;
-    if (PARENT_CATEGORIES.has(i.category)) parents.set(i.name, i);
-    if (i.ducats == null && !i.name.endsWith("Blueprint")) continue;
-    const key = setName(i.name);
-    groups.set(key, [...(groups.get(key) ?? []), i]);
-  }
-  const sets: PrimeSet[] = [];
-  for (const [key, items] of groups) {
-    const byLabel = new Map<string, CatalogItem>();
-    for (const part of items) {
-      const label = partLabel(part.name, key);
-      const existing = byLabel.get(label);
-      if (!existing || (part.ducats != null && existing.ducats == null)) byLabel.set(label, part);
-    }
-    const builtWithBlueprint = new Set(
-      [...byLabel.keys()].filter((l) => l.endsWith("Blueprint") && l !== "Blueprint").map((l) => l.replace(/ Blueprint$/, "")),
-    );
-    const parts = [...byLabel.values()]
-      .filter((p) => !builtWithBlueprint.has(partLabel(p.name, key)))
-      .map((p) => {
-        if (p.ducats != null || !p.name.endsWith("Blueprint")) return p;
-        const base = p.name.replace(/ Blueprint$/, "");
-        const ducats = ducatsByName.get(base) ?? ducatsByName.get(`${key} ${base.slice(key.length).trim()}`);
-        return ducats != null ? { ...p, ducats } : p;
-      })
-      .filter((p) => p.ducats != null);
-    if (parts.length > 0) sets.push({ name: key, parent: parents.get(key) ?? null, parts });
-  }
-  return sets;
-}
+/** One prime item and its relic parts, from get_prime_sets. */
+export type PrimeSet = { name: string; parent: CatalogItem; parts: CatalogItem[] };
 
 /** Most of each component any recipe needs (Aksomati Prime: 2× Barrel). */
 export function requiredCounts(recipes: Iterable<readonly RecipeComponent[]>): Map<string, number> {
@@ -124,7 +79,7 @@ export const SET_GROUPS: ReadonlyArray<{ id: string; label: string }> = [
 const NAMED_SET_GROUPS = new Set(SET_GROUPS.map((g) => g.id).filter((id) => id !== "all" && id !== "other"));
 
 /** Navigator group of a set: its built item's category, else Other. */
-export const setGroup = (set: PrimeSet): string => (set.parent && NAMED_SET_GROUPS.has(set.parent.category) ? set.parent.category : "other");
+export const setGroup = (set: PrimeSet): string => (NAMED_SET_GROUPS.has(set.parent.category) ? set.parent.category : "other");
 
 export type SetFilters = {
   group: string;
@@ -227,8 +182,8 @@ export function summarizeSet(set: PrimeSet, ctx: SetContext): SetSummary {
         qty(ctx.own, p.unique_name) > need(ctx, p.unique_name) &&
         betterDeal(p, priceOf(ctx.prices, slugFor(ctx.lookup, p.name)), ctx).better === "ducats",
     ),
-    itemOwned: set.parent !== null && qty(ctx.own, set.parent.unique_name) > 0,
-    vaulted: set.parent ? set.parent.vaulted === true : set.parts.some((p) => p.vaulted === true),
+    itemOwned: qty(ctx.own, set.parent.unique_name) > 0,
+    vaulted: set.parent.vaulted === true,
     ducats: set.parts.reduce((s, p) => s + (p.ducats ?? 0) * qty(ctx.own, p.unique_name), 0),
     slug,
     price: priceOf(ctx.prices, slug),

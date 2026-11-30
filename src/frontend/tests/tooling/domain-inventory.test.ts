@@ -25,6 +25,7 @@ import {
   recentSince,
   recentWindowFrom,
   toggleRank,
+  listedItems,
   visibleItems,
   type InventoryCatalogItem,
   type InventoryContext,
@@ -205,5 +206,20 @@ describe("filter presets", () => {
     expect(s.presets.map((p) => p.id)).toEqual(["i1", "i2", "f1", "relics-99"]);
     expect(s.presets.find((p) => p.id === "i2")?.pinned).toBe(true);
     expect(s.presets.find((p) => p.id === "f1")).toEqual(settings.presets[2]);
+  });
+});
+
+describe("listedItems", () => {
+  const items = [
+    { unique_name: "/pet", name: "Crescent Vulpaphyla", category: "Companions" },
+    { unique_name: "/res", name: "Crescent Vulpaphyla", category: "Resources" },
+    { unique_name: "/a1", name: "Arcane Steadfast", category: "Arcanes" },
+    { unique_name: "/a2", name: "Arcane Steadfast", category: "Arcanes" },
+  ];
+  const owner = (quantities: Record<string, number>) => ({ quantities, mastery: {}, subsumed: new Set<string>() });
+
+  it("lists every owned item of a shared name and one of a name you own none of", () => {
+    expect(listedItems(items, owner({ "/res": 2 })).map((i) => i.unique_name)).toEqual(["/res", "/a1"]);
+    expect(listedItems(items, owner({ "/pet": 1, "/res": 1, "/a2": 1 })).map((i) => i.unique_name)).toEqual(["/pet", "/res", "/a2"]);
   });
 });

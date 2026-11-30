@@ -12,15 +12,8 @@ use tracing::warn;
 
 const APP_DIR: &str = "hexdesk";
 
-/// When set, all four roots become subdirectories of this path. Tests use it to
-/// keep off the real user directories.
+/// When set, all four roots become subdirectories of this path.
 static ROOT_OVERRIDE: OnceLock<PathBuf> = OnceLock::new();
-
-/// Fails if a root has already been chosen, which is why tests share one.
-#[cfg(test)]
-pub fn set_root_override(root: PathBuf) -> Result<(), PathBuf> {
-    ROOT_OVERRIDE.set(root)
-}
 
 /// Picks the root before anything reads a path. Debug builds live entirely in
 /// `.hexdesk-dev/` beside the project, so running `pnpm desktop:dev` never

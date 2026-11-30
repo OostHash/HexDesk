@@ -8,11 +8,9 @@ use tauri::{Emitter, Manager, State};
 use tracing::info;
 
 use app_state::{load_corrections, AppState};
-use catalogue::load_items_cache;
 use image_cache::serve_image_files;
-use inventory_state::{is_unique_path, load_inventory_state_cache, load_recipes_cache};
+use inventory_state::{is_unique_path, load_inventory_state_cache};
 use pricing::{fetch_relics_run_data, load_relics_run_cache};
-use wfcd::SyndicateOffer;
 use wfm::Wfm;
 use window_state::{restore_window_state, save_window_state};
 
@@ -87,15 +85,10 @@ pub struct BlobBuildParams<'a> {
 /// Pre-loaded initial state derived from on-disk caches.
 /// Built once at startup before the Tauri builder, then moved into `AppState`.
 struct InitialState {
-    items: Vec<wfcd::WfcdItem>,
-    weapon_dispositions: HashMap<String, f32>,
-    recipes: HashMap<String, Vec<wfcd::RecipeComponent>>,
-    relic_drops: HashMap<String, Vec<String>>,
-    relic_rewards: HashMap<String, Vec<wfcd::RelicReward>>,
+    catalogue: hexdesk_catalogue::Catalogue,
     quantities: HashMap<String, i64>,
     unique: HashMap<String, i64>,
     mods: HashMap<String, hexdesk_blob::ModCount>,
-    syndicate_catalog: HashMap<String, Vec<SyndicateOffer>>,
     auction_ids: Vec<String>,
     relics_run_prices: HashMap<String, u32>,
     wfm_prices: HashMap<String, Option<u32>>,
@@ -126,65 +119,21 @@ fn sanitize_chat_item_name(s: &str) -> String {
 
 /// Cache file locations handed to `load_initial_state`.
 struct InitialCachePaths<'a> {
-    items_cache_path: &'a std::path::PathBuf,
-    recipes_cache_path: &'a std::path::PathBuf,
-    relic_drops_cache_path: &'a std::path::PathBuf,
-    relic_rewards_cache_path: &'a std::path::PathBuf,
+    catalogue_path: &'a std::path::PathBuf,
     inventory_state_cache_path: &'a std::path::PathBuf,
-    syndicate_catalog_path: &'a std::path::PathBuf,
     auction_ids_path: &'a std::path::PathBuf,
     relics_run_prices_cache_path: &'a std::path::PathBuf,
     corrections_path: &'a std::path::PathBuf,
 }
 
-/// Whether a stored relic rewards map can be used: keyed by relic display
-/// name ("Axi A21 Intact"), the key the Relic Pick overlay looks up.
-fn relic_rewards_usable(map: &HashMap<String, Vec<wfcd::RelicReward>>) -> bool {
-    !map.is_empty() && !map.keys().any(|k| k.starts_with('/'))
-}
-
-/// The relic rewards stored by the last catalogue build. A file that cannot
-/// be used is removed, so the next catalogue refresh rebuilds it.
-fn load_relic_rewards_cache(path: &std::path::Path) -> HashMap<String, Vec<wfcd::RelicReward>> {
-    let loaded: Option<HashMap<String, Vec<wfcd::RelicReward>>> = std::fs::read_to_string(path)
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok());
-    match loaded {
-        Some(map) if relic_rewards_usable(&map) => map,
-        Some(_) => {
-            info!("relic rewards cache not usable, removed so the catalogue rebuilds it");
-            let _ = std::fs::remove_file(path);
-            HashMap::new()
-        }
-        None => HashMap::new(),
-    }
-}
-
 fn load_initial_state(paths: InitialCachePaths<'_>) -> InitialState {
     let InitialCachePaths {
-        items_cache_path,
-        recipes_cache_path,
-        relic_drops_cache_path,
-        relic_rewards_cache_path,
+        catalogue_path,
         inventory_state_cache_path,
-        syndicate_catalog_path,
         auction_ids_path,
         relics_run_prices_cache_path,
         corrections_path,
     } = paths;
-    let items = load_items_cache(items_cache_path).unwrap_or_else(wfcd::fallback_items);
-    let weapon_dispositions: HashMap<String, f32> = items
-        .iter()
-        .filter_map(|i| i.omega_attenuation.map(|d| (i.unique_name.clone(), d)))
-        .collect();
-    let recipes = load_recipes_cache(recipes_cache_path);
-    let relic_drops: HashMap<String, Vec<String>> = std::fs::read_to_string(relic_drops_cache_path)
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default();
-
-    let relic_rewards = load_relic_rewards_cache(relic_rewards_cache_path);
-
     // Inventory state → split into quantities, uniques, mods.
     let inv_state = load_inventory_state_cache(inventory_state_cache_path);
 
@@ -233,12 +182,6 @@ fn load_initial_state(paths: InitialCachePaths<'_>) -> InitialState {
         })
         .collect();
 
-    let syndicate_catalog: HashMap<String, Vec<SyndicateOffer>> =
-        std::fs::read_to_string(syndicate_catalog_path)
-            .ok()
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default();
-
     let auction_ids: Vec<String> = std::fs::read_to_string(auction_ids_path)
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
@@ -254,17 +197,13 @@ fn load_initial_state(paths: InitialCachePaths<'_>) -> InitialState {
         .unwrap_or_default();
 
     let corrections = load_corrections(corrections_path);
+    let catalogue = catalogue::load_catalogue(catalogue_path, corrections.clone());
 
     InitialState {
-        items,
-        weapon_dispositions,
-        recipes,
-        relic_drops,
-        relic_rewards,
+        catalogue,
         quantities,
         unique,
         mods,
-        syndicate_catalog,
         auction_ids,
         relics_run_prices,
         wfm_prices,
@@ -332,11 +271,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     // I/O, not memory reading); the reward card read gates on `monitor_active`.
     {
         let state = app.state::<AppState>();
-        let relic_rewards_map = state
-            .relic_rewards
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone();
+        let relic_rewards_map = state.catalogue().relic_rewards.clone();
         overlays::start(app.handle().clone());
         game_watch::spawn(app.handle().clone());
         reward_watcher::spawn_reward_watcher_thread(reward_watcher::RewardWatcherDeps {
@@ -403,17 +338,8 @@ async fn start_monitor(app: tauri::AppHandle, state: State<'_, AppState>) -> Res
     }
 
     let catalog = {
-        let items = state
-            .wfcd_items
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone();
-        let relic_drops = state
-            .relic_drops
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone();
-        monitor::build_monitor_catalog(&items, &state.corrections, &relic_drops)
+        let catalogue = state.catalogue();
+        monitor::build_monitor_catalog(&catalogue.items, &state.corrections, &catalogue.relic_drops)
     };
 
     let flag = state.monitor_active.clone();
@@ -466,17 +392,13 @@ pub fn run() {
 
     // ── Path definitions ───────────────────────────────────────────────────
     let db_path = data_dir.join("data.db");
-    let items_cache_path = cache_dir.join("items_cache.json");
-    let recipes_cache_path = cache_dir.join("recipes_cache.json");
-    let relic_drops_cache_path = cache_dir.join("relic_drops_cache.json");
-    let relic_rewards_cache_path = cache_dir.join("relic_rewards_cache.json");
+    let catalogue_path = cache_dir.join("catalogue.json");
     let quantities_cache_path = cache_dir.join("quantities_cache.json");
     let inventory_state_cache_path = cache_dir.join("inventory_state_cache.json");
     let settings_path = config_dir.join("settings.json");
     let settings = Arc::new(hexdesk_persist::Settings::new(&settings_path));
 
     let wfm_top_cache_path = cache_dir.join("wfm_top_cache.json");
-    let syndicate_catalog_path = cache_dir.join("syndicate_catalog.json");
     let img_cache_dir = cache_dir.join("img_cache");
     let _ = std::fs::create_dir_all(&img_cache_dir);
     let auction_ids_path = data_dir.join("auction_ids.json");
@@ -507,13 +429,17 @@ pub fn run() {
     {
         const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
         if settings.snapshot().last_version() != Some(CURRENT_VERSION) {
-            for path in &[
-                &items_cache_path,
-                &recipes_cache_path,
-                &relic_drops_cache_path,
-                &relic_rewards_cache_path,
+            let _ = std::fs::remove_file(&catalogue_path);
+            // Files earlier versions kept the catalogue in.
+            for name in [
+                "items_cache.json",
+                "recipes_cache.json",
+                "relic_drops_cache.json",
+                "relic_rewards_cache.json",
+                "syndicate_catalog.json",
+                "drop-data-v1.json",
             ] {
-                let _ = std::fs::remove_file(path);
+                let _ = std::fs::remove_file(cache_dir.join(name));
             }
             wfcd::clear_cached_etags();
             let _ = settings.merge(|map| {
@@ -527,12 +453,8 @@ pub fn run() {
 
     // ── Load initial state from caches ─────────────────────────────────────
     let initial = load_initial_state(InitialCachePaths {
-        items_cache_path: &items_cache_path,
-        recipes_cache_path: &recipes_cache_path,
-        relic_drops_cache_path: &relic_drops_cache_path,
-        relic_rewards_cache_path: &relic_rewards_cache_path,
+        catalogue_path: &catalogue_path,
         inventory_state_cache_path: &inventory_state_cache_path,
-        syndicate_catalog_path: &syndicate_catalog_path,
         auction_ids_path: &auction_ids_path,
         relics_run_prices_cache_path: &relics_run_prices_cache_path,
         corrections_path: &config_dir.join("corrections.json"),
@@ -550,21 +472,12 @@ pub fn run() {
         )
         .manage(AppState {
             db_path,
-            items_cache_path,
-            recipes_cache_path,
-            relic_drops_cache_path,
-            relic_rewards_cache_path,
+            catalogue_path,
             quantities_cache_path,
             inventory_state_cache_path,
             settings,
             conn: Mutex::new(conn),
-            wfcd_items: Mutex::new(initial.items),
-            recipes: Mutex::new(initial.recipes),
-            relic_drops: Mutex::new(initial.relic_drops),
-            relic_rewards: Mutex::new(initial.relic_rewards),
-            blueprint_to_result: Mutex::new(HashMap::new()),
-            wiki_reward_names: Mutex::new(std::collections::HashSet::new()),
-            weapon_dispositions: Mutex::new(initial.weapon_dispositions),
+            catalogue_snapshot: std::sync::RwLock::new(Arc::new(initial.catalogue)),
             current_quantities: Arc::new(Mutex::new(initial.quantities)),
             unique_quantities: Arc::new(Mutex::new(initial.unique)),
             current_mods: Arc::new(Mutex::new(initial.mods)),
@@ -581,8 +494,6 @@ pub fn run() {
             wfm_priority_queue: Arc::new(Mutex::new(std::collections::VecDeque::new())),
             wfm_queue_started: Arc::new(AtomicBool::new(false)),
             wfm_top_cache_path,
-            syndicate_catalog: Mutex::new(initial.syndicate_catalog),
-            syndicate_catalog_path,
             auction_ids: Mutex::new(initial.auction_ids),
             auction_ids_path,
             img_cache_dir,
@@ -719,7 +630,8 @@ pub fn run() {
             player::get_reward_cards,
             captures::get_capture,
             captures::set_overlay_screenshot,
-            wfcd::get_drop_data,
+            catalogue::get_relics,
+            catalogue::get_prime_sets,
             pricing::get_cache_statuses,
             pricing::refresh_all_caches,
             tray::hide_main_window,
@@ -757,42 +669,4 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
-}
-
-#[cfg(test)]
-mod relic_rewards_cache_tests {
-    use super::*;
-
-    fn rewards(keys: &[&str]) -> HashMap<String, Vec<wfcd::RelicReward>> {
-        keys.iter().map(|k| (k.to_string(), Vec::new())).collect()
-    }
-
-    #[test]
-    fn rewards_keyed_by_relic_name_are_usable() {
-        assert!(relic_rewards_usable(&rewards(&[
-            "Axi A21 Intact",
-            "Lith G1 Radiant"
-        ])));
-    }
-
-    #[test]
-    fn rewards_keyed_by_path_or_empty_are_not() {
-        assert!(!relic_rewards_usable(&rewards(&[
-            "/Lotus/Types/Game/Projections/T4VoidProjectionA21Bronze"
-        ])));
-        assert!(!relic_rewards_usable(&rewards(&[])));
-    }
-
-    #[test]
-    fn a_stored_rewards_file_survives_a_restart() {
-        let dir =
-            std::env::temp_dir().join(format!("hexdesk-relic-rewards-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("relic_rewards_cache.json");
-        std::fs::write(&path, r#"{"Axi A21 Intact":[{"unique_name":"/Lotus/X","name":"X","rarity":"Gold","image_name":null}]}"#).unwrap();
-        let loaded = load_relic_rewards_cache(&path);
-        assert_eq!(loaded.get("Axi A21 Intact").map(Vec::len), Some(1));
-        assert!(path.exists());
-        let _ = std::fs::remove_dir_all(&dir);
-    }
 }

@@ -21,6 +21,11 @@ export function useCatalogList() {
   return useQuery({ queryKey: relicKeys.catalog, queryFn: () => invoke("get_all_items"), staleTime: Infinity });
 }
 
+/** Every prime item with its relic parts, from the catalogue (refreshed on catalogue-updated). */
+export function usePrimeSets() {
+  return useQuery({ queryKey: ["catalog", "prime-sets"] as const, queryFn: () => invoke("get_prime_sets"), staleTime: Infinity });
+}
+
 export function useWfmItems() {
   return useQuery({ queryKey: marketKeys.items, queryFn: () => invoke("fetch_wfm_items"), staleTime: Infinity });
 }

@@ -215,11 +215,7 @@ static RIVEN_DB: std::sync::OnceLock<std::sync::Mutex<HashMap<String, RivenEntry
 /// Data comes from All.json (fetched during item load) — no extra HTTP request.
 #[tauri::command]
 pub(crate) fn get_weapon_dispositions(state: State<AppState>) -> HashMap<String, f32> {
-    state
-        .weapon_dispositions
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone()
+    state.catalogue().weapon_dispositions.clone()
 }
 
 pub(crate) fn get_riven_db() -> &'static std::sync::Mutex<HashMap<String, RivenEntry>> {
