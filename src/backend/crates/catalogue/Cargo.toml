@@ -1,0 +1,20 @@
+[package]
+name = "hexdesk-catalogue"
+version.workspace = true
+description = "HexDesk catalogue: items, recipes, relics and syndicate offerings built from the WFCD, Public Export Plus and wiki data"
+authors = ["HexDesk contributors"]
+edition = "2021"
+license = "GPL-3.0-only"
+repository = "https://github.com/OostHash/HexDesk"
+publish = false
+
+[lib]
+name = "hexdesk_catalogue"
+
+# Same versions and features as the backend crate, so the lock file gains no
+# new packages.
+[dependencies]
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"

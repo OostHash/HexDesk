@@ -1,0 +1,109 @@
+//! The upstream files the catalogue is built from, and one parser module per
+//! source.
+
+pub(crate) mod ducats;
+pub(crate) mod export_plus;
+pub(crate) mod relics;
+pub(crate) mod syndicates;
+pub(crate) mod wfcd_items;
+pub mod wiki;
+
+/// warframe-items does not publish a combined `All.json` (it outgrew what the
+/// repository would carry), so the catalogue is built from the per-category
+/// files.
+///
+/// `Enemy`, `Node` and `Quests` are deliberately left out: nothing in them can
+/// be owned, and node entries are discarded downstream in any case.
+const CATEGORY_BASE: &str =
+    "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/";
+
+/// The WFCD item categories, each one source named after its file.
+pub const CATEGORIES: [&str; 21] = [
+    "Arcanes",
+    "Arch-Gun",
+    "Arch-Melee",
+    "Archwing",
+    "Fish",
+    "Gear",
+    "Glyphs",
+    "Melee",
+    "Misc",
+    "Mods",
+    "Pets",
+    "Primary",
+    "Railjack",
+    "Relics",
+    "Resources",
+    "Secondary",
+    "Sentinels",
+    "SentinelWeapons",
+    "Sigils",
+    "Skins",
+    "Warframes",
+];
+const RECIPES_URLS: [&str; 2] = [
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportRecipes.json",
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/HEAD/ExportRecipes.json",
+];
+/// DE's own name table: `ExportResources.json` maps a uniqueName to a language
+/// key, and `dict.en.json` maps that key to the English display text.
+const RESOURCES_URLS: [&str; 2] = [
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportResources.json",
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/HEAD/ExportResources.json",
+];
+const DICT_EN_URLS: [&str; 2] = [
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/dict.en.json",
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/HEAD/dict.en.json",
+];
+const SYNDICATES_URL: &str =
+    "https://raw.githubusercontent.com/WFCD/warframe-drop-data/gh-pages/data/syndicates.json";
+/// HexDesk's own mirror, so the ducat exceptions table can be corrected
+/// between app releases instead of requiring a new build for every entry.
+const DUCAT_EXCEPTIONS_URL: &str =
+    "https://raw.githubusercontent.com/OostHash/HexDeskPricing/main/ducat_exceptions.json";
+
+/// Names of the sources that are not a WFCD item category.
+pub const EXPORT_RECIPES: &str = "ExportRecipes";
+pub const EXPORT_RESOURCES: &str = "ExportResources";
+pub const DICT_EN: &str = "dict_en";
+pub const SYNDICATES: &str = "syndicates";
+pub const DUCAT_EXCEPTIONS: &str = "DucatExceptions";
+
+/// One upstream file, and what its absence costs.
+#[derive(Clone, Debug)]
+pub struct Source {
+    /// Names both the stored body and the stored ETag.
+    pub name: String,
+    /// Mirrors, tried in order.
+    pub urls: Vec<String>,
+    /// A source the catalogue cannot be built without. The extras degrade to
+    /// their empty defaults so a syndicate outage does not cost a new user the
+    /// item list.
+    pub required: bool,
+}
+
+/// Every JSON source a catalogue build reads. The wiki answers are separate:
+/// see [`wiki`].
+pub fn sources() -> Vec<Source> {
+    let mut specs: Vec<Source> = CATEGORIES
+        .iter()
+        .map(|name| Source {
+            name: (*name).to_string(),
+            urls: vec![format!("{CATEGORY_BASE}{name}.json")],
+            // Arcanes.json occasionally returns HTTP 400 from the upstream repo;
+            // don't let one optional category abort the whole catalogue build.
+            required: *name != "Arcanes",
+        })
+        .collect();
+    let extra = |name: &str, urls: &[&str]| Source {
+        name: name.to_string(),
+        urls: urls.iter().map(|u| u.to_string()).collect(),
+        required: false,
+    };
+    specs.push(extra(EXPORT_RECIPES, &RECIPES_URLS));
+    specs.push(extra(EXPORT_RESOURCES, &RESOURCES_URLS));
+    specs.push(extra(DICT_EN, &DICT_EN_URLS));
+    specs.push(extra(SYNDICATES, &[SYNDICATES_URL]));
+    specs.push(extra(DUCAT_EXCEPTIONS, &[DUCAT_EXCEPTIONS_URL]));
+    specs
+}

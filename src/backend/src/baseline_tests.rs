@@ -77,7 +77,7 @@ fn assert_snapshot(name: &str, value: &impl Serialize) {
 
 /// The relic reward names from the wiki fixtures.
 fn wiki_reward_names() -> HashSet<String> {
-    wfcd::parse_wiki_reward_names(
+    hexdesk_catalogue::sources::wiki::parse_reward_names(
         Some(&fixture_text("wiki/void-module.json")),
         Some(&fixture_text("wiki/by-relic.json")),
     )
@@ -99,15 +99,15 @@ fn build_catalogue() -> wfcd::FetchResult {
     let resources = fixture("wfcd/ExportResources.json");
     let dict = fixture("wfcd/dict_en.json");
     let ducat_exceptions = fixture("wfcd/DucatExceptions.json");
-    let mut result = wfcd::fetch_from_wfcd(
-        &all_items,
-        Some(&recipes),
-        Some(&syndicates),
-        Some(&bodies["Relics"]),
-        Some(&resources),
-        Some(&dict),
-        Some(&ducat_exceptions),
-    )
+    let mut result = hexdesk_catalogue::build(hexdesk_catalogue::Bodies {
+        items: &all_items,
+        recipes: Some(&recipes),
+        syndicates: Some(&syndicates),
+        relics: Some(&bodies["Relics"]),
+        resources: Some(&resources),
+        dict: Some(&dict),
+        ducat_exceptions: Some(&ducat_exceptions),
+    })
     .expect("the catalogue builds from the fixtures");
     result.wiki_reward_names = wiki_reward_names();
     result
