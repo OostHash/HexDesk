@@ -764,12 +764,12 @@ fn apply_catalogue(state: &AppState, result: wfcd::FetchResult) -> Result<usize,
             })
             .collect::<Vec<_>>(),
     ) {
-        let _ = std::fs::write(&state.items_cache_path, json);
+        let _ = hexdesk_persist::atomic_write(&state.items_cache_path, json.as_bytes());
     }
 
     // Persist recipes cache
     if let Ok(json) = serde_json::to_string(&result.recipes) {
-        let _ = std::fs::write(&state.recipes_cache_path, json);
+        let _ = hexdesk_persist::atomic_write(&state.recipes_cache_path, json.as_bytes());
     }
 
     let patched_items: Vec<WfcdItem> = result
@@ -782,10 +782,10 @@ fn apply_catalogue(state: &AppState, result: wfcd::FetchResult) -> Result<usize,
         })
         .collect();
     if let Ok(json) = serde_json::to_string(&result.relic_drops) {
-        let _ = std::fs::write(&state.relic_drops_cache_path, json);
+        let _ = hexdesk_persist::atomic_write(&state.relic_drops_cache_path, json.as_bytes());
     }
     if let Ok(json) = serde_json::to_string(&result.relic_rewards) {
-        let _ = std::fs::write(&state.relic_rewards_cache_path, json);
+        let _ = hexdesk_persist::atomic_write(&state.relic_rewards_cache_path, json.as_bytes());
     }
     let deduped = dedup_known_aliases(patched_items);
 
@@ -868,7 +868,7 @@ fn apply_catalogue(state: &AppState, result: wfcd::FetchResult) -> Result<usize,
     }
     if !result.syndicate_catalog.is_empty() {
         if let Ok(json) = serde_json::to_string(&result.syndicate_catalog) {
-            let _ = std::fs::write(&state.syndicate_catalog_path, json);
+            let _ = hexdesk_persist::atomic_write(&state.syndicate_catalog_path, json.as_bytes());
         }
         *state.syndicate_catalog.lock().map_err(|e| e.to_string())? = result.syndicate_catalog;
     }

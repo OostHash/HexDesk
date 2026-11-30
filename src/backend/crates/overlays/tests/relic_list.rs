@@ -2,7 +2,7 @@
 //! (json) and the picture at a quarter of its size in grey (PGM), from
 //! `tests/fixtures/relic-list/`.
 
-use hexdesk_capture::{Frame, Line, TextRead, Word};
+use hexdesk_model::{Frame, Line, TextRead, Word};
 use hexdesk_overlays::read::relic_list::{read_relic_list, Names, RelicList};
 
 fn fixture(name: &str) -> (TextRead, Frame) {

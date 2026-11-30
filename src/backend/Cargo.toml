@@ -31,14 +31,13 @@ raw-window-handle = "0.6"
 jiff = "1"
 dirs = "7"
 memchr = "2"
-ureq = { version = "3", features = ["json"] }
-tungstenite = { version = "0.30", features = ["native-tls"] }
 lzma-rs = "0.3"
 hexdesk-blob = { path = "crates/blob" }
 hexdesk-capture = { path = "crates/capture" }
 hexdesk-diag = { path = "crates/diag" }
 hexdesk-items = { path = "crates/items" }
 hexdesk-logging = { path = "crates/logging" }
+hexdesk-net = { path = "crates/net" }
 hexdesk-overlays = { path = "crates/overlays" }
 hexdesk-persist = { path = "crates/persist" }
 hexdesk-platform = { path = "crates/platform" }

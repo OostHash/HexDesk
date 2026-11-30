@@ -8,7 +8,7 @@
 //! player does not have is shown faded with an eye icon. Positions below are
 //! fractions of the list picture.
 
-use hexdesk_capture::{Frame, Rect, TextRead, Word};
+use hexdesk_model::{Frame, Rect, TextRead, Word};
 
 /// The icon of a relic the player has is bright and detailed; a faded one
 /// stays far below this brightest luminance (measured: 194 and up against

@@ -38,6 +38,7 @@ mod logging;
 mod mem_regions;
 mod memory_scanner;
 mod monitor;
+mod net;
 mod ocr;
 mod overlay_key;
 mod overlays;
@@ -360,7 +361,10 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                         let today = jiff::ZonedDateTime::now().strftime("%Y-%m-%d").to_string();
                         let j = serde_json::json!({ "date": today, "by_name": &data.0, "by_slug": &data.1 });
                         if let Ok(s) = serde_json::to_string(&j) {
-                            let _ = std::fs::write(&state.relics_run_prices_cache_path, s);
+                            let _ = hexdesk_persist::atomic_write(
+                                &state.relics_run_prices_cache_path,
+                                s.as_bytes(),
+                            );
                         }
                     }
                     data

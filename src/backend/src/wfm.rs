@@ -18,12 +18,12 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use hexdesk_diag::{debug, info, DiagError, Kind, Source};
+use hexdesk_net::{Method, Request};
 
 const API_BASE: &str = "https://api.warframe.market";
-const USER_AGENT: &str = concat!("HexDesk/", env!("CARGO_PKG_VERSION"));
 
 /// An answered warframe.market request.
-type Response = ureq::http::Response<ureq::Body>;
+type Response = hexdesk_net::Response;
 
 /// A warframe.market request that failed.
 #[derive(Debug)]
@@ -35,29 +35,40 @@ enum HttpError {
         body: String,
     },
     /// No answer came: DNS, connection, TLS or a timeout.
-    Transport { url: String, error: ureq::Error },
+    Transport {
+        url: String,
+        error: hexdesk_net::NetError,
+    },
 }
 
-/// Agent for warframe.market. Error statuses come back as responses, so
-/// [`finish`] can keep their body for the log.
-fn agent() -> &'static ureq::Agent {
-    static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
-    AGENT.get_or_init(|| {
-        ureq::Agent::config_builder()
-            .http_status_as_error(false)
-            .build()
-            .into()
-    })
+/// Sends a warframe.market request through the app's client.
+fn send(request: &Request) -> Result<Response, HttpError> {
+    finish(&request.url, crate::net::client().send(request))
+}
+
+/// [`send`] with its own timeout.
+fn send_timeout(request: &Request, timeout: Duration) -> Result<Response, HttpError> {
+    let options = hexdesk_net::Options {
+        timeout: Some(timeout),
+        ..hexdesk_net::Options::default()
+    };
+    finish(
+        &request.url,
+        crate::net::client().send_with(request, &options),
+    )
 }
 
 /// Turns an error status into [`HttpError::Status`] with the body the site
-/// sent, and a transport failure into [`HttpError::Transport`].
-fn finish(url: &str, result: Result<Response, ureq::Error>) -> Result<Response, HttpError> {
+/// sent, and a missing answer into [`HttpError::Transport`].
+fn finish(
+    url: &str,
+    result: Result<Response, hexdesk_net::NetError>,
+) -> Result<Response, HttpError> {
     match result {
-        Ok(mut resp) if resp.status().as_u16() >= 400 => Err(HttpError::Status {
-            code: resp.status().as_u16(),
+        Ok(resp) if resp.status >= 400 => Err(HttpError::Status {
+            code: resp.status,
             url: strip_query(url).to_string(),
-            body: resp.body_mut().read_to_string().unwrap_or_default(),
+            body: String::from_utf8_lossy(&resp.body).into_owned(),
         }),
         Ok(resp) => Ok(resp),
         Err(error) => Err(HttpError::Transport {
@@ -69,36 +80,41 @@ fn finish(url: &str, result: Result<Response, ureq::Error>) -> Result<Response, 
 
 /// Reads a response body as JSON or text.
 trait ReadBody {
-    fn into_json<T: serde::de::DeserializeOwned>(self) -> Result<T, ureq::Error>;
-    fn into_string(self) -> Result<String, ureq::Error>;
+    fn into_json<T: serde::de::DeserializeOwned>(self) -> Result<T, serde_json::Error>;
+    fn into_string(self) -> Result<String, std::string::FromUtf8Error>;
 }
 
 impl ReadBody for Response {
-    fn into_json<T: serde::de::DeserializeOwned>(mut self) -> Result<T, ureq::Error> {
-        self.body_mut().read_json()
+    fn into_json<T: serde::de::DeserializeOwned>(self) -> Result<T, serde_json::Error> {
+        serde_json::from_slice(&self.body)
     }
 
-    fn into_string(mut self) -> Result<String, ureq::Error> {
-        self.body_mut().read_to_string()
+    fn into_string(self) -> Result<String, std::string::FromUtf8Error> {
+        String::from_utf8(self.body)
     }
 }
 
 /// The headers every authenticated warframe.market API request carries.
-fn api_headers<B>(req: ureq::RequestBuilder<B>, auth_header: &str) -> ureq::RequestBuilder<B> {
+fn api_headers(req: Request, auth_header: &str) -> Request {
     req.header("Authorization", auth_header)
         .header("Content-Type", "application/json")
         .header("Accept", "application/json")
         .header("language", "en")
         .header("platform", "pc")
-        .header("User-Agent", USER_AGENT)
 }
 
-/// A request builder for a method that carries a body.
-fn with_body(method: &str, url: &str) -> ureq::RequestBuilder<ureq::typestate::WithBody> {
-    match method {
-        "PUT" => agent().put(url),
-        "PATCH" => agent().patch(url),
-        _ => agent().post(url),
+/// A request for a method that carries a body.
+fn with_body(method: &str, url: &str, body: Vec<u8>) -> Request {
+    let method = match method {
+        "PUT" => Method::Put,
+        "PATCH" => Method::Patch,
+        _ => Method::Post,
+    };
+    Request {
+        method,
+        url: url.to_string(),
+        headers: Vec::new(),
+        body: Some(body),
     }
 }
 
@@ -285,12 +301,15 @@ impl Wfm {
     fn call(&self, method: &str, path: &str, auth_header: &str) -> Result<Response, HttpError> {
         let url = format!("{}{}", API_BASE, path);
         let started = Instant::now();
-        let result = match method {
-            "GET" => api_headers(agent().get(&url), auth_header).call(),
-            "DELETE" => api_headers(agent().delete(&url), auth_header).call(),
-            _ => api_headers(with_body(method, &url), auth_header).send_empty(),
+        let request = match method {
+            "GET" => Request::get(&url),
+            "DELETE" => Request {
+                method: Method::Delete,
+                ..Request::get(&url)
+            },
+            _ => with_body(method, &url, Vec::new()),
         };
-        let result = finish(&url, result);
+        let result = send(&api_headers(request, auth_header));
         log_request(method, path, started, &result);
         result
     }
@@ -304,8 +323,16 @@ impl Wfm {
     ) -> Result<Response, HttpError> {
         let url = format!("{}{}", API_BASE, path);
         let started = Instant::now();
-        let result = api_headers(with_body(method, &url), auth_header).send_json(body);
-        let result = finish(&url, result);
+        let result = match serde_json::to_vec(&body) {
+            Ok(body) => send(&api_headers(with_body(method, &url, body), auth_header)),
+            Err(e) => Err(HttpError::Transport {
+                url: strip_query(&url).to_string(),
+                error: hexdesk_net::NetError::Invalid {
+                    url: strip_query(&url).to_string(),
+                    message: e.to_string(),
+                },
+            }),
+        };
         log_request(method, path, started, &result);
         result
     }
@@ -413,17 +440,15 @@ impl Wfm {
     ) -> Result<serde_json::Value, DiagError> {
         self.wait();
         let url = format!("{}/v2/me", API_BASE);
-        let result = agent()
-            .get(&url)
-            .header("Authorization", &format!("Bearer {}", access_token))
-            .header("language", "en")
-            .header("platform", "pc")
-            .header("User-Agent", USER_AGENT)
-            .call();
-        finish(&url, result)
-            .map_err(fail(err_ctx))?
-            .into_json()
-            .map_err(unreadable)
+        send(
+            &Request::get(&url)
+                .header("Authorization", format!("Bearer {}", access_token))
+                .header("language", "en")
+                .header("platform", "pc"),
+        )
+        .map_err(fail(err_ctx))?
+        .into_json()
+        .map_err(unreadable)
     }
 
     /// Restore a session from a saved token JSON string, validating via /v2/me.
@@ -478,18 +503,13 @@ impl Wfm {
         let body = serde_json::json!({ "email": email, "password": password });
         self.wait();
         let url = format!("{}/v1/auth/signin", API_BASE);
-        let result = agent()
-            .post(&url)
+        let request = with_body("POST", &url, body.to_string().into_bytes())
             .header("Content-Type", "application/json")
-            .header("Authorization", "JWT")
-            .header("User-Agent", USER_AGENT)
-            .send(body.to_string());
-        let resp = finish(&url, result).map_err(fail("Sign-in failed"))?;
+            .header("Authorization", "JWT");
+        let resp = send(&request).map_err(fail("Sign-in failed"))?;
 
         let token = resp
-            .headers()
-            .get("set-cookie")
-            .and_then(|h| h.to_str().ok())
+            .header("set-cookie")
             .and_then(|h| h.split(';').next())
             .and_then(|s| s.strip_prefix("JWT="))
             .map(|s| s.to_string())
@@ -542,12 +562,9 @@ impl Wfm {
         });
         self.wait();
         let url = format!("{}/auth/refresh", API_BASE);
-        let result = agent()
-            .post(&url)
-            .header("Content-Type", "application/json")
-            .header("User-Agent", USER_AGENT)
-            .send(body.to_string());
-        let json: serde_json::Value = finish(&url, result)
+        let request = with_body("POST", &url, body.to_string().into_bytes())
+            .header("Content-Type", "application/json");
+        let json: serde_json::Value = send(&request)
             .map_err(fail("Session could not be refreshed"))?
             .into_json()
             .map_err(unreadable)?;
@@ -578,17 +595,15 @@ impl Wfm {
             return None;
         }
         let url = "https://warframe.market/";
-        let resp = agent()
-            .get(url)
-            .header("Cookie", &format!("JWT={}", jwt))
+        let request = Request::get(url)
+            .header("Cookie", format!("JWT={}", jwt))
             .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
-            .call();
-        let html = match finish(url, resp) {
+            .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+        let html = match send(&request) {
             Ok(r) => {
                 debug!(
                     market,
-                    status = r.status().as_u16(),
+                    status = r.status,
                     "warframe.market page loaded for the CSRF token"
                 );
                 r.into_string().ok()?
@@ -636,68 +651,28 @@ impl Wfm {
         let token = self.access_token()?;
         let status_for_ws = status.to_string();
 
-        use std::net::TcpStream;
-        use tungstenite::{client::IntoClientRequest, stream::MaybeTlsStream, Message};
-
-        const HOST: &str = "ws.warframe.market:443";
-        const RW_TIMEOUT: Duration = Duration::from_secs(5);
-
-        let addr = HOST
-            .parse::<std::net::SocketAddr>()
-            .or_else(|_| {
-                use std::net::ToSocketAddrs;
-                HOST.to_socket_addrs()?
-                    .next()
-                    .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::NotFound, "no addr"))
-            })
-            .map_err(fail_other("Status could not be set: DNS lookup failed"))?;
-        let tcp = TcpStream::connect_timeout(&addr, Duration::from_secs(5))
-            .map_err(fail_other("Status could not be set: connection failed"))?;
-        tcp.set_read_timeout(Some(RW_TIMEOUT)).ok();
-        tcp.set_write_timeout(Some(RW_TIMEOUT)).ok();
-
-        let mut req = "wss://ws.warframe.market/socket"
-            .into_client_request()
+        let mut ws = crate::net::client()
+            .open_socket("wss://ws.warframe.market/socket", Duration::from_secs(5))
             .map_err(fail_other(
-                "Status could not be set: WebSocket request could not be built",
+                "Status could not be set: WebSocket connection failed",
             ))?;
-        // ws.warframe.market rejects the upgrade with 403 when there is no
-        // User-Agent, and tungstenite sends none by default.
-        req.headers_mut().insert(
-            "User-Agent",
-            tungstenite::http::HeaderValue::from_static(USER_AGENT),
-        );
-        let (mut ws, _) = tungstenite::client_tls(req, tcp).map_err(fail_other(
-            "Status could not be set: WebSocket handshake failed",
-        ))?;
 
-        match ws.get_ref() {
-            MaybeTlsStream::Plain(s) => {
-                let _ = s.set_read_timeout(Some(RW_TIMEOUT));
-            }
-            MaybeTlsStream::NativeTls(s) => {
-                let _ = s.get_ref().set_read_timeout(Some(RW_TIMEOUT));
-            }
-            _ => {}
-        }
-
-        let send = |ws: &mut tungstenite::WebSocket<_>, route: &str, payload: serde_json::Value| {
+        let send = |ws: &mut hexdesk_net::Socket, route: &str, payload: serde_json::Value| {
             let msg =
                 serde_json::json!({ "route": route, "payload": payload, "id": route }).to_string();
-            ws.send(Message::Text(msg.into())).map_err(fail_other(
+            ws.send_text(msg).map_err(fail_other(
                 "Status could not be set: WebSocket message could not be sent",
             ))
         };
 
-        let wait_for = |ws: &mut tungstenite::WebSocket<_>,
+        let wait_for = |ws: &mut hexdesk_net::Socket,
                         ok_route: &str,
                         err_route: &str|
          -> Result<(), DiagError> {
             for _ in 0..20 {
-                match ws.read() {
-                    Ok(Message::Text(text)) => {
-                        let v: serde_json::Value =
-                            serde_json::from_str(text.as_str()).unwrap_or_default();
+                match ws.read_text() {
+                    Ok(Some(text)) => {
+                        let v: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
                         let route = v["route"].as_str().unwrap_or("");
                         if route == ok_route {
                             return Ok(());
@@ -713,12 +688,12 @@ impl Wfm {
                             .log());
                         }
                     }
+                    Ok(None) => {}
                     Err(e) => {
                         return Err(fail_other(
                             "Status could not be set: WebSocket message could not be read",
                         )(e))
                     }
-                    _ => {}
                 }
             }
             Err(DiagError::new(
@@ -752,7 +727,7 @@ impl Wfm {
             "@wfm|cmd/status/set:error",
         )?;
 
-        let _ = ws.close(None);
+        ws.close();
         self.set_cached_status(status.to_string());
         Ok(())
     }
@@ -769,15 +744,13 @@ impl Wfm {
         let auth = self.auth_opt();
         self.wait();
         let url = format!("{}/v2/orders/item/{}", API_BASE, url_name);
-        let mut req = agent()
-            .get(&url)
+        let mut req = Request::get(&url)
             .header("language", "en")
-            .header("platform", "pc")
-            .header("User-Agent", USER_AGENT);
+            .header("platform", "pc");
         if let Some(ref h) = auth {
-            req = req.header("Authorization", h);
+            req = req.header("Authorization", h.as_str());
         }
-        let json: serde_json::Value = finish(&url, req.call())
+        let json: serde_json::Value = send(&req)
             .map_err(fail("Item orders could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
@@ -842,15 +815,13 @@ impl Wfm {
         let auth = self.auth_opt();
         self.wait();
         let url = format!("{}/v1/items/{}/statistics", API_BASE, url_name);
-        let mut req = agent()
-            .get(&url)
+        let mut req = Request::get(&url)
             .header("language", "en")
-            .header("platform", "pc")
-            .header("User-Agent", USER_AGENT);
+            .header("platform", "pc");
         if let Some(ref h) = auth {
-            req = req.header("Authorization", h);
+            req = req.header("Authorization", h.as_str());
         }
-        let json: serde_json::Value = finish(&url, req.call())
+        let json: serde_json::Value = send(&req)
             .map_err(fail("Item statistics could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
@@ -1187,7 +1158,7 @@ impl Wfm {
     pub fn items(&self) -> Result<Vec<WfmItem>, DiagError> {
         self.wait();
         let url = format!("{}/v2/items", API_BASE);
-        let json: serde_json::Value = finish(&url, agent().get(&url).call())
+        let json: serde_json::Value = send(&Request::get(&url))
             .map_err(fail("Item list could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
@@ -1215,7 +1186,7 @@ impl Wfm {
     pub fn price_for_slug(&self, slug: &str) -> Result<Option<u32>, DiagError> {
         self.wait();
         let url = format!("{}/v1/items/{}/statistics", API_BASE, slug);
-        match finish(&url, agent().get(&url).call()) {
+        match send(&Request::get(&url)) {
             Ok(resp) => {
                 let json: serde_json::Value = resp.into_json().map_err(unreadable)?;
                 let h48 = json["payload"]["statistics_closed"]["48hours"].as_array();
@@ -1255,13 +1226,10 @@ impl Wfm {
     pub fn stats_7day(&self, slug: &str) -> Option<(u32, f64)> {
         self.wait();
         let url = format!("{}/v1/items/{}/statistics", API_BASE, slug);
-        let result = agent()
-            .get(&url)
-            .config()
-            .timeout_global(Some(Duration::from_secs(10)))
-            .build()
-            .call();
-        let json: serde_json::Value = finish(&url, result).ok()?.into_json().ok()?;
+        let json: serde_json::Value = send_timeout(&Request::get(&url), Duration::from_secs(10))
+            .ok()?
+            .into_json()
+            .ok()?;
         let days = json["payload"]["statistics_closed"]["90days"].as_array()?;
         if days.is_empty() {
             return None;
@@ -1307,20 +1275,14 @@ impl Wfm {
     fn fetch_prime_sets(&self) -> Vec<(String, String)> {
         self.wait();
         let url = format!("{}/v2/items", API_BASE);
-        let resp = agent()
-            .get(&url)
-            .header("User-Agent", USER_AGENT)
-            .config()
-            .timeout_global(Some(Duration::from_secs(15)))
-            .build()
-            .call();
-        let json: serde_json::Value = match finish(&url, resp) {
-            Ok(r) => match r.into_json() {
-                Ok(v) => v,
+        let json: serde_json::Value =
+            match send_timeout(&Request::get(&url), Duration::from_secs(15)) {
+                Ok(r) => match r.into_json() {
+                    Ok(v) => v,
+                    Err(_) => return Vec::new(),
+                },
                 Err(_) => return Vec::new(),
-            },
-            Err(_) => return Vec::new(),
-        };
+            };
         let items = match json["data"].as_array() {
             Some(a) => a,
             None => return Vec::new(),
@@ -1553,7 +1515,7 @@ fn log_request(method: &str, path: &str, started: Instant, result: &Result<Respo
     let elapsed_ms = started.elapsed().as_millis() as u64;
     let path = strip_query(path);
     let status = match result {
-        Ok(resp) => Some(resp.status().as_u16()),
+        Ok(resp) => Some(resp.status),
         Err(HttpError::Status { code, .. }) => Some(*code),
         Err(HttpError::Transport { .. }) => None,
     };
@@ -1602,7 +1564,7 @@ fn market_error(what: &str, e: HttpError) -> DiagError {
         }
         HttpError::Transport { url, error } => {
             let text = error.to_string();
-            let kind = if matches!(error, ureq::Error::Timeout(_)) || text.contains("timed out") {
+            let kind = if matches!(error, hexdesk_net::NetError::Timeout { .. }) {
                 Kind::Timeout
             } else {
                 Kind::Network
@@ -1620,16 +1582,12 @@ fn market_error(what: &str, e: HttpError) -> DiagError {
 }
 
 /// The kind of transport failure, for the log.
-fn transport_kind(error: &ureq::Error) -> &'static str {
+fn transport_kind(error: &hexdesk_net::NetError) -> &'static str {
     match error {
-        ureq::Error::Timeout(_) => "Timeout",
-        ureq::Error::HostNotFound => "HostNotFound",
-        ureq::Error::ConnectionFailed => "ConnectionFailed",
-        ureq::Error::Io(_) => "Io",
-        ureq::Error::TooManyRedirects | ureq::Error::RedirectFailed => "Redirect",
-        ureq::Error::BadUri(_) => "BadUri",
-        ureq::Error::Protocol(_) => "Protocol",
-        _ => "Other",
+        hexdesk_net::NetError::Timeout { .. } => "Timeout",
+        hexdesk_net::NetError::Transport { .. } => "Connection",
+        hexdesk_net::NetError::BodyTooLarge { .. } => "BodyTooLarge",
+        hexdesk_net::NetError::Invalid { .. } => "Invalid",
     }
 }
 

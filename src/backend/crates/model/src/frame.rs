@@ -234,7 +234,7 @@ pub fn bgra_to_bmp(pixels: &[u8], width: u32, height: u32) -> Vec<u8> {
 }
 
 /// The RGB bytes of a .bmp file written by [`bgra_to_bmp`].
-pub(crate) fn bmp_to_rgb(bmp: &[u8], width: u32, height: u32) -> Vec<u8> {
+pub fn bmp_to_rgb(bmp: &[u8], width: u32, height: u32) -> Vec<u8> {
     let row_stride = ((width * 3 + 3) & !3) as usize;
     let mut rgb = Vec::with_capacity((width * height * 3) as usize);
     for row in 0..height as usize {

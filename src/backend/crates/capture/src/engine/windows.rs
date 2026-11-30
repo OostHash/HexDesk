@@ -7,7 +7,7 @@ use windows::Media::Ocr::OcrEngine;
 use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
 
 use super::EngineError;
-use crate::text::{Line, TextRead, Word};
+use hexdesk_model::{Line, TextRead, Word};
 
 /// Joins a WinRT call's error with the step that failed, for the log.
 fn step<T>(name: &str, result: windows::core::Result<T>) -> Result<T, EngineError> {

@@ -6,7 +6,7 @@ mod windows;
 
 use std::path::PathBuf;
 
-use crate::text::TextRead;
+use hexdesk_model::TextRead;
 
 /// An OCR engine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

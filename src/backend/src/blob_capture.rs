@@ -71,7 +71,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
     } = catalog;
 
     std::thread::spawn(move || {
-        let conn = match rusqlite::Connection::open(&db_path) {
+        let conn = match hexdesk_persist::open_database(&db_path, crate::db::MIGRATIONS) {
             Ok(c) => c,
             Err(e) => {
                 let _ = DiagError::new(
@@ -84,7 +84,6 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
                 return;
             }
         };
-        let _ = conn.execute_batch("PRAGMA journal_mode=WAL;");
 
         for name in STALE_CACHE_FILES {
             let _ = std::fs::remove_file(inventory_state_cache_path.with_file_name(name));

@@ -13,8 +13,6 @@ pub(crate) async fn refresh_bulk_prices(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    let _ = std::fs::remove_file(&state.relics_run_prices_cache_path);
-
     let (by_name, by_slug) = tauri::async_runtime::spawn_blocking(fetch_relics_run_data)
         .await
         .map_err(|e| e.to_string())?;
@@ -26,7 +24,7 @@ pub(crate) async fn refresh_bulk_prices(
     let today = jiff::ZonedDateTime::now().strftime("%Y-%m-%d").to_string();
     let j = serde_json::json!({ "date": today, "by_name": &by_name, "by_slug": &by_slug });
     if let Ok(s) = serde_json::to_string(&j) {
-        let _ = std::fs::write(&state.relics_run_prices_cache_path, s);
+        let _ = hexdesk_persist::atomic_write(&state.relics_run_prices_cache_path, s.as_bytes());
     }
 
     *state.relics_run_prices.lock().map_err(|e| e.to_string())? = by_name;
@@ -73,24 +71,23 @@ const PRICING_BASE: &str = "https://raw.githubusercontent.com/OostHash/HexDeskPr
 #[tracing::instrument(target = "hexdesk::market", level = "debug", skip_all)]
 pub(crate) fn fetch_relics_run_data() -> (HashMap<String, u32>, HashMap<String, u32>) {
     // items.json gives the authoritative name → WFM slug mapping for every tradeable item.
-    let name_to_slug: HashMap<String, String> = ureq::get(&format!("{}/items.json", PRICING_BASE))
-        .call()
-        .ok()
-        .and_then(|mut r| r.body_mut().read_json::<Vec<serde_json::Value>>().ok())
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|v| {
-            let name = v["i18n"]["en"]["name"].as_str()?.to_lowercase();
-            let slug = v["slug"].as_str()?.to_string();
-            Some((name, slug))
-        })
-        .collect();
+    let name_to_slug: HashMap<String, String> = crate::net::get_json::<Vec<serde_json::Value>>(
+        &format!("{}/items.json", PRICING_BASE),
+        None,
+    )
+    .ok()
+    .unwrap_or_default()
+    .into_iter()
+    .filter_map(|v| {
+        let name = v["i18n"]["en"]["name"].as_str()?.to_lowercase();
+        let slug = v["slug"].as_str()?.to_string();
+        Some((name, slug))
+    })
+    .collect();
 
     let price_json: serde_json::Value =
-        ureq::get(&format!("{}/price_history_latest.json", PRICING_BASE))
-            .call()
+        crate::net::get_json(&format!("{}/price_history_latest.json", PRICING_BASE), None)
             .ok()
-            .and_then(|mut r| r.body_mut().read_json().ok())
             .unwrap_or_default();
 
     let mut by_name: HashMap<String, u32> = HashMap::new();
@@ -123,7 +120,6 @@ pub(crate) fn fetch_relics_run_data() -> (HashMap<String, u32>, HashMap<String, 
 pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
     let path = state.relics_run_prices_cache_path.clone();
-    let _ = std::fs::remove_file(&path);
     let (by_name, by_slug) = fetch_relics_run_data();
     if by_name.is_empty() {
         return Err("bulk prices fetch returned no data".to_string());
@@ -131,7 +127,7 @@ pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, _force: bool) -> Result<
     let today = jiff::ZonedDateTime::now().strftime("%Y-%m-%d").to_string();
     let j = serde_json::json!({ "date": today, "by_name": &by_name, "by_slug": &by_slug });
     if let Ok(s) = serde_json::to_string(&j) {
-        let _ = std::fs::write(&path, s);
+        let _ = hexdesk_persist::atomic_write(&path, s.as_bytes());
     }
     *state
         .relics_run_prices
