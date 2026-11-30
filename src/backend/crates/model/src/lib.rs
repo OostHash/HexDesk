@@ -4,6 +4,7 @@
 //! - [`TextRead`], [`Line`] and [`Word`]: the text OCR read in a picture.
 //! - [`Request`] and [`Response`]: an HTTP request a domain crate describes
 //!   and the response it is handed. `hexdesk-net` sends them.
+//! - [`RateLimit`]: a rate rule of a source, kept by `hexdesk-net`.
 //! - [`ItemId`], [`MarketSlug`] and [`ItemIndex`]: item identities and the
 //!   one place that resolves paths, aliases and display names to them.
 //!
@@ -16,6 +17,6 @@ mod item;
 mod text;
 
 pub use frame::{bgra_to_bmp, bmp_to_rgb, Frame, Rect};
-pub use http::{Method, Request, Response};
+pub use http::{Method, RateLimit, Request, Response};
 pub use item::{ItemId, ItemIndex, MarketSlug, NameMatch, PathMatch};
 pub use text::{Line, TextRead, Word};

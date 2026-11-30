@@ -2,18 +2,8 @@ import { PackageOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useImageBaseUrl } from "../../api/catalog";
 import { useModCounts, useOwnership } from "../../api/inventory";
-import { prioritisePrice, useCatalogList, useLivePrices, useQueuePrices, useWfmLookup } from "../../api/market";
-import {
-  DEFAULT_MOD_FILTERS,
-  modGroupCounts,
-  modPresetCodec,
-  modQty,
-  normalizeForWfm,
-  priceOf,
-  slugFor,
-  visibleMods,
-  type ModFilters,
-} from "../../domain/market";
+import { prioritisePrice, useCatalogList, useLivePrices, useMarketItems, useQueuePrices } from "../../api/market";
+import { DEFAULT_MOD_FILTERS, modGroupCounts, modPresetCodec, modQty, priceOf, slugOf, visibleMods, type ModFilters } from "../../domain/market";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
 import { cardSubline, limitRows, MOD_GROUPS, modDisplayName, rankRows } from "../../domain/items";
@@ -57,7 +47,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   const catalog = useCatalogList();
   const { ownership: own } = useOwnership();
   const mods = useModCounts();
-  const lookup = useWfmLookup();
+  const market = useMarketItems();
   const { prices } = useLivePrices();
   const baseUrl = useImageBaseUrl();
   const cardMeta = useCardMeta();
@@ -92,12 +82,9 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   const rivenCtx = useMemo(
     () => ({
       meta: cardMeta,
-      price: (i: CatalogItem) => {
-        const slug = lookup.get(normalizeForWfm(i.name));
-        return slug ? (priceOf(prices, slug) ?? 0) : 0;
-      },
+      price: (i: CatalogItem) => priceOf(prices, slugOf(market, i.unique_name)) ?? 0,
     }),
-    [cardMeta, prices, lookup],
+    [cardMeta, prices, market],
   );
   const isRivens = filters.group === RIVEN_GROUP;
   // Rivens are listed from the inventory, not the catalogue: see src/frontend/src/domain/rivenCards.ts.
@@ -105,8 +92,8 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
     (): Entry[] =>
       isRivens
         ? visibleRivens(all, rivenCards, veiled, filters, rivenCtx)
-        : visibleMods(all, filters, { own, mods, lookup, prices, meta: cardMeta }).map((item) => ({ kind: "mod", item })),
-    [isRivens, all, rivenCards, veiled, filters, rivenCtx, own, mods, lookup, prices, cardMeta],
+        : visibleMods(all, filters, { own, mods, market, prices, meta: cardMeta }).map((item) => ({ kind: "mod", item })),
+    [isRivens, all, rivenCards, veiled, filters, rivenCtx, own, mods, market, prices, cardMeta],
   );
   const ranks = useMemo(() => availableRanks(mods), [mods]);
   const counts = useMemo((): { owned: Record<string, number>; total: Record<string, number> } => {
@@ -121,7 +108,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   const scroller = useScrollTopOn(current);
   const pageItems = rows.slice(current * pageSize, (current + 1) * pageSize);
   useQueuePrices(
-    useMemo(() => pageItems.flatMap((e) => (e.kind === "riven" ? [] : (lookup.get(normalizeForWfm(e.item.name)) ?? []))), [pageItems, lookup]),
+    useMemo(() => pageItems.flatMap((e) => (e.kind === "riven" ? [] : (slugOf(market, e.item.unique_name) ?? []))), [pageItems, market]),
   );
 
   const open = (t: MarketTarget) => {
@@ -266,7 +253,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                     );
                   }
                   const item = entry.item;
-                  const slug = slugFor(lookup, item.name);
+                  const slug = slugOf(market, item.unique_name);
                   const price = priceOf(prices, slug);
                   const count =
                     entry.kind === "veiled" ? Math.max(entry.count, modQty(own, mods, item.unique_name)) : modQty(own, mods, item.unique_name);
@@ -286,9 +273,13 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                       missing={count === 0}
                       plat={price}
                       ducats={null}
-                      onOpenMarket={() => {
-                        open({ slug, name: item.name, imageName, rank: null });
-                      }}
+                      onOpenMarket={
+                        slug === null
+                          ? undefined
+                          : () => {
+                              open({ slug, name: item.name, imageName, rank: null });
+                            }
+                      }
                       onOpen={() => {
                         openItemInfo({ uniqueName: item.unique_name, name: item.name, imageName, category: item.category });
                       }}

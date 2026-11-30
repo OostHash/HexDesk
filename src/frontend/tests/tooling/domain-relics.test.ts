@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Ownership } from "../../src/domain/completionist.ts";
 import {
-  buildPriceIndex,
   DEFAULT_RELIC_FILTERS,
   expectedValue,
   filterRelics,
@@ -90,7 +89,7 @@ describe("ownership", () => {
 describe("filters and sorting", () => {
   const ctx: RelicContext = {
     own: own({ quantities: { "/r/MesoB2i": 1 } }),
-    prices: buildPriceIndex([{ item_name: "Burston Prime Barrel", url_name: "burston_prime_barrel" }], { burston_prime_barrel: 50 }),
+    prices: new Map([["/w/bp", 50]]),
   };
 
   it("searches relic and reward names, comma-separated OR", () => {

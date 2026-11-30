@@ -15,6 +15,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   the catalogue's status in place of Drop Data.
 - Prime Sets lists each prime item with the relic parts of its recipe. The
   Kavasa collar set now goes by its full name, Kavasa Prime Kubrow Collar.
+- Prices and warframe.market links are found by the item itself instead of
+  by its name. Companion imprints and Dual Decurion parts now have a price,
+  and a fish of any size takes the price of that fish.
+- Bulk prices are only downloaded when they changed, and the last ones stay
+  in use when the download fails. The Data panel also shows the market item
+  list.
 
 ### Fixed
 
@@ -23,6 +29,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Inventory → Items could hide an item you own when another item has the
   same name, such as a companion and the resource it is caught as. Every
   item you own is listed now.
+- Items that only share a name with something on warframe.market no longer
+  show its price: Flawed mods, the blueprints listed for mods and augments,
+  and the Twitch skin.
 
 ## [1.3.0] - 2026-11-30
 

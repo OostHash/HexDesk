@@ -1,14 +1,12 @@
 use tauri::State;
 
 use crate::app_state::AppState;
-use crate::catalogue::fix_category;
-use crate::inventory_state::{load_inventory_state_cache, CachedItem};
+use crate::credentials::wfm_delete_credentials;
+use crate::inventory_state::load_inventory_state_cache;
 use crate::resolver::ItemResolver;
 use crate::wfm::{to_wfm_slug, WfmItem, WfmRivenAttribute};
-use hexdesk_persist::atomic_write;
-// Moved to credentials.rs in the credentials batch.
-use crate::credentials::wfm_delete_credentials;
 use hexdesk_diag::{DiagError, Kind, Source};
+use hexdesk_persist::atomic_write;
 
 /// A failure inside HexDesk itself: a worker task that stopped or a poisoned
 /// lock.
@@ -382,73 +380,56 @@ pub(crate) fn fetch_wfm_items(state: State<AppState>) -> Result<Vec<WfmItem>, Di
     state.wfm.items()
 }
 
-/// Fetch the 48-hour median sell price for an item by display name.
-/// Results are cached in AppState so the overlay and main window share them.
+/// The market price of an item by display name, from the price store or
+/// fetched; the overlay and the main window share the store.
 /// Returns None when the item is not listed on warframe.market.
 #[tauri::command]
 pub(crate) fn get_item_price(
     item_name: String,
     state: State<AppState>,
 ) -> Result<Option<u32>, DiagError> {
-    // 1. Check relics.run bulk price cache (no network call needed)
+    // The item the name belongs to, and the market item that is. A name the
+    // catalogue does not know falls back to the slug its words would make.
+    let catalogue = state.catalogue();
+    let unique = ItemResolver::from_items(&catalogue.items)
+        .by_display(&item_name)
+        .map(|r| r.unique_name.clone());
+    let known_slug = unique.as_deref().map(|u| {
+        crate::market::entry_of(&catalogue, &state.market(), u).and_then(|e| e.item.map(|m| m.slug))
+    });
+    let slug = match known_slug {
+        Some(Some(slug)) => slug,
+        // A catalogue item warframe.market does not list has no price.
+        Some(None) => return Ok(None),
+        None => to_wfm_slug(&item_name),
+    };
+
+    if let Some(stored) = state
+        .prices
+        .lock()
+        .map_err(internal_error)?
+        .get(&slug, crate::cache::now_unix())
     {
-        let prices = state.relics_run_prices.lock().map_err(internal_error)?;
-        let key = item_name.to_lowercase();
-        if let Some(&price) = prices.get(&key) {
-            return Ok(Some(price));
-        }
+        return Ok(stored.plat);
     }
 
-    let slug = to_wfm_slug(&item_name);
-
-    if let Some(cached) = state.wfm.cached_price(&slug) {
-        return Ok(cached);
-    }
-
-    // Only strip "_blueprint" here — never append it. This is called with inventory
-    // display names, where a prime component's name carries "Blueprint" but WFM lists
-    // it without the suffix. A non-blueprint name must NOT fall back to a _blueprint
-    // slug, or a frame would be priced as its blueprint.
+    // For a name the catalogue does not know, only strip "_blueprint", never
+    // append it: a prime component's name carries "Blueprint" while the
+    // market lists it without, but a frame must not be priced as its
+    // blueprint.
     let price = state.wfm.price_for_slug(&slug)?.or_else(|| {
+        if unique.is_some() {
+            return None;
+        }
         slug.strip_suffix("_blueprint")
             .and_then(|base| state.wfm.price_for_slug(base).unwrap_or(None))
     });
-    state.wfm.cache_price(slug, price);
-
-    // Persist WFM price into the inventory cache file so it survives restarts.
-    // Only write for tradeable items: prime parts/blueprints (have ducats) and mods/arcanes.
-    if let Some(plat) = price {
-        let cache_path = &state.inventory_state_cache_path;
-        let mut inv = load_inventory_state_cache(cache_path);
-        let catalogue = state.catalogue();
-        let items = &catalogue.items;
-        // Key the cache entry on the canonical unique_name, not the display string.
-        let unique = ItemResolver::from_items(items)
-            .by_display(&item_name)
-            .map(|r| r.unique_name.clone());
-        if let Some(item) = unique.and_then(|u| items.iter().find(|i| i.unique_name == u)) {
-            let cat = fix_category(
-                &item.name,
-                &item.item_type,
-                &item.product_category,
-                &item.category,
-                &item.unique_name,
-            );
-            let tradeable = item.ducats.is_some() || matches!(cat.as_str(), "Mods" | "Arcanes");
-            if tradeable {
-                inv.items
-                    .entry(item.unique_name.clone())
-                    .or_insert_with(|| CachedItem {
-                        unique_name: item.unique_name.clone(),
-                        ..Default::default()
-                    })
-                    .wfm_price = Some(plat);
-                if let Ok(json) = serde_json::to_string(&inv) {
-                    let _ = atomic_write(cache_path, json.as_bytes());
-                }
-            }
-        }
-    }
+    state
+        .prices
+        .lock()
+        .map_err(internal_error)?
+        .set_live(slug, price, crate::cache::now_unix());
+    crate::pricing::save_store(&state.prices_path, &state.prices);
 
     Ok(price)
 }

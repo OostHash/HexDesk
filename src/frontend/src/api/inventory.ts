@@ -48,11 +48,11 @@ export function useCrafting() {
   return useQuery(pushedOnly<InventoryUpdateCrafting>(liveKeys.crafting, [])).data ?? EMPTY_CRAFTING;
 }
 
-/** Bulk platinum prices; `null` while loading or when unavailable. */
+/** Market prices by unique name, live and bulk; `null` while loading or when unavailable. */
 export function useBulkPrices(): { prices: ReadonlyMap<string, number> | null; status: "loading" | "ready" | "unavailable" } {
   const query = useQuery({
     queryKey: bulkPriceKeys.all,
-    queryFn: async () => new Map(Object.entries(await invoke("get_bulk_prices"))),
+    queryFn: async () => new Map(Object.entries(await invoke("get_item_prices"))),
     staleTime: 10 * 60_000,
   });
   if (query.isPending) return { prices: null, status: "loading" };

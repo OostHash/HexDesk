@@ -49,6 +49,17 @@ impl Request {
     }
 }
 
+/// A rate rule a source sets: at most `count` requests per `window` to
+/// `host`, or only to the paths under `path_prefix` there. A domain crate
+/// describes its source's rules; `hexdesk-net` keeps them.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct RateLimit {
+    pub host: String,
+    pub path_prefix: Option<String>,
+    pub count: usize,
+    pub window: std::time::Duration,
+}
+
 /// What a source answered to a [`Request`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Response {

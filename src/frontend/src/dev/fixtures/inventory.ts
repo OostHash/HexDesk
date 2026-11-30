@@ -52,8 +52,14 @@ export const changeLog: Fixture<ChangeEntry[], { limit: number }> = {
   empty: () => [],
 };
 
-export const bulkPrices: Fixture<Record<string, number>> = {
-  default: () => ({ serration: 12, "arcane energize": 45, "ash prime systems blueprint": 18, "braton prime blueprint": 6 }),
+/** Market prices by unique name, as get_item_prices gives them. */
+export const itemPrices: Fixture<Record<string, number>> = {
+  default: () => ({
+    "/Mods/Serration": 12,
+    "/Arcanes/Energize": 45,
+    "/Prime/Ash/Systems Blueprint": 18,
+    "/Foundry/BratonPrimeBlueprint": 6,
+  }),
   empty: () => ({}),
 };
 

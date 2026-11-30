@@ -4,12 +4,7 @@ use std::sync::atomic::Ordering;
 use tauri::{Emitter, State};
 
 use crate::app_state::AppState;
-use crate::catalogue::fix_category;
 use crate::events;
-use crate::inventory_state::{load_inventory_state_cache, CachedItem};
-use crate::resolver::ItemResolver;
-use crate::wfm::to_wfm_slug;
-use hexdesk_persist::atomic_write;
 
 // ─── WFM price queue ──────────────────────────────────────────────────────────
 // All warframe.market price fetches are routed through a single background
@@ -35,57 +30,11 @@ pub(crate) fn start_wfm_queue(
         return Ok(());
     }
 
-    // Pre-populate the in-memory price cache from inventory_state_cache.json so that
-    // wfm_get_cached_prices() returns previously-fetched prices immediately on startup
-    // and the queue drain skips slugs that already have a fresh price.
-    {
-        let disk = load_inventory_state_cache(&state.inventory_state_cache_path);
-        for item in disk.items.values() {
-            if !item.name.is_empty() {
-                let slug = to_wfm_slug(&item.name);
-                if !slug.is_empty() {
-                    // Only insert if we have a price; None entries are kept absent so they get re-queued.
-                    if let Some(p) = item.wfm_price {
-                        state.wfm.cache_price(slug, Some(p));
-                    }
-                }
-            }
-        }
-    }
-
-    // Build slug → unique_name + tradeable map from a snapshot of wfcd_items.
-    // Items are loaded once and the thread keeps this snapshot (items rarely change).
-    let slug_map: HashMap<String, (String, bool)> = {
-        let catalogue = state.catalogue();
-        let items = &catalogue.items;
-        let resolver = ItemResolver::from_items(items);
-        let mut m = HashMap::new();
-        for item in items.iter() {
-            let cat = fix_category(
-                &item.name,
-                &item.item_type,
-                &item.product_category,
-                &item.category,
-                &item.unique_name,
-            );
-            let tradeable = item.ducats.is_some() || matches!(cat.as_str(), "Mods" | "Arcanes");
-            if !tradeable {
-                continue;
-            }
-            let Some(resolved) = resolver.by_unique(&item.unique_name) else {
-                continue;
-            };
-            for slug in hexdesk_model::MarketSlug::new(resolved.slug.as_str()).variants() {
-                m.insert(slug.to_string(), (item.unique_name.clone(), true));
-            }
-        }
-        m
-    };
-
     let queue = state.wfm_price_queue.clone();
     let priority_queue = state.wfm_priority_queue.clone();
     let wfm = state.wfm.clone();
-    let cache_path = state.inventory_state_cache_path.clone();
+    let prices = state.prices.clone();
+    let prices_path = state.prices_path.clone();
 
     std::thread::spawn(move || {
         loop {
@@ -108,7 +57,12 @@ pub(crate) fn start_wfm_queue(
             };
 
             // Skip if already cached (avoid redundant API calls within a session).
-            if wfm.is_price_cached(&slug) {
+            if prices
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .get(&slug, crate::cache::now_unix())
+                .is_some()
+            {
                 continue;
             }
 
@@ -123,25 +77,12 @@ pub(crate) fn start_wfm_queue(
             };
             let tradeable = price.is_some();
 
-            // Update in-memory cache.
-            wfm.cache_price(slug.clone(), price);
-
-            // Write price + tradeable_wfm into inventory_state_cache.json if we know the item.
-            if let Some((unique_name, _)) = slug_map.get(&slug) {
-                let mut inv = load_inventory_state_cache(&cache_path);
-                let entry = inv
-                    .items
-                    .entry(unique_name.clone())
-                    .or_insert_with(|| CachedItem {
-                        unique_name: unique_name.clone(),
-                        ..Default::default()
-                    });
-                entry.wfm_price = price;
-                entry.tradeable_wfm = tradeable;
-                if let Ok(json) = serde_json::to_string(&inv) {
-                    let _ = atomic_write(&cache_path, json.as_bytes());
-                }
-            }
+            prices.lock().unwrap_or_else(|e| e.into_inner()).set_live(
+                slug.clone(),
+                price,
+                crate::cache::now_unix(),
+            );
+            crate::pricing::save_store(&prices_path, &prices);
 
             // Notify the frontend.
             let _ = app.emit(
@@ -159,28 +100,34 @@ pub(crate) fn start_wfm_queue(
 }
 
 /// Add slugs to the normal-priority WFM price queue.
-/// Slugs already cached in-memory are silently skipped.
+/// Slugs with a current price are skipped.
 #[tauri::command]
 pub(crate) fn wfm_queue_prices(state: State<'_, AppState>, url_names: Vec<String>) {
     let mut q = state
         .wfm_price_queue
         .lock()
         .unwrap_or_else(|e| e.into_inner());
+    let store = state.prices.lock().unwrap_or_else(|e| e.into_inner());
+    let now = crate::cache::now_unix();
     // Snapshot existing queue entries to deduplicate without holding a borrow during push_back.
     let already_queued: std::collections::HashSet<String> = q.iter().cloned().collect();
     for slug in url_names {
-        if !state.wfm.is_price_cached(&slug) && !already_queued.contains(&slug) {
+        if store.get(&slug, now).is_none() && !already_queued.contains(&slug) {
             q.push_back(slug);
         }
     }
 }
 
 /// Push a single slug to the front of the priority queue (for popup / on-demand fetches).
-/// Forces a fresh fetch even if cached.
+/// Forces a fresh fetch even when a price is stored.
 #[tauri::command]
 pub(crate) fn wfm_queue_price_priority(state: State<'_, AppState>, url_name: String) {
-    // Remove any existing cached entry so the drain thread fetches fresh.
-    state.wfm.uncache_price(&url_name);
+    // Forget the stored price so the drain thread fetches a fresh one.
+    state
+        .prices
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .forget(&url_name);
     state
         .wfm_priority_queue
         .lock()
@@ -188,9 +135,14 @@ pub(crate) fn wfm_queue_price_priority(state: State<'_, AppState>, url_name: Str
         .push_front(url_name);
 }
 
-/// Return the current in-memory WFM price cache (slug → price).
-/// Frontend calls this on startup to populate prices without waiting for the queue.
+/// Every current price by slug, live and bulk; `None` for an item the
+/// market does not list. The frontend reads it at startup instead of waiting
+/// for the queue.
 #[tauri::command]
 pub(crate) fn wfm_get_cached_prices(state: State<'_, AppState>) -> HashMap<String, Option<u32>> {
-    state.wfm.cached_prices()
+    state
+        .prices
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .current(crate::cache::now_unix())
 }

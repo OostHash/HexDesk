@@ -1,11 +1,9 @@
 //! Item resolution keyed on `unique_name`.
 //!
-//! `unique_name` is the canonical identity. A display name is a localised
-//! label; a slug is a foreign key. The resolver derives the slug from the
-//! item's canonical display name, never from an observed label.
+//! `unique_name` is the canonical identity; a display name is a localised
+//! label that resolves to it.
 
 use crate::wfcd::WfcdItem;
-use crate::wfm::to_wfm_slug;
 use hexdesk_model::{ItemIndex, NameMatch};
 use std::collections::HashMap;
 
@@ -13,7 +11,6 @@ use std::collections::HashMap;
 pub struct ResolvedItem {
     pub unique_name: String,
     pub display_name: String,
-    pub slug: String,
 }
 
 /// Built per call, not stored in `AppState`: the index is cheap to rebuild.
@@ -31,7 +28,6 @@ impl ItemResolver {
                 ResolvedItem {
                     unique_name: item.unique_name.clone(),
                     display_name: item.name.clone(),
-                    slug: to_wfm_slug(&item.name),
                 },
             );
         }
@@ -42,10 +38,6 @@ impl ItemResolver {
                 .map(|i| (i.unique_name.as_str(), i.name.as_str())),
         );
         Self { by_unique, index }
-    }
-
-    pub fn by_unique(&self, unique_name: &str) -> Option<&ResolvedItem> {
-        self.by_unique.get(unique_name)
     }
 
     /// Case-insensitive: observed labels vary in case. When several items
@@ -110,31 +102,6 @@ mod tests {
                 "Arcanes",
             ),
         ]
-    }
-
-    #[test]
-    fn slug_derives_from_canonical_display_name() {
-        let r = ItemResolver::from_items(&fixture());
-        for item in fixture() {
-            let resolved = r
-                .by_unique(&item.unique_name)
-                .expect("fixture item is indexed");
-            assert_eq!(resolved.slug, to_wfm_slug(&item.name));
-        }
-    }
-
-    #[test]
-    fn known_items_keep_their_slugs() {
-        let r = ItemResolver::from_items(&fixture());
-        assert_eq!(
-            r.by_display("Ash Prime Neuroptics Blueprint").unwrap().slug,
-            "ash_prime_neuroptics_blueprint"
-        );
-        assert_eq!(r.by_display("Serration").unwrap().slug, "serration");
-        assert_eq!(
-            r.by_display("Arcane Energize").unwrap().slug,
-            "arcane_energize"
-        );
     }
 
     #[test]

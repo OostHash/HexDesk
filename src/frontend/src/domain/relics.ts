@@ -161,28 +161,9 @@ export const highlightTerms = (terms: readonly string[]) => terms.filter((t) => 
 
 export type Metric = "plat" | "ducat";
 
-const wfmNorm = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
-
-/** Platinum price by normalised item name, from WFM items and cached prices. */
-export function buildPriceIndex(
-  items: ReadonlyArray<{ item_name: string; url_name: string }>,
-  prices: Readonly<Record<string, number | null>>,
-): Map<string, number> {
-  const out = new Map<string, number>();
-  for (const item of items) {
-    const price = prices[item.url_name];
-    if (price !== null && price !== undefined) out.set(wfmNorm(item.item_name), price);
-  }
-  return out;
-}
-
 export function rewardValue(reward: DropReward, metric: Metric, prices: ReadonlyMap<string, number>): number {
   if (metric === "ducat") return reward.ducats ?? 0;
-  return prices.get(wfmNorm(reward.itemName)) ?? 0;
+  return prices.get(reward.uniqueName) ?? 0;
 }
 
 /**

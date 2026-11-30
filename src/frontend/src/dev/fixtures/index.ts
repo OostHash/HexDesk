@@ -17,7 +17,7 @@ import {
 import { rivenFixtures } from "./rivens";
 import { statisticsFixtures } from "./statistics";
 import { tradingFixtures } from "./trading";
-import { bulkPrices, changeLog, INVENTORY_ITEMS, INVENTORY_QUANTITIES, itemListStatus } from "./inventory";
+import { changeLog, INVENTORY_ITEMS, INVENTORY_QUANTITIES, itemListStatus, itemPrices } from "./inventory";
 import { appFixtures } from "./app";
 import { cardMeta, itemDetails } from "./items";
 import { overlayFixtures } from "./overlays";
@@ -58,7 +58,23 @@ export const fixtures: Fixtures = {
   get_prime_sets: primeSets,
   fetch_wfm_items: { default: (args) => [...wfmItems.default(args), ...MARKET_WFM_ITEMS], empty: () => [] },
   wfm_get_cached_prices: { default: (args) => ({ ...wfmPrices.default(args), ...MARKET_PRICES }), empty: () => ({}) },
-  get_bulk_prices: bulkPrices,
+  get_item_prices: itemPrices,
+  get_market_items: {
+    // The backend finds market items by game path; the fixtures have none, so they match by name here.
+    default: (args) => {
+      const listed = new Map(
+        [...wfmItems.default(args), ...MARKET_WFM_ITEMS].map((w) => [w.item_name, { id: w.id, slug: w.url_name, name: w.item_name }]),
+      );
+      const catalogue = [...allItems.default(args), ...INVENTORY_ITEMS, ...FOUNDRY_RELICS, ...MARKET_ITEMS];
+      return Object.fromEntries(
+        catalogue.flatMap((i) => {
+          const entry = { item: listed.get(i.name) ?? null, set: listed.get(`${i.name} Set`) ?? null };
+          return entry.item || entry.set ? [[i.unique_name, entry]] : [];
+        }),
+      );
+    },
+    empty: () => ({}),
+  },
   get_change_log: changeLog,
   get_item_list_status: itemListStatus,
   get_craftable_items: craftableItems,

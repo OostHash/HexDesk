@@ -78,6 +78,10 @@ pub struct FetchResult {
     /// blueprint_unique → (display name, ducats)
     /// Built from ExportRecipes × WFCD display_names. Used to enrich the frontend catalog.
     pub blueprint_names: HashMap<String, (String, Option<u32>)>,
+    /// blueprint unique_name → the unique_name of what it crafts, from
+    /// ExportRecipes.
+    #[serde(default)]
+    pub blueprint_results: HashMap<String, String>,
     /// Canonical relic reward display names from the Warframe Wiki Module:Void.
     /// Lower-cased. Used as a name-based whitelist for the overlay catalog so that
     /// path-mismatch issues between ExportRecipes and WFCD never exclude a valid reward.

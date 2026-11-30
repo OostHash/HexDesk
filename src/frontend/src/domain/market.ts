@@ -21,27 +21,21 @@ export const normalizeForWfm = (name: string) =>
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_|_$/g, "");
 
-/**
- * Normalised name → slug. Exact names first; then "…Blueprint" ↔ without
- * "Blueprint" aliases, only where that key is still free.
- */
-export function buildWfmLookup(items: readonly WfmItem[]): Map<string, string> {
-  const map = new Map<string, string>();
-  for (const w of items) map.set(normalizeForWfm(w.item_name), w.url_name);
-  for (const w of items) {
-    const key = normalizeForWfm(w.item_name);
-    const alias = key.endsWith("_blueprint") ? key.slice(0, -"_blueprint".length) : `${key}_blueprint`;
-    if (!map.has(alias)) map.set(alias, w.url_name);
-  }
-  return map;
-}
+/** One warframe.market item, from get_market_items. */
+export type MarketItem = { id: string; slug: string; name: string };
+/** What warframe.market lists a catalogue item as: the item, and the set it builds. */
+export type MarketEntry = { item: MarketItem | null; set: MarketItem | null };
+/** Market entries by catalogue unique name. */
+export type MarketMap = ReadonlyMap<string, MarketEntry>;
 
-/** Slug for a name; falls back to the normalised name. */
-export const slugFor = (lookup: ReadonlyMap<string, string>, name: string) => lookup.get(normalizeForWfm(name)) ?? normalizeForWfm(name);
+/** The market slug of a catalogue item; null when the market does not list it. */
+export const slugOf = (market: MarketMap, uniqueName: string): string | null => market.get(uniqueName)?.item?.slug ?? null;
+/** The market slug of a prime set; null when the market does not list it. */
+export const setSlugOf = (market: MarketMap, set: PrimeSet): string | null => market.get(set.parent.unique_name)?.set?.slug ?? null;
 
 export type LivePrice = { sell_median: number | null; tradeable?: boolean };
 export type PriceMap = ReadonlyMap<string, LivePrice>;
-export const priceOf = (prices: PriceMap, slug: string): number | null => prices.get(slug)?.sell_median ?? null;
+export const priceOf = (prices: PriceMap, slug: string | null): number | null => (slug === null ? null : (prices.get(slug)?.sell_median ?? null));
 
 // ── Prime sets ──────────────────────────────────────────────────────────────
 
@@ -139,7 +133,7 @@ export type SetContext = {
   /** Per ducat value, the price from which a part is better sold (`sellFromSetting`). */
   sellFrom: SellFrom;
   required: ReadonlyMap<string, number>;
-  lookup: ReadonlyMap<string, string>;
+  market: MarketMap;
   prices: PriceMap;
 };
 
@@ -166,13 +160,14 @@ export type SetSummary = {
   itemOwned: boolean;
   vaulted: boolean;
   ducats: number;
-  slug: string;
+  /** Null when the market does not list the set. */
+  slug: string | null;
   price: number | null;
 };
 
 export function summarizeSet(set: PrimeSet, ctx: SetContext): SetSummary {
   const owned = set.parts.filter((p) => qty(ctx.own, p.unique_name) > 0).length;
-  const slug = slugFor(ctx.lookup, `${set.name} Set`);
+  const slug = setSlugOf(ctx.market, set);
   return {
     owned,
     complete: owned === set.parts.length,
@@ -180,7 +175,7 @@ export function summarizeSet(set: PrimeSet, ctx: SetContext): SetSummary {
     ducatSpares: set.parts.some(
       (p) =>
         qty(ctx.own, p.unique_name) > need(ctx, p.unique_name) &&
-        betterDeal(p, priceOf(ctx.prices, slugFor(ctx.lookup, p.name)), ctx).better === "ducats",
+        betterDeal(p, priceOf(ctx.prices, slugOf(ctx.market, p.unique_name)), ctx).better === "ducats",
     ),
     itemOwned: qty(ctx.own, set.parent.unique_name) > 0,
     vaulted: set.parent.vaulted === true,
@@ -215,7 +210,7 @@ export function setValue(set: PrimeSet, summary: SetSummary, ctx: SetContext): S
     const copies = Math.min(qty(ctx.own, p.unique_name), need(ctx, p.unique_name));
     if (copies === 0) continue;
     ducats += (p.ducats ?? 0) * copies;
-    const price = priceOf(ctx.prices, slugFor(ctx.lookup, p.name));
+    const price = priceOf(ctx.prices, slugOf(ctx.market, p.unique_name));
     parts = price === null || parts === null ? null : parts + price * copies;
   }
   const whole = summary.price;
@@ -343,7 +338,7 @@ const partRank = (label: string) => {
 export function setParts(set: PrimeSet, ctx: SetContext) {
   return set.parts
     .map((item) => {
-      const slug = slugFor(ctx.lookup, item.name);
+      const slug = slugOf(ctx.market, item.unique_name);
       const price = priceOf(ctx.prices, slug);
       const { sellFrom, better } = betterDeal(item, price, ctx);
       return {
@@ -377,14 +372,14 @@ export function ducatTotals(sets: readonly PrimeSet[], ctx: SetContext): { total
 }
 
 /** Slugs to queue: owned sets first, each set's slug before its parts. */
-export function queueOrder(sets: readonly PrimeSet[], ctx: Pick<SetContext, "own" | "lookup">): string[] {
+export function queueOrder(sets: readonly PrimeSet[], ctx: Pick<SetContext, "own" | "market">): string[] {
   const owned: string[] = [];
   const unowned: string[] = [];
   const seen = new Set<string>();
   for (const s of sets) {
     const target = s.parts.some((p) => qty(ctx.own, p.unique_name) > 0) ? owned : unowned;
-    for (const slug of [slugFor(ctx.lookup, `${s.name} Set`), ...s.parts.map((p) => slugFor(ctx.lookup, p.name))]) {
-      if (seen.has(slug)) continue;
+    for (const slug of [setSlugOf(ctx.market, s), ...s.parts.map((p) => slugOf(ctx.market, p.unique_name))]) {
+      if (slug === null || seen.has(slug)) continue;
       seen.add(slug);
       target.push(slug);
     }
@@ -475,12 +470,11 @@ export const modQty = (own: Ownership, mods: ModCounts, id: string) => Math.max(
 export function visibleMods(
   catalog: readonly CatalogItem[],
   f: ModFilters,
-  ctx: { own: Ownership; mods: ModCounts; lookup: ReadonlyMap<string, string>; prices: PriceMap; meta: Readonly<Record<string, CardMeta>> },
+  ctx: { own: Ownership; mods: ModCounts; market: MarketMap; prices: PriceMap; meta: Readonly<Record<string, CardMeta>> },
 ): CatalogItem[] {
   const q = f.search.trim().toLowerCase();
   const price = (i: CatalogItem) => {
-    const slug = ctx.lookup.get(normalizeForWfm(i.name));
-    return slug ? (priceOf(ctx.prices, slug) ?? 0) : 0;
+    return priceOf(ctx.prices, slugOf(ctx.market, i.unique_name)) ?? 0;
   };
   const count = (i: CatalogItem) => modQty(ctx.own, ctx.mods, i.unique_name);
   return catalog

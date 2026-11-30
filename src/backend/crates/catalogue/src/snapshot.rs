@@ -45,6 +45,8 @@ pub struct Catalogue {
     pub relic_rewards: HashMap<String, Vec<RelicReward>>,
     /// blueprint unique_name → (display name, ducats).
     pub blueprint_names: HashMap<String, (String, Option<u32>)>,
+    /// blueprint unique_name → what it crafts.
+    pub blueprint_results: HashMap<String, String>,
     /// Lower-cased relic reward names from the wiki.
     pub wiki_reward_names: HashSet<String>,
     /// syndicate name → what its store sells.
@@ -86,6 +88,7 @@ impl Catalogue {
             relic_drops: result.relic_drops,
             relic_rewards: result.relic_rewards,
             blueprint_names: result.blueprint_names,
+            blueprint_results: result.blueprint_results,
             wiki_reward_names: result.wiki_reward_names,
             syndicate_catalog: result.syndicate_catalog,
             weapon_dispositions: result.weapon_dispositions,
@@ -104,6 +107,7 @@ impl Catalogue {
             relic_drops: self.relic_drops.clone(),
             relic_rewards: self.relic_rewards.clone(),
             blueprint_names: self.blueprint_names.clone(),
+            blueprint_results: self.blueprint_results.clone(),
             wiki_reward_names: self.wiki_reward_names.clone(),
             syndicate_catalog: self.syndicate_catalog.clone(),
             weapon_dispositions: self.weapon_dispositions.clone(),

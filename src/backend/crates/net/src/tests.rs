@@ -242,7 +242,12 @@ fn a_refused_connection_is_a_temporary_transport_error() {
 fn a_limited_host_spaces_its_requests() {
     let (url, _) = serve(vec![answer(200, ""), answer(200, "")]);
     let client = client();
-    client.limit_host("127.0.0.1", Duration::from_millis(300));
+    client.limit(RateLimit {
+        host: "127.0.0.1".into(),
+        path_prefix: None,
+        count: 1,
+        window: Duration::from_millis(300),
+    });
     let started = Instant::now();
     client.send(&Request::get(format!("{url}/a"))).unwrap();
     client.send(&Request::get(format!("{url}/b"))).unwrap();

@@ -1670,6 +1670,7 @@ dependencies = [
  "hexdesk-diag",
  "hexdesk-items",
  "hexdesk-logging",
+ "hexdesk-market",
  "hexdesk-model",
  "hexdesk-net",
  "hexdesk-overlays",
@@ -1764,6 +1765,15 @@ dependencies = [
  "tracing-appender",
  "tracing-log",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "hexdesk-market"
+version = "1.3.0"
+dependencies = [
+ "hexdesk-model",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

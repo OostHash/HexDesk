@@ -115,6 +115,10 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     const set = page.getByRole("dialog", { name: /Braton Prime Set/ });
     // Selling sits on the Market tab, above the order book.
     await userEvent.click(set.getByRole("tab", { name: "Market" }));
+    // The built weapon is not tradable, but its prime set is. Its catalogue
+    // flag must not suppress the set's own market target.
+    await expect.element(set.getByText("Not tradable")).not.toBeInTheDocument();
+    await expect.element(set.getByRole("table", { name: "Sellers of Braton Prime Set" }).getByRole("row").nth(1)).toBeVisible();
     const partsOwned = set.getByRole("definition").filter({ hasText: "1 of 5" });
     await expect.element(partsOwned).toBeVisible();
     await userEvent.click(set.getByRole("tab", { name: "Relics" }));

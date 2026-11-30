@@ -10,7 +10,7 @@ use crate::app_state::AppState;
 use crate::catalogue;
 use crate::db;
 use crate::events;
-use crate::inventory_state::{build_inventory_from_blob, load_inventory_state_cache};
+use crate::inventory_state::build_inventory_from_blob;
 use crate::memory_scanner;
 use crate::monitor::{self, BlobStatusPayload, InventoryUpdate};
 use crate::BlobBuildParams;
@@ -400,12 +400,6 @@ fn process_blob(
     last_snapshot_date: &mut String,
     now: i64,
 ) {
-    let existing_wfm: HashMap<String, u32> =
-        load_inventory_state_cache(&inventory_state_cache_path.to_path_buf())
-            .items
-            .into_iter()
-            .filter_map(|(k, v)| v.wfm_price.map(|p| (k, p)))
-            .collect();
     let sc = build_inventory_from_blob(BlobBuildParams {
         blob,
         path_to_name,
@@ -415,7 +409,6 @@ fn process_blob(
         path_to_tradable,
         path_to_masterable,
         relic_drops: relic_drops_snapshot,
-        existing_wfm_prices: &existing_wfm,
         excluded_paths: alias_excluded,
         stackable_paths,
     });

@@ -136,7 +136,7 @@ export type InventoryRow = {
 export type InventoryContext = {
   items: readonly InventoryCatalogItem[];
   own: Ownership;
-  /** Bulk platinum prices by lowercase name; null while loading or unavailable. */
+  /** Market prices by unique name; null while loading or unavailable. */
   prices: ReadonlyMap<string, number> | null;
   /** uniqueName → last change (seconds). */
   lastChanged: Readonly<Record<string, number>>;
@@ -187,7 +187,7 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
     if (f.filterPrime && !item.name.includes("Prime") && (item.vaulted ?? null) === null) continue;
     if (f.filterVaulted && item.vaulted !== true) continue;
     if (f.filterUnvaulted && item.vaulted !== false) continue;
-    const plat = ctx.prices?.get(item.name.toLowerCase()) ?? null;
+    const plat = ctx.prices?.get(item.unique_name) ?? null;
     const ducats = item.ducats ?? null;
     if (f.filterTradeable && !tradeable(item, plat)) continue;
     if (sort.startsWith("ducat-ratio")) {

@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use hexdesk_catalogue::Catalogue;
 pub use hexdesk_catalogue::CorrectionEntry;
+use hexdesk_market::MarketIndex;
 
 use crate::wfm::Wfm;
 
@@ -36,6 +37,9 @@ pub struct AppState {
     /// The current catalogue. Read it with [`AppState::catalogue`] and
     /// replace it with [`AppState::publish_catalogue`].
     pub catalogue_snapshot: RwLock<Arc<Catalogue>>,
+    /// The warframe.market item list by game item. Read it with
+    /// [`AppState::market`].
+    pub market_index: RwLock<Arc<MarketIndex>>,
     /// Last-known quantities from memory scans. Shared with monitor thread.
     pub current_quantities: Arc<Mutex<HashMap<String, i64>>>,
     /// Stable unique items (weapons/warframes) seen in 2+ consecutive scans.
@@ -73,9 +77,11 @@ pub struct AppState {
     /// Overlay.tsx pulls this on mount so it never misses rewards that arrived before
     /// its relic-rewards listener was registered.
     pub pending_relic_rewards: Mutex<Option<serde_json::Value>>,
-    /// relics.run daily bulk price cache: item display name (lowercase) → median sell price.
-    pub relics_run_prices: Mutex<HashMap<String, u32>>,
-    pub relics_run_prices_cache_path: PathBuf,
+    /// Every market price by slug, live and bulk. Shared with the price
+    /// queue thread.
+    pub prices: Arc<Mutex<hexdesk_market::PriceStore>>,
+    /// Where `prices` is kept between runs.
+    pub prices_path: PathBuf,
     /// Raw worldstate + Steam news from the last upstream fetch, with the time it
     /// was taken. Every window polls worldstate on its own timer, so without this
     /// two open windows mean two fetch pairs a minute against DE and Steam.
@@ -115,6 +121,16 @@ impl AppState {
                 .read()
                 .unwrap_or_else(|e| e.into_inner()),
         )
+    }
+
+    /// The current market index.
+    pub fn market(&self) -> Arc<MarketIndex> {
+        Arc::clone(&self.market_index.read().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    /// Replaces the market index at once.
+    pub fn publish_market(&self, index: Arc<MarketIndex>) {
+        *self.market_index.write().unwrap_or_else(|e| e.into_inner()) = index;
     }
 
     /// Replaces the catalogue snapshot at once.

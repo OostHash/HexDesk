@@ -151,11 +151,14 @@ pub(crate) fn build_relic_pick_payload(
     let catalogue = state.catalogue();
     let relic_rewards = catalogue.relic_rewards.clone();
     let wfcd_items = catalogue.items.clone();
-    let plat_prices = state
-        .relics_run_prices
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone();
+    // Reward name (lower-cased) → its current market price.
+    let plat_prices: HashMap<String, u32> = {
+        let item_prices = crate::pricing::item_prices(&state);
+        wfcd_items
+            .iter()
+            .filter_map(|i| Some((i.name.to_lowercase(), *item_prices.get(&i.unique_name)?)))
+            .collect()
+    };
 
     info!(
         "relic-pick payload: quantities={} relic_rewards={} wfcd_items={} plat_prices={}",

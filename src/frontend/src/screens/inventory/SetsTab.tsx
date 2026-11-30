@@ -118,14 +118,14 @@ function SetCard({
 /** Prime sets: completion, duplicates and what selling them is worth. Filters are local. */
 export function SetsTab() {
   const { sets, ctx, relics, isPending } = useSetData();
-  const { own, lookup } = ctx;
+  const { own, market } = ctx;
   const crafting = useCrafting();
   const baseUrl = useImageBaseUrl();
   const [filters, setFilters] = useState<SetFilters>(DEFAULT_SET_FILTERS);
   const presets = useFilterPresets(setPresetCodec, filters, setFilters, DEFAULT_SET_FILTERS);
 
   // Re-queues only when the slug order changes (useQueuePrices compares the joined list).
-  const queue = useMemo(() => (lookup.size > 0 ? queueOrder(sets, { own, lookup }) : []), [sets, lookup, own]);
+  const queue = useMemo(() => (market.size > 0 ? queueOrder(sets, { own, market }) : []), [sets, market, own]);
   useQueuePrices(queue);
 
   const rows = useMemo(() => visibleSets(sets, filters, ctx), [sets, filters, ctx]);

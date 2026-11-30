@@ -9,7 +9,13 @@ use serde::de::DeserializeOwned;
 /// caller.
 pub(crate) fn client() -> &'static hexdesk_net::Client {
     static CLIENT: OnceLock<hexdesk_net::Client> = OnceLock::new();
-    CLIENT.get_or_init(|| hexdesk_net::Client::new(hexdesk_net::Config::default()))
+    CLIENT.get_or_init(|| {
+        let client = hexdesk_net::Client::new(hexdesk_net::Config::default());
+        for limit in hexdesk_market::api::rate_limits() {
+            client.limit(limit);
+        }
+        client
+    })
 }
 
 /// GET `url` and return the body of a 2xx answer. Any other status is an
