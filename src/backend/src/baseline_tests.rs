@@ -16,7 +16,7 @@ use serde_json::Value;
 
 use hexdesk_catalogue::Catalogue;
 
-use crate::{rivens, wfcd, worldstate};
+use crate::{rivens, wfcd};
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/baseline")
@@ -185,7 +185,7 @@ fn market() {
 
 #[test]
 fn worldstate() {
-    worldstate::init_lookups(
+    let lookups = hexdesk_worldstate::Names::new(
         &fixture("worldstate/languages.json"),
         &fixture("worldstate/solNodes.json"),
     );
@@ -199,11 +199,11 @@ fn worldstate() {
         .collect();
     assert_snapshot(
         "worldstate",
-        &worldstate::parse_worldstate_value(&raw, now_ms, &names),
+        &hexdesk_worldstate::parse(&raw, now_ms, &lookups, &names),
     );
     assert_snapshot(
         "worldstate-news",
-        &worldstate::parse_news(&fixture("worldstate/steam-news.json")),
+        &hexdesk_worldstate::parse_news(&fixture("worldstate/steam-news.json")),
     );
 }
 

@@ -1677,6 +1677,7 @@ dependencies = [
  "hexdesk-persist",
  "hexdesk-platform",
  "hexdesk-player",
+ "hexdesk-worldstate",
  "jiff 1.0.2",
  "lzma-rs",
  "memchr",
@@ -1835,6 +1836,14 @@ dependencies = [
  "hexdesk-blob",
  "hexdesk-model",
  "serde",
+]
+
+[[package]]
+name = "hexdesk-worldstate"
+version = "1.3.0"
+dependencies = [
+ "hexdesk-model",
+ "serde_json",
 ]
 
 [[package]]

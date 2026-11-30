@@ -1,997 +1,312 @@
-use std::sync::Arc;
-use tauri::{Manager, State};
+//! The worldstate the Timers screen, the Modular window and the fissure
+//! alerts show: fetched and published by the refresh tasks, parsed for each
+//! request at the current time. Parsing lives in `src/backend/crates/worldstate`.
+
+use std::path::Path;
+use std::sync::{Arc, RwLock};
+use std::time::Duration;
+
+use hexdesk_worldstate::Names;
+use serde_json::Value;
+use tauri::{Emitter, Manager, State};
 
 use crate::app_state::AppState;
+use crate::{cache, events};
 
-// ─── Localisation lookup ──────────────────────────────────────────────────────
-
-static LANG: std::sync::OnceLock<std::collections::HashMap<String, String>> =
-    std::sync::OnceLock::new();
-
-fn get_lang() -> &'static std::collections::HashMap<String, String> {
-    LANG.get_or_init(|| {
-        crate::net::get_json::<serde_json::Value>("https://raw.githubusercontent.com/WFCD/warframe-worldstate-data/master/data/languages.json", None)
-            .ok()
-            .map(|v| parse_languages(&v))
-            .unwrap_or_default()
-    })
+/// The worldstate, its names and the news as last fetched.
+#[derive(Default)]
+pub(crate) struct Published {
+    raw: RwLock<Option<Arc<Value>>>,
+    names: RwLock<Arc<Names>>,
+    news: RwLock<Option<Arc<Value>>>,
 }
 
-/// The `/Lotus/Language/...` path to English text map of WFCD `languages.json`.
-fn parse_languages(v: &serde_json::Value) -> std::collections::HashMap<String, String> {
-    v.as_object()
-        .map(|obj| {
-            obj.iter()
-                .filter_map(|(k, val)| {
-                    let text = val.get("value")?.as_str()?;
-                    Some((k.clone(), text.to_string()))
-                })
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// Resolve a /Lotus/Language/... path to its English display name.
-fn loc(path: &str) -> String {
-    if let Some(name) = get_lang().get(path) {
-        return name.clone();
+impl Published {
+    /// Starts with the names stored in `cache_dir`, so they are known before
+    /// the first fetch and when it fails.
+    pub(crate) fn new(cache_dir: &Path) -> Published {
+        Published {
+            names: RwLock::new(Arc::new(stored_names(cache_dir))),
+            ..Published::default()
+        }
     }
-    // Fallback: strip the path prefix and convert the last component from PascalCase
-    path_display_name(path)
-}
 
-// ─── Node name lookup ─────────────────────────────────────────────────────────
-
-#[derive(Clone)]
-struct SolNode {
-    display: String,
-    enemy: String,
-    mission_type: String,
-}
-
-static SOL_NODES: std::sync::OnceLock<std::collections::HashMap<String, SolNode>> =
-    std::sync::OnceLock::new();
-
-fn get_sol_nodes() -> &'static std::collections::HashMap<String, SolNode> {
-    SOL_NODES.get_or_init(|| {
-        crate::net::get_json::<serde_json::Value>("https://raw.githubusercontent.com/WFCD/warframe-worldstate-data/master/data/solNodes.json", None)
-            .ok()
-            .map(|v| parse_sol_nodes(&v))
-            .unwrap_or_default()
-    })
-}
-
-/// The node id to node map of WFCD `solNodes.json`.
-fn parse_sol_nodes(v: &serde_json::Value) -> std::collections::HashMap<String, SolNode> {
-    v.as_object()
-        .map(|obj| {
-            obj.iter()
-                .filter_map(|(k, val)| {
-                    let display = val.get("value")?.as_str()?.to_string();
-                    let enemy = val
-                        .get("enemy")
-                        .and_then(|e| e.as_str())
-                        .unwrap_or("")
-                        .to_string();
-                    let mission_type = val
-                        .get("type")
-                        .and_then(|t| t.as_str())
-                        .unwrap_or("")
-                        .to_string();
-                    Some((
-                        k.clone(),
-                        SolNode {
-                            display,
-                            enemy,
-                            mission_type,
-                        },
-                    ))
-                })
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// Fills the language and node lookups from fixture bodies instead of the
-/// network, for tests. Only the first call in a process takes effect.
-#[cfg(test)]
-pub(crate) fn init_lookups(languages: &serde_json::Value, sol_nodes: &serde_json::Value) {
-    let _ = LANG.set(parse_languages(languages));
-    let _ = SOL_NODES.set(parse_sol_nodes(sol_nodes));
-}
-
-fn resolve_node(id: &str) -> String {
-    if let Some(n) = get_sol_nodes().get(id) {
-        return n.display.clone();
+    fn raw(&self) -> Option<Arc<Value>> {
+        self.raw.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
-    if let Some(stripped) = id.strip_suffix("HUB") {
-        return format!("{} Relay", stripped);
+
+    fn names(&self) -> Arc<Names> {
+        Arc::clone(&self.names.read().unwrap_or_else(|e| e.into_inner()))
     }
-    if let Some(stripped) = id.strip_prefix("CrewBattleNode") {
-        return format!("Railjack {}", stripped);
+
+    fn news(&self) -> Option<Arc<Value>> {
+        self.news.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
-    id.to_string()
 }
 
-fn node_enemy(id: &str) -> String {
-    get_sol_nodes()
-        .get(id)
-        .map(|n| n.enemy.clone())
-        .unwrap_or_default()
+/// A stored WFCD names file: the body and the ETag it came with.
+struct NamesFile {
+    label: &'static str,
+    body: &'static str,
+    etag: &'static str,
 }
 
-fn node_mission_type(id: &str) -> String {
-    get_sol_nodes()
-        .get(id)
-        .map(|n| n.mission_type.clone())
-        .unwrap_or_default()
+const LANGUAGES: NamesFile = NamesFile {
+    label: "languages",
+    body: "worldstate_languages.json",
+    etag: "worldstate_languages.etag",
+};
+
+const SOL_NODES: NamesFile = NamesFile {
+    label: "solar nodes",
+    body: "worldstate_sol_nodes.json",
+    etag: "worldstate_sol_nodes.etag",
+};
+
+fn read_json(path: &Path) -> Value {
+    std::fs::read(path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or(Value::Null)
 }
 
-/// Convert a Unix millisecond timestamp to an ISO-8601 string without external crates.
-fn ms_to_iso(ms: i64) -> String {
-    let millis = ms.rem_euclid(1000);
-    let total_secs = ms / 1000;
-    let s_in_day = total_secs.rem_euclid(86400) as u32;
-    let days = total_secs.div_euclid(86400);
-    let hour = s_in_day / 3600;
-    let min = (s_in_day % 3600) / 60;
-    let sec = s_in_day % 60;
-    // Howard Hinnant civil_from_days
-    let z = days + 719468_i64;
-    let era = z.div_euclid(146097_i64);
-    let doe = (z - era * 146097) as u64;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let y = yoe as i64 + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = if m <= 2 { y + 1 } else { y };
-    format!(
-        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}.{:03}Z",
-        year, m, d, hour, min, sec, millis
+/// The names stored in `cache_dir`; empty for a file that is missing.
+fn stored_names(cache_dir: &Path) -> Names {
+    Names::new(
+        &read_json(&cache_dir.join(LANGUAGES.body)),
+        &read_json(&cache_dir.join(SOL_NODES.body)),
     )
 }
 
-/// Extract milliseconds from a MongoDB Extended JSON date: {"$date":{"$numberLong":"..."}}
-fn ws_ms(v: &serde_json::Value) -> i64 {
-    v.get("$date")
-        .and_then(|d| d.get("$numberLong"))
-        .and_then(|n| n.as_str())
-        .and_then(|s| s.parse::<i64>().ok())
-        .unwrap_or(0)
+fn set_status(name: &str, source: cache::Source, warning: Option<String>) {
+    cache::set_status(
+        name,
+        cache::CacheStatus {
+            source,
+            last_updated: Some(cache::now_unix()),
+            warning,
+        },
+    );
 }
 
-fn ws_mission_type(mt: &str) -> String {
-    let known = match mt {
-        "MT_ASSASSINATION" => "Assassination",
-        "MT_CAPTURE" => "Capture",
-        "MT_DEFENSE" => "Defense",
-        "MT_EVACUATION" => "Defection",
-        "MT_EXCAVATE" => "Excavation",
-        "MT_EXTERMINATION" => "Extermination",
-        "MT_HIVE" => "Hive",
-        "MT_HIVE_SABOTAGE" => "Hive Sabotage",
-        "MT_INFECTION" => "Infested Salvage",
-        "MT_INTEL" => "Spy",
-        "MT_MOBILE_DEFENSE" => "Mobile Defense",
-        "MT_RESCUE" => "Rescue",
-        "MT_RETRIEVAL" => "Retrieval",
-        "MT_SABOTAGE" => "Sabotage",
-        "MT_SPY" => "Spy",
-        "MT_SURVIVAL" => "Survival",
-        "MT_TERRITORY" => "Interception",
-        "MT_PURIFY" => "Onslaught",
-        "MT_ARTIFACT" => "Disruption",
-        "MT_RAILJACK" => "Railjack",
-        "MT_SKIRMISH" => "Skirmish",
-        "MT_JUNCTION" => "Junction",
-        "MT_LANDSCAPE" => "Open World",
-        "MT_FREE_ROAM" => "Free Roam",
-        "MT_ARENA" => "Arena",
-        "MT_ASSAULT" => "Assault",
-        "MT_ORPHIX" => "Orphix",
-        "MT_VOID_CASCADE" => "Void Cascade",
-        "MT_VOID_FLOOD" => "Void Flood",
-        "MT_CORRUPTION" => "Void Flood",
-        "MT_VOID_ARMAGEDDON" => "Void Armageddon",
-        "MT_MIRROR_DEFENSE" => "Mirror Defense",
-        "MT_CAMP" => "Volatile",
-        "MT_BOUNTY" => "Bounty",
-        _ => "",
+/// Reports a failed refresh: the last data stays in use when there is any.
+fn failed(name: &str, had_data: bool, error: String) -> Result<(), String> {
+    let source = if had_data {
+        cache::Source::Stale
+    } else {
+        cache::Source::Fallback
     };
-    if !known.is_empty() {
-        return known.to_string();
-    }
-    // Strip MT_ prefix and convert SCREAMING_SNAKE_CASE to Title Case
-    let stripped = mt.strip_prefix("MT_").unwrap_or(mt);
-    stripped
-        .split('_')
-        .map(|w| {
-            let mut c = w.chars();
-            match c.next() {
-                None => String::new(),
-                Some(f) => f.to_uppercase().to_string() + &c.as_str().to_lowercase(),
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
+    set_status(
+        name,
+        source,
+        Some(format!("{name}: the refresh failed: {error}")),
+    );
+    Err(error)
 }
 
-fn ws_sortie_boss(boss: &str) -> (&'static str, &'static str) {
-    // Returns (display_name, faction)
-    match boss {
-        "SORTIE_BOSS_RAPTOR" => ("Raptor", "Corpus"),
-        "SORTIE_BOSS_ALAD_V" => ("Alad V", "Corpus"),
-        "SORTIE_BOSS_HYENA" => ("Hyena Pack", "Corpus"),
-        "SORTIE_BOSS_AMBULAS" => ("Ambulas", "Corpus"),
-        "SORTIE_BOSS_SERGEANT" => ("The Sergeant", "Corpus"),
-        "SORTIE_BOSS_JACKAL" => ("Jackal", "Corpus"),
-        "SORTIE_BOSS_ROPALOLYST" => ("Ropalolyst", "Corpus"),
-        "SORTIE_BOSS_KELA" => ("Kela De Thaym", "Grineer"),
-        "SORTIE_BOSS_VOR" => ("Captain Vor", "Grineer"),
-        "SORTIE_BOSS_RUK" => ("General Sargas Ruk", "Grineer"),
-        "SORTIE_BOSS_THW" => ("Tyl Regor", "Grineer"),
-        "SORTIE_BOSS_LECH_KRIL" => ("Lt. Lech Kril", "Grineer"),
-        "SORTIE_BOSS_KRIL_AND_VOR" => ("Vor & Kril", "Grineer"),
-        "SORTIE_BOSS_CORRUPTED_VOR" => ("Corrupted Vor", "Orokin"),
-        _ => ("Unknown Boss", "Unknown"),
-    }
-}
+/// DE's worldstate is about 1 MB.
+const WORLDSTATE_TIMEOUT: Duration = Duration::from_secs(20);
+const NEWS_TIMEOUT: Duration = Duration::from_secs(10);
 
-fn ws_sortie_modifier(m: &str) -> &'static str {
-    match m {
-        "SORTIE_MODIFIER_RADIATION" => "Radiation Hazard",
-        "SORTIE_MODIFIER_MAGNETIC" => "Magnetic Anomaly",
-        "SORTIE_MODIFIER_BOW_ONLY" => "Bow Only",
-        "SORTIE_MODIFIER_SHOTGUN_ONLY" => "Shotgun Only",
-        "SORTIE_MODIFIER_SNIPER_ONLY" => "Sniper Rifle Only",
-        "SORTIE_MODIFIER_MELEE_ONLY" => "Melee Only",
-        "SORTIE_MODIFIER_LOW_ENERGY" => "Low Energy",
-        "SORTIE_MODIFIER_EXIMUS" => "Eximus Stronghold",
-        "SORTIE_MODIFIER_SECONDARY_ONLY" => "Secondary Only",
-        "SORTIE_MODIFIER_ASSAULT_RIFLE_ONLY" => "Assault Rifle Only",
-        "SORTIE_MODIFIER_IMPACT" => "Augmented Enemy Armor",
-        "SORTIE_MODIFIER_ELEMENTAL_ENHANCEMENT" => "Elemental Enhancement",
-        _ => "Modifier",
-    }
-}
-
-fn ws_faction(f: &str) -> String {
-    match f {
-        "FC_GRINEER" => "Grineer",
-        "FC_CORPUS" => "Corpus",
-        "FC_INFESTATION" => "Infested",
-        "FC_OROKIN" => "Orokin",
-        "FC_CORRUPTED" => "Corrupted",
-        "FC_TENNO" => "Tenno",
-        "FC_MITW" => "Murmur",
-        _ => f.trim_start_matches("FC_"),
-    }
-    .to_string()
-}
-
-/// Extract a display name from a /Lotus/ asset path.
-fn path_display_name(path: &str) -> String {
-    let last = path.split('/').next_back().unwrap_or(path);
-    // Strip known internal prefixes that are never part of the display name
-    let stripped = last
-        .strip_prefix("MPV")   // MegaPrimeVault bundles, e.g. MPVRhinoPrimeSinglePack
-        .unwrap_or(last);
-    // Convert PascalCase → "Pascal Case"
-    let mut out = String::with_capacity(stripped.len() + 8);
-    let mut prev_was_upper = false;
-    for (i, ch) in stripped.chars().enumerate() {
-        if ch.is_uppercase() && i > 0 && !prev_was_upper {
-            out.push(' ');
-        }
-        out.push(ch);
-        prev_was_upper = ch.is_uppercase();
-    }
-    // Strip common suffixes that add no value
-    for suffix in &[" Item", " Resource Item", " Reward"] {
-        if out.ends_with(suffix) {
-            out.truncate(out.len() - suffix.len());
-            break;
-        }
-    }
-    out
-}
-
-/// Resolve a store item path to a display name using the catalog, falling back to path parsing.
-fn item_display_name(path: &str, catalog: &std::collections::HashMap<String, String>) -> String {
-    // Try /Lotus/StoreItems/X → /Lotus/X mapping
-    let unique = hexdesk_model::ItemId::from_path(path).to_string();
-    if let Some(name) = catalog.get(&unique) {
-        return name.clone();
-    }
-    // Try /Lotus/Types/StoreItems/... → /Lotus/Types/... (cosmetics, song items, etc.)
-    if let Some(rest) = path.strip_prefix("/Lotus/Types/StoreItems/") {
-        let alt = format!("/Lotus/Types/{}", rest);
-        if let Some(name) = catalog.get(&alt) {
-            return name.clone();
-        }
-    }
-    path_display_name(path)
-}
-
-/// The news items of a Steam `GetNewsForApp` answer: official announcements
-/// only, in the shape the frontend expects.
-pub(crate) fn parse_news(answer: &serde_json::Value) -> Vec<serde_json::Value> {
-    answer["appnews"]["newsitems"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|item| item["feed_type"].as_i64().unwrap_or(0) == 1)
-        .map(|item| {
-            let title = item["title"].as_str().unwrap_or("").to_string();
-            let lower = title.to_lowercase();
-            let ts_ms = item["date"].as_i64().unwrap_or(0) * 1000;
-            serde_json::json!({
-                "message":     title,
-                "link":        item["url"].as_str().unwrap_or(""),
-                "date":        ts_ms,
-                "stream":      false,
-                "primeAccess": lower.contains("prime access") || lower.contains("prime "),
-                "update":      lower.contains("update") || lower.contains("patch notes"),
-            })
-        })
-        .collect()
-}
-
-/// Parse DE raw worldstate JSON into the shape the frontend expects
-/// (`src/frontend/src/domain/worldstate.types.ts`).
-pub(crate) fn parse_worldstate_value(
-    raw: &serde_json::Value,
-    now_ms: i64,
-    catalog: &std::collections::HashMap<String, String>,
-) -> serde_json::Value {
-    use serde_json::{json, Value};
-
-    // ── World cycles ──────────────────────────────────────────────────────
-    let mut cetus = Value::Null;
-    let mut vallis = Value::Null;
-    let mut cambion = Value::Null;
-
-    if let Some(missions) = raw["SyndicateMissions"].as_array() {
-        for m in missions {
-            let tag = m["Tag"].as_str().unwrap_or("");
-            let expiry_ms = ws_ms(&m["Expiry"]);
-            let activation_ms = ws_ms(&m["Activation"]);
-            match tag {
-                "CetusSyndicate" => {
-                    // Worldstate now provides one entry per full 150-min cycle (day+night).
-                    // Only use the currently-active entry; skip the pre-loaded next cycle.
-                    // Day = first 6000 s of the cycle, Night = remaining ~3000 s.
-                    if activation_ms <= now_ms && now_ms < expiry_ms {
-                        let time_into_cycle = now_ms - activation_ms;
-                        let is_day = time_into_cycle < 6_000_000;
-                        let phase_expiry = if is_day { activation_ms + 6_000_000 } else { expiry_ms };
-                        cetus = json!({ "expiry": ms_to_iso(phase_expiry), "isDay": is_day });
-                    }
-                }
-                "SolarisSyndicate" => {
-                    // Orb Vallis cycle: 1608 s total (26 m 48 s), Warm = 360 s (6 min),
-                    // Cold = 1248 s (20 m 48 s). Phase is global — not relative to entry.
-                    // Epoch: warm starts when (now_ms - 96_000) % 1_608_000 == 0.
-                    if activation_ms <= now_ms && now_ms < expiry_ms {
-                        const CYCLE: i64 = 1_608_000;
-                        const WARM:  i64 =   360_000;
-                        const EPOCH: i64 =    96_000;
-                        let adj          = now_ms - EPOCH;
-                        let base_adj     = (adj / CYCLE) * CYCLE;
-                        let phase        = adj - base_adj;
-                        let is_warm      = phase < WARM;
-                        let phase_expiry = if is_warm {
-                            base_adj + WARM + EPOCH
-                        } else {
-                            base_adj + CYCLE + EPOCH
-                        };
-                        vallis = json!({ "expiry": ms_to_iso(phase_expiry), "isWarm": is_warm });
-                    }
-                }
-                "EntratiSyndicate"
-                    // Cambion Drift — one entry per 150-min cycle; show countdown to cycle end.
-                    // (Frontend shows generic "Active" state, no Fass/Vome distinction needed.)
-                    if activation_ms <= now_ms && now_ms < expiry_ms => {
-                        cambion = json!({ "expiry": ms_to_iso(expiry_ms), "active": "cycle" });
-                    }
-                _ => {}
-            }
-        }
-    }
-
-    // ── Sortie ────────────────────────────────────────────────────────────
-    let sortie = raw["Sorties"]
-        .as_array()
-        .and_then(|a| a.first())
-        .map(|s| {
-            let expiry_ms = ws_ms(&s["Expiry"]);
-            let boss_key = s["Boss"].as_str().unwrap_or("");
-            let (boss, faction) = ws_sortie_boss(boss_key);
-            let variants: Vec<Value> = s["Variants"]
-                .as_array()
-                .map(|arr| {
-                    arr.iter().map(|v| json!({
-                    "missionType": ws_mission_type(v["missionType"].as_str().unwrap_or("")),
-                    "modifier":    ws_sortie_modifier(v["modifierType"].as_str().unwrap_or("")),
-                    "node":        v["node"].as_str().unwrap_or(""),
-                })).collect()
-                })
-                .unwrap_or_default();
-            json!({ "expiry": ms_to_iso(expiry_ms), "boss": boss, "faction": faction,
-                    "variants": variants, "active": now_ms < expiry_ms })
-        })
-        .unwrap_or(Value::Null);
-
-    // ── Archon Hunt (LiteSorties) ─────────────────────────────────────────
-    let archon_hunt = raw["LiteSorties"]
-        .as_array()
-        .and_then(|a| a.first())
-        .map(|s| {
-            let expiry_ms = ws_ms(&s["Expiry"]);
-            let boss_raw = s["Boss"].as_str().unwrap_or("");
-            // Boss might be a /Lotus/ path; extract the last component
-            let boss = boss_raw
-                .split('/')
-                .next_back()
-                .unwrap_or(boss_raw)
-                .trim_start_matches("Archon");
-            let missions: Vec<Value> =
-                s["Variants"]
-                    .as_array()
-                    .map(|arr| {
-                        arr.iter().map(|v| json!({
-                    "type": ws_mission_type(v["missionType"].as_str().unwrap_or("")),
-                    "node": v["node"].as_str().unwrap_or(""),
-                })).collect()
-                    })
-                    .unwrap_or_default();
-            json!({ "expiry": ms_to_iso(expiry_ms), "boss": boss, "faction": "Infested",
-                    "missions": missions, "active": now_ms < expiry_ms })
-        })
-        .unwrap_or(Value::Null);
-
-    // ── Void Trader ───────────────────────────────────────────────────────
-    let void_trader = raw["VoidTraders"]
-        .as_array()
-        .and_then(|a| a.first())
-        .map(|t| {
-            let activation_ms = ws_ms(&t["Activation"]);
-            let expiry_ms = ws_ms(&t["Expiry"]);
-            let node = t["Node"].as_str().unwrap_or("");
-            let active = now_ms >= activation_ms && now_ms < expiry_ms;
-            let manifest: Vec<Value> = if active {
-                t["Manifest"]
-                    .as_array()
-                    .map(|arr| {
-                        arr.iter()
-                            .map(|item| {
-                                let raw_path = item["ItemType"].as_str().unwrap_or("");
-                                let name = item_display_name(raw_path, catalog);
-                                json!({
-                                    "name": name,
-                                    "uniqueName": hexdesk_model::ItemId::from_path(raw_path),
-                                    "primePrice": item["PrimePrice"].as_i64().unwrap_or(0),
-                                    "regularPrice": item["RegularPrice"].as_i64().unwrap_or(0),
-                                })
-                            })
-                            .collect()
-                    })
-                    .unwrap_or_default()
-            } else {
-                vec![]
-            };
-            json!({
-                "activation": ms_to_iso(activation_ms),
-                "expiry":     ms_to_iso(expiry_ms),
-                "character":  "Baro Ki'Teer",
-                "location":   resolve_node(node),
-                "active":     active,
-                "manifest":   manifest,
-            })
-        })
-        .unwrap_or(Value::Null);
-
-    // ── Prime Resurgence (PrimeVaultTraders) ──────────────────────────────
-    let prime_resurgence = raw["PrimeVaultTraders"]
-        .as_array()
-        .and_then(|a| a.first())
-        .map(|t| {
-            let activation_ms = ws_ms(&t["Activation"]);
-            let expiry_ms = ws_ms(&t["Expiry"]);
-            let active = now_ms >= activation_ms && now_ms < expiry_ms;
-            let manifest: Vec<Value> = t["Manifest"]
-                .as_array()
-                .map(|arr| {
-                    arr.iter()
-                        .map(|item| {
-                            let raw_path = item["ItemType"].as_str().unwrap_or("");
-                            let name = item_display_name(raw_path, catalog);
-                            let price = item["PrimePrice"].as_i64().unwrap_or(0);
-                            // Regal Aya = bundle packs under MegaPrimeVault/; Aya = direct item paths
-                            let is_regal = raw_path.contains("/MegaPrimeVault/");
-                            let mut obj = serde_json::Map::new();
-                            obj.insert("name".into(), json!(name));
-                            obj.insert(
-                                "uniqueName".into(),
-                                json!(hexdesk_model::ItemId::from_path(raw_path)),
-                            );
-                            if is_regal {
-                                obj.insert("regalAyaPrice".into(), json!(price));
-                            } else {
-                                obj.insert("ayaPrice".into(), json!(price));
-                            }
-                            serde_json::Value::Object(obj)
-                        })
-                        .collect()
-                })
-                .unwrap_or_default();
-            json!({
-                "activation": ms_to_iso(activation_ms),
-                "expiry":     ms_to_iso(expiry_ms),
-                "active":     active,
-                "manifest":   manifest,
-            })
-        })
-        .unwrap_or(Value::Null);
-
-    // ── Nightwave (SeasonInfo) ────────────────────────────────────────────
-    let nightwave = raw.get("SeasonInfo")
-        .filter(|s| !s.is_null())
-        .map(|s| {
-            let expiry_ms = ws_ms(&s["Expiry"]);
-            let season    = s["Season"].as_i64().unwrap_or(0);
-            json!({ "expiry": ms_to_iso(expiry_ms), "season": season, "active": now_ms < expiry_ms })
-        })
-        .unwrap_or(Value::Null);
-
-    // ── Fissures (ActiveMissions) ─────────────────────────────────────────
-    let fissures: Vec<Value> = raw["ActiveMissions"]
-        .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|f| {
-                    let modifier = f["Modifier"].as_str()?;
-                    if !modifier.starts_with("VoidT") {
-                        return None;
-                    }
-                    if f["Hard"].as_bool().unwrap_or(false) {
-                        return None;
-                    }
-                    let activation_ms = ws_ms(&f["Activation"]);
-                    let expiry_ms = ws_ms(&f["Expiry"]);
-                    if activation_ms > now_ms {
-                        return None;
-                    } // not started yet
-                    if expiry_ms <= now_ms {
-                        return None;
-                    }
-                    let (tier, tier_num) = match modifier {
-                        "VoidT1" => ("Lith", 1u32),
-                        "VoidT2" => ("Meso", 2),
-                        "VoidT3" => ("Neo", 3),
-                        "VoidT4" => ("Axi", 4),
-                        "VoidT5" => ("Requiem", 5),
-                        "VoidT6" => ("Omnia", 6),
-                        _ => return None,
-                    };
-                    let id = f["_id"]["$oid"].as_str().unwrap_or("").to_string();
-                    let node = f["Node"].as_str().unwrap_or("");
-                    let mt = ws_mission_type(f["MissionType"].as_str().unwrap_or(""));
-                    let enemy = node_enemy(node);
-                    Some(json!({
-                        "id": id, "expiry": ms_to_iso(expiry_ms),
-                        "node": resolve_node(node), "missionType": mt,
-                        "tier": tier, "tierNum": tier_num,
-                        "enemy": enemy, "isStorm": false, "isHard": false, "active": true,
-                    }))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-
-    // ── Bounties (all open worlds) ────────────────────────────────────────
-    let mut bounties = serde_json::Map::new();
-    for m in raw["SyndicateMissions"]
-        .as_array()
-        .iter()
-        .flat_map(|a| a.iter())
-    {
-        let tag = m["Tag"].as_str().unwrap_or("");
-        let expiry_ms = ws_ms(&m["Expiry"]);
-        let activation_ms = ws_ms(&m["Activation"]);
-        let job_count = m["Jobs"].as_array().map(|j| j.len()).unwrap_or(0);
-        let label = match tag {
-            "CetusSyndicate" => "cetus",
-            "SolarisSyndicate" => "vallis",
-            "EntratiSyndicate" => "cambion",
-            "ZarimanSyndicate" => "zariman",
-            "HexSyndicate" => "hex",
-            "EntratiLabSyndicate" => "entrati-lab",
-            _ => continue,
-        };
-        // DE pre-loads the next cycle entry. Prefer the currently-active entry; only
-        // insert a future entry if nothing is set yet (fallback near a boundary).
-        let is_active = activation_ms <= now_ms && now_ms < expiry_ms;
-        if bounties.contains_key(label) && !is_active {
-            continue;
-        }
-        bounties.insert(
-            label.to_string(),
-            json!({
-                "expiry": ms_to_iso(expiry_ms),
-                "jobCount": job_count,
-            }),
-        );
-    }
-
-    // ── Zariman cycle (same expiry as bounties) ───────────────────────────
-    let zariman = bounties
-        .get("zariman")
-        .map(|b| json!({ "expiry": b["expiry"], "active": true }))
-        .unwrap_or(Value::Null);
-
-    // ── Alerts ────────────────────────────────────────────────────────────
-    let alerts: Vec<Value> =
-        raw["Alerts"]
-            .as_array()
-            .map(|arr| {
-                arr.iter().filter_map(|a| {
-            let expiry_ms = ws_ms(&a["Expiry"]);
-            if expiry_ms <= now_ms { return None; }
-            let mi = &a["MissionInfo"];
-            let reward = mi["missionReward"].as_object();
-            let reward_item = reward
-                .and_then(|r| r.get("countedItems"))
-                .and_then(|ci| ci.as_array())
-                .and_then(|arr| arr.first())
-                .and_then(|item| item["ItemType"].as_str())
-                .map(path_display_name);
-            let reward_credits = reward
-                .and_then(|r| r.get("credits"))
-                .and_then(|c| c.as_i64())
-                .unwrap_or(0);
-            let id = a["_id"]["$oid"].as_str().unwrap_or("").to_string();
-            Some(json!({
-                "id": id,
-                "expiry": ms_to_iso(expiry_ms),
-                "missionType": ws_mission_type(mi["missionType"].as_str().unwrap_or("")),
-                "faction": ws_faction(mi["faction"].as_str().unwrap_or("")),
-                "node": mi["location"].as_str().unwrap_or(""),
-                "rewardItem": reward_item,
-                "rewardCredits": reward_credits,
-            }))
-        }).collect()
-            })
-            .unwrap_or_default();
-
-    // ── Invasions (active only) ────────────────────────────────────────────
-    let invasions: Vec<Value> = raw["Invasions"]
-        .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|inv| {
-                    if inv["Completed"].as_bool().unwrap_or(false) {
-                        return None;
-                    }
-                    let id = inv["_id"]["$oid"].as_str().unwrap_or("").to_string();
-                    let node = resolve_node(inv["Node"].as_str().unwrap_or(""));
-                    let attacker = ws_faction(inv["Faction"].as_str().unwrap_or(""));
-                    let defender = ws_faction(inv["DefenderFaction"].as_str().unwrap_or(""));
-                    let count = inv["Count"].as_i64().unwrap_or(0);
-                    let goal = inv["Goal"].as_i64().unwrap_or(1);
-                    let pct = (count.abs() as f64 / goal.abs().max(1) as f64 * 100.0) as i64;
-                    let att_reward = inv["AttackerReward"]["countedItems"]
-                        .as_array()
-                        .and_then(|a| a.first())
-                        .and_then(|i| i["ItemType"].as_str())
-                        .map(path_display_name)
-                        .unwrap_or_default();
-                    let def_reward = inv["DefenderReward"]["countedItems"]
-                        .as_array()
-                        .and_then(|a| a.first())
-                        .and_then(|i| i["ItemType"].as_str())
-                        .map(path_display_name)
-                        .unwrap_or_default();
-                    Some(json!({
-                        "id": id, "node": node,
-                        "attacker": attacker, "defender": defender,
-                        "attReward": att_reward, "defReward": def_reward,
-                        "pct": pct,
-                    }))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-
-    // ── Steel Path fissures ────────────────────────────────────────────────
-    let sp_fissures: Vec<Value> = raw["ActiveMissions"]
-        .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|f| {
-                    if !f["Hard"].as_bool().unwrap_or(false) {
-                        return None;
-                    }
-                    let modifier = f["Modifier"].as_str()?;
-                    if !modifier.starts_with("VoidT") {
-                        return None;
-                    }
-                    let activation_ms = ws_ms(&f["Activation"]);
-                    let expiry_ms = ws_ms(&f["Expiry"]);
-                    if activation_ms > now_ms {
-                        return None;
-                    }
-                    if expiry_ms <= now_ms {
-                        return None;
-                    }
-                    let (tier, tier_num) = match modifier {
-                        "VoidT1" => ("Lith", 1u32),
-                        "VoidT2" => ("Meso", 2),
-                        "VoidT3" => ("Neo", 3),
-                        "VoidT4" => ("Axi", 4),
-                        "VoidT5" => ("Requiem", 5),
-                        "VoidT6" => ("Omnia", 6),
-                        _ => return None,
-                    };
-                    let id = f["_id"]["$oid"].as_str().unwrap_or("").to_string();
-                    let node = f["Node"].as_str().unwrap_or("");
-                    let enemy = node_enemy(node);
-                    Some(json!({
-                        "id": id, "expiry": ms_to_iso(expiry_ms),
-                        "node": resolve_node(node),
-                        "missionType": ws_mission_type(f["MissionType"].as_str().unwrap_or("")),
-                        "tier": tier, "tierNum": tier_num,
-                        "enemy": enemy, "isStorm": false, "isHard": true, "active": true,
-                    }))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-
-    // ── Void Storms ────────────────────────────────────────────────────────
-    let void_storms: Vec<Value> = raw["VoidStorms"]
-        .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|s| {
-                    let activation_ms = ws_ms(&s["Activation"]);
-                    let expiry_ms = ws_ms(&s["Expiry"]);
-                    if activation_ms > now_ms {
-                        return None;
-                    }
-                    if expiry_ms <= now_ms {
-                        return None;
-                    }
-                    let modifier = s["ActiveMissionTier"].as_str().unwrap_or("");
-                    let (tier, tier_num) = match modifier {
-                        "VoidT1" => ("Lith", 1u32),
-                        "VoidT2" => ("Meso", 2),
-                        "VoidT3" => ("Neo", 3),
-                        "VoidT4" => ("Axi", 4),
-                        "VoidT5" => ("Requiem", 5),
-                        "VoidT6" => ("Omnia", 6),
-                        _ => return None,
-                    };
-                    let id = s["_id"]["$oid"].as_str().unwrap_or("").to_string();
-                    let node_id = s["Node"].as_str().unwrap_or("");
-                    let mt = node_mission_type(node_id);
-                    let enemy = node_enemy(node_id);
-                    Some(json!({
-                        "id": id, "expiry": ms_to_iso(expiry_ms),
-                        "node": resolve_node(node_id),
-                        "missionType": if mt.is_empty() { "Railjack".to_string() } else { mt },
-                        "enemy": enemy,
-                        "tier": tier, "tierNum": tier_num,
-                        "active": true,
-                    }))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-
-    // ── Darvo Daily Deal ──────────────────────────────────────────────────
-    let darvo = raw["DailyDeals"]
-        .as_array()
-        .and_then(|a| a.first())
-        .map(|d| {
-            let expiry_ms = ws_ms(&d["Expiry"]);
-            let item_path = d["StoreItem"].as_str().unwrap_or("");
-            json!({
-                "expiry": ms_to_iso(expiry_ms),
-                "item": path_display_name(item_path),
-                "discount": d["Discount"].as_i64().unwrap_or(0),
-                "originalPrice": d["OriginalPrice"].as_i64().unwrap_or(0),
-                "salePrice": d["SalePrice"].as_i64().unwrap_or(0),
-                "amountTotal": d["AmountTotal"].as_i64().unwrap_or(0),
-                "amountSold": d["AmountSold"].as_i64().unwrap_or(0),
-            })
-        })
-        .unwrap_or(Value::Null);
-
-    // ── The Circuit (Duviri weekly) ───────────────────────────────────────
-    let circuit = raw["EndlessXpSchedule"]
-        .as_array()
-        .and_then(|a| a.first())
-        .map(|s| {
-            let expiry_ms = ws_ms(&s["Expiry"]);
-            let choices = s["CategoryChoices"].as_array();
-            let normal: Vec<&str> = choices
-                .iter()
-                .flat_map(|a| a.iter())
-                .find(|c| c["Category"].as_str() == Some("EXC_NORMAL"))
-                .and_then(|c| c["Choices"].as_array())
-                .map(|a| a.iter().filter_map(|v| v.as_str()).collect())
-                .unwrap_or_default();
-            let hard: Vec<&str> = choices
-                .iter()
-                .flat_map(|a| a.iter())
-                .find(|c| c["Category"].as_str() == Some("EXC_HARD"))
-                .and_then(|c| c["Choices"].as_array())
-                .map(|a| a.iter().filter_map(|v| v.as_str()).collect())
-                .unwrap_or_default();
-            json!({
-                "expiry": ms_to_iso(expiry_ms),
-                "normalFrames": normal,
-                "hardWeapons": hard,
-            })
-        })
-        .unwrap_or(Value::Null);
-
-    // ── Kahl / Break Narmer ───────────────────────────────────────────────
-    // KahlSyndicate in SyndicateMissions is the daily bounty rotation, not the
-    // weekly mission. Kahl's weekly missions reset on the same Monday schedule
-    // as the Archon Hunt (LiteSorties), so we borrow that expiry.
-    let kahl = raw["LiteSorties"]
-        .as_array()
-        .and_then(|a| a.first())
-        .map(|s| {
-            let expiry_ms = ws_ms(&s["Expiry"]);
-            json!({ "expiry": ms_to_iso(expiry_ms) })
-        })
-        .unwrap_or(Value::Null);
-
-    // ── Deep Archimedea (Descents) ────────────────────────────────────────
-    let deep_archimedea = raw["Descents"]
-        .as_array()
-        .and_then(|a| a.first())
-        .map(|d| {
-            let expiry_ms = ws_ms(&d["Expiry"]);
-            json!({ "expiry": ms_to_iso(expiry_ms) })
-        })
-        .unwrap_or(Value::Null);
-
-    // ── Active Goals / Events ──────────────────────────────────────────────
-    let events: Vec<Value> = raw["Goals"]
-        .as_array()
-        .map(|a| {
-            a.iter()
-                .filter(|g| ws_ms(&g["Expiry"]) > now_ms)
-                .filter_map(|g| {
-                    let expiry_ms = ws_ms(&g["Expiry"]);
-                    let desc = g["Desc"].as_str().unwrap_or("");
-                    let label = loc(desc);
-                    if label.is_empty() {
-                        return None;
-                    }
-                    Some(json!({ "expiry": ms_to_iso(expiry_ms), "label": label }))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-
-    json!({
-        "cetus": cetus, "vallis": vallis, "cambion": cambion, "zariman": zariman,
-        "bounties": bounties,
-        "sortie": sortie, "archonHunt": archon_hunt,
-        "voidTrader": void_trader, "primeResurgence": prime_resurgence, "nightwave": nightwave,
-        "circuit": circuit, "kahl": kahl, "deepArchimedea": deep_archimedea,
-        "events": events,
-        "darvo": darvo,
-        "alerts": alerts,
-        "invasions": invasions,
-        "fissures": fissures,
-        "spFissures": sp_fissures,
-        "voidStorms": void_storms,
-    })
-}
-
-/// Fetch and parse the DE official Warframe worldstate.
-/// Runs on a blocking thread so the async runtime is never stalled.
-#[tauri::command]
-pub(crate) async fn fetch_worldstate(
-    state: State<'_, AppState>,
-) -> Result<serde_json::Value, String> {
-    // Snapshot catalog for name lookups — do this before entering spawn_blocking
-    let catalog: std::collections::HashMap<String, String> = {
-        let catalogue = state.catalogue();
-        let items = &catalogue.items;
-        items
-            .iter()
-            .map(|i| (i.unique_name.clone(), i.name.clone()))
-            .collect()
-    };
-    // Slightly under the 60s frontend poll, so a window's own next tick always
-    // refetches while a second window polling on a different offset is served
-    // from here. Two racing callers can both miss and fetch once each; the
-    // window is small enough that a lock held across the network call is the
-    // worse trade.
-    const WORLDSTATE_TTL: std::time::Duration = std::time::Duration::from_secs(55);
-    let started_at = std::time::Instant::now();
-    let cached = {
-        let cache = state
-            .worldstate_cache
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        cache
-            .as_ref()
-            .filter(|(fetched_at, _, _)| fetched_at.elapsed() < WORLDSTATE_TTL)
-            .map(|(_, raw, news)| (Arc::clone(raw), Arc::clone(news)))
-    };
-
-    type CachedPayload = (Arc<serde_json::Value>, Arc<serde_json::Value>);
-    let (result, fetched) = tokio::task::spawn_blocking(move || -> Result<(serde_json::Value, Option<CachedPayload>), String> {
-        let now_ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis() as i64)
-            .unwrap_or(0);
-        if let Some((raw, news)) = cached {
-            let mut result = parse_worldstate_value(&raw, now_ms, &catalog);
-            if let Some(obj) = result.as_object_mut() {
-                obj.insert("news".to_string(), news.as_ref().clone());
-            }
-            return Ok((result, None));
-        }
-        let raw = crate::net::get_json::<serde_json::Value>(
-            "https://api.warframe.com/cdn/worldState.php",
-            Some(std::time::Duration::from_secs(20)),
-        )
-        .map_err(|e| format!("worldstate fetch failed: {}", e))?;
-        let mut result = parse_worldstate_value(&raw, now_ms, &catalog);
-
-        // Fetch news/promotions from Steam — official Warframe community announcements only.
-        // warframestat.us/pc/news was removed from that API entirely.
-        let news: Vec<serde_json::Value> = crate::net::get_json::<serde_json::Value>(
-            "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=230410&count=10&maxlength=500&format=json",
-            Some(std::time::Duration::from_secs(10)),
-        )
-            .ok()
-            .map(|v| parse_news(&v))
-            .unwrap_or_default();
-        let news_value = serde_json::json!(news);
-        if let Some(obj) = result.as_object_mut() {
-            obj.insert("news".to_string(), news_value.clone());
-        }
-        Ok((result, Some((Arc::new(raw), Arc::new(news_value)))))
-    })
-    .await
-    .map_err(|e| format!("task error: {}", e))??;
-
-    if let Some((raw, news)) = fetched {
-        let mut cache = state
-            .worldstate_cache
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        // Two callers that both missed can finish out of order, so a response
-        // that started before what is already stored must not replace it.
-        let stored_is_newer = cache
-            .as_ref()
-            .is_some_and(|(fetched_at, _, _)| *fetched_at > started_at);
-        if !stored_is_newer {
-            *cache = Some((std::time::Instant::now(), raw, news));
-        }
-    }
-    Ok(result)
-}
-
+/// Every 55 s: fetches the worldstate and publishes it when it is one.
 pub fn refresh_worldstate(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
-    // Invalidate the in-memory worldstate cache so the next fetch goes upstream.
+    let had_data = state.worldstate.raw().is_some();
+    let raw = match crate::net::get_json::<Value>(
+        &hexdesk_worldstate::api::worldstate().url,
+        Some(WORLDSTATE_TIMEOUT),
+    ) {
+        Ok(raw) if hexdesk_worldstate::is_worldstate(&raw) => raw,
+        Ok(_) => {
+            return failed(
+                "worldstate",
+                had_data,
+                "the answer is not a worldstate".into(),
+            )
+        }
+        Err(e) => return failed("worldstate", had_data, e),
+    };
     *state
-        .worldstate_cache
-        .lock()
-        .unwrap_or_else(|e| e.into_inner()) = None;
+        .worldstate
+        .raw
+        .write()
+        .unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(raw));
+    set_status("worldstate", cache::Source::Refreshed, None);
+    let _ = app.emit(events::WORLDSTATE_UPDATED, ());
     Ok(())
+}
+
+/// Every 30 minutes: fetches the Steam news and publishes it.
+pub fn refresh_news(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let had_data = state.worldstate.news().is_some();
+    let answer = match crate::net::get_json::<Value>(
+        &hexdesk_worldstate::api::news().url,
+        Some(NEWS_TIMEOUT),
+    ) {
+        Ok(answer) if answer["appnews"]["newsitems"].is_array() => answer,
+        Ok(_) => return failed("news", had_data, "the answer lists no news".into()),
+        Err(e) => return failed("news", had_data, e),
+    };
+    let news = Value::from(hexdesk_worldstate::parse_news(&answer));
+    *state
+        .worldstate
+        .news
+        .write()
+        .unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(news));
+    set_status("news", cache::Source::Refreshed, None);
+    let _ = app.emit(events::WORLDSTATE_UPDATED, ());
+    Ok(())
+}
+
+/// Fetches one names file when it changed and stores it with its ETag.
+/// Returns whether a new copy was stored. Without `have_all`, some names are
+/// missing, so the file is fetched whole.
+fn fetch_names_file(
+    dir: &Path,
+    file: &NamesFile,
+    url: &str,
+    force: bool,
+    have_all: bool,
+) -> Result<bool, String> {
+    let etag_path = dir.join(file.etag);
+    let stored_etag = std::fs::read_to_string(&etag_path).ok();
+    let send_etag = if force || !have_all {
+        None
+    } else {
+        stored_etag.as_deref()
+    };
+    let (body, etag) = match cache::get_conditional(url, send_etag)? {
+        cache::Fetched::NotModified => return Ok(false),
+        cache::Fetched::New(body, etag) => (body, etag),
+    };
+    let has_entries = serde_json::from_str::<Value>(&body)
+        .ok()
+        .and_then(|v| v.as_object().map(|o| !o.is_empty()))
+        .unwrap_or(false);
+    if !has_entries {
+        return Err(format!("the {} answer holds no names", file.label));
+    }
+    hexdesk_persist::atomic_write(&dir.join(file.body), body.as_bytes())
+        .map_err(|e| format!("the {} could not be stored: {e}", file.label))?;
+    match etag {
+        Some(tag) => {
+            let _ = hexdesk_persist::atomic_write(&etag_path, tag.as_bytes());
+        }
+        None => {
+            let _ = std::fs::remove_file(&etag_path);
+        }
+    }
+    Ok(true)
+}
+
+/// Daily: fetches the language and node names when they changed, stores them
+/// and publishes them. A failure is retried through the task's backoff, so
+/// missing names are fetched again within minutes.
+pub fn refresh_worldstate_names(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let dir = crate::paths::cache_dir();
+    let have_all = !state.worldstate.names().is_incomplete();
+    let languages = fetch_names_file(
+        &dir,
+        &LANGUAGES,
+        &hexdesk_worldstate::api::languages().url,
+        force,
+        have_all,
+    );
+    let nodes = fetch_names_file(
+        &dir,
+        &SOL_NODES,
+        &hexdesk_worldstate::api::sol_nodes().url,
+        force,
+        have_all,
+    );
+    let changed = matches!(languages, Ok(true)) || matches!(nodes, Ok(true));
+    if changed {
+        *state
+            .worldstate
+            .names
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = Arc::new(stored_names(&dir));
+        let _ = app.emit(events::WORLDSTATE_UPDATED, ());
+    }
+    if let Err(e) = languages.and(nodes) {
+        let have_any = !state.worldstate.names().is_incomplete();
+        return failed("worldstate-names", have_any, e);
+    }
+    let source = if changed {
+        cache::Source::Refreshed
+    } else {
+        cache::Source::Fresh
+    };
+    set_status("worldstate-names", source, None);
+    Ok(())
+}
+
+/// The worldstate as it stands now, with the news. Fails until the first
+/// worldstate was fetched.
+#[tauri::command]
+pub(crate) async fn fetch_worldstate(state: State<'_, AppState>) -> Result<Value, String> {
+    let raw = state
+        .worldstate
+        .raw()
+        .ok_or("The worldstate has not been loaded yet")?;
+    let names = state.worldstate.names();
+    let news = state.worldstate.news();
+    let catalogue = state.catalogue();
+    tokio::task::spawn_blocking(move || {
+        let catalog: std::collections::HashMap<String, String> = catalogue
+            .items
+            .iter()
+            .map(|i| (i.unique_name.clone(), i.name.clone()))
+            .collect();
+        let now_ms = jiff::Timestamp::now().as_millisecond();
+        let mut result = hexdesk_worldstate::parse(&raw, now_ms, &names, &catalog);
+        if let Some(obj) = result.as_object_mut() {
+            let news = news.map_or_else(|| Value::Array(Vec::new()), |n| n.as_ref().clone());
+            obj.insert("news".to_string(), news);
+        }
+        result
+    })
+    .await
+    .map_err(|e| format!("task error: {e}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stored_names_name_nodes_without_the_network() {
+        let dir = std::env::temp_dir().join("hexdesk-worldstate-names");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join(LANGUAGES.body),
+            r#"{ "/Lotus/Language/Events/Example": { "value": "Example Event" } }"#,
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join(SOL_NODES.body),
+            r#"{ "SolNode1": { "value": "Galatea (Neptune)", "enemy": "Corpus", "type": "Capture" } }"#,
+        )
+        .unwrap();
+
+        let published = Published::new(&dir);
+        let names = published.names();
+        assert!(!names.is_incomplete());
+        assert_eq!(names.node_name("SolNode1"), "Galatea (Neptune)");
+        assert_eq!(
+            names.text("/Lotus/Language/Events/Example"),
+            "Example Event"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn missing_names_files_leave_the_names_incomplete() {
+        let dir = std::env::temp_dir().join("hexdesk-worldstate-no-names");
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(Published::new(&dir).names().is_incomplete());
+    }
 }

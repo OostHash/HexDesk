@@ -3,7 +3,10 @@ import { invoke } from "./invoke";
 
 export const worldstateKeys = { all: ["worldstate"] as const };
 
-/** The backend caches worldstate; the frontend polls it once a minute. */
+/**
+ * The backend publishes a new worldstate about once a minute and emits
+ * worldstate-updated; the poll re-reads it so timers stay current.
+ */
 export const WORLDSTATE_POLL_MS = 60_000;
 
 /**

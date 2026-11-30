@@ -1,0 +1,85 @@
+//! The worldstate and its names, from small answers and from the baseline
+//! fixtures in `src/backend/tests/fixtures/baseline/worldstate`.
+
+use std::collections::HashMap;
+
+use hexdesk_worldstate::{is_worldstate, parse, parse_news, Names};
+use serde_json::{json, Value};
+
+fn fixture(name: &str) -> Value {
+    let path = format!(
+        "{}/../../tests/fixtures/baseline/worldstate/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    serde_json::from_str(&std::fs::read_to_string(&path).expect("the fixture exists"))
+        .expect("the fixture is JSON")
+}
+
+fn names() -> Names {
+    Names::new(
+        &json!({ "/Lotus/Language/Events/Example": { "value": "Example Event" } }),
+        &json!({ "SolNode1": { "value": "Galatea (Neptune)", "enemy": "Corpus", "type": "Capture" } }),
+    )
+}
+
+#[test]
+fn names_come_from_the_files() {
+    let names = names();
+    assert!(!names.is_incomplete());
+    assert_eq!(names.node_name("SolNode1"), "Galatea (Neptune)");
+    assert_eq!(names.node_enemy("SolNode1"), "Corpus");
+    assert_eq!(names.node_mission_type("SolNode1"), "Capture");
+    assert_eq!(
+        names.text("/Lotus/Language/Events/Example"),
+        "Example Event"
+    );
+}
+
+#[test]
+fn unknown_names_stay_readable() {
+    let names = Names::default();
+    assert!(names.is_incomplete());
+    assert_eq!(names.node_name("MercuryHUB"), "Mercury Relay");
+    assert_eq!(names.node_name("CrewBattleNode12"), "Railjack 12");
+    assert_eq!(names.node_name("SolNode1"), "SolNode1");
+    assert_eq!(
+        names.text("/Lotus/Language/Events/ThermiaFractures"),
+        "Thermia Fractures"
+    );
+}
+
+#[test]
+fn only_an_object_with_a_time_is_a_worldstate() {
+    assert!(is_worldstate(&json!({ "Time": 1_764_000_000 })));
+    assert!(!is_worldstate(&json!({})));
+    assert!(!is_worldstate(&json!({ "error": "unavailable" })));
+    assert!(!is_worldstate(&json!([])));
+}
+
+#[test]
+fn the_fixture_parses_with_names_and_without() {
+    let raw = fixture("worldState.json");
+    let now_ms = raw["Time"].as_i64().expect("the worldstate has a time") * 1000;
+    let catalog = HashMap::new();
+    let full = Names::new(&fixture("languages.json"), &fixture("solNodes.json"));
+
+    let named = parse(&raw, now_ms, &full, &catalog);
+    let unnamed = parse(&raw, now_ms, &Names::default(), &catalog);
+
+    let fissures = named["fissures"].as_array().expect("fissures");
+    assert!(!fissures.is_empty());
+    assert_eq!(
+        fissures.len(),
+        unnamed["fissures"].as_array().unwrap().len()
+    );
+    assert!(fissures
+        .iter()
+        .all(|f| !f["node"].as_str().unwrap().starts_with("SolNode")));
+}
+
+#[test]
+fn news_keeps_official_announcements() {
+    let news = parse_news(&fixture("steam-news.json"));
+    assert!(!news.is_empty());
+    assert!(news.iter().all(|n| n["link"].is_string()));
+}
