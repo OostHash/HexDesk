@@ -10,10 +10,9 @@ use crate::app_state::AppState;
 use crate::catalogue;
 use crate::db;
 use crate::events;
-use crate::inventory_state::build_inventory_from_blob;
+use crate::inventory_state::{save_player_state, PlayerState};
 use crate::memory_scanner;
 use crate::monitor::{self, BlobStatusPayload, InventoryUpdate};
-use crate::BlobBuildParams;
 use hexdesk_persist::atomic_write;
 
 /// Shared state needed by the blob capture thread, extracted from AppState
@@ -56,10 +55,6 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
 
     let monitor::MonitorCatalog {
         path_to_name,
-        path_to_ducat,
-        path_to_vaulted,
-        path_to_tradable,
-        path_to_masterable,
         path_to_category,
         alias_excluded,
         ignored_paths,
@@ -67,7 +62,6 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
         path_aliases,
         unique_names,
         display_names,
-        relic_drops_snapshot,
     } = catalog;
 
     std::thread::spawn(move || {
@@ -191,11 +185,6 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
                     &inventory_state_cache_path,
                     &path_to_name,
                     &path_to_category,
-                    &path_to_ducat,
-                    &path_to_vaulted,
-                    &path_to_tradable,
-                    &path_to_masterable,
-                    &relic_drops_snapshot,
                     &alias_excluded,
                     &stackable_paths,
                     &path_aliases,
@@ -373,11 +362,6 @@ fn process_blob(
     inventory_state_cache_path: &std::path::Path,
     path_to_name: &HashMap<String, String>,
     path_to_category: &HashMap<String, String>,
-    path_to_ducat: &HashMap<String, u32>,
-    path_to_vaulted: &HashMap<String, bool>,
-    path_to_tradable: &HashMap<String, bool>,
-    path_to_masterable: &HashMap<String, bool>,
-    relic_drops_snapshot: &HashMap<String, Vec<String>>,
     alias_excluded: &std::collections::HashSet<String>,
     stackable_paths: &std::collections::HashSet<String>,
     path_aliases: &HashMap<String, String>,
@@ -400,20 +384,9 @@ fn process_blob(
     last_snapshot_date: &mut String,
     now: i64,
 ) {
-    let sc = build_inventory_from_blob(BlobBuildParams {
-        blob,
-        path_to_name,
-        path_to_category,
-        path_to_ducat,
-        path_to_vaulted,
-        path_to_tradable,
-        path_to_masterable,
-        relic_drops: relic_drops_snapshot,
-        excluded_paths: alias_excluded,
-        stackable_paths,
-    });
-    if let Ok(json) = serde_json::to_string(&sc) {
-        let _ = atomic_write(inventory_state_cache_path, json.as_bytes());
+    let player = PlayerState::from_blob(blob, alias_excluded, stackable_paths);
+    if let Err(error) = save_player_state(inventory_state_cache_path, &player) {
+        hexdesk_diag::warn!(scanner, error = %error, "Player state could not be stored");
     }
 
     // Snapshot previous full inventory (known + uniques + mods) for change detection.
@@ -558,7 +531,7 @@ fn process_blob(
 /// do not linger in the cache folder.
 const STALE_CACHE_FILES: &[&str] = &["section_baseline.json"];
 
-/// Where the inventory per section is saved, next to the inventory cache.
+/// Where the inventory per section is saved, next to the player state.
 pub(crate) fn scan_state_path(inventory_state_cache_path: &std::path::Path) -> std::path::PathBuf {
     inventory_state_cache_path.with_file_name("scan_sections.json")
 }

@@ -2,10 +2,10 @@ use tauri::State;
 
 use crate::app_state::AppState;
 use crate::credentials::wfm_delete_credentials;
-use crate::inventory_state::load_inventory_state_cache;
 use crate::resolver::ItemResolver;
 use crate::wfm::{to_wfm_slug, WfmItem, WfmRivenAttribute};
 use hexdesk_diag::{DiagError, Kind, Source};
+use hexdesk_model::ItemId;
 use hexdesk_persist::atomic_write;
 
 /// A failure inside HexDesk itself: a worker task that stopped or a poisoned
@@ -168,20 +168,16 @@ pub(crate) fn wfm_get_item_info(
 ) -> Result<serde_json::Value, DiagError> {
     let mut data = state.wfm.item_info(&url_name)?;
 
-    // Enrich with modMaxRank from inventory_state_cache.json — the canonical source.
-    // Match by display name since url_name ↔ unique_name conversion isn't 1:1.
-    if let Some(wfm_name) = data["i18n"]["en"]["name"]
-        .as_str()
-        .or_else(|| data["name"].as_str())
-    {
-        let wfm_name_lc = wfm_name.to_lowercase();
-        let inv = load_inventory_state_cache(&state.inventory_state_cache_path);
-        if let Some(max_rank) = inv
+    // The highest rank of a mod or arcane, from the catalogue item the slug
+    // belongs to. Orders for these need a rank.
+    if let Some(id) = state.market().id_of_slug(&url_name).cloned() {
+        let max_rank = state
+            .catalogue()
             .items
-            .values()
-            .find(|item| item.name.to_lowercase() == wfm_name_lc)
-            .and_then(|item| item.mod_max_rank)
-        {
+            .iter()
+            .find(|item| ItemId::from_path(&item.unique_name) == id)
+            .and_then(|item| item.fusion_limit);
+        if let Some(max_rank) = max_rank {
             data["modMaxRank"] = serde_json::json!(max_rank);
         }
     }

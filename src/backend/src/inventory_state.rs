@@ -1,385 +1,165 @@
-use std::collections::HashMap;
-use std::path::PathBuf;
+//! The player state file: what the last full account blob showed the player
+//! owns, read at startup so counts are known before the game runs. The state
+//! itself lives in `src/backend/crates/player/src/state.rs`.
 
-use crate::BlobBuildParams;
+use std::path::Path;
 
-/// One resolved modular component (Amp Prism/Scaffold/Brace, Kitgun barrel, etc.)
-/// stored inside the parent item's cache entry.
-#[derive(serde::Serialize, serde::Deserialize, Default, Clone)]
-pub(crate) struct ModularPart {
-    pub(crate) path: String,
-    pub(crate) name: String,
-}
+pub(crate) use hexdesk_player::{is_unique_path, modular_component_path, PlayerState};
 
-/// One item's complete persisted state — all data for a single inventory entry in one place.
-#[derive(serde::Serialize, serde::Deserialize, Default, Clone)]
-pub(crate) struct CachedItem {
-    /// Lotus path — stable cross-session identifier.
-    pub(crate) unique_name: String,
-    /// Human-readable display name (populated from WFCD catalog when available).
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub(crate) name: String,
-    /// Total owned copies (or quantity for stackable resources).
-    #[serde(default)]
-    pub(crate) amount: i64,
-    /// Mastery rank 0-30 (0 = not mastered or not applicable).
-    #[serde(default, skip_serializing_if = "is_zero_u32")]
-    pub(crate) mastery_rank: u32,
-    /// Socketed Archon Shards (warframes only).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) archon_shards: Vec<hexdesk_blob::ArchonShard>,
-    /// Resolved modular components (Amp Prism/Scaffold/Brace, Kitgun parts, etc.).
-    /// Populated from the blob's ModularParts array with names looked up from WFCD + corrections.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) modular_parts: Vec<ModularPart>,
-    /// Maximum rank this mod/arcane can reach (from WFCD fusionLimit). Absent for non-mod items.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) mod_max_rank: Option<u32>,
-    /// Maximum level cap override (from WFCD maxLevelCap). Only set for items that exceed rank 30
-    /// (e.g. Paracesis, Ironbride, Necramechs). Absent when the standard 30-cap applies.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) max_level_cap: Option<u32>,
-    /// Mod/arcane rank breakdown: rank (as string) → copy count at that rank.
-    /// Present only for mods and arcanes. Sum of values equals `amount`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) mod_ranks: Option<HashMap<String, i64>>,
-    /// Number of Forma applied (placeholder — not yet scanned, reserved for future use).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) forma_count: Option<u32>,
-    /// True when this warframe has been fed to the Helminth (subsumed).
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub(crate) subsumed: bool,
-    /// Ducat trade-in value from the WFCD catalog (prime parts/blueprints only).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) ducat_price: Option<u32>,
-    /// Whether this item is currently vaulted (None = not applicable / unknown).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) vaulted: Option<bool>,
-    /// Normalised item category (Warframes, Weapons, Mods, Parts, Blueprints, Resources, …).
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub(crate) category: String,
-    /// True when this item can drop from void relics.
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub(crate) relic_reward: bool,
-    /// Whether this item can be traded between players (from WFCD).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) tradable: Option<bool>,
-    /// Whether levelling this item grants mastery XP (from WFCD).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) masterable: Option<bool>,
-    /// True when this item was detected via the FlavourItems array (glyphs, skins,
-    /// colour palettes, animation sets, etc.).
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub(crate) is_flavour: bool,
-    /// True when this item came from MiscItems (stackable resources/relics) or
-    /// FlavourItems/WeaponSkins (occurrence-counted cosmetics). Prevents items
-    /// whose Lotus path matches is_unique_path() (e.g. Kubrow Eggs, Kavat Genetic
-    /// Codes, helmets under /Lotus/Powersuits/) from being treated as binary-owned
-    /// on startup, which would cause spurious 1→N change log entries every session.
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub(crate) is_stackable: bool,
-}
-
-pub(crate) fn is_false(v: &bool) -> bool {
-    !v
-}
-
-pub(crate) fn is_zero_u32(v: &u32) -> bool {
-    *v == 0
-}
-
-/// Full inventory snapshot persisted to disk. Survives app restarts.
-#[derive(serde::Serialize, serde::Deserialize, Default, Clone)]
-pub(crate) struct InventoryStateCache {
-    /// All owned items: unique_name → item entry.
-    #[serde(default)]
-    pub(crate) items: HashMap<String, CachedItem>,
-    /// Player-level mastery rank (separate from per-item ranks).
-    #[serde(default)]
-    pub(crate) mastery_rank: Option<u32>,
-    /// All owned riven mods (veiled and revealed), populated from blob scans.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub(crate) rivens: Vec<hexdesk_blob::BlobRivenEntry>,
-}
-
-impl InventoryStateCache {
-    /// Derive consumed_suits from items so callers don't need to know the internal layout.
-    pub(crate) fn consumed_suits(&self) -> Vec<String> {
-        self.items
-            .iter()
-            .filter(|(_, v)| v.subsumed)
-            .map(|(k, _)| k.clone())
-            .collect()
-    }
-}
-
-/// True for unique items tracked by the unique scanner (warframes, weapons, companions,
-/// archwings, sentinels). These are seeded into unique_quantities on startup.
-/// Glyphs and sigils are intentionally excluded — they are detected via FlavourItems
-/// and seeded through initial_quantities like stackable resources.
-pub(crate) fn is_unique_path(p: &str) -> bool {
-    p.starts_with("/Lotus/Powersuits/")
-        || p.starts_with("/Lotus/Weapons/")
-        || p.starts_with("/Lotus/Archwing/")
-        || p.starts_with("/Lotus/Types/Sentinels/SentinelPowersuits/")
-        || p.starts_with("/Lotus/Types/Sentinels/SentinelWeapons/")
-        || p.starts_with("/Lotus/Types/Friendly/")
-        || (p.starts_with("/Lotus/Types/Game/CatbrowPet/") && !p.contains("/Colors/"))
-        || (p.starts_with("/Lotus/Types/Game/KubrowPet/") && !p.contains("/Colors/"))
-        || p.starts_with("/Lotus/Types/Game/CrewShip/")
-        || p.starts_with("/Lotus/Types/Enemies/")
-}
-
-/// The component path a modular weapon is keyed by, or `None` for anything that
-/// is not modular. Amps, zaws and kitguns all share one generic `item_type` per
-/// weapon class, so keying by it would collapse every owned copy onto one path
-/// that is not in the catalogue. The component identifies the build instead:
-/// the prism (Barrel) for amps, the tip for zaws, the barrel for kitguns.
-///
-/// Both the inventory cache and the change-detection state must key these the
-/// same way. When they disagree, the cache seeds a quantity the first scanned
-/// blob cannot reproduce, and the difference is reported as a real change.
-pub(crate) fn modular_component_path(entry: &hexdesk_blob::BlobUniqueEntry) -> Option<String> {
-    let marker = match entry.section.as_str() {
-        "OperatorAmps" => "Barrel",
-        "Melee" if entry.item_type.contains("LotusModularWeapon") => "/Tip",
-        "Pistols" if entry.item_type.contains("LotusModularSecondary") => "Barrel",
-        _ => return None,
-    };
-    Some(
-        entry
-            .modular_parts
-            .iter()
-            .find(|p| p.contains(marker))
-            .cloned()
-            .unwrap_or_else(|| entry.item_type.clone()),
-    )
-}
-
-/// Build a fresh `InventoryStateCache` from a parsed FULL_ACCOUNT blob.
-/// All sections are authoritative — this fully replaces scanner-derived data.
-pub(crate) fn build_inventory_from_blob(params: BlobBuildParams<'_>) -> InventoryStateCache {
-    let BlobBuildParams {
-        blob,
-        path_to_name,
-        path_to_category,
-        path_to_ducat,
-        path_to_vaulted,
-        path_to_tradable,
-        path_to_masterable,
-        relic_drops,
-        excluded_paths,
-        stackable_paths,
-    } = params;
-    let mut items: HashMap<String, CachedItem> = HashMap::new();
-
-    macro_rules! upsert {
-        ($path:expr) => {{
-            let p: &str = $path;
-            items.entry(p.to_string()).or_insert_with(|| CachedItem {
-                unique_name: p.to_string(),
-                name: path_to_name.get(p).cloned().unwrap_or_default(),
-                ..Default::default()
-            })
-        }};
-    }
-
-    // Currency (virtual paths not in WFCD catalog).
-    upsert!("/_currency/Credits").amount = blob.credits;
-    upsert!("/_currency/Endo").amount = blob.endo;
-    upsert!("/_currency/Platinum").amount = blob.platinum - blob.free_platinum;
-    upsert!("/_currency/PlatinumGift").amount = blob.free_platinum;
-
-    // Unique items — binary owned (amount = 1).
-    for entry in &blob.unique_items {
-        // Modular weapons (amps, zaws, kitguns): key by the component that
-        // identifies the build instead of the generic wrapper item_type.
-        // Must come before the excluded_paths guard because the wrapper types
-        // (OperatorAmpWeapon, LotusModularWeapon, LotusModularSecondary) are
-        // Ignored/suppressed from the catalog while the component path is not.
-        // Without this, every owned copy collapses onto one shared wrapper path
-        // (`amount` gets overwritten, not accumulated) and shows unnamed since
-        // the wrapper path is never in the WFCD catalog.
-        if let Some(component) = modular_component_path(entry) {
-            if excluded_paths.contains(&component) {
-                continue;
-            }
-            let item = items
-                .entry(component.clone())
-                .or_insert_with(|| CachedItem {
-                    unique_name: component.clone(),
-                    name: path_to_name.get(&component).cloned().unwrap_or_default(),
-                    ..Default::default()
-                });
-            item.amount += 1;
-            if entry.item_name.is_some() {
-                let rank = hexdesk_blob::xp_to_rank(entry.xp, &entry.item_type).min(30);
-                if rank > item.mastery_rank {
-                    item.mastery_rank = rank;
-                }
-            }
-            continue;
-        }
-
-        if excluded_paths.contains(&entry.item_type) {
-            continue;
-        }
-
-        if stackable_paths.contains(&entry.item_type) {
-            let item = upsert!(&entry.item_type);
-            item.amount += 1;
-            item.is_stackable = true;
-            continue;
-        }
-
-        let item = upsert!(&entry.item_type);
-        item.amount = 1;
-        item.archon_shards = entry.archon_shards.clone();
-        if entry.polarized > 0 {
-            item.forma_count = Some(entry.polarized);
-        }
-        if !entry.modular_parts.is_empty() {
-            item.modular_parts = entry
-                .modular_parts
-                .iter()
-                .map(|p| ModularPart {
-                    path: p.clone(),
-                    name: path_to_name.get(p).cloned().unwrap_or_default(),
-                })
-                .collect();
-        }
-    }
-
-    // Subsumed warframes (InfestedFoundry.ConsumedSuits).
-    for path in &blob.consumed_suits {
-        if excluded_paths.contains(path) {
-            continue;
-        }
-        upsert!(path).subsumed = true;
-    }
-
-    // Stackable items — resources, relics, blueprints, ayatan, decorations.
-    for entry in &blob.stackable_items {
-        if excluded_paths.contains(&entry.item_type) {
-            continue;
-        }
-        if entry.item_count <= 0 {
-            continue;
-        }
-        // Don't overwrite modular entries already written by the Amp/Zaw branches above.
-        if items.contains_key(&entry.item_type) {
-            continue;
-        }
-        let item = upsert!(&entry.item_type);
-        item.amount = entry.item_count;
-        item.is_stackable = true;
-    }
-
-    // Mods and arcanes (merged from RawUpgrades + Upgrades).
-    for (path, mc) in &blob.mods {
-        if excluded_paths.contains(path) {
-            continue;
-        }
-        let item = upsert!(path);
-        item.amount = mc.total;
-        item.mod_ranks = Some(
-            mc.by_rank
-                .iter()
-                .map(|(&r, &c)| (r.to_string(), c))
-                .collect(),
-        );
-    }
-
-    // Rivens — group by item_type so they land in `items` with mod_ranks.
-    // This ensures the startup cache seeds known_mods with riven counts, preventing
-    // spurious 0→N change log entries on every app restart.
-    let mut riven_counts: HashMap<String, hexdesk_blob::ModCount> = HashMap::new();
-    for riven in &blob.rivens {
-        let mc = riven_counts.entry(riven.item_type.clone()).or_default();
-        mc.total += riven.count as i64;
-        *mc.by_rank.entry(riven.mod_rank).or_insert(0) += riven.count as i64;
-    }
-    for (path, mc) in &riven_counts {
-        if excluded_paths.contains(path) {
-            continue;
-        }
-        let item = upsert!(path);
-        item.amount = mc.total;
-        item.mod_ranks = Some(
-            mc.by_rank
-                .iter()
-                .map(|(&r, &c)| (r.to_string(), c))
-                .collect(),
-        );
-    }
-
-    // FlavourItems (glyphs, palettes, emotes, titles, ship skins) and
-    // WeaponSkins (sigils, cosmetic overlays): occurrence count = amount owned.
-    for (path, &count) in blob.flavour_items.iter().chain(blob.weapon_skins.iter()) {
-        if excluded_paths.contains(path) {
-            continue;
-        }
-        let item = upsert!(path);
-        item.amount = count;
-        item.is_flavour = true;
-        item.is_stackable = true; // cosmetics can have count > 1; never treat as binary-owned
-    }
-
-    // Mastery rank per item from XPInfo. Cap at 30 — raw XP can yield uncapped
-    // values (excess affinity beyond rank 30), matching the .min(30) applied to
-    // Amps and Zaws above.
-    for (path, &rank) in &blob.mastery_data {
-        if rank > 0 {
-            upsert!(path).mastery_rank = rank.min(30);
-        }
-    }
-
-    // Catalog-derived fields.
-    for (path, item) in items.iter_mut() {
-        item.ducat_price = path_to_ducat.get(path).copied();
-        item.vaulted = path_to_vaulted.get(path).copied();
-        item.tradable = path_to_tradable.get(path).copied();
-        item.masterable = path_to_masterable.get(path).copied();
-        item.category = path_to_category.get(path).cloned().unwrap_or_default();
-        item.relic_reward = relic_drops.contains_key(path.as_str());
-    }
-
-    for path in excluded_paths {
-        items.remove(path);
-    }
-
-    InventoryStateCache {
-        items,
-        mastery_rank: if blob.mastery_level > 0 {
-            Some(blob.mastery_level)
-        } else {
-            None
-        },
-        rivens: blob.rivens.clone(),
-    }
-}
-
-pub(crate) fn load_inventory_state_cache(path: &PathBuf) -> InventoryStateCache {
+/// The stored player state, or an empty one when the file is missing or
+/// unreadable.
+pub(crate) fn load_player_state(path: &Path) -> PlayerState {
     std::fs::read_to_string(path)
         .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
+        .and_then(|s| serde_json::from_str::<PlayerState>(&s).ok())
+        .map(PlayerState::normalized)
         .unwrap_or_default()
 }
 
-/// Shared read-modify-write for inventory_state_cache.json: loads via
-/// `load_inventory_state_cache` (so every writer sees the same read-or-default
-/// behavior), applies `mutate`, then serializes and atomically writes back.
-/// Callers go through this rather than read → mutate → atomic_write by hand,
-/// so there is one place that owns the file's read/write contract.
-pub(crate) fn persist_inventory_state_cache(
-    path: &PathBuf,
-    mutate: impl FnOnce(&mut InventoryStateCache),
-) -> Result<(), String> {
-    let mut cache = load_inventory_state_cache(path);
-    mutate(&mut cache);
-    serde_json::to_string(&cache)
-        .map_err(|e| e.to_string())
-        .and_then(|json| {
-            hexdesk_persist::atomic_write(path, json.as_bytes()).map_err(|e| e.to_string())
-        })
+/// Writes the player state atomically.
+pub(crate) fn save_player_state(path: &Path, state: &PlayerState) -> Result<(), String> {
+    let json = serde_json::to_string(state).map_err(|e| e.to_string())?;
+    hexdesk_persist::atomic_write(path, json.as_bytes()).map_err(|e| e.to_string())
+}
+
+/// Rewrites a stored player state that is not in the current shape, such as
+/// one from a version that also stored catalogue facts with every item, and
+/// returns the state. A file that does not parse is left as it is.
+pub(crate) fn migrate_player_state(path: &Path) -> PlayerState {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return PlayerState::default();
+    };
+    let Ok(stored) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return PlayerState::default();
+    };
+    let Ok(state) = serde_json::from_value::<PlayerState>(stored.clone()) else {
+        return PlayerState::default();
+    };
+    let state = state.normalized();
+    if serde_json::to_value(&state).ok().as_ref() != Some(&stored) {
+        match save_player_state(path, &state) {
+            Ok(()) => hexdesk_diag::info!(
+                scanner,
+                items = state.items.len(),
+                "Player state rewritten in the current format"
+            ),
+            Err(error) => {
+                hexdesk_diag::warn!(scanner, error = %error, "Player state could not be rewritten")
+            }
+        }
+    }
+    state
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hexdesk_model::ItemId;
+
+    /// An entry as an earlier version stored it, with catalogue facts and
+    /// a modular part with its name.
+    const LEGACY: &str = r#"{
+        "items": {
+            "/Lotus/Powersuits/Excalibur/Excalibur": {
+                "unique_name": "/Lotus/Powersuits/Excalibur/Excalibur",
+                "name": "Excalibur",
+                "amount": 1,
+                "mastery_rank": 30,
+                "category": "Warframes",
+                "masterable": true,
+                "tradable": false,
+                "max_level_cap": 30
+            },
+            "/Lotus/Weapons/Operator/Pistols/DrifterPistol/DrifterPistolPlayerWeapon": {
+                "unique_name": "/Lotus/Weapons/Operator/Pistols/DrifterPistol/DrifterPistolPlayerWeapon",
+                "amount": 1,
+                "modular_parts": [{ "path": "/Lotus/Weapons/Sentients/OperatorAmplifiers/SentTrainingAmplifier/SentAmpTrainingBarrel", "name": "Mote Prism" }]
+            },
+            "/Lotus/StoreItems/Types/Recipes/Weapons/AkboltoBlueprint": {
+                "unique_name": "/Lotus/StoreItems/Types/Recipes/Weapons/AkboltoBlueprint",
+                "amount": 2,
+                "category": "Blueprints",
+                "ducat_price": 15,
+                "vaulted": true,
+                "relic_reward": true,
+                "is_stackable": true
+            },
+            "/Lotus/Upgrades/Mods/Rifle/WeaponDamageAmountMod": {
+                "unique_name": "/Lotus/Upgrades/Mods/Rifle/WeaponDamageAmountMod",
+                "name": "Serration",
+                "amount": 3,
+                "mod_max_rank": 10,
+                "mod_ranks": { "0": 2, "10": 1 }
+            }
+        },
+        "mastery_rank": 25
+    }"#;
+
+    fn temp_file(name: &str, text: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("hexdesk-player-state-{name}"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("inventory_state_cache.json");
+        std::fs::write(&path, text).unwrap();
+        path
+    }
+
+    #[test]
+    fn a_legacy_file_migrates_to_ownership_only() {
+        let path = temp_file("legacy", LEGACY);
+        let state = migrate_player_state(&path);
+
+        let written: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        for item in written["items"].as_object().unwrap().values() {
+            for field in [
+                "unique_name",
+                "name",
+                "category",
+                "ducat_price",
+                "vaulted",
+                "relic_reward",
+                "tradable",
+                "masterable",
+                "mod_max_rank",
+                "max_level_cap",
+            ] {
+                assert!(item.get(field).is_none(), "{field} is still stored");
+            }
+        }
+        let parts = &written["items"]
+            ["/Lotus/Weapons/Operator/Pistols/DrifterPistol/DrifterPistolPlayerWeapon"]
+            ["modular_parts"][0];
+        assert!(parts.get("name").is_none());
+
+        let blueprint = ItemId::from_path("/Lotus/Types/Recipes/Weapons/AkboltoBlueprint");
+        assert_eq!(state.items[&blueprint].amount, 2);
+        assert!(state.items[&blueprint].is_stackable);
+        let excalibur = ItemId::from_path("/Lotus/Powersuits/Excalibur/Excalibur");
+        assert_eq!(state.items[&excalibur].mastery_rank, 30);
+        assert_eq!(state.mastery_rank, Some(25));
+        assert_eq!(state, load_player_state(&path));
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn a_current_file_is_not_rewritten() {
+        let path = temp_file("current", LEGACY);
+        migrate_player_state(&path);
+        let first = std::fs::metadata(&path).unwrap().modified().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        migrate_player_state(&path);
+        assert_eq!(std::fs::metadata(&path).unwrap().modified().unwrap(), first);
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn an_unreadable_file_is_left_alone() {
+        let path = temp_file("unreadable", "{ not json");
+        assert_eq!(migrate_player_state(&path), PlayerState::default());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ not json");
+
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
 }

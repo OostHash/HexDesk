@@ -12,7 +12,6 @@ use tracing::{info, warn};
 
 use crate::app_state::AppState;
 use crate::events;
-use crate::inventory_state::{persist_inventory_state_cache, CachedItem};
 use crate::wfcd::RecipeComponent;
 use crate::{cache, wfcd};
 
@@ -217,72 +216,8 @@ fn apply_catalogue(
     let count = catalogue.items.len();
 
     store_catalogue(&state.catalogue_path, &catalogue);
-    store_level_caps(&state.inventory_state_cache_path, &catalogue);
     state.publish_catalogue(Arc::new(catalogue));
     count
-}
-
-/// Write mod_max_rank and the level cap into inventory_state_cache.json for
-/// every mod and levelable item, so they are known at startup before the
-/// catalogue is loaded.
-fn store_level_caps(path: &std::path::PathBuf, catalogue: &Catalogue) {
-    let _ = persist_inventory_state_cache(path, |inv| {
-        for item in catalogue.items.iter().filter(|i| {
-            i.fusion_limit.is_some() || i.max_level_cap.is_some() || {
-                let cat = fix_category(
-                    &i.name,
-                    &i.item_type,
-                    &i.product_category,
-                    &i.category,
-                    &i.unique_name,
-                );
-                matches!(
-                    cat.as_str(),
-                    "Warframes"
-                        | "Primary"
-                        | "Secondary"
-                        | "Melee"
-                        | "Companions"
-                        | "Archwing"
-                        | "Operator Weapons"
-                )
-            }
-        }) {
-            let entry = inv
-                .items
-                .entry(item.unique_name.clone())
-                .or_insert_with(|| CachedItem {
-                    unique_name: item.unique_name.clone(),
-                    ..Default::default()
-                });
-            if entry.name.is_empty() {
-                entry.name = item.name.clone();
-            }
-            if item.fusion_limit.is_some() {
-                entry.mod_max_rank = item.fusion_limit;
-            }
-            // Effective level cap: use WFCD's explicit value when present (e.g. 40 for
-            // Necramechs/Paracesis), otherwise fall back to the standard rank-30 cap for
-            // all levelable categories. Non-levelable items get no entry.
-            let effective_cap = item.max_level_cap.or_else(|| {
-                let cat = fix_category(
-                    &item.name,
-                    &item.item_type,
-                    &item.product_category,
-                    &item.category,
-                    &item.unique_name,
-                );
-                match cat.as_str() {
-                    "Warframes" | "Primary" | "Secondary" | "Melee" | "Companions" | "Archwing"
-                    | "Operator Weapons" => Some(30),
-                    _ => None,
-                }
-            });
-            if effective_cap.is_some() {
-                entry.max_level_cap = effective_cap;
-            }
-        }
-    });
 }
 
 // ─── Foundry / Recipes ────────────────────────────────────────────────────────

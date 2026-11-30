@@ -9,7 +9,7 @@ use tracing::info;
 
 use app_state::{load_corrections, AppState};
 use image_cache::serve_image_files;
-use inventory_state::{is_unique_path, load_inventory_state_cache};
+use inventory_state::migrate_player_state;
 use wfm::Wfm;
 use window_state::{restore_window_state, save_window_state};
 
@@ -68,19 +68,6 @@ mod worldstate;
 
 // ─── Structs ──────────────────────────────────────────────────────────────────
 
-pub struct BlobBuildParams<'a> {
-    blob: &'a hexdesk_blob::BlobInventory,
-    path_to_name: &'a HashMap<String, String>,
-    path_to_category: &'a HashMap<String, String>,
-    path_to_ducat: &'a HashMap<String, u32>,
-    path_to_vaulted: &'a HashMap<String, bool>,
-    path_to_tradable: &'a HashMap<String, bool>,
-    path_to_masterable: &'a HashMap<String, bool>,
-    relic_drops: &'a HashMap<String, Vec<String>>,
-    excluded_paths: &'a std::collections::HashSet<String>,
-    stackable_paths: &'a std::collections::HashSet<String>,
-}
-
 /// Pre-loaded initial state derived from on-disk caches.
 /// Built once at startup before the Tauri builder, then moved into `AppState`.
 struct InitialState {
@@ -129,53 +116,11 @@ fn load_initial_state(paths: InitialCachePaths<'_>) -> InitialState {
         auction_ids_path,
         corrections_path,
     } = paths;
-    // Inventory state → split into quantities, uniques, mods.
-    let inv_state = load_inventory_state_cache(inventory_state_cache_path);
-
-    let quantities: HashMap<String, i64> = inv_state
-        .items
-        .iter()
-        .filter(|(k, v)| {
-            if v.is_flavour {
-                return true;
-            }
-            v.mod_ranks.is_none()
-                && (!is_unique_path(k) || matches!(v.category.as_str(), "Blueprints" | "Parts"))
-                && v.amount > 0
-        })
-        .map(|(k, v)| (k.clone(), if v.is_flavour { 1 } else { v.amount }))
-        .collect();
-
-    let unique: HashMap<String, i64> = inv_state
-        .items
-        .iter()
-        .filter(|(k, v)| {
-            v.mod_ranks.is_none()
-                && is_unique_path(k)
-                && v.amount > 0
-                && !matches!(v.category.as_str(), "Blueprints" | "Parts")
-        })
-        .map(|(k, _)| (k.clone(), 1i64))
-        .collect();
-
-    let mods: HashMap<String, hexdesk_blob::ModCount> = inv_state
-        .items
-        .iter()
-        .filter(|(_, v)| v.mod_ranks.is_some())
-        .map(|(k, v)| {
-            let mc = hexdesk_blob::ModCount {
-                total: v.amount,
-                by_rank: v
-                    .mod_ranks
-                    .as_ref()
-                    .unwrap()
-                    .iter()
-                    .filter_map(|(r, &c)| r.parse::<u8>().ok().map(|rank| (rank, c)))
-                    .collect(),
-            };
-            (k.clone(), mc)
-        })
-        .collect();
+    // The stored player state, rewritten first when it is in an older shape.
+    let player = migrate_player_state(inventory_state_cache_path);
+    let quantities = player.quantities();
+    let unique = player.unique();
+    let mods = player.mods();
 
     let auction_ids: Vec<String> = std::fs::read_to_string(auction_ids_path)
         .ok()
@@ -281,7 +226,7 @@ async fn start_monitor(app: tauri::AppHandle, state: State<'_, AppState>) -> Res
 
     let catalog = {
         let catalogue = state.catalogue();
-        monitor::build_monitor_catalog(&catalogue.items, &state.corrections, &catalogue.relic_drops)
+        monitor::build_monitor_catalog(&catalogue.items, &state.corrections)
     };
 
     let flag = state.monitor_active.clone();
@@ -419,7 +364,9 @@ pub fn run() {
             inventory_state_cache_path,
             settings,
             conn: Mutex::new(conn),
-            catalogue_snapshot: std::sync::RwLock::new(Arc::new(initial.catalogue)),
+            catalogue_snapshot: std::sync::RwLock::new(app_state::CatalogueSnapshot::new(
+                Arc::new(initial.catalogue),
+            )),
             market_index: std::sync::RwLock::new(Arc::new(market::load_index(&cache_dir))),
             current_quantities: Arc::new(Mutex::new(initial.quantities)),
             unique_quantities: Arc::new(Mutex::new(initial.unique)),
