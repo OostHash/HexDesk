@@ -32,7 +32,9 @@ pub struct Options {
     pub dir: PathBuf,
     /// Days of logs to keep; at least one.
     pub retention_days: u64,
-    /// `EnvFilter` directives for the log file, used unless `RUST_LOG` is set.
+    /// `EnvFilter` directives for the log file and activity console. These
+    /// diagnostics stay stable when a development environment sets
+    /// `RUST_LOG` for stderr.
     pub file_filter: &'static str,
     /// `EnvFilter` directives for the console, used unless `RUST_LOG` is set.
     pub console_filter: &'static str,
@@ -59,14 +61,20 @@ pub fn init(options: Options) -> Result<(), String> {
     }
 
     let collector = hexdesk_diag::Collector::new(hexdesk_diag::Config::default()).with_sink(writer);
-    let diag_layer = hexdesk_diag::install(collector).with_filter(filter(options.file_filter));
+    let rust_log = std::env::var("RUST_LOG").ok();
+    let (diag_filter, stderr_filter) = filters(
+        options.file_filter,
+        options.console_filter,
+        rust_log.as_deref(),
+    );
+    let diag_layer = hexdesk_diag::install(collector).with_filter(diag_filter);
 
     let console_layer = fmt::layer()
         .compact()
         .with_ansi(true)
         .with_target(true)
         .with_writer(std::io::stderr)
-        .with_filter(filter(options.console_filter));
+        .with_filter(stderr_filter);
 
     let _ = tracing_subscriber::registry()
         .with(diag_layer)
@@ -142,6 +150,36 @@ fn with_files<T: Default>(
     apply(files, collector)
 }
 
-fn filter(default: &str) -> EnvFilter {
-    EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(default))
+/// The user-facing diagnostic feed always uses its configured filter. A
+/// `RUST_LOG` override only controls the developer stderr layer.
+fn filters(
+    file_default: &str,
+    console_default: &str,
+    rust_log: Option<&str>,
+) -> (EnvFilter, EnvFilter) {
+    let diagnostic = EnvFilter::new(file_default);
+    let stderr = rust_log
+        .and_then(|value| EnvFilter::try_new(value).ok())
+        .unwrap_or_else(|| EnvFilter::new(console_default));
+    (diagnostic, stderr)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rust_log_only_overrides_developer_stderr() {
+        let (diagnostic, stderr) = filters("warn,hexdesk=debug", "info,hexdesk=info", Some("warn"));
+
+        assert_eq!(diagnostic.to_string(), "hexdesk=debug,warn");
+        assert_eq!(stderr.to_string(), "warn");
+    }
+
+    #[test]
+    fn invalid_rust_log_keeps_the_stderr_default() {
+        let (_, stderr) = filters("warn", "info,hexdesk=info", Some("[invalid"));
+
+        assert_eq!(stderr.to_string(), "hexdesk=info,info");
+    }
 }
