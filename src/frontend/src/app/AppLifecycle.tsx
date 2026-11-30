@@ -1,8 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  appKeys,
   checkForUpdate,
+  hideMainWindow,
   onCloseRequested,
+  quitApp,
   onWindowMovedOrResized,
   readWindowGeometry,
   refreshCatalogue,
@@ -12,9 +15,12 @@ import {
 import { isTauri } from "../api/env";
 import { onEvent } from "../api/events";
 import { invoke } from "../api/invoke";
-import { settingsKeys, useSettings, type SettingsFile } from "../api/settings";
+import { settingsKeys, useSaveSettings, useSettings, type SettingsFile } from "../api/settings";
 import { goInvisible, useSession } from "../api/trading";
-import { autoInvisibleMinutes } from "../domain/settings";
+import { autoInvisibleMinutes, closeActionFrom } from "../domain/settings";
+import { toast } from "../primitives/overlay";
+import { openScreen } from "../state/navigation";
+import { CloseDialog } from "./CloseDialog";
 
 /** How long "done" from the blob capture stays visible. */
 export const BLOB_DONE_MS = 4000;
@@ -27,8 +33,9 @@ const withTimeout = (work: Promise<unknown>, ms: number) => Promise.race([work, 
 /**
  * The app core of the main window: memory scanner,
  * catalogue at start, updater, blob status, warframe.market auto-invisible,
- * closing and window geometry. Renders nothing; the header and Settings show
- * and drive the state it keeps in the query cache.
+ * closing, the tray menu and window geometry. Renders only the close dialog;
+ * the header and Settings show and drive the state it keeps in the query
+ * cache.
  */
 export function AppLifecycle() {
   const queryClient = useQueryClient();
@@ -100,24 +107,51 @@ export function AppLifecycle() {
     };
   }, [autoInvisible, autoInvisibleMins, loggedIn, queryClient]);
 
-  // ── Closing: optionally invisible first, then quit ────────────────────────
+  // ── Closing: by "On close", and Quit from the tray ────────────────────────
+  const [asking, setAsking] = useState(false);
+  const { mutateAsync: saveSettings } = useSaveSettings();
+  // Settings are read at the moment of quitting, so the latest choice counts.
+  const quit = useCallback(
+    () =>
+      quitApp(async () => {
+        const current = queryClient.getQueryData<SettingsFile>(settingsKeys.all);
+        if (current?.wfmInvisibleOnClose === true) await withTimeout(goInvisible(queryClient), CLOSE_INVISIBLE_TIMEOUT_MS);
+      }),
+    [queryClient],
+  );
   useEffect(() => {
     if (!isTauri()) return;
     let disposed = false;
-    let unlisten: (() => void) | undefined;
-    void onCloseRequested(async () => {
-      // Read at close time, so the latest setting counts.
-      const current = queryClient.getQueryData<SettingsFile>(settingsKeys.all);
-      if (current?.wfmInvisibleOnClose === true) await withTimeout(goInvisible(queryClient), CLOSE_INVISIBLE_TIMEOUT_MS);
-    }).then((fn) => {
+    const unlisteners: Array<() => void> = [];
+    const keep = (fn: () => void) => {
       if (disposed) fn();
-      else unlisten = fn;
-    });
+      else unlisteners.push(fn);
+    };
+    void onCloseRequested(async () => {
+      const action = closeActionFrom(queryClient.getQueryData<SettingsFile>(settingsKeys.all)?.closeAction);
+      if (action === "quit") await quit();
+      else if (action === "tray") await hideMainWindow();
+      else setAsking(true);
+    }).then(keep);
+    void onEvent("tray-quit", () => {
+      void quit();
+    }).then(keep);
+    void onEvent("tray-check-update", () => {
+      openScreen("settings");
+      invoke("check_for_update")
+        .then((version) => {
+          queryClient.setQueryData(appKeys.update, version);
+          toast(version ? { title: `Version ${version} is available.`, tone: "success" } : { title: "HexDesk is up to date.", tone: "success" });
+        })
+        .catch((error: unknown) => {
+          toast({ title: "Update check failed", description: String(error), tone: "danger" });
+        });
+    }).then(keep);
     return () => {
       disposed = true;
-      unlisten?.();
+      for (const fn of unlisteners) fn();
     };
-  }, [queryClient]);
+  }, [queryClient, quit]);
 
   // ── Window position and size ──────────────────────────────────────────────
   // Saved straight to the file: the window moving is not a settings change
@@ -145,5 +179,18 @@ export function AppLifecycle() {
     };
   }, []);
 
-  return null;
+  return (
+    <CloseDialog
+      open={asking}
+      onCancel={() => {
+        setAsking(false);
+      }}
+      onChoose={(action, remember) => {
+        setAsking(false);
+        // Saved before quitting, or the process could end before the write.
+        const saved = remember ? saveSettings({ closeAction: action }).catch(() => undefined) : Promise.resolve();
+        void saved.then(() => (action === "quit" ? quit() : hideMainWindow()));
+      }}
+    />
+  );
 }

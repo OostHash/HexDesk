@@ -19,6 +19,6 @@ const DevView = devView ? await import("./dev/devViews").then((m) => m.loadDevVi
 
 createRoot(container).render(
   <StrictMode>
-    <AppProviders>{DevView ? <DevView /> : <WindowRoot kind={kind} />}</AppProviders>
+    <AppProviders kind={kind}>{DevView ? <DevView /> : <WindowRoot kind={kind} />}</AppProviders>
   </StrictMode>,
 );

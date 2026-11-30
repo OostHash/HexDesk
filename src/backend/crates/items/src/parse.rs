@@ -1,4 +1,5 @@
-//! Reading WFCD's `Mods.json` and `Arcanes.json` into [`ItemDetails`].
+//! Reading WFCD's category files into [`ItemDetails`]: mods and arcanes here,
+//! weapons, warframes and companions through [`crate::gear`].
 //!
 //! Field names follow warframe-items
 //! (<https://github.com/WFCD/warframe-items/blob/master/index.d.ts>).
@@ -13,6 +14,7 @@ use serde_json::Value;
 use crate::details::{
     drain_at, stats_by_rank, ArcaneDetails, CardMeta, Drop, ItemDetails, ModDetails,
 };
+use crate::gear::{GearKind, RawGear};
 use crate::text;
 
 #[derive(Deserialize)]
@@ -189,15 +191,49 @@ impl Index {
         Self::from_values(mods.as_ref(), arcanes.as_ref())
     }
 
+    /// Adds the weapons, warframes or companions of one WFCD category file,
+    /// such as `Primary` or `Warframes`. Other categories add nothing, and an
+    /// item already in the index stays as it is.
+    pub fn add_category(&mut self, category: &str, file: &Value) {
+        let (Some(kind), Some(entries)) = (GearKind::of_category(category), file.as_array()) else {
+            return;
+        };
+        for entry in entries {
+            let Ok(raw) = RawGear::deserialize(entry) else {
+                continue;
+            };
+            if self.items.contains_key(&raw.unique_name) {
+                continue;
+            }
+            let unique = raw.unique_name.clone();
+            let details = match kind {
+                GearKind::Weapon => Some(ItemDetails::Weapon(raw.into_weapon())),
+                GearKind::Frame => Some(ItemDetails::Frame(raw.into_frame())),
+                GearKind::Companion => raw.into_companion().map(ItemDetails::Companion),
+            };
+            if let Some(details) = details {
+                self.items.insert(unique, details);
+            }
+        }
+    }
+
+    /// Like [`Index::add_category`], from the file body as text. A body that
+    /// does not parse adds nothing.
+    pub fn add_category_body(&mut self, category: &str, body: &str) {
+        if let Ok(file) = serde_json::from_str::<Value>(body) {
+            self.add_category(category, &file);
+        }
+    }
+
     pub fn get(&self, unique_name: &str) -> Option<&ItemDetails> {
         self.items.get(unique_name)
     }
 
-    /// The card facts of every item, by unique name.
+    /// The card facts of every mod and arcane, by unique name.
     pub fn card_metas(&self) -> HashMap<String, CardMeta> {
         self.items
             .iter()
-            .map(|(unique, details)| (unique.clone(), details.card_meta()))
+            .filter_map(|(unique, details)| Some((unique.clone(), details.card_meta()?)))
             .collect()
     }
 
@@ -348,5 +384,36 @@ mod tests {
         assert_eq!(energize.polarity, None);
         assert_eq!(energize.type_name, "Warframe Arcane");
         assert_eq!(energize.max_rank, 1);
+    }
+
+    #[test]
+    fn category_files_add_weapons_frames_and_companions() {
+        let mut index = Index::from_values(Some(&json!([serration()])), None);
+        index.add_category(
+            "Primary",
+            &json!([{"uniqueName": "/w", "name": "Soma", "type": "Rifle"}]),
+        );
+        index.add_category(
+            "Warframes",
+            &json!([{"uniqueName": "/f", "name": "Ash", "type": "Warframe", "health": 455}]),
+        );
+        index.add_category(
+            "Pets",
+            &json!([
+                {"uniqueName": "/p", "name": "Adarza Kavat", "type": "Pets", "health": 310},
+                {"uniqueName": "/r", "name": "Kavat Genetic Code", "type": "Pet Resource"}
+            ]),
+        );
+        index.add_category(
+            "Resources",
+            &json!([{"uniqueName": "/x", "name": "Orokin Cell"}]),
+        );
+        assert!(matches!(index.get("/w"), Some(ItemDetails::Weapon(_))));
+        assert!(matches!(index.get("/f"), Some(ItemDetails::Frame(_))));
+        assert!(matches!(index.get("/p"), Some(ItemDetails::Companion(_))));
+        assert!(index.get("/r").is_none());
+        assert!(index.get("/x").is_none());
+        // Cards keep showing facts for mods and arcanes only.
+        assert_eq!(index.card_metas().len(), 1);
     }
 }

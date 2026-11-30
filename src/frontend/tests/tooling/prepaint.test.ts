@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { prepaintScript } from "../../src/state/prepaint.ts";
-import { PREFERENCE_KEYS, isOverlayLocation, parsePreferences, resolveAttributes, type MediaState } from "../../src/state/preferenceSchema.ts";
+import {
+  PREFERENCE_KEYS,
+  isOverlayLocation,
+  parsePreferences,
+  resolveAttributes,
+  resolveStyle,
+  storedCustomAccent,
+  type MediaState,
+} from "../../src/state/preferenceSchema.ts";
 
 /** Runs the inline script against a fake window and returns the attributes it set. */
 function runPrepaint(stored: Record<string, string>, media: MediaState, location = { search: "", hash: "" }): Record<string, string> {
@@ -11,7 +19,12 @@ function runPrepaint(stored: Record<string, string>, media: MediaState, location
       matches: query.includes("prefers-color-scheme: dark") ? media.prefersDark : media.prefersMoreContrast,
     }),
   };
-  const fakeDocument = { documentElement: { setAttribute: (k: string, v: string) => (attrs[k] = v) } };
+  const fakeDocument = {
+    documentElement: {
+      setAttribute: (k: string, v: string) => (attrs[k] = v),
+      style: { setProperty: (k: string, v: string) => (attrs[k] = v) },
+    },
+  };
   const fakeStorage = { getItem: (k: string) => stored[k] ?? null };
   // eslint-disable-next-line @typescript-eslint/no-implied-eval -- evaluating our own generated script is the point
   const run = new Function("window", "document", "localStorage", prepaintScript()) as (
@@ -30,18 +43,30 @@ const MEDIA: MediaState[] = [
 
 const STORED: Array<Record<string, string>> = [
   {},
-  { [PREFERENCE_KEYS.theme]: "light", [PREFERENCE_KEYS.density]: "compact" },
+  { [PREFERENCE_KEYS.theme]: "light", [PREFERENCE_KEYS.density]: "comfortable" },
+  { [PREFERENCE_KEYS.density]: "compact" },
   { [PREFERENCE_KEYS.theme]: "dark", [PREFERENCE_KEYS.contrast]: "high", [PREFERENCE_KEYS.cvd]: "true" },
   { [PREFERENCE_KEYS.theme]: "bogus", [PREFERENCE_KEYS.density]: "huge", [PREFERENCE_KEYS.contrast]: "x" },
   { [PREFERENCE_KEYS.accent]: "teal" },
   { [PREFERENCE_KEYS.theme]: "light", [PREFERENCE_KEYS.accent]: "neon" },
+  { [PREFERENCE_KEYS.accent]: "custom", [PREFERENCE_KEYS.customAccent]: storedCustomAccent("#2050a0") },
+  { [PREFERENCE_KEYS.theme]: "light", [PREFERENCE_KEYS.accent]: "custom", [PREFERENCE_KEYS.customAccent]: storedCustomAccent("#ffee00") },
+  { [PREFERENCE_KEYS.accent]: "custom" },
+  { [PREFERENCE_KEYS.accent]: "custom", [PREFERENCE_KEYS.customAccent]: "not json" },
+  { [PREFERENCE_KEYS.accent]: "teal", [PREFERENCE_KEYS.customAccent]: storedCustomAccent("#2050a0") },
 ];
+
+/** The attributes and the custom accent variables that are set, as the pre-paint script writes them. */
+function expectedRoot(prefs: ReturnType<typeof parsePreferences>, media: MediaState, overlay = false): Record<string, string> {
+  const style = Object.entries(resolveStyle(prefs)).filter((entry): entry is [string, string] => entry[1] !== null);
+  return { ...resolveAttributes(prefs, media, overlay), ...Object.fromEntries(style) };
+}
 
 describe("pre-paint script", () => {
   for (const stored of STORED) {
     for (const media of MEDIA) {
       it(`matches resolveAttributes for ${JSON.stringify(stored)} / ${JSON.stringify(media)}`, () => {
-        const expected = resolveAttributes(
+        const expected = expectedRoot(
           parsePreferences((k) => stored[k] ?? null),
           media,
         );
@@ -60,7 +85,7 @@ describe("pre-paint script", () => {
       it(`matches resolveAttributes in ${location.search || location.hash} with overlay theme ${overlayTheme}`, () => {
         const stored: Record<string, string> = { [PREFERENCE_KEYS.theme]: "light", [PREFERENCE_KEYS.overlayTheme]: overlayTheme };
         const media = MEDIA[0] as MediaState;
-        const expected = resolveAttributes(
+        const expected = expectedRoot(
           parsePreferences((k) => stored[k] ?? null),
           media,
           isOverlayLocation(location),

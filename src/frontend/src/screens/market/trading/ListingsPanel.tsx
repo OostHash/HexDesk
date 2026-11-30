@@ -16,12 +16,18 @@ import {
   useTradingAction,
 } from "../../../api/trading";
 import { normalizeForWfm } from "../../../domain/market";
+import { useFilterPresets } from "../../../api/presets";
+import { PresetBar } from "../../../patterns/PresetBar";
+import { TableScaleProvider, TableScaleStepper, useTableScale } from "../../../patterns/TableScale";
 import {
   auctionName,
   auctionPrice,
+  DEFAULT_LISTING_FILTERS,
   isRivenOrder,
+  listingPresetCodec,
   orderName,
   type ListingChange,
+  type ListingFilters,
   type WfmAuction,
   type WfmManagedOrder,
 } from "../../../domain/trading";
@@ -74,7 +80,10 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
   const wfmItems = useWfmItems().data;
   const changes = useListingChanges();
   const action = useTradingAction();
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState<ListingFilters>(DEFAULT_LISTING_FILTERS);
+  const { search } = filters;
+  const presets = useFilterPresets(listingPresetCodec, filters, setFilters, DEFAULT_LISTING_FILTERS);
+  const [tableScale, setTableScale] = useTableScale("listings");
   const [confirm, setConfirm] = useState<Row | null>(null);
   const [editingAuction, setEditingAuction] = useState<WfmAuction | null>(null);
 
@@ -112,6 +121,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
     {
       id: "visible",
       header: "Visible",
+      width: "xs",
       hideHeader: true,
       cell: (o) => (
         <IconButton
@@ -125,7 +135,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
         />
       ),
     },
-    { id: "type", header: "Type", cell: (o) => TYPE_BADGE[o.type] },
+    { id: "type", header: "Type", width: "sm", cell: (o) => TYPE_BADGE[o.type] },
     {
       id: "name",
       header: "Item",
@@ -136,11 +146,12 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
         </span>
       ),
     },
-    { id: "price", header: "Price", align: "end", cell: (o) => <span className="font-semibold tabular-nums">{fmt(o.platinum)}p</span> },
-    { id: "qty", header: "Qty", align: "end", cell: (o) => <span className="tabular-nums">{o.quantity}</span> },
+    { id: "price", header: "Price", width: "sm", align: "end", cell: (o) => <span className="font-semibold tabular-nums">{fmt(o.platinum)}p</span> },
+    { id: "qty", header: "Qty", width: "xs", align: "end", cell: (o) => <span className="tabular-nums">{o.quantity}</span> },
     {
       id: "actions",
       header: "Actions",
+      width: "md",
       hideHeader: true,
       cell: (o) => (
         <span className="flex justify-end gap-1">
@@ -171,6 +182,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
     {
       id: "visible",
       header: "Visible",
+      width: "xs",
       hideHeader: true,
       cell: (r) => {
         const visible = r.kind === "order" ? r.order.visible : r.auction.visible;
@@ -191,6 +203,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
     {
       id: "type",
       header: "Type",
+      width: "sm",
       cell: (r) => (r.kind === "order" ? TYPE_BADGE[r.order.type] : r.auction.is_direct_sell ? TYPE_BADGE.direct : TYPE_BADGE.auction),
     },
     {
@@ -209,12 +222,14 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
     {
       id: "price",
       header: "Price",
+      width: "sm",
       align: "end",
       cell: (r) => <span className="font-semibold tabular-nums">{fmt(r.kind === "order" ? r.order.platinum : auctionPrice(r.auction))}p</span>,
     },
     {
       id: "detail",
       header: "Buyout / bids",
+      width: "md",
       cell: (r) =>
         r.kind === "order" ? (
           <span className="tabular-nums">×{r.order.quantity}</span>
@@ -230,6 +245,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
     {
       id: "actions",
       header: "Actions",
+      width: "md",
       hideHeader: true,
       cell: (r) => (
         <span className="flex justify-end gap-1">
@@ -286,83 +302,98 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      <Section
-        title="Active listings"
-        count={regular.length}
-        actions={
-          <>
-            <IconButton icon={RefreshCw} size="sm" label="Refresh listings" onClick={refresh} />
-            {regular.length > 0 && bulk("listings", (v) => setOrdersVisible(regular, v))}
-          </>
-        }
-      >
-        <p className="text-xs text-muted">To post a new listing, open a set or part in the Prime Sets tab.</p>
-        <SearchInput label="Search listings" placeholder="Search listings…" value={search} onValueChange={setSearch} size="sm" className="w-64" />
-        <Table
-          label="Active listings"
-          columns={orderColumns}
-          data={shown}
-          getRowId={(o) => o.id}
-          loading={orders.isPending}
-          empty={q ? "No listings match." : orders.isError ? "Could not load your listings." : "No active listings."}
+    <TableScaleProvider scale={tableScale}>
+      <div className="flex flex-col gap-6">
+        <Section
+          title="Active listings"
+          count={regular.length}
+          actions={
+            <>
+              <IconButton icon={RefreshCw} size="sm" label="Refresh listings" onClick={refresh} />
+              {regular.length > 0 && bulk("listings", (v) => setOrdersVisible(regular, v))}
+            </>
+          }
+        >
+          <p className="text-xs text-muted">To post a new listing, open a set or part in the Prime Sets tab.</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <SearchInput
+              label="Search listings"
+              placeholder="Search listings…"
+              value={search}
+              onValueChange={(next) => {
+                setFilters({ search: next });
+              }}
+              size="sm"
+              className="w-64"
+            />
+            <PresetBar model={presets} label="Listings" />
+            <TableScaleStepper value={tableScale} onChange={setTableScale} />
+          </div>
+          <Table
+            label="Active listings"
+            columns={orderColumns}
+            data={shown}
+            getRowId={(o) => o.id}
+            loading={orders.isPending}
+            empty={q ? "No listings match." : orders.isError ? "Could not load your listings." : "No active listings."}
+          />
+        </Section>
+
+        <Section
+          title="Rivens"
+          count={rivenRows.length}
+          actions={
+            rivenRows.length > 0 &&
+            bulk(
+              "rivens",
+              (v) => () => Promise.all([setOrdersVisible(rivenOrders, v)(), ...(auctions.data ?? []).map((a) => setAuctionVisible(a.id, v))]),
+            )
+          }
+        >
+          <Table
+            label="Riven listings"
+            columns={rivenColumns}
+            data={rivenRows}
+            getRowId={(r) => (r.kind === "order" ? r.order.id : r.auction.id)}
+            loading={auctions.isPending && rivenOrders.length === 0}
+            empty="No active riven listings. Post them from the Rivens screen."
+          />
+        </Section>
+
+        {changes.length > 0 && <ChangesSection changes={changes} />}
+
+        <ConfirmDialog
+          open={confirm !== null}
+          onClose={() => {
+            setConfirm(null);
+          }}
+          destructive
+          title={confirm ? `Delete ${rowName(confirm)}?` : ""}
+          description="This removes the listing from warframe.market. It cannot be undone."
+          confirmLabel="Delete"
+          busy={action.isPending}
+          onConfirm={() => {
+            const target = confirm;
+            if (!target) return;
+            action.mutate(() => (target.kind === "order" ? deleteOrder(target.order.id) : deleteAuction(target.auction.id)), {
+              onSuccess: () => {
+                toast({ title: `${rowName(target)} deleted`, tone: "success" });
+              },
+              onError: (e) => toast({ title: "Could not delete the listing", description: e.message, tone: "danger" }),
+              onSettled: () => {
+                setConfirm(null);
+              },
+            });
+          }}
         />
-      </Section>
-
-      <Section
-        title="Rivens"
-        count={rivenRows.length}
-        actions={
-          rivenRows.length > 0 &&
-          bulk(
-            "rivens",
-            (v) => () => Promise.all([setOrdersVisible(rivenOrders, v)(), ...(auctions.data ?? []).map((a) => setAuctionVisible(a.id, v))]),
-          )
-        }
-      >
-        <Table
-          label="Riven listings"
-          columns={rivenColumns}
-          data={rivenRows}
-          getRowId={(r) => (r.kind === "order" ? r.order.id : r.auction.id)}
-          loading={auctions.isPending && rivenOrders.length === 0}
-          empty="No active riven listings. Post them from the Rivens screen."
+        <AuctionEditModal
+          auction={editingAuction}
+          onClose={() => {
+            setEditingAuction(null);
+          }}
         />
-      </Section>
-
-      {changes.length > 0 && <ChangesSection changes={changes} />}
-
-      <ConfirmDialog
-        open={confirm !== null}
-        onClose={() => {
-          setConfirm(null);
-        }}
-        destructive
-        title={confirm ? `Delete ${rowName(confirm)}?` : ""}
-        description="This removes the listing from warframe.market. It cannot be undone."
-        confirmLabel="Delete"
-        busy={action.isPending}
-        onConfirm={() => {
-          const target = confirm;
-          if (!target) return;
-          action.mutate(() => (target.kind === "order" ? deleteOrder(target.order.id) : deleteAuction(target.auction.id)), {
-            onSuccess: () => {
-              toast({ title: `${rowName(target)} deleted`, tone: "success" });
-            },
-            onError: (e) => toast({ title: "Could not delete the listing", description: e.message, tone: "danger" }),
-            onSettled: () => {
-              setConfirm(null);
-            },
-          });
-        }}
-      />
-      <AuctionEditModal
-        auction={editingAuction}
-        onClose={() => {
-          setEditingAuction(null);
-        }}
-      />
-    </div>
+      </div>
+    </TableScaleProvider>
   );
 }
 

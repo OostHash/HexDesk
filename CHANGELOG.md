@@ -7,6 +7,106 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-30
+
+### Added
+
+- A size for each overlay in Settings → Overlays, from 75 % to 150 %, apart
+  from the app's text size. An open preview shows the new size while you
+  move the slider.
+- Move an overlay by dragging its frame, in the game or in its preview. It
+  snaps to a 10 px grid, stays inside the game window and comes back in the
+  same place next time. The relic reward overlay moves only up or down, so
+  its cards stay above the game's own cards. The status line can be dragged
+  in its preview, which now stays up until you hide it.
+- Reset layout in Settings → Overlays puts every overlay back in its
+  built-in place and size.
+- Pick your own accent colour in Settings → General → Appearance: Custom,
+  after the presets, opens a colour picker and a hex field. Where the colour
+  would be hard to read, HexDesk makes it lighter on the dark theme or darker
+  on the light theme, and says so. High contrast keeps its own accent, and
+  the colour is back at once after a restart.
+- The item window shows more about weapons, warframes, archwings and
+  companions: mastery rank, polarities, stats such as critical chance, fire
+  rate, health and armor, base damage per type, riven disposition, a
+  warframe's abilities and passive, and what crafting the item takes, with
+  how many of each component you own. Click a component to open it.
+- Filter presets on more pages: Prime Sets, Mods & Arcanes, Foundry →
+  Syndicates, the Relic planner (with its sort) and Market → Listings. Save
+  the filters you use, pin them, and manage them for every page in
+  Settings → Filters. In Syndicates, Clear filters takes the place of Show
+  all.
+- HexDesk has a tray icon. Click it to show or hide the window, or
+  right-click it to open HexDesk, check for updates or quit. In the tray,
+  overlays, the trade watcher, timers and notifications keep running.
+- Settings → General → Startup and closing: choose whether closing the
+  window quits HexDesk, minimizes it to the tray or asks each time (the
+  default, with Remember my choice), and whether minimizing puts it in the
+  taskbar or the tray. The first time HexDesk goes to the tray, a
+  notification says it is still running.
+- Start with Windows starts HexDesk when you sign in, without admin rights
+  and also after an update. Start minimized starts it in the tray without
+  showing the window.
+- A Trade for ducats filter in Prime Sets shows only the sets where you
+  have a spare part that is worth more at Baro Ki'Teer than on
+  warframe.market, by your sell-from prices. Parts you need for one
+  complete set and parts without a known price do not count.
+
+### Changed
+
+- The item window has a large image (or the item's first letter) with what
+  the item is, how many you own and whether it trades. On a wide window its
+  information sits side by side. Drops and relics, also those of a prime
+  set, are tables with column headers that show every row and scroll when
+  the list is long, instead of a Show all button.
+- Every item window has the same tabs: Market, Info, Relics and Drops. A tab
+  without data says so instead of disappearing. What selling a prime set or
+  part is worth now sits on the Market tab, above the order book, and a
+  prime set's Info tab shows the item it builds.
+- Tables keep their columns in place while you scroll or sort, have a
+  header row that stands out from the rows, and a clear line between rows
+  in every theme. A narrow window scrolls the table sideways instead of
+  squeezing the item names. Table text is a little larger, and every screen
+  with a table, the item window included, has a Table size control from
+  80 % to 150 % that it remembers. In the list view it sits in the view
+  settings, where the card size is in the card view.
+- The navigation links to the HexDesk Discord. Report a bug takes its place
+  while Settings is open. The Discord, Report a bug and Settings icons now
+  match the screen icons above them.
+- The app's text size no longer changes the size of the overlays.
+- The overlay windows only exist while Warframe runs or while you preview an
+  overlay in Settings. Without the game, HexDesk has only its own window
+  open. The status line above the game is no longer on screen while it has
+  nothing to say.
+- The riven overlay is now exactly as large as what it shows, at every text
+  size, and looks like one card like the relic overlays, without an empty
+  see-through area under it.
+
+### Removed
+
+- The Compact density in Settings → General. It was hardly different from
+  Normal. If you had chosen it, HexDesk now starts on Normal.
+
+### Fixed
+
+- HexDesk opens again on the monitor where it was closed, at the same
+  position and size, maximized when it was, also when the monitors use
+  different scaling. When that monitor is gone, it opens fully visible on
+  another one.
+- The main window cannot be made so small that the navigation needs a
+  scrollbar, at any text size the screen has room for.
+- Foundry → Building now lists every item that is being built, such as
+  sentinels and Dojo weapons, and its count matches the list for the open
+  category and search.
+- Ready to build shows its count without being selected first.
+- Saved Foundry presets and going back and forth in the app keep the
+  Building status.
+- The shadow under the status line above the game is no longer cut off at
+  the edge of its window.
+- Starting HexDesk while it is already running no longer opens a second copy
+  with duplicate overlays and hotkeys. The open window comes to the front
+  instead.
+
 ## [1.2.0] - 2026-11-26
 
 ### Added

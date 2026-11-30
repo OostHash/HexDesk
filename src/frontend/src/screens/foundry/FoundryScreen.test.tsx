@@ -60,7 +60,7 @@ describe("FoundryScreen — equipment", () => {
 
   it("filters ready items across all pages", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("button", { name: "Ready to build", exact: true }));
+    await userEvent.click(screen.getByRole("group", { name: "Status" }).getByRole("button", { name: /^Ready to build/ }));
     await expect.element(screen.getByText(/^1 item · /)).toBeVisible();
     await expect.element(card("Braton Prime")).toBeVisible();
   });
@@ -73,6 +73,16 @@ describe("FoundryScreen — equipment", () => {
     await expect.element(card("Forma")).toBeVisible();
     await userEvent.click(status.getByRole("button", { name: /^All/ }));
     await expect.element(screen.getByText("Page 1 of 2", { exact: false })).toBeVisible();
+  });
+
+  it("counts Building and Ready to build without selecting them, and only what their lists show", async () => {
+    const screen = await renderScreen();
+    const status = screen.getByRole("group", { name: "Status" });
+    const pill = (name: RegExp) => () => status.getByRole("button", { name }).element().textContent;
+    await expect.poll(pill(/^Ready to build/)).toBe("Ready to build1");
+    await expect.poll(pill(/^Building/)).toBe("Building1");
+    await userEvent.fill(search(), "braton");
+    await expect.poll(pill(/^Building/)).toBe("Building0");
   });
 
   it("shows the collected progress of the open category", async () => {

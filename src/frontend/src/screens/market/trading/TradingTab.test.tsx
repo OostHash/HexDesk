@@ -29,6 +29,22 @@ async function renderScreen({ loggedIn = true } = {}) {
 
 const listings = () => page.getByRole("table", { name: "Active listings" });
 
+/** Saves the current filters as a preset through the Presets popover. */
+async function savePreset(name: string) {
+  await userEvent.click(page.getByRole("button", { name: "Presets" }));
+  await userEvent.click(page.getByRole("button", { name: "Save current filters" }));
+  await userEvent.fill(page.getByRole("textbox", { name: "Preset name" }), name);
+  await userEvent.click(page.getByRole("button", { name: "Save", exact: true }));
+  await userEvent.keyboard("{Escape}");
+}
+
+/** Applies a saved preset from the Presets popover. */
+async function applyPreset(name: string) {
+  await userEvent.click(page.getByRole("button", { name: "Presets" }));
+  await userEvent.click(page.getByRole("button", { name, exact: true }));
+  await userEvent.keyboard("{Escape}");
+}
+
 describe("Trading", () => {
   beforeEach(() => {
     sessionStorage.removeItem("ff-mock-settings");
@@ -58,6 +74,18 @@ describe("Trading", () => {
     await expect.element(screen.getByRole("table", { name: "Riven listings" }).getByRole("row", { name: /Soma Prime Critaata/ })).toBeVisible();
     await userEvent.fill(screen.getByRole("searchbox", { name: "Search listings" }), "serr");
     await expect.element(listings().getByText(/^Serration/)).toBeVisible();
+    await expect.element(listings().getByText("Nova Prime Set")).not.toBeInTheDocument();
+  });
+
+  it("saves and applies a Listings preset", async () => {
+    const screen = await renderScreen();
+    const search = screen.getByRole("searchbox", { name: "Search listings" });
+    await userEvent.fill(search, "serr");
+    await savePreset("Serration");
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await expect.element(search).toHaveValue("");
+    await applyPreset("Serration");
+    await expect.element(search).toHaveValue("serr");
     await expect.element(listings().getByText("Nova Prime Set")).not.toBeInTheDocument();
   });
 

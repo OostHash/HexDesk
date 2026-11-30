@@ -1,8 +1,17 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { isTauri } from "../../api/env";
+import { useOverlayDrag } from "../../api/overlayDrag";
 import { onEvent, type RelicRewards } from "../../api/events";
 import { invoke } from "../../api/invoke";
-import { hideRewardStrip, logRelic, takePendingRewards, useItemPrices, useOverlayPrefs, useRewardCards } from "../../api/overlays";
+import {
+  hideRewardStrip,
+  logRelic,
+  reportOverlayReady,
+  takePendingRewards,
+  useItemPrices,
+  useOverlayPrefs,
+  useRewardCards,
+} from "../../api/overlays";
 import { Circle, CircleCheck, CircleDashed } from "lucide-react";
 import {
   cardsFrom,
@@ -168,12 +177,15 @@ export function RelicRewardOverlay() {
   }, [session]);
   const prefs = useOverlayPrefs();
   const width = useWindowWidth();
+  useOverlayDrag();
 
   useEffect(() => {
     if (!isTauri()) return;
     let disposed = false;
     const unlisteners: Array<() => void> = [];
+    const listening: Array<Promise<unknown>> = [];
     const keep = (p: Promise<() => void>) => {
+      listening.push(p);
       void p.then((fn) => {
         if (disposed) fn();
         else unlisteners.push(fn);
@@ -213,6 +225,9 @@ export function RelicRewardOverlay() {
         void hideRewardStrip();
       }),
     );
+    void Promise.all(listening).then(() => {
+      if (!disposed) void reportOverlayReady();
+    });
     // Rewards that arrived before this window listened.
     void takePendingRewards().then((pending) => {
       if (!disposed && pending && pending.items.length > 0) apply(pending);

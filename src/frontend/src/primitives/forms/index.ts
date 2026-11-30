@@ -1,4 +1,5 @@
 export * from "./Checkbox";
+export * from "./ColorPicker";
 export * from "./FormField";
 export * from "./Input";
 export * from "./Label";

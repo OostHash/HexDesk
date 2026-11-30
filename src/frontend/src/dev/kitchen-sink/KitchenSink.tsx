@@ -392,8 +392,8 @@ const PRICE_ROWS: PriceRow[] = Array.from({ length: 5000 }, (_, i) => ({
 }));
 const PRICE_COLUMNS: Array<TableColumn<PriceRow>> = [
   { id: "name", header: "Name", cell: (r) => r.name, sortValue: (r) => r.name },
-  { id: "ducats", header: "Ducats", cell: (r) => r.ducats, sortValue: (r) => r.ducats, align: "end" },
-  { id: "platinum", header: "Platinum", cell: (r) => r.platinum, sortValue: (r) => r.platinum, align: "end" },
+  { id: "ducats", header: "Ducats", width: "sm", cell: (r) => r.ducats, sortValue: (r) => r.ducats, align: "end" },
+  { id: "platinum", header: "Platinum", width: "sm", cell: (r) => r.platinum, sortValue: (r) => r.platinum, align: "end" },
 ];
 
 function NavigationDataSection() {

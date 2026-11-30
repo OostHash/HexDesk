@@ -1,7 +1,7 @@
 import { createSortedRowModel, rowSortingFeature, tableFeatures, useTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { cn } from "../cn";
 import { Icon } from "../display/Icon";
 import { Skeleton } from "../display/Skeleton";
@@ -20,9 +20,28 @@ export type TableColumn<T> = {
   /** Makes the column sortable by this value. */
   sortValue?: (row: T) => string | number;
   align?: "start" | "end";
+  /**
+   * A fixed width: xs for an icon or a short number, sm for numbers and
+   * prices, md for short text, lg for longer text. Columns without one share
+   * the rest of the width; give the main column (the name) none.
+   */
+  width?: ColumnWidth;
   /** Header is visually hidden but stays the column's accessible name (e.g. an actions column). */
   hideHeader?: boolean;
 };
+
+export type ColumnWidth = "xs" | "sm" | "md" | "lg";
+
+/** Column widths in rem at 100%; they grow with the table size. */
+const COLUMN_REM: Readonly<Record<ColumnWidth, number>> = { xs: 3, sm: 6, md: 9, lg: 14 };
+/** The least a column without a width gets, so the name column never shrinks to nothing. */
+const FLEXIBLE_MIN_REM = 10;
+
+/** The narrowest the table may get; below it the region scrolls sideways. */
+function minTableWidth(columns: ReadonlyArray<{ width?: ColumnWidth | undefined }>, scale: number): string {
+  const rem = columns.reduce((sum, column) => sum + (column.width ? COLUMN_REM[column.width] : FLEXIBLE_MIN_REM), 0);
+  return `${String((rem * scale) / 100)}rem`;
+}
 
 type Props<T> = {
   /** Accessible name (caption) of the table. */
@@ -43,6 +62,9 @@ type Props<T> = {
   className?: string;
 };
 
+/** The size of table text in percent; screens set it with patterns/TableScale.tsx. */
+export const TableScaleContext = createContext(100);
+
 const features = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel() });
 type Row = object;
 const ESTIMATED_ROW_HEIGHT = 32;
@@ -51,6 +73,9 @@ const ESTIMATED_ROW_HEIGHT = 32;
  * Semantic <table> with sticky header, sortable columns (aria-sort) and row
  * virtualisation for long lists. Row height and text follow
  * density (h-control-*, text-list, cell padding).
+ *
+ * The layout is fixed: column widths come from `width`, not from the rows,
+ * so columns do not move while virtual rows scroll in or the sort changes.
  */
 export function Table<T>({
   label,
@@ -65,6 +90,7 @@ export function Table<T>({
   scrollTopKey,
   className,
 }: Props<T>) {
+  const scale = useContext(TableScaleContext);
   const [ownSorting, setOwnSorting] = useState<SortingState>([]);
   const sorting = controlledSorting ?? ownSorting;
   const setSorting = (next: SortingState) => {
@@ -131,9 +157,19 @@ export function Table<T>({
         className,
       )}
     >
-      <table aria-rowcount={rows.length + 1} className="w-full border-collapse text-list text-text">
+      <table
+        aria-rowcount={rows.length + 1}
+        className="w-full table-fixed border-collapse text-list text-text"
+        // Text and the fixed columns grow together, so a larger table still fits its content.
+        style={{ minWidth: minTableWidth(columns, scale), fontSize: `calc(var(--hex-font-size-list) * ${String(scale / 100)})` }}
+      >
         <caption className="sr-only">{label}</caption>
-        <thead className="sticky top-0 z-(--hex-z-sticky) bg-surface">
+        <colgroup>
+          {columns.map((column) => (
+            <col key={column.id} style={column.width ? { width: `${String((COLUMN_REM[column.width] * scale) / 100)}rem` } : undefined} />
+          ))}
+        </colgroup>
+        <thead className="sticky top-0 z-(--hex-z-sticky) bg-surface-sunken">
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id} aria-rowindex={1}>
               {group.headers.map((header) => {
@@ -147,7 +183,7 @@ export function Table<T>({
                     scope="col"
                     aria-sort={header.column.getCanSort() ? (ariaSort ?? "none") : undefined}
                     className={cn(
-                      "border-b border-border px-cell-x py-cell-y text-xs font-medium whitespace-nowrap text-muted",
+                      "truncate border-b border-border px-cell-x py-cell-y text-xs font-semibold text-muted",
                       alignEnd ? "text-end" : "text-start",
                     )}
                   >
@@ -195,9 +231,12 @@ export function Table<T>({
               )}
               {visible.map(({ row, index }) =>
                 row ? (
-                  <tr key={row.id} aria-rowindex={index + 2} className="border-b border-border/60 last:border-b-0 hover:bg-hover">
+                  <tr key={row.id} aria-rowindex={index + 2} className="border-b border-border last:border-b-0 hover:bg-hover">
                     {columns.map((column) => (
-                      <td key={column.id} className={cn("px-cell-x py-cell-y", column.align === "end" ? "text-end tabular-nums" : "text-start")}>
+                      <td
+                        key={column.id}
+                        className={cn("px-cell-x py-cell-y break-words", column.align === "end" ? "text-end tabular-nums" : "text-start")}
+                      >
                         {column.cell(row.original as T)}
                       </td>
                     ))}

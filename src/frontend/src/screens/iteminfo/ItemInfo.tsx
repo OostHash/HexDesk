@@ -2,20 +2,24 @@ import { useMemo, useState } from "react";
 import { useModCounts, useOwnership } from "../../api/inventory";
 import { useItemDetails } from "../../api/items";
 import { useCatalogIndex, useDropData } from "../../api/relics";
-import { startRank, type ItemDetails } from "../../domain/items";
+import { isRanked, maxRankOf, startRank, type ItemDetails } from "../../domain/items";
 import { modQty } from "../../domain/market";
 import { relicSources } from "../../domain/relics";
 import { wikiUrl } from "../../domain/wiki";
+import { cn } from "../../primitives/cn";
 import { Skeleton } from "../../primitives/display";
 import { FormField, Slider } from "../../primitives/forms";
 import type { InfoSection, ItemInfoTarget, SectionContext } from "../../state/itemInfo";
 import { SECTIONS } from "./sections";
 
-/** "Rare · Primary mod", "Legendary · Warframe arcane", or the category. */
+/** "Rare · Primary mod", "Legendary · Warframe arcane", "Rifle · Mastery rank 7", "Prime set · Rifle", or the category. */
 function kindLine(target: ItemInfoTarget, details: ItemDetails | null): string {
+  if (target.set) return details && !isRanked(details) ? `Prime set · ${details.type_name}` : target.category;
   if (!details) return target.category;
   const type = details.type_name ? details.type_name.charAt(0) + details.type_name.slice(1).toLowerCase() : target.category;
-  return [details.rarity, type].filter(Boolean).join(" · ");
+  if (isRanked(details)) return [details.rarity, type].filter(Boolean).join(" · ");
+  const mastery = details.mastery_req ? `Mastery rank ${String(details.mastery_req)}` : null;
+  return [type, mastery].filter(Boolean).join(" · ");
 }
 
 type InfoTab = InfoSection["tab"];
@@ -43,13 +47,14 @@ export type ItemInfoData = {
  * keyed by the item, so the rank starts over for each item.
  */
 export function useItemInfo(target: ItemInfoTarget, extraSections: readonly InfoSection[]): ItemInfoData {
-  // Sets have no backend details; their tabs are built from the catalogue.
-  const detailsQuery = useItemDetails(target.set ? null : target.uniqueName);
-  const details = target.set ? null : (detailsQuery.data ?? null);
+  // A set shows the details of the item it builds; a set without one has none.
+  const detailsUnique = target.uniqueName.startsWith("set:") ? null : target.uniqueName;
+  const detailsQuery = useItemDetails(detailsUnique);
+  const details = detailsQuery.data ?? null;
   const mods = useModCounts();
   const { ownership } = useOwnership();
   const copies = mods[target.uniqueName]?.by_rank;
-  const maxRank = details?.max_rank ?? 0;
+  const maxRank = maxRankOf(details);
   // Until you pick a rank it follows your highest copy, which needs the details to have loaded.
   const [picked, setRank] = useState<number | null>(null);
   const rank = picked ?? startRank(copies, maxRank);
@@ -62,7 +67,7 @@ export function useItemInfo(target: ItemInfoTarget, extraSections: readonly Info
   const ctx: SectionContext = { target, details, rank, setRank, copies, relics };
   const applying = [...SECTIONS, ...extraSections].filter((s) => s.appliesTo(ctx));
   return {
-    pending: !target.set && detailsQuery.isPending,
+    pending: detailsUnique !== null && detailsQuery.isPending,
     ctx,
     maxRank,
     rankPicked: picked !== null,
@@ -71,6 +76,7 @@ export function useItemInfo(target: ItemInfoTarget, extraSections: readonly Info
     tradable: details ? details.tradable : true,
     wikiUrl: details?.wiki_url ?? wikiUrl(target.set ?? target.name),
     byTab: {
+      market: applying.filter((s) => s.tab === "market"),
       info: applying.filter((s) => s.tab === "info"),
       relics: applying.filter((s) => s.tab === "relics"),
       drops: applying.filter((s) => s.tab === "drops"),
@@ -78,19 +84,27 @@ export function useItemInfo(target: ItemInfoTarget, extraSections: readonly Info
   };
 }
 
-/** The sections of one tab; the Info tab of a ranked item starts with the rank slider. */
+/**
+ * The sections of one tab; the Info tab of a ranked item starts with the rank
+ * slider. On a wide window short sections sit two side by side and wide ones
+ * (tables, long text) take the full width; a narrow window stacks them.
+ */
 export function ItemInfoTab({ data, tab }: { data: ItemInfoData; tab: InfoTab }) {
   if (data.pending) return <Skeleton lines={5} />;
   const { ctx, maxRank } = data;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
       {tab === "info" && maxRank > 0 && (
-        <FormField label="Rank">
+        <FormField label="Rank" className="md:col-span-2">
           <Slider value={ctx.rank} onValueChange={ctx.setRank} min={0} max={maxRank} formatValue={(r) => `${String(r)} of ${String(maxRank)}`} />
         </FormField>
       )}
       {data.byTab[tab].map((section) => (
-        <section key={section.id} aria-labelledby={`item-info-${section.id}`} className="flex flex-col gap-1.5">
+        <section
+          key={section.id}
+          aria-labelledby={`item-info-${section.id}`}
+          className={cn("flex min-w-0 flex-col gap-1.5", section.wide && "md:col-span-2")}
+        >
           <h3 id={`item-info-${section.id}`} className="text-sm font-semibold">
             {section.title}
           </h3>

@@ -19,6 +19,9 @@ function setup() {
     (cmd, args) => {
       calls.push({ cmd, args });
       if (cmd === "save_riven_roll") return "roll-1";
+      // The window as the backend creates it: 300 by 120 at 100 % scale.
+      if (cmd === "plugin:window|inner_size") return { width: 300, height: 120 };
+      if (cmd === "plugin:window|scale_factor") return 1;
       return null;
     },
     { shouldMockEvents: true },
@@ -182,5 +185,38 @@ it("asks the backend for a new check and to close a live check", async () => {
   await page.getByRole("button", { name: "Close riven check" }).click();
   await vi.waitFor(() => {
     expect(calls.some((c) => c.cmd === "overlay_closed")).toBe(true);
+  });
+});
+
+it("hands a closed preview back to the backend instead of hiding its own window", async () => {
+  const { client, calls } = setup();
+  await mount(client);
+  await vi.waitFor(async () => {
+    await emit("riven-preview", {});
+    expect(page.getByRole("button", { name: "Close riven check" }).query()).not.toBeNull();
+  });
+  await emit("riven-preview-close", {});
+  await vi.waitFor(() => {
+    expect(calls.some((c) => c.cmd === "hide_riven_window")).toBe(true);
+  });
+  expect(calls.some((c) => c.cmd === "plugin:window|hide")).toBe(false);
+});
+
+it("tells the backend it listens once its listeners are registered", async () => {
+  const { client, calls } = setup();
+  await mount(client);
+  await vi.waitFor(() => {
+    expect(calls.some((c) => c.cmd === "overlay_window_ready")).toBe(true);
+  });
+});
+
+it("sizes its window to the card, with nothing empty under it", async () => {
+  const { client, calls } = setup();
+  await mount(client);
+  await show({ ...comparison, view: 2 });
+  const card = page.getByRole("main", { name: "Riven check" }).element() as HTMLElement;
+  await vi.waitFor(() => {
+    const sizes = calls.filter((c) => c.cmd === "plugin:window|set_size");
+    expect(sizes.at(-1)?.args).toMatchObject({ value: { size: { width: 300, height: Math.ceil(card.offsetHeight) } } });
   });
 });

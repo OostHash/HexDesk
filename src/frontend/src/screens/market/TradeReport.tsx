@@ -21,6 +21,7 @@ import {
 } from "../../domain/statistics";
 import { ItemImage } from "../../patterns/ItemImage";
 import { RankBar } from "../../patterns/RankBar";
+import { TableScaleProvider, TableScaleStepper, useTableScale } from "../../patterns/TableScale";
 import { cn } from "../../primitives/cn";
 import { Table, type TableColumn } from "../../primitives/data";
 import { Alert, Badge, Card, EmptyState, ProgressBar, Spinner, type Tone } from "../../primitives/display";
@@ -73,16 +74,18 @@ function TopItems() {
           max,
         ),
     },
-    { id: "unit", header: "Unit price", align: "end", cell: (i) => <span className="tabular-nums">{plat(i.unit_price)}</span> },
+    { id: "unit", header: "Unit price", width: "sm", align: "end", cell: (i) => <span className="tabular-nums">{plat(i.unit_price)}</span> },
     {
       id: "volume",
       header: "Volume per day",
+      width: "md",
       align: "end",
       cell: (i) => <span className="tabular-nums">{Math.round(i.daily_volume).toLocaleString("en-US")}</span>,
     },
     {
       id: "total",
       header: "Total value (7 days)",
+      width: "md",
       align: "end",
       cell: (i) => <span className="font-semibold tabular-nums">{plat(i.total_value_7d)}</span>,
     },
@@ -137,10 +140,17 @@ function ItemTable({ label, rows, valueClass, emptyText }: { label: string; rows
   const max = Math.max(0, ...rows.map((r) => r.total_plat));
   const columns: Array<TableColumn<ItemStat>> = [
     { id: "item", header: "Item", cell: (r) => nameWithBar(r.item_name, r.total_plat, max) },
-    { id: "qty", header: "Amount", align: "end", cell: (r) => <span className="tabular-nums">{r.quantity.toLocaleString("en-US")}</span> },
+    {
+      id: "qty",
+      header: "Amount",
+      width: "sm",
+      align: "end",
+      cell: (r) => <span className="tabular-nums">{r.quantity.toLocaleString("en-US")}</span>,
+    },
     {
       id: "value",
       header: "Total value",
+      width: "md",
       align: "end",
       cell: (r) => <span className={cn("font-semibold tabular-nums", valueClass)}>{plat(r.total_plat)}</span>,
     },
@@ -200,6 +210,7 @@ export function TradeReport() {
   const { clock, locale } = useClock();
   const [view, setView] = useState<"analytics" | "log">("analytics");
   const [period, setPeriod] = useState<Period>(30);
+  const [tableScale, setTableScale] = useTableScale("trades");
   const all = trades.data;
   // Whole minutes are precise enough for a period of days, and avoid recomputing every second.
   const minute = Math.floor(useMinuteNow() / 60_000);
@@ -212,16 +223,24 @@ export function TradeReport() {
 
   const categoryColumns: Array<TableColumn<(typeof categories)[number]>> = [
     { id: "type", header: "Type", cell: (c) => nameWithBar(c.category, c.profit, maxProfit) },
-    { id: "revenue", header: "Revenue", align: "end", cell: (c) => <span className="tabular-nums">{c.revenue > 0 ? plat(c.revenue) : "–"}</span> },
+    {
+      id: "revenue",
+      header: "Revenue",
+      width: "sm",
+      align: "end",
+      cell: (c) => <span className="tabular-nums">{c.revenue > 0 ? plat(c.revenue) : "–"}</span>,
+    },
     {
       id: "expenses",
       header: "Expenses",
+      width: "sm",
       align: "end",
       cell: (c) => <span className="tabular-nums">{c.expenses > 0 ? plat(c.expenses) : "–"}</span>,
     },
     {
       id: "profit",
       header: "Profit",
+      width: "sm",
       align: "end",
       cell: (c) => <span className={cn("font-semibold tabular-nums", tone(c.profit))}>{`${signed(c.profit)}\u202Fp`}</span>,
     },
@@ -231,95 +250,107 @@ export function TradeReport() {
     {
       id: "value",
       header: "Total value",
+      width: "md",
       align: "end",
       cell: (t) => <span className="tabular-nums">{t.total_plat > 0 ? plat(t.total_plat) : `${t.quantity.toLocaleString("en-US")}×`}</span>,
     },
   ];
 
   return (
-    <div className="flex flex-col gap-6">
-      <TopItems />
+    <TableScaleProvider scale={tableScale}>
+      <div className="flex flex-col gap-6">
+        <TopItems />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <RadioGroup
-          legend="View"
-          hideLegend
-          appearance="segmented"
-          value={view}
-          onValueChange={setView}
-          options={[
-            { value: "analytics", label: "Analytics" },
-            { value: "log", label: "Log" },
-          ]}
-        />
-        <RadioGroup
-          legend="Period"
-          hideLegend
-          appearance="segmented"
-          value={String(period)}
-          onValueChange={(v) => {
-            setPeriod(v === "all" ? "all" : (Number(v) as Period));
-          }}
-          options={PERIODS.map((p) => ({ value: String(p.value), label: p.label }))}
-        />
-        <p aria-live="polite" className="text-sm text-muted tabular-nums">
-          {rows.length} trade{rows.length === 1 ? "" : "s"}
-        </p>
-      </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <RadioGroup
+            legend="View"
+            hideLegend
+            appearance="segmented"
+            value={view}
+            onValueChange={setView}
+            options={[
+              { value: "analytics", label: "Analytics" },
+              { value: "log", label: "Log" },
+            ]}
+          />
+          <RadioGroup
+            legend="Period"
+            hideLegend
+            appearance="segmented"
+            value={String(period)}
+            onValueChange={(v) => {
+              setPeriod(v === "all" ? "all" : (Number(v) as Period));
+            }}
+            options={PERIODS.map((p) => ({ value: String(p.value), label: p.label }))}
+          />
+          <p aria-live="polite" className="text-sm text-muted tabular-nums">
+            {rows.length} trade{rows.length === 1 ? "" : "s"}
+          </p>
+          <span className="ms-auto">
+            <TableScaleStepper value={tableScale} onChange={setTableScale} />
+          </span>
+        </div>
 
-      {trades.isPending ? (
-        <Spinner label="Loading trades…" />
-      ) : trades.isError ? (
-        <Alert tone="danger" title="Could not load trades.">
-          {trades.error.message}
-        </Alert>
-      ) : (all ?? []).length === 0 ? (
-        <EmptyState
-          icon={BarChart3}
-          title="No trade history yet."
-          description="Trades are recorded automatically from in-game trade sessions. Finish a trade and it shows up here."
-        />
-      ) : view === "log" ? (
-        rows.length === 0 ? (
-          <EmptyState title="No trades in this period." />
+        {trades.isPending ? (
+          <Spinner label="Loading trades…" />
+        ) : trades.isError ? (
+          <Alert tone="danger" title="Could not load trades.">
+            {trades.error.message}
+          </Alert>
+        ) : (all ?? []).length === 0 ? (
+          <EmptyState
+            icon={BarChart3}
+            title="No trade history yet."
+            description="Trades are recorded automatically from in-game trade sessions. Finish a trade and it shows up here."
+          />
+        ) : view === "log" ? (
+          rows.length === 0 ? (
+            <EmptyState title="No trades in this period." />
+          ) : (
+            <ul aria-label="Trade log" className="flex flex-col gap-2">
+              {groupSessions(rows).map((s) => (
+                <SessionCard key={s.sessionId} session={s} when={formatWhen(s.timestamp, locale, clock)} />
+              ))}
+            </ul>
+          )
         ) : (
-          <ul aria-label="Trade log" className="flex flex-col gap-2">
-            {groupSessions(rows).map((s) => (
-              <SessionCard key={s.sessionId} session={s} when={formatWhen(s.timestamp, locale, clock)} />
-            ))}
-          </ul>
-        )
-      ) : (
-        <>
-          <dl className="flex flex-wrap gap-3">
-            <Stat label="Total revenue" value={plat(sum.revenue)} />
-            <Stat label="Total expenses" value={plat(sum.expenses)} />
-            <Stat label="Profit" value={`${signed(sum.profit)}\u202Fp`} className={tone(sum.profit)} highlight />
-          </dl>
-          <div className="flex flex-wrap gap-3">
-            <Panel title="Top traded items">
-              <Table label="Top traded items" columns={tradedColumns} data={traded} getRowId={(t) => t.item_name} empty="No trades in this period." />
-            </Panel>
-            <Panel title="By type">
-              <Table
-                label="Trades by type"
-                columns={categoryColumns}
-                data={categories}
-                getRowId={(c) => c.category}
-                empty="No trades in this period."
-              />
-            </Panel>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Panel title="Sales">
-              <ItemTable label="Sales" rows={topSold(rows)} valueClass="text-success" emptyText="No sales recorded." />
-            </Panel>
-            <Panel title="Purchases">
-              <ItemTable label="Purchases" rows={topBought(rows)} valueClass="" emptyText="No purchases recorded." />
-            </Panel>
-          </div>
-        </>
-      )}
-    </div>
+          <>
+            <dl className="flex flex-wrap gap-3">
+              <Stat label="Total revenue" value={plat(sum.revenue)} />
+              <Stat label="Total expenses" value={plat(sum.expenses)} />
+              <Stat label="Profit" value={`${signed(sum.profit)}\u202Fp`} className={tone(sum.profit)} highlight />
+            </dl>
+            <div className="flex flex-wrap gap-3">
+              <Panel title="Top traded items">
+                <Table
+                  label="Top traded items"
+                  columns={tradedColumns}
+                  data={traded}
+                  getRowId={(t) => t.item_name}
+                  empty="No trades in this period."
+                />
+              </Panel>
+              <Panel title="By type">
+                <Table
+                  label="Trades by type"
+                  columns={categoryColumns}
+                  data={categories}
+                  getRowId={(c) => c.category}
+                  empty="No trades in this period."
+                />
+              </Panel>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Panel title="Sales">
+                <ItemTable label="Sales" rows={topSold(rows)} valueClass="text-success" emptyText="No sales recorded." />
+              </Panel>
+              <Panel title="Purchases">
+                <ItemTable label="Purchases" rows={topBought(rows)} valueClass="" emptyText="No purchases recorded." />
+              </Panel>
+            </div>
+          </>
+        )}
+      </div>
+    </TableScaleProvider>
   );
 }

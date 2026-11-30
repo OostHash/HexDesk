@@ -285,21 +285,13 @@ export const staticTokens = {
 
 /** Density only moves control heights, cell padding and list text. */
 export const densities = {
-  compact: {
-    "control-sm": "20px",
-    "control-md": "28px",
-    "control-lg": "36px",
-    "cell-y": "4px",
-    "cell-x": "6px",
-    "font-size-list": "11px",
-  },
   normal: {
     "control-sm": "24px",
     "control-md": "32px",
     "control-lg": "40px",
     "cell-y": "6px",
     "cell-x": "8px",
-    "font-size-list": "12px",
+    "font-size-list": "13px",
   },
   comfortable: {
     "control-sm": "28px",
@@ -307,7 +299,7 @@ export const densities = {
     "control-lg": "44px",
     "cell-y": "8px",
     "cell-x": "10px",
-    "font-size-list": "13px",
+    "font-size-list": "14px",
   },
 } as const satisfies Record<string, Record<string, string>>;
 

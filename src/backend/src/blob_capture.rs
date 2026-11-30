@@ -27,7 +27,8 @@ pub(crate) struct BlobCaptureDeps {
     pub shared_unique: Arc<Mutex<HashMap<String, i64>>>,
     pub shared_mods: Arc<Mutex<HashMap<String, hexdesk_blob::ModCount>>>,
     pub shared_crafting: Arc<Mutex<Vec<monitor::CraftingJob>>>,
-    pub force_pid_check: Arc<AtomicBool>,
+    /// Whether the game runs, kept by `src/backend/src/game_watch.rs`.
+    pub game_running: Arc<AtomicBool>,
     pub blob_rx: Receiver<hexdesk_blob::BlobRead>,
     pub blob_tx: Sender<hexdesk_blob::BlobRead>,
 }
@@ -35,7 +36,6 @@ pub(crate) struct BlobCaptureDeps {
 /// Spawn the blob-capture thread.
 ///
 /// This thread is responsible for:
-/// - Detecting whether Warframe is running (PID check every 5s)
 /// - Capturing memory blobs every 10s when the game is active
 /// - Processing incoming blobs via the channel and updating shared state
 /// - Emitting inventory-update events to the UI
@@ -49,7 +49,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
         shared_unique,
         shared_mods,
         shared_crafting,
-        force_pid_check,
+        game_running: game_running_flag,
         blob_rx,
         blob_tx,
     } = deps;
@@ -109,7 +109,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
         // inventory data without waiting for the scan to finish.
         {
             let game_found = memory_scanner::find_warframe_pid_pub().is_some();
-            let now_pre = chrono::Utc::now().timestamp();
+            let now_pre = jiff::Timestamp::now().as_second();
             let mut initial_qty = known.clone();
             for k in unique_stable.keys() {
                 initial_qty.entry(k.clone()).or_insert(1);
@@ -152,15 +152,6 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
         // Guard against overlapping captures: a full memory walk can take >10 s on large
         // game processes, so without this flag we'd stack up concurrent scan threads.
         let blob_scan_active = Arc::new(AtomicBool::new(false));
-        // Cache the game-running state so we only re-enumerate processes once every 5 s
-        // instead of on every 2-second loop tick (CreateToolhelp32Snapshot is not free).
-        let mut last_pid_check: Option<std::time::Instant> = None;
-        let mut last_pid: Option<u32> = None;
-        let mut cached_game_running = false;
-        // Hysteresis against flapping: mark "running" on a single hit, only
-        // mark "not running" after 2 consecutive misses (2x 5 s). A poke_scan
-        // (forced) bypasses the hysteresis for an immediate result.
-        let mut consecutive_misses: u32 = 0;
         // When game is not running, suppress redundant inventory-update emits.
         // Only emit on the status-change tick and then at most once every 30 s as a heartbeat.
         let mut prev_game_running = false;
@@ -182,11 +173,11 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
                 }
             }
 
-            let now = chrono::Utc::now().timestamp();
+            let now = jiff::Timestamp::now().as_second();
 
             // Process any incoming blob (non-blocking)
             while let Ok(read) = blob_rx.try_recv() {
-                let outcome = scan_state.apply(&read, chrono::Utc::now().timestamp_millis());
+                let outcome = scan_state.apply(&read, jiff::Timestamp::now().as_millisecond());
                 log_scan_outcome(&read, &outcome, &mut last_unread_keys);
                 if !outcome.changed() {
                     debug!(scanner, "Account blob unchanged since the last one");
@@ -231,46 +222,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
                 save_scan_state(&scan_state_path, &scan_state);
             }
 
-            // Re-enumerate processes at most every 5 s (CreateToolhelp32Snapshot overhead).
-            // force_pid_check bypasses the cooldown (set by the poke_scan command).
-            let forced = force_pid_check.swap(false, Ordering::SeqCst);
-            let needs_pid_check = forced
-                || last_pid_check.is_none_or(|t: std::time::Instant| t.elapsed().as_secs() >= 5);
-            if needs_pid_check {
-                let current_pid = memory_scanner::find_warframe_pid_pub();
-                if current_pid.is_some() {
-                    consecutive_misses = 0;
-                    cached_game_running = true;
-                } else if forced {
-                    consecutive_misses = 0;
-                    cached_game_running = false;
-                } else {
-                    consecutive_misses += 1;
-                    if consecutive_misses >= 2 {
-                        cached_game_running = false;
-                    }
-                }
-                if current_pid != last_pid {
-                    match current_pid {
-                        Some(pid) => {
-                            info!(
-                                scanner,
-                                pid,
-                                previous_pid = ?last_pid,
-                                hexdesk_elevated = memory_scanner::elevated_text(),
-                                "Warframe process found"
-                            );
-                            memory_scanner::reset_last_blob_region();
-                        }
-                        None => {
-                            info!(scanner, previous_pid = ?last_pid, "Warframe process no longer running");
-                        }
-                    }
-                    last_pid = current_pid;
-                }
-                last_pid_check = Some(std::time::Instant::now());
-            }
-            let game_running = cached_game_running;
+            let game_running = game_running_flag.load(Ordering::SeqCst);
             // Detection is decoupled from blob success: as soon as the PID exists
             // the UI knows the game is running — even while the memory scan is
             // still in flight or failing. Without this the chip stayed on
@@ -598,7 +550,7 @@ fn process_blob(
     );
 
     // Daily snapshots
-    let today = chrono::Utc::now().format("%Y-%m-%d").to_string();
+    let today = jiff::Timestamp::now().strftime("%Y-%m-%d").to_string();
     if *last_snapshot_date != today {
         *last_snapshot_date = today.clone();
         if let Ok(tracked) = db::get_tracked_items(conn) {

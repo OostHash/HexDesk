@@ -47,6 +47,11 @@ export function renderSemanticCss(): string {
         block(`[data-resolved-theme="${name}"][data-resolved-contrast="normal"][data-accent="${accent}"]`, { accent: value }),
       ),
     );
+  // The custom accent comes from variables on <html> (src/state/preferences.ts),
+  // one per theme, with the same rule as the presets.
+  const customBlocks = Object.keys(themes).map((name) =>
+    block(`[data-resolved-theme="${name}"][data-resolved-contrast="normal"][data-accent="custom"]`, { accent: `var(--hex-custom-accent-${name})` }),
+  );
   // Swatch colours for Settings, per theme, whatever accent is chosen.
   const swatchBlocks = Object.keys(themes).map((name) =>
     block(
@@ -63,6 +68,7 @@ export function renderSemanticCss(): string {
       ...cvdBlocks,
       ...cvdHighBlocks,
       ...accentBlocks,
+      ...customBlocks,
       ...swatchBlocks,
       ...schemeBlocks,
     ].join("\n")

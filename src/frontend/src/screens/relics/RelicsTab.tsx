@@ -31,6 +31,7 @@ import { SearchInput, Select } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
 import { cn } from "../../primitives/cn";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
+import { TableScaleProvider, useTableScale } from "../../patterns/TableScale";
 import { ItemImagesContext } from "../../patterns/ItemImage";
 import { useShowImages, ViewControls, type View } from "../../patterns/ViewControls";
 import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
@@ -73,6 +74,7 @@ export function RelicsTab({ index, own, prices }: Props) {
   const [view, setView] = useState<View>(readView);
   const [pageSize, setPageSize] = usePageSize("relics");
   const [cardScale, setCardScale] = useCardScale("relics");
+  const [tableScale, setTableScale] = useTableScale("relics");
   const [showImages, setShowImages] = useShowImages("relics");
 
   const applyFilters = (next: RelicFilters) => {
@@ -112,10 +114,11 @@ export function RelicsTab({ index, own, prices }: Props) {
           </span>
         ),
       },
-      { id: "owned", header: "Owned", cell: (d) => refinementCounts(d, index, own).total, align: "end" },
+      { id: "owned", header: "Owned", width: "sm", cell: (d) => refinementCounts(d, index, own).total, align: "end" },
       {
         id: "refinements",
         header: "Refinements",
+        width: "lg",
         cell: (d) => {
           const c = refinementCounts(d, index, own);
           return REFINEMENTS.filter((r) => c[r] > 0)
@@ -126,6 +129,7 @@ export function RelicsTab({ index, own, prices }: Props) {
       {
         id: "status",
         header: "Status",
+        width: "md",
         cell: (d) =>
           relicComplete(d, index, own, filters.ignoreFormaKuva) ? (
             <Badge tone="domain" style={domainTone("ducat")} icon={CheckCheck}>
@@ -296,6 +300,8 @@ export function RelicsTab({ index, own, prices }: Props) {
               }}
               scale={cardScale}
               onScaleChange={setCardScale}
+              tableScale={tableScale}
+              onTableScaleChange={setTableScale}
               pageSize={pageSize}
               onPageSizeChange={(next) => {
                 setPage(pageAfterResize(current, pageSize, next));
@@ -338,14 +344,16 @@ export function RelicsTab({ index, own, prices }: Props) {
               ))}
             </ul>
           ) : (
-            <Table
-              label="Relics"
-              className="flex-1 rounded-none border-0"
-              scrollTopKey={current}
-              columns={columns}
-              data={paged}
-              getRowId={(d) => d.fullName}
-            />
+            <TableScaleProvider scale={tableScale}>
+              <Table
+                label="Relics"
+                className="flex-1 rounded-none border-0"
+                scrollTopKey={current}
+                columns={columns}
+                data={paged}
+                getRowId={(d) => d.fullName}
+              />
+            </TableScaleProvider>
           )}
         </div>
       </div>

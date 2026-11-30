@@ -1,5 +1,6 @@
-//! Commands for item cards and the item info window: mod and arcane details
-//! from `hexdesk-items`, read from the WFCD files the catalogue stores on disk.
+//! Commands for item cards and the item info window: details of mods,
+//! arcanes, weapons, warframes and companions from `hexdesk-items`, read from
+//! the WFCD files the catalogue stores on disk.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -11,6 +12,20 @@ use crate::wfcd;
 
 static INDEX: Mutex<Option<Arc<Index>>> = Mutex::new(None);
 
+/// The category files with weapons, warframes and companions.
+const GEAR_CATEGORIES: [&str; 10] = [
+    "Primary",
+    "Secondary",
+    "Melee",
+    "Arch-Gun",
+    "Arch-Melee",
+    "SentinelWeapons",
+    "Warframes",
+    "Archwing",
+    "Pets",
+    "Sentinels",
+];
+
 /// The index, built from the stored files on first use. While the catalogue
 /// has not stored them yet the index is empty and is not kept, so a later
 /// call builds it again.
@@ -21,7 +36,13 @@ fn index() -> Arc<Index> {
     }
     let mods = wfcd::cached_body("Mods");
     let arcanes = wfcd::cached_body("Arcanes");
-    let built = Arc::new(Index::from_bodies(mods.as_deref(), arcanes.as_deref()));
+    let mut index = Index::from_bodies(mods.as_deref(), arcanes.as_deref());
+    for category in GEAR_CATEGORIES {
+        if let Some(body) = wfcd::cached_body(category) {
+            index.add_category_body(category, &body);
+        }
+    }
+    let built = Arc::new(index);
     info!(
         target: "hexdesk::catalogue",
         items = built.len(),
@@ -41,7 +62,8 @@ pub(crate) fn invalidate() {
     *INDEX.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
-/// Details of one mod or arcane; `None` for other items.
+/// Details of one mod, arcane, weapon, warframe or companion; `None` for
+/// other items.
 #[tauri::command]
 pub(crate) async fn get_item_details(unique_name: String) -> Result<Option<ItemDetails>, String> {
     tauri::async_runtime::spawn_blocking(move || index().get(&unique_name).cloned())

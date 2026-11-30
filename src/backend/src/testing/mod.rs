@@ -75,7 +75,7 @@ impl Testing {
     pub(crate) fn new(app: tauri::AppHandle, config: Config) -> Testing {
         // Run ids only need to differ from runs an earlier session may have
         // left on disk.
-        let first_run = chrono::Utc::now().timestamp_millis().max(1) as u64;
+        let first_run = jiff::Timestamp::now().as_millisecond().max(1) as u64;
         let testing = Testing {
             app,
             feedback: Feedback::new(store::FsStore::new(), config, first_run),
@@ -175,11 +175,12 @@ impl Testing {
     /// Confirms in the game what happened, so the player does not have to
     /// switch to HexDesk to know an answer or report was saved.
     fn confirm(&self, text: &str, success: bool) {
+        // Shown first: the window may have to be created before it can hear the notice.
+        let _ = crate::overlays::window::show_status_line(&self.app);
         let _ = self.app.emit(
             events::TESTING_NOTICE,
             serde_json::json!({ "text": text, "tone": if success { "success" } else { "danger" } }),
         );
-        let _ = crate::overlays::window::show_overlay_status_window(self.app.clone());
     }
 
     fn show(&self, notices: Vec<Notice>) {

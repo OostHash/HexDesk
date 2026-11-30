@@ -19,6 +19,22 @@ async function renderScreen(search = "") {
   );
 }
 
+/** Saves the current filters as a preset through the Presets popover. */
+async function savePreset(name: string) {
+  await userEvent.click(page.getByRole("button", { name: "Presets" }));
+  await userEvent.click(page.getByRole("button", { name: "Save current filters" }));
+  await userEvent.fill(page.getByRole("textbox", { name: "Preset name" }), name);
+  await userEvent.click(page.getByRole("button", { name: "Save", exact: true }));
+  await userEvent.keyboard("{Escape}");
+}
+
+/** Applies a saved preset from the Presets popover. */
+async function applyPreset(name: string) {
+  await userEvent.click(page.getByRole("button", { name: "Presets" }));
+  await userEvent.click(page.getByRole("button", { name, exact: true }));
+  await userEvent.keyboard("{Escape}");
+}
+
 describe("RelicsScreen — relics", () => {
   beforeEach(() => {
     localStorage.removeItem("ff-view-relic");
@@ -92,5 +108,20 @@ describe("RelicsScreen — planner", () => {
     await userEvent.click(screen.getByRole("button", { name: "Lith B1" }));
     await expect.element(page.getByRole("dialog", { name: "Lith B1" })).toBeVisible();
     await expect.element(page.getByRole("dialog").getByRole("table")).toBeVisible();
+  });
+
+  it("saves and applies a Planner preset with its sort", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("tab", { name: "Planner" }));
+    await userEvent.click(screen.getByRole("button", { name: "Owned only" }));
+    await userEvent.click(screen.getByRole("columnheader", { name: "Intact" }).getByRole("button"));
+    const intact = screen.getByRole("columnheader", { name: "Intact" });
+    const sortBefore = intact.element().getAttribute("aria-sort");
+    await savePreset("All by intact");
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await expect.element(screen.getByText("5 relics")).toBeVisible();
+    await applyPreset("All by intact");
+    await expect.element(screen.getByText("40 relics")).toBeVisible();
+    await expect.element(intact).toHaveAttribute("aria-sort", sortBefore ?? "");
   });
 });

@@ -1,5 +1,5 @@
 import { CircleCheck } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useRecipes, useRelicDrops, useRelicNames } from "../../api/foundry";
 import { useOwnership } from "../../api/inventory";
 import { useCatalogList, useLivePrices, useWfmLookup } from "../../api/market";
@@ -9,11 +9,12 @@ import { ownedRelicsFor } from "../../domain/foundry";
 import { sellFromSetting } from "../../domain/inventory";
 import { buildSets, requiredCounts, setParts, setValue, summarizeSet, type PrimeSet, type SetContext, type SetValue } from "../../domain/market";
 import { REFINEMENT_LABEL, REFINEMENTS, relicSources, type RelicSource } from "../../domain/relics";
+import { FactList } from "../../patterns/InfoBlocks";
 import { fmt } from "../../patterns/MarketBadges";
 import { NAV_ICONS } from "../../patterns/navIcons";
 import { cn } from "../../primitives/cn";
 import { openItemInfo, type InfoSection, type ItemInfoTarget } from "../../state/itemInfo";
-import { Button } from "../../primitives/actions";
+import { Table, type TableColumn } from "../../primitives/data";
 import { Badge, domainTone, Icon } from "../../primitives/display";
 
 const EMPTY_RECIPES = new Map();
@@ -247,18 +248,37 @@ function SetSelling({ name }: { name: string }) {
   if (!set) return <p className="text-sm text-muted">{isPending ? "Loading parts…" : "No parts known for this set."}</p>;
   const summary = summarizeSet(set, ctx);
   const value = setValue(set, summary, ctx);
+  const loading = ctx.prices.size === 0;
+  const plat = (n: number | null) => (n === null ? (loading ? "…" : "No price yet") : `${fmt(n)}p`);
+  const hasParts = value.ducats > 0;
   return (
-    <div className="flex flex-col gap-2 text-sm">
-      <p className="text-muted">
-        {fmt(summary.owned)} of {fmt(set.parts.length)} parts owned{summary.vaulted ? " · vaulted" : ""}.
-      </p>
-      <SetValueLine value={value} complete={summary.complete} loading={ctx.prices.size === 0} name={set.name} />
-    </div>
+    <FactList
+      label={`Selling ${set.name}`}
+      rows={[
+        ["Parts owned", `${fmt(summary.owned)} of ${fmt(set.parts.length)}`],
+        ["Vaulted", summary.vaulted ? "Yes" : null],
+        ["As set", <BestValue key="set" best={value.best === "set"} text={plat(value.set)} />],
+        [
+          summary.complete ? "As parts" : "Owned parts",
+          hasParts ? <BestValue key="parts" best={value.best === "parts"} text={plat(value.parts)} /> : null,
+        ],
+        ["Ducats", hasParts ? fmt(value.ducats) : null],
+      ]}
+    />
   );
 }
 
-/** Relics shown before "Show all". */
-const SET_RELIC_PREVIEW = 8;
+/** A selling value, marked when it is the better way to sell. */
+function BestValue({ best, text }: { best: boolean; text: string }) {
+  if (!best) return text;
+  return (
+    <span className="inline-flex items-center gap-1 font-semibold text-success">
+      {text}
+      <CircleCheck aria-hidden="true" className="size-3" />
+      <span className="sr-only">, best</span>
+    </span>
+  );
+}
 
 type SetRelic = {
   source: RelicSource;
@@ -274,11 +294,52 @@ function ownedText(owned: RelicSource["owned"]): string {
 }
 
 /** Per relic, which of the set's parts it gives: your relics first, then unvaulted, then the most parts. */
+const SET_RELIC_COLUMNS: ReadonlyArray<TableColumn<SetRelic>> = [
+  {
+    id: "relic",
+    header: "Relic",
+    width: "md",
+    sortValue: (r) => r.source.relic.fullName,
+    cell: ({ source }) => (
+      <>
+        {source.relic.fullName}
+        {source.vaulted === true && (
+          <Badge className="ms-2" size="sm">
+            Vaulted
+          </Badge>
+        )}
+      </>
+    ),
+  },
+  {
+    id: "parts",
+    header: "Parts",
+    sortValue: (r) => r.parts.length,
+    cell: ({ parts }) => (
+      <span className="text-muted">
+        {parts.map((p, j) => (
+          <span key={p.label}>
+            {j > 0 && " · "}
+            <span className={cn(p.qty === 0 && "text-text")}>{p.label}</span> ({p.rarity})
+          </span>
+        ))}
+      </span>
+    ),
+  },
+  {
+    id: "owned",
+    header: "Owned",
+    width: "lg",
+    align: "end",
+    sortValue: (r) => r.source.owned.total,
+    cell: ({ source }) => <span className={source.owned.total > 0 ? "text-success" : "text-muted"}>{ownedText(source.owned)}</span>,
+  },
+];
+
 function SetRelics({ name }: { name: string }) {
   const { sets, ctx } = useSetData();
   const drops = useDropData();
   const { index } = useCatalogIndex();
-  const [all, setAll] = useState(false);
   const set = sets.find((s) => s.name === name);
   const relics = useMemo(() => {
     if (!set) return [];
@@ -299,47 +360,14 @@ function SetRelics({ name }: { name: string }) {
     );
   }, [set, ctx, drops.data, index]);
   if (relics.length === 0) return <p className="text-sm text-muted">{drops.isPending ? "Loading relics…" : "No relic drops this set's parts."}</p>;
-  const shown = all ? relics : relics.slice(0, SET_RELIC_PREVIEW);
   return (
-    <div className="flex flex-col gap-1">
-      <ul aria-label="Relics that drop its parts" className="flex flex-col text-sm">
-        {shown.map(({ source, parts }, i) => (
-          <li key={source.relic.fullName} className={cn("flex flex-col gap-0.5 py-1", i > 0 && "border-t border-border")}>
-            <span className="flex flex-wrap items-baseline gap-x-3">
-              <span className="min-w-0 flex-1 font-medium">
-                {source.relic.fullName}
-                {source.vaulted === true && (
-                  <Badge className="ms-2" size="sm">
-                    Vaulted
-                  </Badge>
-                )}
-              </span>
-              <span className={cn("text-xs tabular-nums", source.owned.total > 0 ? "text-success" : "text-muted")}>{ownedText(source.owned)}</span>
-            </span>
-            <span className="text-xs text-muted">
-              {parts.map((p, j) => (
-                <span key={p.label}>
-                  {j > 0 && " · "}
-                  <span className={cn(p.qty === 0 && "text-text")}>{p.label}</span> ({p.rarity})
-                </span>
-              ))}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {relics.length > SET_RELIC_PREVIEW && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="self-start"
-          onClick={() => {
-            setAll(!all);
-          }}
-        >
-          {all ? "Show fewer" : `Show all ${fmt(relics.length)}`}
-        </Button>
-      )}
-    </div>
+    <Table
+      label="Relics that drop its parts"
+      columns={SET_RELIC_COLUMNS}
+      data={relics}
+      getRowId={(r) => r.source.relic.fullName}
+      className="max-h-[60vh]"
+    />
   );
 }
 
@@ -405,30 +433,28 @@ function PartTrade({ uniqueName }: { uniqueName: string }) {
   const ducats = part.item.ducats ?? null;
   const advice =
     part.better === "plat"
-      ? `Better sold: it fetches at least ${fmt(part.sellFrom ?? 0)}p.`
+      ? `Sell it: it fetches at least ${fmt(part.sellFrom ?? 0)}p.`
       : part.better === "ducats"
-        ? `Better for ducats at Baro Ki'Teer: it fetches less than ${fmt(part.sellFrom ?? 0)}p.`
+        ? `Trade it for ducats at Baro Ki'Teer: it fetches less than ${fmt(part.sellFrom ?? 0)}p.`
         : "No market price yet to compare.";
   return (
-    <div className="flex flex-col gap-2 text-sm">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        <dt className="text-muted">Ducats</dt>
-        <dd className="tabular-nums">{ducats === null ? "—" : fmt(ducats)}</dd>
-        <dt className="text-muted">Price</dt>
-        <dd className="tabular-nums">{part.price === null ? "—" : `${fmt(part.price)}p`}</dd>
-        <dt className="text-muted">Owned</dt>
-        <dd className="tabular-nums">
-          {fmt(part.qty)}
-          {part.required > 1 && ` (the set needs ${fmt(part.required)})`}
-        </dd>
-      </dl>
-      <p
-        className={part.better ? "text-tone" : "text-muted"}
-        style={part.better ? domainTone(part.better === "plat" ? "price-platinum" : "ducat") : undefined}
-      >
-        {advice}
-      </p>
-    </div>
+    <FactList
+      rows={[
+        ["Ducats", ducats === null ? "—" : fmt(ducats)],
+        ["Price", part.price === null ? "—" : `${fmt(part.price)}p`],
+        ["Owned", part.required > 1 ? `${fmt(part.qty)} (the set needs ${fmt(part.required)})` : fmt(part.qty)],
+        [
+          "Better",
+          <span
+            key="better"
+            className={part.better ? "text-tone" : "text-muted"}
+            style={part.better ? domainTone(part.better === "plat" ? "price-platinum" : "ducat") : undefined}
+          >
+            {advice}
+          </span>,
+        ],
+      ]}
+    />
   );
 }
 
@@ -439,7 +465,7 @@ export const SET_INFO_SECTIONS: readonly InfoSection[] = [
   {
     id: "part-trade",
     title: "Sell or trade for ducats",
-    tab: "info",
+    tab: "market",
     // Prime parts drop from relics; the section finds the part's set itself.
     appliesTo: ({ target, relics }) => target.set === undefined && relics.length > 0,
     render: ({ target }) => <PartTrade uniqueName={target.uniqueName} />,
@@ -447,7 +473,7 @@ export const SET_INFO_SECTIONS: readonly InfoSection[] = [
   {
     id: "set-selling",
     title: "Selling",
-    tab: "info",
+    tab: "market",
     appliesTo: isSet,
     render: ({ target }) => (target.set ? <SetSelling name={target.set} /> : null),
   },
@@ -455,6 +481,7 @@ export const SET_INFO_SECTIONS: readonly InfoSection[] = [
     id: "set-relics",
     title: "Relics",
     tab: "relics",
+    wide: true,
     appliesTo: isSet,
     render: ({ target }) => (target.set ? <SetRelics name={target.set} /> : null),
   },

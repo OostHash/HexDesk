@@ -27,10 +27,12 @@ mod credentials;
 mod db;
 mod diagnostics;
 mod events;
+mod game_watch;
 mod image_cache;
 mod inventory_state;
 mod item_details;
 mod lifecycle;
+mod locale;
 mod log_watcher;
 mod logging;
 mod mem_regions;
@@ -40,7 +42,6 @@ mod ocr;
 mod overlay_key;
 mod overlays;
 mod paths;
-mod platform;
 mod player;
 mod pricing;
 mod refresh;
@@ -49,10 +50,12 @@ mod resolver;
 mod reward_watcher;
 mod rivens;
 mod settings;
+mod single_instance;
 mod stats;
 mod syndicates;
 mod testing;
 mod trade_log;
+mod tray;
 mod updater;
 mod wfcd;
 mod wfm;
@@ -281,6 +284,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         }
     });
     diagnostics::forward_entries_to(app.handle().clone());
+    single_instance::listen(app.handle());
     diagnostics::remove_old_debug_files(&paths::cache_dir(), &std::env::temp_dir());
 
     match paths::root() {
@@ -310,29 +314,14 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
         let state = app.state::<AppState>();
         restore_window_state(app.handle(), &window, &state.settings, "window", 400, 300);
-        let _ = window.show();
+        if tray::start_hidden(&state.settings) {
+            info!("main window starts hidden in the tray");
+        } else {
+            let _ = window.show();
+        }
     }
-
-    // Overlay: show once for WebView2 init, then park off-screen.
-    // NEVER hide relic-overlay — breaks DirectComposition on transparent WebView2.
-    if let Some(win) = app.get_webview_window("relic-overlay") {
-        let _ = win.show();
-        overlays::window::park_reward(app.handle());
-    }
-
-    // Relic Pick uses the same lifetime-safe pattern: keep its WebView2 alive
-    // and move it on/off screen instead of suspending it with native hide().
-    if let Some(win) = app.get_webview_window(overlays::window::RELIC_PICK) {
-        let _ = win.show();
-        let _ = overlays::window::park_relic_pick(app.handle());
-    }
-
-    // Its empty page is transparent; keeping it on screen lets it receive the
-    // first status event without covering or taking input from the game.
-    if let Some(win) = app.get_webview_window(overlays::window::STATUS) {
-        let _ = win.set_ignore_cursor_events(true);
-        let _ = overlays::window::show_overlay_status_window(app.handle().clone());
-    }
+    tray::create(app.handle())?;
+    tray::follow_autostart(&settings);
 
     // Single EE.log tailer — started once, unconditionally, and runs for the app's
     // lifetime. Feeds the overlay runtime and handles trade-completion and
@@ -346,6 +335,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
             .unwrap_or_else(|e| e.into_inner())
             .clone();
         overlays::start(app.handle().clone());
+        game_watch::spawn(app.handle().clone());
         reward_watcher::spawn_reward_watcher_thread(reward_watcher::RewardWatcherDeps {
             app: app.handle().clone(),
             flag: state.monitor_active.clone(),
@@ -367,7 +357,7 @@ fn setup_app(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                         .await
                         .unwrap_or_default();
                     if !data.0.is_empty() {
-                        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+                        let today = jiff::ZonedDateTime::now().strftime("%Y-%m-%d").to_string();
                         let j = serde_json::json!({ "date": today, "by_name": &data.0, "by_slug": &data.1 });
                         if let Ok(s) = serde_json::to_string(&j) {
                             let _ = std::fs::write(&state.relics_run_prices_cache_path, s);
@@ -434,7 +424,7 @@ async fn start_monitor(app: tauri::AppHandle, state: State<'_, AppState>) -> Res
             shared_unique: state.unique_quantities.clone(),
             shared_mods: state.current_mods.clone(),
             shared_crafting: state.current_crafting.clone(),
-            force_pid_check: state.force_pid_check.clone(),
+            game_running: state.game_running.clone(),
             blob_rx,
             blob_tx,
         },
@@ -449,6 +439,12 @@ async fn start_monitor(app: tauri::AppHandle, state: State<'_, AppState>) -> Res
 // ─── App entry point ──────────────────────────────────────────────────────────
 
 pub fn run() {
+    // First of all: a second start must not touch files, the database or
+    // windows the running instance owns.
+    if !single_instance::claim() {
+        return;
+    }
+
     // Before any path is read: decides which root the whole run lives in.
     paths::init_root();
 
@@ -592,6 +588,7 @@ pub fn run() {
             worldstate_cache: Mutex::new(None),
             corrections: initial.corrections,
             force_pid_check: Arc::new(AtomicBool::new(false)),
+            game_running: Arc::new(AtomicBool::new(false)),
             relic_pick_overlay_enabled: Arc::new(AtomicBool::new(false)),
             riven_overlay_enabled: Arc::new(AtomicBool::new(false)),
             overlay_manual: Arc::new(AtomicBool::new(false)),
@@ -678,6 +675,10 @@ pub fn run() {
             diagnostics::log_relic_fe,
             overlays::window::show_overlay_window,
             overlays::window::move_overlay_offscreen,
+            overlays::window::overlay_window_ready,
+            overlays::window::park_overlay_status_window,
+            overlays::window::hide_riven_window,
+            overlays::window::overlay_dropped,
             image_cache::get_img_cache_dir,
             image_cache::prewarm_image_cache,
             diagnostics::export_diagnostics,
@@ -697,7 +698,7 @@ pub fn run() {
             monitor::set_relic_reward_enabled,
             monitor::set_overlays_enabled,
             monitor::get_monitor_status,
-            platform::get_system_locale,
+            locale::get_system_locale,
             catalogue::get_current_crafting,
             overlays::window::show_relic_pick_window,
             overlays::window::park_relic_pick_window,
@@ -715,6 +716,7 @@ pub fn run() {
             wfcd::get_drop_data,
             pricing::get_cache_statuses,
             pricing::refresh_all_caches,
+            tray::hide_main_window,
         ])
         .on_window_event(|window, event| {
             let label = window.label().to_string();
@@ -727,6 +729,9 @@ pub fn run() {
                 match event {
                     tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => {
                         let app = window.app_handle();
+                        if label == "main" && matches!(event, tauri::WindowEvent::Resized(_)) {
+                            tray::on_main_resized(app);
+                        }
                         if let Some(wv) = app.get_webview_window(&label) {
                             let state = app.state::<AppState>();
                             save_window_state(&wv, &state.settings, prefix);

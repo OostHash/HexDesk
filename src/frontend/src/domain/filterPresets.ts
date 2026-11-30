@@ -1,11 +1,15 @@
 /**
- * Filter presets shared by Inventory, Relics, Foundry and Market. Stored in
+ * Filter presets shared by every page with filters or a sort. Stored in
  * the settings file as `filterPresets`; the format is kept stable so saved
  * presets keep working. Presets of modules this app does not edit are
  * kept untouched: a save never drops them.
  */
 
-export type PresetModule = "inventory" | "foundry" | "market" | "relics";
+/**
+ * The page a preset belongs to. "inventory", "foundry", "relics" and "market"
+ * keep the names of the stored format; "market" is Market → Listings.
+ */
+export type PresetModule = "inventory" | "sets" | "mods" | "foundry" | "syndicates" | "relics" | "planner" | "market";
 
 export type StoredPreset = {
   id: string;
@@ -32,8 +36,41 @@ export type PresetCodec<F> = {
   encode: (filters: F) => unknown;
 };
 
-const MODULES: readonly PresetModule[] = ["inventory", "foundry", "market", "relics"];
+const MODULES: readonly PresetModule[] = ["inventory", "sets", "mods", "foundry", "syndicates", "relics", "planner", "market"];
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+// ── Decoding helpers for codecs ─────────────────────────────────────────────
+
+/** Per field of a page's filters, whether a stored value is valid for it. */
+export type FieldChecks<F> = { readonly [K in keyof F]-?: (v: unknown) => boolean };
+
+export const isBool = (v: unknown) => typeof v === "boolean";
+export const isString = (v: unknown) => typeof v === "string";
+export const isStringOrNull = (v: unknown) => v === null || typeof v === "string";
+export const oneOf =
+  (allowed: readonly unknown[]) =>
+  (v: unknown): boolean =>
+    allowed.includes(v);
+export const listOf =
+  (item: (v: unknown) => boolean) =>
+  (v: unknown): boolean =>
+    Array.isArray(v) && v.every(item);
+
+/**
+ * Reads stored filters field by field over `defaults`. A missing field takes
+ * its default, so a preset saved before the field existed keeps working; a
+ * field with an invalid value makes the whole preset invalid (null).
+ */
+export function decodeFields<F extends object>(stored: unknown, defaults: F, checks: FieldChecks<F>): F | null {
+  if (!isRecord(stored)) return null;
+  const out: Record<string, unknown> = { ...(defaults as Record<string, unknown>) };
+  for (const [key, check] of Object.entries<(v: unknown) => boolean>(checks)) {
+    if (!(key in stored)) continue;
+    if (!check(stored[key])) return null;
+    out[key] = stored[key];
+  }
+  return out as F;
+}
 
 function parsePreset(v: unknown): StoredPreset | null {
   if (!isRecord(v)) return null;

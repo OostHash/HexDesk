@@ -39,7 +39,12 @@ export function prepaintScript(): string {
   var contrast = pick(c.contrastChoices, get(c.keys.contrast), c.defaults.contrast);
   var density = pick(c.densities, get(c.keys.density), c.defaults.density);
   var cvd = get(c.keys.cvd) === "true";
-  var accent = pick(c.accents, get(c.keys.accent), c.defaults.accent);
+  var custom = null;
+  try { custom = JSON.parse(get(c.keys.customAccent)); } catch (e) { custom = null; }
+  var hex = /^#[0-9a-f]{6}$/;
+  var customOk = !!custom && hex.test(custom.color) && hex.test(custom.dark) && hex.test(custom.light);
+  var storedAccent = get(c.keys.accent);
+  var accent = storedAccent === "custom" && customOk ? "custom" : pick(c.accents, storedAccent, c.defaults.accent);
   var overlayTheme = pick(c.overlayThemeChoices, get(c.keys.overlayTheme), c.defaults.overlayTheme);
   var loc = window.location;
   var params = new URLSearchParams(loc.search);
@@ -53,5 +58,9 @@ export function prepaintScript(): string {
   d.setAttribute("data-cvd", cvd ? "on" : "off");
   d.setAttribute("data-density", density);
   d.setAttribute("data-accent", accent);
+  if (accent === "custom") {
+    d.style.setProperty("--hex-custom-accent-dark", custom.dark);
+    d.style.setProperty("--hex-custom-accent-light", custom.light);
+  }
 })(${JSON.stringify(config)});`;
 }

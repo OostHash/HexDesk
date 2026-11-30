@@ -186,6 +186,8 @@ export interface CommandMap {
   install_update: { args: undefined; result: null };
   /** Ends the process at once (std::process::exit). */
   force_quit: { args: undefined; result: null };
+  /** Hides the main window in the tray; the app keeps running. */
+  hide_main_window: { args: undefined; result: null };
   /** Source and age of each backend data cache; updates arrive as cache-status. */
   get_cache_statuses: { args: undefined; result: CacheStatuses };
   /** Refreshes every data cache in the background. */
@@ -200,7 +202,7 @@ export interface CommandMap {
   get_warframe_window_rect: { args: undefined; result: [number, number, number, number] };
   /** Moves the relic-overlay window over the game (physical px) and shows it; the backend adds the saved offset. */
   show_overlay_window: { args: { x: number; y: number; w: number; h: number }; result: null };
-  /** Parks the relic-overlay window off-screen (destroying transparent WebView2 windows deadlocks on Windows). */
+  /** Takes the relic-overlay window off screen; outside the game it is closed. */
   move_overlay_offscreen: { args: undefined; result: null };
   /** Rewards that arrived before the overlay listened; taking them clears them. */
   get_pending_relic_rewards: { args: undefined; result: RelicRewards | null };
@@ -238,16 +240,24 @@ export interface CommandMap {
   get_capture: { args: { name: string }; result: ArrayBuffer };
   /** Places and shows the relic pick window (no payload): previews and offset changes. */
   show_relic_pick_window: { args: undefined; result: null };
-  /** Parks the relic pick window off-screen while keeping its transparent WebView2 alive. */
+  /** Takes the relic pick window off screen; outside the game it is closed. */
   park_relic_pick_window: { args: undefined; result: null };
   /** Places the status line at the top centre of the game window. */
   show_overlay_status_window: { args: undefined; result: null };
+  /** Takes the status line off screen once it has nothing to show; outside the game it is closed. */
+  park_overlay_status_window: { args: undefined; result: null };
+  /** This overlay window listens for events; the backend sends a new window nothing before it. */
+  overlay_window_ready: { args: undefined; result: null };
   overlay_closed: { args: undefined; result: null };
   overlay_rendered: { args: { overlay: "relic_pick" | "relic_reward" | "riven"; view: number; summary: string }; result: null };
   /** Runs a riven check: a new roll on the riven screen, or the riven screen opened as by the overlay key. */
   check_riven: { args: undefined; result: null };
   /** Places and shows the riven window (no view): the Settings preview. */
   show_riven_window: { args: undefined; result: null };
+  /** Takes the riven window off screen; outside the game it is closed. */
+  hide_riven_window: { args: undefined; result: null };
+  /** The player dropped this overlay window after dragging it from here (physical px): snap it and save its offset. */
+  overlay_dropped: { args: { fromX: number; fromY: number }; result: null };
   /** Appends "[FE] msg" to the overlay session log (Settings → Debugging → Overlay log). */
   log_relic_fe: { args: { msg: string }; result: null };
   // ── Diagnostics (Settings → Debugging, Settings → Console) ──

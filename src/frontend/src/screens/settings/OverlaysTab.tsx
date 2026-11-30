@@ -5,24 +5,36 @@ import {
   hidePickPreview,
   hideRewardPreview,
   hideRivenPreview,
+  hideStatusPreview,
   overlayPrefsFrom,
   showPickPreview,
   showRewardPreview,
   showRivenPreview,
+  showStatusPreview,
   useOverlayStatus,
 } from "../../api/overlays";
 import { useSaveSettings } from "../../api/settings";
-import { OFFSET_LIMIT, OFFSET_STEP, offsetDraft, offsetOf, withOffset, type OffsetTarget, type OverlayOffsets } from "../../domain/overlayOffsets";
+import {
+  NO_OFFSETS,
+  OFFSET_LIMIT,
+  OFFSET_STEP,
+  offsetDraft,
+  offsetOf,
+  withOffset,
+  type OffsetTarget,
+  type OverlayOffsets,
+} from "../../domain/overlayOffsets";
+import { DEFAULT_SCALES, OVERLAY_SCALE_RANGE, withScale, type OverlayScales } from "../../domain/overlayScales";
 import { STATUS_DURATION_RANGE } from "../../domain/overlayStatus";
 import { PICK_LINES, PICK_LINES_LABEL, PICK_PRIORITIES, PICK_PRIORITY_LABEL } from "../../domain/relicPick";
 import { OVERLAY_PRIORITIES, OVERLAY_PRIORITY_LABEL } from "../../domain/relicReward";
 import { Button } from "../../primitives/actions";
 import { FormField, Input, RadioGroup, Select, Slider } from "../../primitives/forms";
-import { getPreferences, OVERLAY_THEME_CHOICES, OVERLAY_THEME_LABEL, setPreferences, usePreferences } from "../../state/preferences";
+import { OVERLAY_THEME_CHOICES, OVERLAY_THEME_LABEL, setPreferences, usePreferences } from "../../state/preferences";
 import { ManualModeRow, OverlayKeyRow } from "./controls";
 import { SettingRow, SettingsGroup, SwitchRow, useSettingsFile } from "./parts";
 
-type Overlay = "reward" | "pick" | "riven";
+type Overlay = "reward" | "pick" | "riven" | "status";
 
 const OVERLAY_THEME_OPTIONS = OVERLAY_THEME_CHOICES.map((value) => ({ value, label: OVERLAY_THEME_LABEL[value] }));
 
@@ -48,14 +60,56 @@ function OverlayThemeRow() {
     </SettingRow>
   );
 }
-const OVERLAYS: readonly Overlay[] = ["reward", "pick", "riven"];
-const TARGET: Readonly<Record<Overlay, OffsetTarget>> = { reward: "relic", pick: "relicPick", riven: "riven" };
-const show: Readonly<Record<Overlay, () => Promise<void>>> = {
-  reward: () => showRewardPreview(getPreferences().textScale),
-  pick: showPickPreview,
-  riven: showRivenPreview,
+
+/** One overlay's size, apart from the app's text size; an open preview follows the slider. */
+function SizeRow({
+  target,
+  scales,
+  disabled,
+  onChange,
+  onCommit,
+}: {
+  target: OffsetTarget;
+  scales: OverlayScales;
+  disabled: boolean;
+  onChange: (next: OverlayScales) => void;
+  onCommit?: () => void;
+}) {
+  return (
+    <FormField layout="row" label="Size" description="Size of this overlay over the game. The app's text size does not change it.">
+      <Slider
+        className="w-56"
+        value={scales[target]}
+        min={OVERLAY_SCALE_RANGE.min}
+        max={OVERLAY_SCALE_RANGE.max}
+        step={OVERLAY_SCALE_RANGE.step}
+        disabled={disabled}
+        formatValue={(scale) => `${String(Math.round(scale * 100))}%`}
+        onValueChange={(value) => {
+          onChange(withScale(scales, target, value));
+        }}
+        onValueCommit={() => onCommit?.()}
+      />
+    </FormField>
+  );
+}
+
+const OVERLAYS: readonly Overlay[] = ["reward", "pick", "riven", "status"];
+const TARGET: Readonly<Record<Overlay, OffsetTarget>> = { reward: "relic", pick: "relicPick", riven: "riven", status: "status" };
+/** The reward strip is placed by the main window, which needs its size; the other overlays size themselves. */
+const show = (overlay: Overlay, scales: OverlayScales): Promise<void> =>
+  ({
+    reward: () => showRewardPreview(scales.relic),
+    pick: showPickPreview,
+    riven: showRivenPreview,
+    status: showStatusPreview,
+  })[overlay]();
+const hide: Readonly<Record<Overlay, () => Promise<void>>> = {
+  reward: hideRewardPreview,
+  pick: hidePickPreview,
+  riven: hideRivenPreview,
+  status: hideStatusPreview,
 };
-const hide: Readonly<Record<Overlay, () => Promise<void>>> = { reward: hideRewardPreview, pick: hidePickPreview, riven: hideRivenPreview };
 const quiet = (p: Promise<void>) => {
   p.catch((error: unknown) => {
     console.error("overlays: preview failed", error);
@@ -66,8 +120,12 @@ const quiet = (p: Promise<void>) => {
  * Which previews this tab shows. Live game data takes over a preview in the
  * overlay itself; leaving the tab (or closing Settings) hides them all.
  */
-function usePreviews() {
+function usePreviews(scales: OverlayScales) {
   const [shown, setShown] = useState<ReadonlySet<Overlay>>(new Set());
+  const latestScales = useRef(scales);
+  useEffect(() => {
+    latestScales.current = scales;
+  }, [scales]);
   // Only set() changes the shown previews, and it updates this first.
   const current = useRef(shown);
   useEffect(
@@ -77,7 +135,7 @@ function usePreviews() {
     [],
   );
   const set = (overlays: readonly Overlay[], on: boolean) => {
-    for (const o of overlays) if (current.current.has(o) !== on) quiet(on ? show[o]() : hide[o]());
+    for (const o of overlays) if (current.current.has(o) !== on) quiet(on ? show(o, latestScales.current) : hide[o]());
     const next = new Set(current.current);
     for (const o of overlays) {
       if (on) next.add(o);
@@ -86,13 +144,29 @@ function usePreviews() {
     current.current = next;
     setShown(next);
   };
-  return { shown, set };
+  /** Shows an open preview again, so it takes a new place or size. */
+  const refresh = (overlays: readonly Overlay[], scales = latestScales.current) => {
+    for (const o of overlays) if (current.current.has(o)) quiet(show(o, scales));
+  };
+  return { shown, set, refresh };
 }
 
-function PreviewButton({ shown, onToggle, description, all = false }: { shown: boolean; onToggle: () => void; description: string; all?: boolean }) {
+function PreviewButton({
+  shown,
+  onToggle,
+  description,
+  all = false,
+  disabled = false,
+}: {
+  shown: boolean;
+  onToggle: () => void;
+  description: string;
+  all?: boolean;
+  disabled?: boolean;
+}) {
   return (
     <SettingRow label={all ? "Previews" : "Preview"} description={description}>
-      <Button size="sm" aria-pressed={shown} leadingIcon={shown ? EyeOff : Eye} onClick={onToggle}>
+      <Button size="sm" aria-pressed={shown} leadingIcon={shown ? EyeOff : Eye} disabled={disabled} onClick={onToggle}>
         {all ? (shown ? "Hide all previews" : "Show all previews") : shown ? "Hide preview" : "Show preview"}
       </Button>
     </SettingRow>
@@ -184,15 +258,18 @@ export function OverlaysTab() {
   const prefs = overlayPrefsFrom(settings);
   const statusPrefs = prefs.status;
   const statusText = useOverlayStatus();
-  const previews = usePreviews();
+  const previews = usePreviews(prefs.scales);
   const allShown = OVERLAYS.every((o) => previews.shown.has(o));
+  const saveScales = (next: OverlayScales) => {
+    set({ overlayScales: next });
+  };
 
   // The backend reads the relic offsets from the settings file, so a shown
   // preview moves only once the save has landed.
   const saveOffsets = (overlay?: Overlay) => (next: OverlayOffsets) => {
     void mutateAsync({ overlayOffsets: next }).then(
       () => {
-        if (overlay && previews.shown.has(overlay)) quiet(show[overlay]());
+        if (overlay) previews.refresh([overlay]);
       },
       (error: unknown) => {
         console.error("overlays: saving offsets failed", error);
@@ -219,11 +296,28 @@ export function OverlaysTab() {
         <PreviewButton
           all
           shown={allShown}
-          description="Show every overlay with example data at once."
+          description="Show every overlay with example data at once. Drag an overlay by its frame to move it; it snaps to a grid and stays there."
           onToggle={() => {
             previews.set(OVERLAYS, !allShown);
           }}
         />
+        <SettingRow label="Layout" description="Put every overlay back in its built-in place and size.">
+          <Button
+            size="sm"
+            onClick={() => {
+              void mutateAsync({ overlayOffsets: NO_OFFSETS, overlayScales: DEFAULT_SCALES }).then(
+                () => {
+                  previews.refresh(OVERLAYS, DEFAULT_SCALES);
+                },
+                (error: unknown) => {
+                  console.error("overlays: resetting the layout failed", error);
+                },
+              );
+            }}
+          >
+            Reset layout
+          </Button>
+        </SettingRow>
       </SettingsGroup>
 
       <SettingsGroup title="Status">
@@ -255,23 +349,16 @@ export function OverlaysTab() {
             }}
           />
         </FormField>
-        <OffsetRow target="status" offsets={prefs.offsets} disabled={!statusPrefs.enabled} onChange={saveOffsets()} />
-        <SettingRow label="Preview" description="Show the status line with example text.">
-          <Button
-            size="sm"
-            disabled={!statusPrefs.enabled}
-            onClick={() => {
-              void mutateAsync({ overlayStatus: statusPrefs }).then(
-                () => emitWith("status-line", "Overlay status preview"),
-                (error: unknown) => {
-                  console.error("overlays: saving status settings failed", error);
-                },
-              );
-            }}
-          >
-            Show preview
-          </Button>
-        </SettingRow>
+        <SizeRow target="status" scales={prefs.scales} disabled={!statusPrefs.enabled} onChange={saveScales} />
+        <OffsetRow target="status" offsets={prefs.offsets} disabled={!statusPrefs.enabled} onChange={saveOffsets("status")} />
+        <PreviewButton
+          shown={previews.shown.has("status")}
+          disabled={!statusPrefs.enabled}
+          description="Example text that stays up until you hide it, so you can drag the status line."
+          onToggle={() => {
+            previews.set(["status"], !previews.shown.has("status"));
+          }}
+        />
       </SettingsGroup>
 
       <SettingsGroup title="Relic reward overlay">
@@ -300,6 +387,15 @@ export function OverlaysTab() {
             ))}
           </Select>
         </FormField>
+        <SizeRow
+          target={TARGET.reward}
+          scales={prefs.scales}
+          disabled={!prefs.rewardEnabled}
+          onChange={saveScales}
+          onCommit={() => {
+            previews.refresh(["reward"]);
+          }}
+        />
         <OffsetRow target={TARGET.reward} offsets={prefs.offsets} disabled={!prefs.rewardEnabled} onChange={saveOffsets("reward")} />
         <PreviewButton
           shown={previews.shown.has("reward")}
@@ -352,6 +448,7 @@ export function OverlaysTab() {
             ))}
           </Select>
         </FormField>
+        <SizeRow target={TARGET.pick} scales={prefs.scales} disabled={!prefs.relicPickEnabled} onChange={saveScales} />
         <OffsetRow target={TARGET.pick} offsets={prefs.offsets} disabled={!prefs.relicPickEnabled} onChange={saveOffsets("pick")} />
         <PreviewButton
           shown={previews.shown.has("pick")}
@@ -371,6 +468,7 @@ export function OverlaysTab() {
             set({ rivenEnabled: on });
           }}
         />
+        <SizeRow target={TARGET.riven} scales={prefs.scales} disabled={!prefs.rivenEnabled} onChange={saveScales} />
         <OffsetRow target={TARGET.riven} offsets={prefs.offsets} disabled={!prefs.rivenEnabled} onChange={saveOffsets("riven")} />
         <PreviewButton
           shown={previews.shown.has("riven")}

@@ -79,11 +79,12 @@ function OrderTable({
       .catch(() => toast({ title: "Could not copy the whisper", tone: "danger" }));
   };
   const columns: Array<TableColumn<WfmPublicOrder>> = [
-    { id: "price", header: "Price", align: "end", cell: (o) => <span className="font-semibold tabular-nums">{fmt(o.platinum)}p</span> },
-    { id: "qty", header: "Qty", align: "end", cell: (o) => <span className="tabular-nums">{o.quantity}</span> },
+    { id: "price", header: "Price", width: "sm", align: "end", cell: (o) => <span className="font-semibold tabular-nums">{fmt(o.platinum)}p</span> },
+    { id: "qty", header: "Qty", width: "xs", align: "end", cell: (o) => <span className="tabular-nums">{o.quantity}</span> },
     {
       id: "status",
       header: "Status",
+      width: "md",
       cell: (o) => <span className={STATUS_CLASS[o.user.status] ?? "text-muted"}>{statusLabel(o.user.status)}</span>,
     },
     { id: "player", header: "Player", cell: (o) => <span className="block max-w-32 truncate">{o.user.ingameName}</span> },
@@ -92,6 +93,7 @@ function OrderTable({
           {
             id: "rank",
             header: "Rank",
+            width: "sm" as const,
             align: "end" as const,
             cell: (o: WfmPublicOrder) => <span className="tabular-nums">{o.mod_rank ?? "—"}</span>,
           },
@@ -100,6 +102,7 @@ function OrderTable({
     {
       id: "actions",
       header: "Actions",
+      width: "md",
       hideHeader: true,
       cell: (o) => (
         <span className="flex justify-end gap-1">

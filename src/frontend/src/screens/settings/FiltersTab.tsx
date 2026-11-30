@@ -15,10 +15,16 @@ import { PresetList } from "../../patterns/PresetBar";
 import { FormField, Input, Select } from "../../primitives/forms";
 import { SettingsGroup, SwitchRow, useSettingsFile } from "./parts";
 
+/** Every page with presets, in navigation order. */
 const PAGES: ReadonlyArray<{ value: PresetModule; label: string }> = [
-  { value: "inventory", label: "Inventory" },
-  { value: "foundry", label: "Foundry" },
-  { value: "relics", label: "Relic browser" },
+  { value: "inventory", label: "Inventory: Items" },
+  { value: "sets", label: "Inventory: Prime Sets" },
+  { value: "mods", label: "Inventory: Mods & Arcanes" },
+  { value: "foundry", label: "Foundry: Equipment" },
+  { value: "syndicates", label: "Foundry: Syndicates" },
+  { value: "relics", label: "Relics: Browser" },
+  { value: "planner", label: "Relics: Planner" },
+  { value: "market", label: "Market: Listings" },
 ];
 
 /** What "Changed recently" covers in Inventory: the filter, the recent sort and the change badges. */
@@ -120,7 +126,7 @@ export function FiltersTab() {
         />
         <FormField layout="row" label="Page" description="Manage saved and pinned presets for one page.">
           <Select
-            className="w-48"
+            className="w-56"
             value={page}
             onChange={(event) => {
               setPage(event.target.value as PresetModule);

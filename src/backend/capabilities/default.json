@@ -2,7 +2,16 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capability for the main window and overlay",
-  "windows": ["main", "relic-overlay", "relic-overlay-solid", "modular-popout", "changelog-popout", "riven-overlay", "relic-pick-overlay", "overlay-status"],
+  "windows": [
+    "main",
+    "relic-overlay",
+    "relic-overlay-solid",
+    "modular-popout",
+    "changelog-popout",
+    "riven-overlay",
+    "relic-pick-overlay",
+    "overlay-status"
+  ],
   "permissions": [
     "core:default",
     "opener:default",
@@ -19,6 +28,7 @@
     "core:window:allow-show",
     "core:window:allow-set-position",
     "core:window:allow-set-size",
+    "core:window:allow-set-min-size",
     "core:window:allow-set-always-on-top",
     "core:window:allow-set-focus",
     "core:window:allow-unminimize",

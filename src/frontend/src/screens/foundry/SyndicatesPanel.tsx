@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl, useSyndicateStores } from "../../api/catalog";
 import { useCraftableItems } from "../../api/foundry";
 import {
+  DEFAULT_SYNDICATE_FILTERS,
   groupByTier,
   itemStatus,
   rankNumber,
@@ -10,13 +11,17 @@ import {
   SYNDICATE_GROUPS,
   SYNDICATE_META,
   syndicateGroup,
+  syndicatePresetCodec,
   type Ownership,
+  type SyndicateFilters,
   type SyndicateGroup,
   type SyndicateItem,
   type TierGroup,
 } from "../../domain/completionist";
 import { percent } from "../../domain/foundry";
+import { useFilterPresets } from "../../api/presets";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
+import { PresetBar } from "../../patterns/PresetBar";
 import { Button } from "../../primitives/actions";
 import { Alert, Chip, EmptyState, ProgressBar, Skeleton, domainTone } from "../../primitives/display";
 import { SearchInput } from "../../primitives/forms";
@@ -100,25 +105,24 @@ export function SyndicatesPanel({ group, ownership, onOpen }: Props) {
   const baseUrl = useImageBaseUrl();
   const { tracked, toggleTrack } = useCraftInfo(NO_OPEN);
   const [cardScale] = useCardScale("foundry");
-  const [selected, setSelected] = useState<string | null>(null);
-  const [merchant, setMerchant] = useState<string | null>(null);
-  const [rank, setRank] = useState<string | null>(null);
-  const [search, setSearch] = useState("");
-  const [missingOnly, setMissingOnly] = useState(false);
+  const [filters, setFilters] = useState<SyndicateFilters>(DEFAULT_SYNDICATE_FILTERS);
+  const { syndicate: selected, merchant, rank, search, missingOnly } = filters;
+  const set = (patch: Partial<SyndicateFilters>) => {
+    setFilters({ ...filters, ...patch });
+  };
 
   // Switching group in the navigator starts on its first syndicate.
   const [seenGroup, setSeenGroup] = useState(group);
   if (seenGroup !== group) {
     setSeenGroup(group);
-    setSelected(null);
-    setMerchant(null);
-    setRank(null);
-    setSearch("");
+    setFilters({ ...DEFAULT_SYNDICATE_FILTERS, missingOnly });
   }
 
   const craftById = useMemo(() => new Map((craftable.data ?? []).map((i) => [i.unique_name, i])), [craftable.data]);
   const inGroup = useMemo(() => (stores.data ?? []).filter((s) => syndicateGroup(s.name) === group), [stores.data, group]);
   const active = inGroup.find((s) => s.name === selected) ?? inGroup[0];
+  // Clearing keeps the open syndicate: only its filters go back.
+  const presets = useFilterPresets(syndicatePresetCodec, filters, setFilters, { ...DEFAULT_SYNDICATE_FILTERS, syndicate: selected });
   const allTiers = useMemo(() => (active ? groupByTier(active, ownership, { search: "", missingOnly: false }) : []), [active, ownership]);
   const tiers = useMemo(
     () =>
@@ -190,7 +194,6 @@ export function SyndicatesPanel({ group, ownership, onOpen }: Props) {
   }
   if (!active) return null;
 
-  const filtered = search !== "" || missingOnly || merchant !== null || rank !== null;
   const progress = storeProgress(active, ownership);
   const pct = percent({ done: progress.complete, total: progress.total });
 
@@ -198,10 +201,7 @@ export function SyndicatesPanel({ group, ownership, onOpen }: Props) {
     <Tabs
       selectedKey={active.name}
       onSelectionChange={(name) => {
-        setSelected(name);
-        setMerchant(null);
-        setRank(null);
-        setSearch("");
+        setFilters({ ...DEFAULT_SYNDICATE_FILTERS, syndicate: name, missingOnly });
       }}
       className="min-h-0 flex-1 gap-0"
     >
@@ -227,12 +227,19 @@ export function SyndicatesPanel({ group, ownership, onOpen }: Props) {
                 label={`Search ${store.name}`}
                 placeholder="Search items…"
                 value={search}
-                onValueChange={setSearch}
+                onValueChange={(next) => {
+                  set({ search: next });
+                }}
                 size="sm"
                 className="w-72"
               />
               <div role="group" aria-label="Filters" className="flex flex-wrap gap-1">
-                <Chip active={missingOnly} onActiveChange={setMissingOnly}>
+                <Chip
+                  active={missingOnly}
+                  onActiveChange={(next) => {
+                    set({ missingOnly: next });
+                  }}
+                >
                   Missing only
                 </Chip>
               </div>
@@ -243,8 +250,7 @@ export function SyndicatesPanel({ group, ownership, onOpen }: Props) {
                   options={merchants}
                   value={merchant}
                   onChange={(next) => {
-                    setMerchant(next);
-                    setRank(null);
+                    set({ merchant: next, rank: null });
                   }}
                 />
               )}
@@ -254,27 +260,16 @@ export function SyndicatesPanel({ group, ownership, onOpen }: Props) {
                   allLabel={group === "lab" ? "All categories" : "All ranks"}
                   options={ranks}
                   value={rank}
-                  onChange={setRank}
+                  onChange={(next) => {
+                    set({ rank: next });
+                  }}
                   prefix={(key) => {
                     const n = rankNumber(store.name, key);
                     return n === null ? null : `R${String(n)}`;
                   }}
                 />
               )}
-              {filtered && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
-                    setSearch("");
-                    setMissingOnly(false);
-                    setMerchant(null);
-                    setRank(null);
-                  }}
-                >
-                  Show all
-                </Button>
-              )}
+              <PresetBar model={presets} label="Syndicates" />
             </div>
             <ProgressBar
               name={`${store.name} progress`}

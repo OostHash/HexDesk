@@ -46,15 +46,69 @@ describe("Item window", () => {
     await expect.element(info.getByRole("slider", { name: "Rank" })).toHaveValue("5");
   });
 
-  it("lists the best drops first and shows the rest on request", async () => {
+  it("lists every drop in a table, best chance first", async () => {
     await renderWindow();
     openItemInfo(serration);
     await userEvent.click(dialog("Serration").getByRole("tab", { name: "Drops" }));
-    const drops = page.getByRole("region", { name: "Where to get it" });
-    await expect.element(drops.getByText("Ceres/Hapke (Spy), Rotation C")).toBeVisible();
-    await expect.element(drops.getByText("Scaldra Eradicator", { exact: false })).not.toBeInTheDocument();
-    await userEvent.click(drops.getByRole("button", { name: "Show all 6" }));
-    await expect.element(drops.getByText("Scaldra Eradicator", { exact: false })).toBeVisible();
+    const drops = page.getByRole("table", { name: "Where to get it" });
+    await expect.element(drops.getByRole("columnheader", { name: "Source" })).toBeVisible();
+    await expect.element(drops.getByRole("columnheader", { name: "Chance" })).toBeVisible();
+    await expect.element(drops.getByRole("row").nth(1).getByRole("cell").first()).toHaveTextContent("Ceres/Hapke (Spy), Rotation C");
+    // All six rows, no "Show all".
+    await expect.element(drops.getByText("Scaldra Eradicator", { exact: false })).toBeInTheDocument();
+    expect(drops.getByRole("row").all()).toHaveLength(7);
+    await expect.element(page.getByRole("button", { name: /^Show all/ })).not.toBeInTheDocument();
+  });
+
+  it("shows a weapon's stats, damage and what crafting it takes", async () => {
+    await renderWindow();
+    openItemInfo({ uniqueName: "/Weapons/Soma", name: "Soma", imageName: null, category: "Primary" });
+    const window = dialog("Soma");
+    await expect.element(window.getByText("Rifle · Mastery rank 6")).toBeVisible();
+    await expect.element(window.getByText("Not tradable")).toBeVisible();
+    const stats = window.getByRole("region", { name: "Stats" });
+    await expect.element(stats.getByText("Critical chance")).toBeVisible();
+    await expect.element(stats.getByText("30%")).toBeVisible();
+    await expect.element(window.getByRole("region", { name: "Damage" }).getByText("Slash")).toBeVisible();
+    const components = window.getByRole("table", { name: "Components" });
+    await expect.element(components.getByRole("button", { name: "Orokin Cell" })).toBeVisible();
+    // A component without a catalogue entry still shows, by its path.
+    await expect.element(components.getByText("SomaStock")).toBeVisible();
+    await expect.element(window.getByText("12 hours")).toBeVisible();
+    // Sections a weapon has no data for do not appear.
+    await expect.element(window.getByRole("region", { name: "Abilities" })).not.toBeInTheDocument();
+  });
+
+  it("shows a warframe's stats, passive and abilities", async () => {
+    await renderWindow();
+    openItemInfo({ uniqueName: "/Frames/Rhino", name: "Rhino", imageName: null, category: "Warframes" });
+    const window = dialog("Rhino");
+    await expect.element(window.getByRole("region", { name: "Stats" }).getByText("Armor")).toBeVisible();
+    const abilities = window.getByRole("region", { name: "Abilities" });
+    await expect.element(abilities.getByText("Passive")).toBeVisible();
+    await expect.element(abilities.getByText("Iron Skin")).toBeVisible();
+    await expect.element(window.getByRole("region", { name: "Crafting" })).not.toBeInTheDocument();
+  });
+
+  it("has the same four tabs for every item and says when one is empty", async () => {
+    await renderWindow();
+    openItemInfo({ uniqueName: "/Weapons/Soma", name: "Soma", imageName: null, category: "Primary" });
+    const window = dialog("Soma");
+    const tabs = window.getByRole("tab");
+    await expect.element(tabs.nth(0)).toHaveTextContent("Market");
+    expect(tabs.all().map((t) => t.element().textContent)).toEqual(["Market", "Info", "Relics", "Drops"]);
+    await userEvent.click(window.getByRole("tab", { name: "Market" }));
+    await expect.element(window.getByText("Soma is not traded on warframe.market.")).toBeVisible();
+    await userEvent.click(window.getByRole("tab", { name: "Relics" }));
+    await expect.element(window.getByText("Soma does not drop from relics.")).toBeVisible();
+    await userEvent.click(window.getByRole("tab", { name: "Drops" }));
+    await expect.element(window.getByText("No drop locations are known for Soma.")).toBeVisible();
+  });
+
+  it("shows the first letter when an item has no image", async () => {
+    await renderWindow();
+    openItemInfo({ uniqueName: "/Frames/Rhino", name: "Rhino", imageName: null, category: "Warframes" });
+    await expect.element(dialog("Rhino").getByText("R", { exact: true })).toBeInTheDocument();
   });
 
   it("shows the market at the rank chosen on Info", async () => {

@@ -81,7 +81,75 @@ const ENERGIZE: ItemDetails = {
   wiki_url: "https://wiki.warframe.com/w/Arcane_Energize",
 };
 
-const DETAILS: Record<string, ItemDetails> = { [SERRATION.unique_name]: SERRATION, [ENERGIZE.unique_name]: ENERGIZE };
+const SOMA: ItemDetails = {
+  kind: "weapon",
+  unique_name: "/Weapons/Soma",
+  name: "Soma",
+  type_name: "Rifle",
+  description: "Few weapons are as feared as the Soma.",
+  mastery_req: 6,
+  polarities: ["madurai"],
+  exilus_polarity: null,
+  melee: false,
+  critical_chance: 0.3,
+  critical_multiplier: 3,
+  status_chance: 0.07,
+  fire_rate: 15,
+  magazine_size: 100,
+  reload_time: 3,
+  multishot: 1,
+  trigger: "Auto",
+  total_damage: 12,
+  damage: [
+    { damage_type: "Impact", amount: 1.2 },
+    { damage_type: "Puncture", amount: 4.8 },
+    { damage_type: "Slash", amount: 6 },
+  ],
+  disposition: 2,
+  tradable: false,
+  crafting: {
+    components: [
+      { unique_name: "/Res/Ferrite", count: 500 },
+      { unique_name: "/Res/OrokinCell", count: 2 },
+      { unique_name: "/Unknown/SomaStock", count: 1 },
+    ],
+    build_price: 15_000,
+    build_time: 43_200,
+    build_quantity: null,
+  },
+  wiki_url: "https://wiki.warframe.com/w/Soma",
+};
+
+const RHINO: ItemDetails = {
+  kind: "frame",
+  unique_name: "/Frames/Rhino",
+  name: "Rhino",
+  type_name: "Warframe",
+  description: "Rhino is the heaviest Warframe.",
+  passive: "Heavy landings knock enemies down.",
+  mastery_req: 0,
+  health: 365,
+  shield: 270,
+  armor: 190,
+  energy: 100,
+  sprint_speed: 0.95,
+  aura: ["madurai"],
+  polarities: ["vazarin", "madurai"],
+  abilities: [
+    { name: "Rhino Charge", description: "Charges towards an enemy." },
+    { name: "Iron Skin", description: "Hardens his skin." },
+  ],
+  tradable: false,
+  crafting: null,
+  wiki_url: "https://wiki.warframe.com/w/Rhino",
+};
+
+const DETAILS: Record<string, ItemDetails> = {
+  [SERRATION.unique_name]: SERRATION,
+  [ENERGIZE.unique_name]: ENERGIZE,
+  [SOMA.unique_name]: SOMA,
+  [RHINO.unique_name]: RHINO,
+};
 
 export const cardMeta: Fixture<Record<string, CardMeta>> = { default: () => META, empty: () => ({}) };
 

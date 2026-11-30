@@ -21,6 +21,7 @@ import {
   visibleMods,
   modGroupCounts,
   activeModFilterCount,
+  activeSetFilterCount,
   visibleSets,
   whisper,
   type SetFilters,
@@ -132,6 +133,31 @@ describe("prime sets", () => {
     const c = ctx({ "/ash/bp": 1, "/ash/chassisbp": 1, "/aks/bp": 1 });
     expect(names(visibleSets(sets, f({ missingOne: true }), c))).toEqual(["Aksomati Prime", "Ash Prime"]);
     expect(names(visibleSets(sets, f({ missingOne: true }), ctx({ "/ash/bp": 1 })))).toEqual([]);
+  });
+
+  it("finds sets with spare parts better traded for ducats", () => {
+    const priced = (quantities: Record<string, number>): SetContext => ({
+      ...ctx(quantities),
+      prices: new Map([
+        ["aksomati_prime_barrel", { sell_median: 4 }],
+        ["aksomati_prime_blueprint", { sell_median: 50 }],
+      ]),
+    });
+    const ducats = f({ ducatSpares: true });
+    // The recipe needs two barrels, so only a third one is spare.
+    expect(names(visibleSets(sets, ducats, priced({ "/aks/barrel": 2 })))).toEqual([]);
+    expect(names(visibleSets(sets, ducats, priced({ "/aks/barrel": 3 })))).toEqual(["Aksomati Prime"]);
+    // A spare blueprint is better sold, and a part without a price does not count.
+    expect(names(visibleSets(sets, ducats, priced({ "/aks/bp": 2 })))).toEqual([]);
+    expect(names(visibleSets(sets, ducats, ctx({ "/aks/barrel": 3 })))).toEqual([]);
+    // Same rule as the parts table marks.
+    const aks = sets.find((s) => s.name === "Aksomati Prime");
+    if (!aks) throw new Error("no Aksomati Prime set");
+    expect(setParts(aks, priced({ "/aks/barrel": 3 })).find((p) => p.label === "Barrel")?.better).toBe("ducats");
+    // Combines with the other filters.
+    expect(names(visibleSets(sets, f({ ducatSpares: true, vault: ["vaulted"] }), priced({ "/aks/barrel": 3 })))).toEqual([]);
+    expect(names(visibleSets(sets, f({ ducatSpares: true, dupes: true }), priced({ "/aks/barrel": 3 })))).toEqual(["Aksomati Prime"]);
+    expect(activeSetFilterCount(ducats)).toBe(1);
   });
 
   it("groups sets by the built item's category, else Other", () => {

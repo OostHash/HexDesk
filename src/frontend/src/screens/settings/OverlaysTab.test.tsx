@@ -181,7 +181,7 @@ it("keeps the status overlay settings in their own block", async () => {
     overlayStatus: { enabled: true, durationSeconds: 6 },
     overlayOffsets: { statusX: 10, statusY: -20 },
   });
-  const seen = await heard("status-line");
+  const seen = await heard("status-preview", "status-preview-close");
   await mount(client);
   const status = group("Status");
   const enabled = status.getByRole("switch", { name: "Show status overlay" });
@@ -201,8 +201,36 @@ it("keeps the status overlay settings in their own block", async () => {
 
   await status.getByRole("button", { name: "Show preview" }).click();
   await vi.waitFor(() => {
-    expect(seen).toEqual(["status-line"]);
+    expect(seen).toEqual(["status-preview"]);
   });
+  await status.getByRole("button", { name: "Hide preview" }).click();
+  await vi.waitFor(() => {
+    expect(seen).toEqual(["status-preview", "status-preview-close"]);
+  });
+});
+
+it("saves each overlay's own size", async () => {
+  const { client, saved } = setup({ overlayScales: { riven: 1.2 } });
+  await mount(client);
+  const riven = group("Riven overlay").getByRole("slider", { name: "Size" });
+  await expect.element(riven).toHaveAttribute("aria-valuetext", "120%");
+  await expect.element(group("Relic pick overlay").getByRole("slider", { name: "Size" })).toHaveAttribute("aria-valuetext", "100%");
+  (riven.element() as HTMLElement).focus();
+  await userEvent.keyboard("{ArrowRight}");
+  await vi.waitFor(() => {
+    expect(saved().overlayScales).toEqual({ relic: 1, relicPick: 1, riven: 1.25, status: 1 });
+  });
+});
+
+it("puts every overlay back in its built-in place and size", async () => {
+  const { client, saved } = setup({ overlayOffsets: { relicPickX: 40, rivenY: -30 }, overlayScales: { status: 1.4 } });
+  await mount(client);
+  await group("All overlays").getByRole("button", { name: "Reset layout" }).click();
+  await vi.waitFor(() => {
+    expect(saved().overlayScales).toEqual({ relic: 1, relicPick: 1, riven: 1, status: 1 });
+    expect(saved().overlayOffsets).toMatchObject({ relicPickX: 0, rivenY: 0 });
+  });
+  await expect.element(group("Status").getByRole("slider", { name: "Size" })).toHaveAttribute("aria-valuetext", "100%");
 });
 
 it("shows and hides one preview, and moves it after an offset change", async () => {

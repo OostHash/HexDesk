@@ -127,8 +127,11 @@ pub struct AppState {
     /// Merged bundled + user corrections: path → entry.
     /// Bundled file is embedded at compile time; user file from data dir overrides on a per-path basis.
     pub corrections: HashMap<String, CorrectionEntry>,
-    /// Set by `poke_scan` to bypass the 5-second PID-check cooldown immediately.
+    /// Set by `poke_scan` to look for the game process at once instead of
+    /// waiting for the next look (`src/backend/src/game_watch.rs`).
     pub force_pid_check: Arc<AtomicBool>,
+    /// Whether the game runs, kept by `src/backend/src/game_watch.rs`.
+    pub game_running: Arc<AtomicBool>,
     /// When false, the Relic Pick Overlay is suppressed even when EE.log triggers it.
     pub relic_pick_overlay_enabled: Arc<AtomicBool>,
     /// When false, the reward cards are not read on the fissure reward screen.
