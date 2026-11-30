@@ -6,6 +6,9 @@
 //! requests that failed for a temporary reason, and lets identical GET
 //! requests in flight share one response.
 //!
+//! [`Client::open_socket`] opens a WebSocket connection with the same user
+//! agent and a timeout on every read and write.
+//!
 //! An error status is a response, not an error: the caller knows what a 404
 //! or a 304 means for its source. [`NetError`] is only for requests that got
 //! no response at all.
@@ -13,12 +16,14 @@
 mod error;
 mod flight;
 mod limit;
+mod socket;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub use error::NetError;
 pub use hexdesk_model::{Method, Request, Response};
+pub use socket::Socket;
 
 use error::strip_query;
 use flight::Flights;
@@ -100,6 +105,12 @@ impl Client {
     /// threads that use this client.
     pub fn limit_host(&self, host: &str, interval: Duration) {
         self.inner.limits.set(host, interval);
+    }
+
+    /// Opens a WebSocket connection. `timeout` bounds the connect and every
+    /// later read and write.
+    pub fn open_socket(&self, url: &str, timeout: Duration) -> Result<Socket, NetError> {
+        Socket::open(url, &self.inner.config.user_agent, timeout)
     }
 
     /// Sends `request` with the client's settings.

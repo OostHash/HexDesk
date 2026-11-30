@@ -31,8 +31,6 @@ raw-window-handle = "0.6"
 jiff = "1"
 dirs = "7"
 memchr = "2"
-ureq = { version = "3", features = ["json"] }
-tungstenite = { version = "0.30", features = ["native-tls"] }
 lzma-rs = "0.3"
 hexdesk-blob = { path = "crates/blob" }
 hexdesk-capture = { path = "crates/capture" }

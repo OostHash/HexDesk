@@ -1,7 +1,7 @@
 [package]
 name = "hexdesk-net"
 version.workspace = true
-description = "HexDesk net: every request to an external source, with timeouts, retries, rate limits and shared responses"
+description = "HexDesk net: every request and connection to an external source, with timeouts, retries, rate limits and shared responses"
 authors = ["HexDesk contributors"]
 edition = "2021"
 license = "GPL-3.0-only"
@@ -16,4 +16,5 @@ name = "hexdesk_net"
 [dependencies]
 hexdesk-model = { path = "../model" }
 tracing = "0.1"
+tungstenite = { version = "0.30", features = ["native-tls"] }
 ureq = "3"

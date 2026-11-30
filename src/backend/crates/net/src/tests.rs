@@ -248,3 +248,62 @@ fn a_limited_host_spaces_its_requests() {
     client.send(&Request::get(format!("{url}/b"))).unwrap();
     assert!(started.elapsed() >= Duration::from_millis(300));
 }
+
+/// Keeps the user agent of the WebSocket upgrade request.
+struct RecordAgent(Arc<Mutex<String>>);
+
+impl tungstenite::handshake::server::Callback for RecordAgent {
+    fn on_request(
+        self,
+        request: &tungstenite::handshake::server::Request,
+        response: tungstenite::handshake::server::Response,
+    ) -> Result<
+        tungstenite::handshake::server::Response,
+        tungstenite::handshake::server::ErrorResponse,
+    > {
+        *self.0.lock().unwrap() = request
+            .headers()
+            .get("user-agent")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default()
+            .to_string();
+        Ok(response)
+    }
+}
+
+#[test]
+fn a_socket_sends_and_reads_text_with_the_user_agent() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("ws://{}/socket", listener.local_addr().unwrap());
+    let agent = Arc::new(Mutex::new(String::new()));
+    let seen = Arc::clone(&agent);
+    std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let mut ws = tungstenite::accept_hdr(stream, RecordAgent(seen)).unwrap();
+        let message = ws.read().unwrap();
+        ws.send(message).unwrap();
+    });
+
+    let mut socket = client().open_socket(&url, Duration::from_secs(5)).unwrap();
+    socket.send_text("ping".to_string()).unwrap();
+    assert_eq!(socket.read_text().unwrap().as_deref(), Some("ping"));
+    socket.close();
+    assert!(agent.lock().unwrap().starts_with("HexDesk/"));
+}
+
+#[test]
+fn a_socket_read_times_out_when_nothing_arrives() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("ws://{}/socket", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let _ws = tungstenite::accept(stream).unwrap();
+        std::thread::sleep(Duration::from_secs(2));
+    });
+
+    let mut socket = client()
+        .open_socket(&url, Duration::from_millis(300))
+        .unwrap();
+    let error = socket.read_text().unwrap_err();
+    assert!(matches!(error, NetError::Timeout { .. }), "{error:?}");
+}
