@@ -10,8 +10,8 @@ import {
   type AccentName,
   type DensityName,
   type ThemeName,
-} from "../theme/tokens";
-import { accentAdjusted, customAccent, isHexColor, type CustomAccent } from "../theme/customAccent";
+} from "../theme/tokens.ts";
+import { accentAdjusted, customAccent, isHexColor, type CustomAccent } from "../theme/customAccent.ts";
 
 /**
  * UI preferences: theme, accent, overlay theme, contrast, colour-blind

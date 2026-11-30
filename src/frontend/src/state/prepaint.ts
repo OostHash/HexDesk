@@ -1,4 +1,4 @@
-import { ACCENTS, DEFAULT_THEME, densities, themes } from "../theme/tokens";
+import { ACCENTS, DEFAULT_THEME, densities, themes } from "../theme/tokens.ts";
 import {
   CONTRAST_CHOICES,
   DEFAULT_PREFERENCES,
@@ -6,7 +6,7 @@ import {
   OVERLAY_WINDOW_MARKERS,
   PREFERENCE_KEYS,
   THEME_CHOICES,
-} from "./preferenceSchema";
+} from "./preferenceSchema.ts";
 
 /**
  * The inline <script> that sets the <html> attributes before the first paint,
