@@ -2,25 +2,28 @@
 // warframe.market client
 // ==============================================================================
 //
-// `Wfm` is the single seam to warframe.market. A caller names an endpoint and
-// gets a result; the rate limits, the Bearer-vs-`JWT` auth scheme and the
-// blueprint-slug retry quirk all live behind the interface, not in the
-// command handlers.
+// `Wfm` is the single seam to warframe.market. `hexdesk-market` describes
+// each request and reads each answer; `Wfm` holds the session, keeps the rate
+// limits and the price cache, sends through the app's client and turns
+// failures into the errors the UI shows.
 //
 // What stays *outside* this module, at the Tauri boundary: acquiring a session
 // (the login webview + injected token scrape needs an `AppHandle`), persisting
 // it to the OS keyring, the price-prefetch queue and its event emission, and the
-// multi-source pricing glue. Those speak to the OS or to the app; `Wfm` speaks
-// only WFM.
+// multi-source pricing glue.
 
 use std::collections::VecDeque;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use hexdesk_diag::{debug, info, DiagError, Kind, Source};
+use hexdesk_market::{api, parse, SavedTokens};
 use hexdesk_net::{Method, Request};
 
-const API_BASE: &str = "https://api.warframe.market";
+pub use hexdesk_market::{
+    sanitize_display_name, to_wfm_slug, RivenAttribute as WfmRivenAttribute, Session as WfmSession,
+    WfmItem, WfmTopItem,
+};
 
 /// An answered warframe.market request.
 type Response = hexdesk_net::Response;
@@ -89,86 +92,20 @@ impl ReadBody for Response {
     }
 }
 
-/// The headers every authenticated warframe.market API request carries.
-fn api_headers(req: Request, auth_header: &str) -> Request {
-    req.header("Authorization", auth_header)
-        .header("Content-Type", "application/json")
-        .header("Accept", "application/json")
-        .header("language", "en")
-        .header("platform", "pc")
+/// The path of a warframe.market URL, for the log.
+fn path_of(url: &str) -> &str {
+    url.strip_prefix(api::API_BASE).unwrap_or(url)
 }
 
-/// A request for a method that carries a body.
-fn with_body(method: &str, url: &str, body: Vec<u8>) -> Request {
-    let method = match method {
-        "PUT" => Method::Put,
-        "PATCH" => Method::Patch,
-        _ => Method::Post,
-    };
-    Request {
-        method,
-        url: url.to_string(),
-        headers: Vec::new(),
-        body: Some(body),
+/// The method as the log names it.
+fn method_name(method: Method) -> &'static str {
+    match method {
+        Method::Get => "GET",
+        Method::Post => "POST",
+        Method::Put => "PUT",
+        Method::Patch => "PATCH",
+        Method::Delete => "DELETE",
     }
-}
-
-// ==============================================================================
-// Wire types
-// ==============================================================================
-
-/// The warframe.market login state — a token bundle, never the credentials that
-/// produced it. Held in memory only; the boundary persists it to the keyring.
-#[derive(serde::Serialize, serde::Deserialize, Clone)]
-pub struct WfmSession {
-    pub access_token: String,
-    pub refresh_token: String,
-    pub client_id: String,
-    pub device_id: String,
-    pub username: String,
-    pub status: String, // "online" | "ingame" | "invisible" | "offline"
-    /// v1 JWT captured from the Authorization response header during signin.
-    /// v1 endpoints (/v1/auctions/create etc.) require this; they reject v2 OAuth Bearer tokens.
-    #[serde(default)]
-    pub v1_jwt: String,
-}
-
-impl WfmSession {
-    pub fn auth_header(&self) -> String {
-        format!("Bearer {}", self.access_token)
-    }
-    /// Auth header for v1 WFM endpoints. WFM v1 uses "JWT <token>" scheme, not Bearer.
-    pub fn v1_auth_header(&self) -> String {
-        if !self.v1_jwt.is_empty() {
-            format!("JWT {}", self.v1_jwt)
-        } else {
-            format!("Bearer {}", self.access_token)
-        }
-    }
-}
-
-#[derive(serde::Serialize)]
-pub struct WfmItem {
-    pub id: String,
-    pub item_name: String,
-    pub url_name: String,
-}
-
-#[derive(serde::Deserialize)]
-pub struct WfmRivenAttribute {
-    url_name: String,
-    positive: bool,
-    value: f64,
-}
-
-#[derive(serde::Serialize, serde::Deserialize, Clone)]
-pub struct WfmTopItem {
-    pub name: String,
-    pub url_name: String,
-    pub image_name: Option<String>,
-    pub unit_price: u32,     // median sell price (plat)
-    pub daily_volume: f64,   // average trades/day over last 7 days
-    pub total_value_7d: u64, // unit_price × total volume over 7 days
 }
 
 // ==============================================================================
@@ -287,87 +224,51 @@ impl Wfm {
         }
     }
 
-    // ── Request building (internal) ───────────────────────────────────────────
-
-    fn call(&self, method: &str, path: &str, auth_header: &str) -> Result<Response, HttpError> {
-        let url = format!("{}{}", API_BASE, path);
+    /// Sends a request that acts for the user or reads an API resource, and
+    /// logs it.
+    fn call(&self, request: Request) -> Result<Response, HttpError> {
         let started = Instant::now();
-        let request = match method {
-            "GET" => Request::get(&url),
-            "DELETE" => Request {
-                method: Method::Delete,
-                ..Request::get(&url)
-            },
-            _ => with_body(method, &url, Vec::new()),
-        };
-        let result = send(&api_headers(request, auth_header));
-        log_request(method, path, started, &result);
-        result
-    }
-
-    fn send_json(
-        &self,
-        method: &str,
-        path: &str,
-        auth_header: &str,
-        body: impl serde::Serialize,
-    ) -> Result<Response, HttpError> {
-        let url = format!("{}{}", API_BASE, path);
-        let started = Instant::now();
-        let result = match serde_json::to_vec(&body) {
-            Ok(body) => send(&api_headers(with_body(method, &url, body), auth_header)),
-            Err(e) => Err(HttpError::Transport {
-                url: strip_query(&url).to_string(),
-                error: hexdesk_net::NetError::Invalid {
-                    url: strip_query(&url).to_string(),
-                    message: e.to_string(),
-                },
-            }),
-        };
-        log_request(method, path, started, &result);
+        let result = send(&request);
+        log_request(
+            method_name(request.method),
+            path_of(&request.url),
+            started,
+            &result,
+        );
         result
     }
 
     // ── Auth derivation (internal) ────────────────────────────────────────────
 
-    /// Bearer auth header, or an error when there is no session.
-    fn auth(&self) -> Result<String, DiagError> {
+    /// Reads the session, or an error when there is none.
+    fn with_session<T>(&self, f: impl FnOnce(&WfmSession) -> T) -> Result<T, DiagError> {
         self.session
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .as_ref()
-            .map(|s| s.auth_header())
+            .map(f)
             .ok_or_else(not_logged_in)
+    }
+
+    /// Bearer auth header, or an error when there is no session.
+    fn auth(&self) -> Result<String, DiagError> {
+        self.with_session(WfmSession::auth_header)
     }
 
     /// v1 ("JWT ...") auth header, or an error when there is no session.
     fn v1_auth(&self) -> Result<String, DiagError> {
-        self.session
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-            .map(|s| s.v1_auth_header())
-            .ok_or_else(not_logged_in)
+        self.with_session(WfmSession::v1_auth_header)
     }
 
-    /// Bearer auth header when logged in, or `None` — for read endpoints that
-    /// work anonymously but return richer data with a session.
+    /// Bearer auth header when logged in, for read endpoints that work
+    /// anonymously but return richer data with a session.
     fn auth_opt(&self) -> Option<String> {
-        self.session
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-            .map(|s| s.auth_header())
+        self.auth().ok()
     }
 
     /// The raw access token, or an error when there is no session.
     fn access_token(&self) -> Result<String, DiagError> {
-        self.session
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-            .map(|s| s.access_token.clone())
-            .ok_or_else(not_logged_in)
+        self.with_session(|s| s.access_token.clone())
     }
 
     // ── Session lifecycle ─────────────────────────────────────────────────────
@@ -382,29 +283,13 @@ impl Wfm {
 
     /// (username, status) for the current session, or None if not logged in.
     pub fn identity(&self) -> Option<(String, String)> {
-        self.session
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-            .map(|s| (s.username.clone(), s.status.clone()))
+        self.with_session(|s| (s.username.clone(), s.status.clone()))
+            .ok()
     }
 
-    /// Serialize the current token bundle to the JSON shape the boundary saves.
+    /// The current token bundle as the JSON the boundary saves.
     pub fn token_json(&self) -> Option<String> {
-        self.session
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
-            .map(|s| {
-                serde_json::json!({
-                    "accessToken":  s.access_token,
-                    "refreshToken": s.refresh_token,
-                    "clientId":     s.client_id,
-                    "deviceId":     s.device_id,
-                    "v1Jwt":        s.v1_jwt,
-                })
-                .to_string()
-            })
+        self.with_session(WfmSession::token_json).ok()
     }
 
     /// Overwrite the in-memory status so `identity()` reflects a status change.
@@ -419,147 +304,76 @@ impl Wfm {
         }
     }
 
-    /// GET /v2/me with a Bearer token and return the parsed body. The three
-    /// callers that validate a token *before* it lives in the session can't route
-    /// through `self.call` (which reads the token from the session), so they share
-    /// this instead. `err_ctx` prefixes the failure string each caller wants.
+    /// GET /v2/me with a token that may not be in the session yet. `err_ctx`
+    /// prefixes the failure each caller reports.
     fn me(
         &self,
         access_token: &str,
         err_ctx: &'static str,
     ) -> Result<serde_json::Value, DiagError> {
         self.wait();
-        let url = format!("{}/v2/me", API_BASE);
-        send(
-            &Request::get(&url)
-                .header("Authorization", format!("Bearer {}", access_token))
-                .header("language", "en")
-                .header("platform", "pc"),
-        )
-        .map_err(fail(err_ctx))?
-        .into_json()
-        .map_err(unreadable)
+        send(&api::me(access_token))
+            .map_err(fail(err_ctx))?
+            .into_json()
+            .map_err(unreadable)
     }
 
     /// Restore a session from a saved token JSON string, validating via /v2/me.
     /// Returns (username, status).
     pub fn restore_from_json(&self, jwt: &str) -> Result<(String, String), DiagError> {
-        // Backward compat: an old save was the bare access token, not a JSON bundle.
-        let data: serde_json::Value =
-            serde_json::from_str(jwt).unwrap_or_else(|_| serde_json::json!({ "accessToken": jwt }));
-        let access_token = data["accessToken"].as_str().unwrap_or(jwt).to_string();
-        let refresh_token = data["refreshToken"].as_str().unwrap_or("").to_string();
-        let client_id = data["clientId"].as_str().unwrap_or("").to_string();
-        let device_id = data["deviceId"].as_str().unwrap_or("").to_string();
-        let v1_jwt = data["v1Jwt"].as_str().unwrap_or("").to_string();
-
-        let json = self.me(&access_token, "Saved session could not be restored")?;
-        let username = json["data"]["ingameName"]
-            .as_str()
-            .unwrap_or("Tenno")
-            .to_string();
-        let status = json["data"]["status"]
-            .as_str()
-            .unwrap_or("offline")
-            .to_string();
-
-        self.set_session(WfmSession {
-            access_token,
-            refresh_token,
-            client_id,
-            device_id,
-            username: username.clone(),
-            status: status.clone(),
-            v1_jwt,
-        });
+        let tokens = SavedTokens::parse(jwt);
+        let json = self.me(&tokens.access_token, "Saved session could not be restored")?;
+        let (username, status) = parse::me(&json);
+        self.set_session(tokens.into_session(username.clone(), status.clone()));
         Ok((username, status))
     }
 
-    /// Log in via v1 signin (current recommended method per WFM Discord).
-    /// The token arrives in the set-cookie header as "JWT=eyJ...".
-    /// Returns the ingame username.
+    /// Log in via the v1 sign-in. Returns the in-game username.
     pub fn login(&self, email: &str, password: &str) -> Result<String, DiagError> {
-        let body = serde_json::json!({ "email": email, "password": password });
         self.wait();
-        let url = format!("{}/v1/auth/signin", API_BASE);
-        let request = with_body("POST", &url, body.to_string().into_bytes())
-            .header("Content-Type", "application/json")
-            .header("Authorization", "JWT");
-        let resp = send(&request).map_err(fail("Sign-in failed"))?;
-
+        let resp = send(&api::sign_in(email, password)).map_err(fail("Sign-in failed"))?;
         let token = resp
             .header("set-cookie")
-            .and_then(|h| h.split(';').next())
-            .and_then(|s| s.strip_prefix("JWT="))
-            .map(|s| s.to_string())
+            .and_then(parse::sign_in_token)
             .ok_or_else(|| invalid("Sign-in failed: warframe.market sent no JWT cookie"))?;
-
         let json: serde_json::Value = resp.into_json().map_err(unreadable)?;
-        let username = json["payload"]["user"]["ingame_name"]
-            .as_str()
-            .unwrap_or("Tenno")
-            .to_string();
-        let status = json["payload"]["user"]["status"]
-            .as_str()
-            .unwrap_or("offline")
-            .to_string();
-
-        self.set_session(WfmSession {
-            v1_jwt: token.clone(), // v1 login: JWT is the auth token for v1 endpoints
-            access_token: token,
-            refresh_token: String::new(),
-            client_id: String::new(),
-            device_id: String::new(),
-            username: username.clone(),
-            status,
-        });
+        let (username, status) = parse::sign_in_user(&json);
+        // The v1 sign-in JWT is the token for both APIs.
+        let tokens = SavedTokens {
+            access_token: token.clone(),
+            v1_jwt: token,
+            ..SavedTokens::default()
+        };
+        self.set_session(tokens.into_session(username.clone(), status));
         Ok(username)
     }
 
     /// Use the stored refresh token to silently mint a new access token.
     pub fn refresh(&self) -> Result<(), DiagError> {
-        let (refresh_token, client_id, device_id) = {
-            let lock = self.session.lock().unwrap_or_else(|e| e.into_inner());
-            let s = lock.as_ref().ok_or_else(not_logged_in)?;
+        let (refresh_token, client_id, device_id) = self.with_session(|s| {
             (
                 s.refresh_token.clone(),
                 s.client_id.clone(),
                 s.device_id.clone(),
             )
-        };
+        })?;
         if refresh_token.is_empty() {
             return Err(invalid(
                 "Session could not be refreshed: the saved session has no refresh token",
             ));
         }
-        let body = serde_json::json!({
-            "grantType": "refresh_token",
-            "clientId": client_id,
-            "deviceId": device_id,
-            "refreshToken": refresh_token,
-        });
         self.wait();
-        let url = format!("{}/auth/refresh", API_BASE);
-        let request = with_body("POST", &url, body.to_string().into_bytes())
-            .header("Content-Type", "application/json");
-        let json: serde_json::Value = send(&request)
+        let json: serde_json::Value = send(&api::refresh(&refresh_token, &client_id, &device_id))
             .map_err(fail("Session could not be refreshed"))?
             .into_json()
             .map_err(unreadable)?;
-        let new_access = json["data"]["accessToken"]
-            .as_str()
-            .ok_or_else(|| {
-                invalid("Session could not be refreshed: the answer has no access token")
-            })?
-            .to_string();
-        let new_refresh = json["data"]["refreshToken"]
-            .as_str()
-            .unwrap_or(&refresh_token)
-            .to_string();
+        let (access, refresh) = parse::refreshed(&json, &refresh_token).ok_or_else(|| {
+            invalid("Session could not be refreshed: the answer has no access token")
+        })?;
         let mut lock = self.session.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(s) = lock.as_mut() {
-            s.access_token = new_access;
-            s.refresh_token = new_refresh;
+            s.access_token = access;
+            s.refresh_token = refresh;
         }
         Ok(())
     }
@@ -569,10 +383,7 @@ impl Wfm {
     pub fn fetch_status(&self) -> Result<String, DiagError> {
         let token = self.access_token()?;
         let json = self.me(&token, "Status could not be loaded")?;
-        Ok(json["data"]["status"]
-            .as_str()
-            .unwrap_or("offline")
-            .to_string())
+        Ok(parse::me(&json).1)
     }
 
     /// Set WFM online status via WebSocket. Connects, authenticates, sends the
@@ -583,45 +394,38 @@ impl Wfm {
             return Err(invalid("Status must be online, ingame or invisible"));
         }
         let token = self.access_token()?;
-        let status_for_ws = status.to_string();
 
         let mut ws = crate::net::client()
-            .open_socket("wss://ws.warframe.market/socket", Duration::from_secs(5))
+            .open_socket(api::SOCKET_URL, Duration::from_secs(5))
             .map_err(fail_other(
                 "Status could not be set: WebSocket connection failed",
             ))?;
 
         let send = |ws: &mut hexdesk_net::Socket, route: &str, payload: serde_json::Value| {
-            let msg =
-                serde_json::json!({ "route": route, "payload": payload, "id": route }).to_string();
-            ws.send_text(msg).map_err(fail_other(
-                "Status could not be set: WebSocket message could not be sent",
-            ))
+            ws.send_text(api::socket_message(route, payload))
+                .map_err(fail_other(
+                    "Status could not be set: WebSocket message could not be sent",
+                ))
         };
 
-        let wait_for = |ws: &mut hexdesk_net::Socket,
-                        ok_route: &str,
-                        err_route: &str|
-         -> Result<(), DiagError> {
+        let wait_for = |ws: &mut hexdesk_net::Socket, command: &str| -> Result<(), DiagError> {
+            let (ok_route, err_route) = (format!("{command}:ok"), format!("{command}:error"));
             for _ in 0..20 {
                 match ws.read_text() {
-                    Ok(Some(text)) => {
-                        let v: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
-                        let route = v["route"].as_str().unwrap_or("");
-                        if route == ok_route {
-                            return Ok(());
-                        }
-                        if route == err_route {
+                    Ok(Some(text)) => match parse::socket_answer(&text, &ok_route, &err_route) {
+                        Some(Ok(())) => return Ok(()),
+                        Some(Err(answer)) => {
                             return Err(DiagError::new(
                                 Source::Market,
                                 Kind::Invalid,
                                 "Status could not be set: warframe.market answered with an error",
                             )
-                            .with("route", route)
-                            .caused_by_text(format!("payload: {}", v["payload"]))
+                            .with("route", err_route.as_str())
+                            .caused_by_text(format!("payload: {}", answer["payload"]))
                             .log());
                         }
-                    }
+                        None => {}
+                    },
                     Ok(None) => {}
                     Err(e) => {
                         return Err(fail_other(
@@ -635,31 +439,18 @@ impl Wfm {
                 Kind::Timeout,
                 "Status could not be set: no answer from warframe.market within 20 messages",
             )
-            .with("expected_route", ok_route)
+            .with("expected_route", ok_route.as_str())
             .log())
         };
 
         send(
             &mut ws,
-            "@wfm|cmd/auth/signIn",
+            api::SOCKET_SIGN_IN,
             serde_json::json!({ "token": token }),
         )?;
-        wait_for(
-            &mut ws,
-            "@wfm|cmd/auth/signIn:ok",
-            "@wfm|cmd/auth/signIn:error",
-        )?;
-
-        send(
-            &mut ws,
-            "@wfm|cmd/status/set",
-            serde_json::json!({ "status": status_for_ws, "duration": 21600 }),
-        )?;
-        wait_for(
-            &mut ws,
-            "@wfm|cmd/status/set:ok",
-            "@wfm|cmd/status/set:error",
-        )?;
+        wait_for(&mut ws, api::SOCKET_SIGN_IN)?;
+        send(&mut ws, api::SOCKET_SET_STATUS, api::status_payload(status))?;
+        wait_for(&mut ws, api::SOCKET_SET_STATUS)?;
 
         ws.close();
         self.set_cached_status(status.to_string());
@@ -677,89 +468,22 @@ impl Wfm {
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth_opt();
         self.wait();
-        let url = format!("{}/v2/orders/item/{}", API_BASE, url_name);
-        let mut req = Request::get(&url)
-            .header("language", "en")
-            .header("platform", "pc");
-        if let Some(ref h) = auth {
-            req = req.header("Authorization", h.as_str());
-        }
-        let json: serde_json::Value = send(&req)
+        let json: serde_json::Value = send(&api::item_orders(url_name, auth.as_deref()))
             .map_err(fail("Item orders could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
-
-        // Present orders best-first: ingame sellers before online before offline,
-        // then cheapest sell / richest buy.
-        fn status_rank(o: &serde_json::Value) -> u8 {
-            match o["user"]["status"].as_str().unwrap_or("offline") {
-                "ingame" => 0,
-                "online" => 1,
-                _ => 2,
-            }
-        }
-        let all_orders = json["data"].as_array().cloned().unwrap_or_default();
-        let orders: Vec<serde_json::Value> = if let Some(rank) = mod_rank {
-            all_orders
-                .into_iter()
-                .filter(|o| {
-                    o["rank"]
-                        .as_u64()
-                        .map(|r| r as u32 == rank)
-                        .unwrap_or(false)
-                })
-                .collect()
-        } else {
-            all_orders
-        };
-        let mut sell: Vec<serde_json::Value> = orders
-            .iter()
-            .filter(|o| o["type"] == "sell")
-            .cloned()
-            .collect();
-        sell.sort_by(|a, b| {
-            status_rank(a).cmp(&status_rank(b)).then_with(|| {
-                a["platinum"]
-                    .as_i64()
-                    .unwrap_or(999_999)
-                    .cmp(&b["platinum"].as_i64().unwrap_or(999_999))
-            })
-        });
-        let mut buy: Vec<serde_json::Value> = orders
-            .iter()
-            .filter(|o| o["type"] == "buy")
-            .cloned()
-            .collect();
-        buy.sort_by(|a, b| {
-            status_rank(a).cmp(&status_rank(b)).then_with(|| {
-                b["platinum"]
-                    .as_i64()
-                    .unwrap_or(0)
-                    .cmp(&a["platinum"].as_i64().unwrap_or(0))
-            })
-        });
-        Ok(serde_json::json!({
-            "sell": sell.into_iter().take(15).collect::<Vec<_>>(),
-            "buy": buy.into_iter().take(15).collect::<Vec<_>>(),
-        }))
+        Ok(parse::orders_best_first(&json, mod_rank))
     }
 
     /// 90-day daily price statistics for an item (for the chart).
     pub fn item_statistics(&self, url_name: &str) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth_opt();
         self.wait();
-        let url = format!("{}/v1/items/{}/statistics", API_BASE, url_name);
-        let mut req = Request::get(&url)
-            .header("language", "en")
-            .header("platform", "pc");
-        if let Some(ref h) = auth {
-            req = req.header("Authorization", h.as_str());
-        }
-        let json: serde_json::Value = send(&req)
+        let json: serde_json::Value = send(&api::statistics(url_name, auth.as_deref()))
             .map_err(fail("Item statistics could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
-        Ok(json["payload"]["statistics_closed"]["90days"].clone())
+        Ok(parse::ninety_days(&json))
     }
 
     /// The internal WFM item detail for a slug (needed to create orders). The
@@ -767,7 +491,7 @@ impl Wfm {
     pub fn item_info(&self, url_name: &str) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth_opt().unwrap_or_default();
         self.wait();
-        self.call("GET", &format!("/v2/items/{}", url_name), &auth)
+        self.call(api::item_info(url_name, &auth))
             .map_err(fail("Item info could not be loaded"))?
             .into_json::<serde_json::Value>()
             .map_err(unreadable)
@@ -779,7 +503,7 @@ impl Wfm {
         let auth = self.auth()?;
         self.wait();
         let json: serde_json::Value = self
-            .call("GET", "/v2/orders/my", &auth)
+            .call(api::my_orders(&auth))
             .map_err(fail("Your orders could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
@@ -797,19 +521,14 @@ impl Wfm {
         mod_rank: Option<u32>,
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth()?;
-        let mut body = serde_json::json!({
-            "itemId": item_id, "type": order_type, "platinum": platinum,
-            "quantity": quantity, "visible": visible,
-        });
-        if let Some(rank) = mod_rank {
-            body["rank"] = serde_json::json!(rank);
-        }
         self.wait();
-        self.send_json("POST", "/v2/order", &auth, &body)
-            .map_err(fail("Order could not be created"))?
-            .into_json::<serde_json::Value>()
-            .map_err(unreadable)
-            .map(|j| j["data"].clone())
+        self.call(api::create_order(
+            &auth, item_id, order_type, platinum, quantity, visible, mod_rank,
+        ))
+        .map_err(fail("Order could not be created"))?
+        .into_json::<serde_json::Value>()
+        .map_err(unreadable)
+        .map(|j| j["data"].clone())
     }
 
     /// Update an order's price, quantity, or visibility.
@@ -821,21 +540,21 @@ impl Wfm {
         visible: bool,
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth()?;
-        let body =
-            serde_json::json!({ "platinum": platinum, "quantity": quantity, "visible": visible });
         self.wait();
-        self.send_json("PATCH", &format!("/v2/order/{}", order_id), &auth, &body)
-            .map_err(fail("Order could not be updated"))?
-            .into_json::<serde_json::Value>()
-            .map_err(unreadable)
-            .map(|j| j["data"].clone())
+        self.call(api::update_order(
+            &auth, order_id, platinum, quantity, visible,
+        ))
+        .map_err(fail("Order could not be updated"))?
+        .into_json::<serde_json::Value>()
+        .map_err(unreadable)
+        .map(|j| j["data"].clone())
     }
 
     /// Delete an order.
     pub fn delete_order(&self, order_id: &str) -> Result<(), DiagError> {
         let auth = self.auth()?;
         self.wait();
-        self.call("DELETE", &format!("/v2/order/{}", order_id), &auth)
+        self.call(api::delete_order(&auth, order_id))
             .map_err(fail("Order could not be deleted"))?;
         Ok(())
     }
@@ -848,18 +567,12 @@ impl Wfm {
         quantity: u32,
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth()?;
-        let body = serde_json::json!({ "quantity": quantity });
         self.wait();
-        self.send_json(
-            "POST",
-            &format!("/v2/order/{}/close", order_id),
-            &auth,
-            &body,
-        )
-        .map_err(fail("Order could not be closed"))?
-        .into_json::<serde_json::Value>()
-        .map_err(unreadable)
-        .map(|json| json["data"].clone())
+        self.call(api::close_order(&auth, order_id, quantity))
+            .map_err(fail("Order could not be closed"))?
+            .into_json::<serde_json::Value>()
+            .map_err(unreadable)
+            .map(|json| json["data"].clone())
     }
 
     // ── Riven auctions (v1) ───────────────────────────────────────────────────
@@ -884,34 +597,28 @@ impl Wfm {
         is_direct_sell: bool,
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.v1_auth()?;
-        let attrs: Vec<serde_json::Value> = attributes
-            .iter()
-            .map(|a| serde_json::json!({ "url_name": a.url_name, "positive": a.positive, "value": a.value }))
-            .collect();
-        let mut payload = serde_json::json!({
-            "item": {
-                "type": "riven",
-                "weapon_url_name": weapon_url_name,
-                "name": riven_name,
-                "mastery_level": mastery_level,
-                "mod_rank": mod_rank,
-                "re_rolls": re_rolls,
-                "polarity": polarity,
-                "attributes": attrs,
-            },
-            "starting_price": starting_price,
-            "minimal_reputation": minimal_reputation,
-            "note": note,
-            "visible": visible,
-            "is_direct_sell": is_direct_sell,
-        });
-        // WFM v1 requires buyout_price to be present (null = no buyout).
-        payload["buyout_price"] = serde_json::json!(buyout_price);
+        let listing = api::RivenListing {
+            weapon_url_name,
+            riven_name,
+            mastery_level,
+            mod_rank,
+            re_rolls,
+            polarity,
+            attributes,
+        };
+        let terms = api::AuctionTerms {
+            starting_price,
+            buyout_price,
+            minimal_reputation,
+            note,
+            visible,
+            is_direct_sell,
+        };
         self.auction_wait();
-        let resp = self
-            .send_json("POST", "/v1/auctions/create", &auth, payload)
-            .map_err(fail("Riven auction could not be created"))?;
-        resp.into_json().map_err(unreadable)
+        self.call(api::create_riven_auction(&auth, &listing, &terms))
+            .map_err(fail("Riven auction could not be created"))?
+            .into_json()
+            .map_err(unreadable)
     }
 
     /// Switch an auction between Auction and Direct Sale by close-and-recreate
@@ -928,66 +635,37 @@ impl Wfm {
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.v1_auth()?;
 
-        // Fetch the full detail so every field (attributes, polarity, ...) carries over.
         self.auction_wait();
         let entry: serde_json::Value = self
-            .call("GET", &format!("/v1/auctions/entry/{}", auction_id), &auth)
+            .call(api::auction_entry(&auth, auction_id))
             .map_err(fail("Riven auction could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
 
-        let auction = &entry["payload"]["auction"];
-        let item = &auction["item"];
-        let item_payload = serde_json::json!({
-            "type":            "riven",
-            "weapon_url_name": item["weapon_url_name"],
-            "name":            item["name"],
-            "mastery_level":   item["mastery_level"],
-            "mod_rank":        item["mod_rank"],
-            "re_rolls":        item["re_rolls"],
-            "polarity":        item["polarity"],
-            "attributes":      item["attributes"],
-        });
-        let note = auction["note"].as_str().unwrap_or("").to_string();
-        let minimal_reputation = auction["minimal_reputation"].as_u64().unwrap_or(0) as u32;
-
-        // Close the old auction.
         self.auction_wait();
-        self.call(
-            "PUT",
-            &format!("/v1/auctions/entry/{}/close", auction_id),
+        self.call(api::close_auction(&auth, auction_id))
+            .map_err(fail("Riven auction could not be deleted"))?;
+
+        self.auction_wait();
+        self.call(api::recreate_riven_auction(
             &auth,
-        )
-        .map_err(fail("Riven auction could not be deleted"))?;
-
-        // Create the replacement with the chosen type.
-        let mut payload = serde_json::json!({
-            "item":               item_payload,
-            "starting_price":     starting_price,
-            "minimal_reputation": minimal_reputation,
-            "note":               note,
-            "visible":            visible,
-            "is_direct_sell":     new_is_direct_sell,
-        });
-        payload["buyout_price"] = serde_json::json!(buyout_price);
-
-        self.auction_wait();
-        let resp = self
-            .send_json("POST", "/v1/auctions/create", &auth, payload)
-            .map_err(fail("Riven auction could not be created"))?;
-        resp.into_json().map_err(unreadable)
+            &entry,
+            starting_price,
+            buyout_price,
+            visible,
+            new_is_direct_sell,
+        ))
+        .map_err(fail("Riven auction could not be created"))?
+        .into_json()
+        .map_err(unreadable)
     }
 
     /// Close (delete) a riven auction.
     pub fn delete_auction(&self, auction_id: &str) -> Result<(), DiagError> {
         let auth = self.v1_auth()?;
         self.auction_wait();
-        self.call(
-            "PUT",
-            &format!("/v1/auctions/entry/{}/close", auction_id),
-            &auth,
-        )
-        .map_err(fail("Riven auction could not be deleted"))?;
+        self.call(api::close_auction(&auth, auction_id))
+            .map_err(fail("Riven auction could not be deleted"))?;
         Ok(())
     }
 
@@ -1001,16 +679,14 @@ impl Wfm {
         visible: bool,
     ) -> Result<(), DiagError> {
         let auth = self.v1_auth()?;
-        let mut body = serde_json::json!({ "starting_price": starting_price, "visible": visible });
-        body["buyout_price"] =
-            buyout_price.map_or(serde_json::Value::Null, |v| serde_json::json!(v));
         self.auction_wait();
-        self.send_json(
-            "PUT",
-            &format!("/v1/auctions/entry/{}", auction_id),
+        self.call(api::update_auction(
             &auth,
-            body,
-        )
+            auction_id,
+            starting_price,
+            buyout_price,
+            visible,
+        ))
         .map_err(fail("Riven auction could not be updated"))?;
         Ok(())
     }
@@ -1019,41 +695,26 @@ impl Wfm {
     pub fn set_auction_visible(&self, auction_id: &str, visible: bool) -> Result<(), DiagError> {
         let auth = self.v1_auth()?;
         self.auction_wait();
-        self.send_json(
-            "PUT",
-            &format!("/v1/auctions/entry/{}", auction_id),
-            &auth,
-            serde_json::json!({ "visible": visible }),
-        )
-        .map_err(fail("Riven auction visibility could not be changed"))?;
+        self.call(api::set_auction_visible(&auth, auction_id, visible))
+            .map_err(fail("Riven auction visibility could not be changed"))?;
         Ok(())
     }
 
-    /// The current user's riven auctions. Phase 1 hits the profile endpoint
-    /// (visible auctions); phase 2 fetches each stored id not already returned
-    /// (hidden auctions HexDesk created), skipping closed ones.
+    /// The current user's riven auctions: the visible ones from the profile,
+    /// then each stored id the profile did not list (hidden auctions HexDesk
+    /// created), skipping closed ones.
     pub fn my_riven_auctions(&self, stored_ids: &[String]) -> Result<serde_json::Value, DiagError> {
-        let (v1_auth, username) = {
-            let lock = self.session.lock().unwrap_or_else(|e| e.into_inner());
-            let s = lock.as_ref().ok_or_else(not_logged_in)?;
-            (s.v1_auth_header(), s.username.clone())
-        };
+        let (v1_auth, username) =
+            self.with_session(|s| (s.v1_auth_header(), s.username.clone()))?;
 
         self.auction_wait();
-        let profile_resp: serde_json::Value = self
-            .call(
-                "GET",
-                &format!("/v1/profile/{}/auctions", username),
-                &v1_auth,
-            )
+        let profile: serde_json::Value = self
+            .call(api::profile_auctions(&v1_auth, &username))
             .map_err(fail("Your riven auctions could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
 
-        let mut auctions: Vec<serde_json::Value> = profile_resp["payload"]["auctions"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
+        let mut auctions = parse::profile_auctions(&profile);
         let seen_ids: std::collections::HashSet<String> = auctions
             .iter()
             .filter_map(|a| a["id"].as_str().map(|s| s.to_string()))
@@ -1064,23 +725,12 @@ impl Wfm {
                 continue;
             }
             self.auction_wait();
-            let entry: serde_json::Value =
-                match self.call("GET", &format!("/v1/auctions/entry/{}", id), &v1_auth) {
-                    Ok(r) => match r.into_json() {
-                        Ok(j) => j,
-                        Err(_) => continue,
-                    },
-                    Err(_) => continue,
-                };
-            if let Some(auction) = entry["payload"]["auction"].as_object() {
-                if auction
-                    .get("closed")
-                    .and_then(|v| v.as_bool())
-                    .unwrap_or(false)
-                {
-                    continue;
-                }
-                auctions.push(serde_json::Value::Object(auction.clone()));
+            let entry: Option<serde_json::Value> = self
+                .call(api::auction_entry(&v1_auth, id))
+                .ok()
+                .and_then(|r| r.into_json().ok());
+            if let Some(auction) = entry.as_ref().and_then(parse::open_auction) {
+                auctions.push(auction);
             }
         }
         Ok(serde_json::json!({ "payload": { "auctions": auctions } }))
@@ -1088,30 +738,28 @@ impl Wfm {
 
     // ── Item list ─────────────────────────────────────────────────────────────
 
-    /// The full warframe.market item list (v2; v1 /items 404s).
+    /// The full warframe.market item list.
     pub fn items(&self) -> Result<Vec<WfmItem>, DiagError> {
         self.wait();
-        let url = format!("{}/v2/items", API_BASE);
-        let json: serde_json::Value = send(&Request::get(&url))
+        let json: serde_json::Value = send(&api::items())
             .map_err(fail("Item list could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
-        parse_items(&json)
+        parse::items(&json)
+            .ok_or_else(|| invalid("Item list could not be loaded: the answer has no data array"))
     }
 
     // ── Pricing ───────────────────────────────────────────────────────────────
 
-    /// 48-hour median sell price for a slug, or None if unlisted. Uses the 48h
-    /// VWAP when there are ≥3 recent trades, else falls back to the 90-day window.
-    /// Returns Err only for network/parse failures, not for "item not listed" (Ok(None)).
+    /// The price of a slug, or None if unlisted. Err only for network or
+    /// parse failures, not for an item that is not listed.
     #[tracing::instrument(target = "hexdesk::market", level = "debug", skip_all, fields(slug = %slug))]
     pub fn price_for_slug(&self, slug: &str) -> Result<Option<u32>, DiagError> {
         self.wait();
-        let url = format!("{}/v1/items/{}/statistics", API_BASE, slug);
-        match send(&Request::get(&url)) {
+        match send(&api::statistics(slug, None)) {
             Ok(resp) => {
                 let json: serde_json::Value = resp.into_json().map_err(unreadable)?;
-                Ok(price_from_statistics(&json))
+                Ok(parse::price(&json))
             }
             // 404 = item not on WFM, not a transient error — treat as unlisted.
             Err(HttpError::Status { code: 404, .. }) => Ok(None),
@@ -1137,30 +785,12 @@ impl Wfm {
     /// 7-day price + average daily volume for a slug, or None if unlisted / stale.
     pub fn stats_7day(&self, slug: &str) -> Option<(u32, f64)> {
         self.wait();
-        let url = format!("{}/v1/items/{}/statistics", API_BASE, slug);
-        let json: serde_json::Value = send_timeout(&Request::get(&url), Duration::from_secs(10))
-            .ok()?
-            .into_json()
-            .ok()?;
-        let days = json["payload"]["statistics_closed"]["90days"].as_array()?;
-        if days.is_empty() {
-            return None;
-        }
-        let price = days
-            .last()?
-            .get("median")?
-            .as_f64()
-            .map(|f| f.round() as u32)?;
-        let vol_7d: f64 = days
-            .iter()
-            .rev()
-            .take(7)
-            .filter_map(|e| e["volume"].as_f64())
-            .sum();
-        if vol_7d == 0.0 {
-            return None;
-        }
-        Some((price, vol_7d / 7.0))
+        let json: serde_json::Value =
+            send_timeout(&api::statistics(slug, None), Duration::from_secs(10))
+                .ok()?
+                .into_json()
+                .ok()?;
+        parse::week(&json)
     }
 
     /// Prime-set (name, slug) pairs, fetched once per session and cached.
@@ -1186,32 +816,11 @@ impl Wfm {
 
     fn fetch_prime_sets(&self) -> Vec<(String, String)> {
         self.wait();
-        let url = format!("{}/v2/items", API_BASE);
-        let json: serde_json::Value =
-            match send_timeout(&Request::get(&url), Duration::from_secs(15)) {
-                Ok(r) => match r.into_json() {
-                    Ok(v) => v,
-                    Err(_) => return Vec::new(),
-                },
-                Err(_) => return Vec::new(),
-            };
-        let items = match json["data"].as_array() {
-            Some(a) => a,
-            None => return Vec::new(),
-        };
-        items
-            .iter()
-            .filter_map(|item| {
-                let name = sanitize_display_name(item["i18n"]["en"]["name"].as_str()?);
-                let url = item["slug"].as_str()?;
-                let lower = name.to_lowercase();
-                if lower.contains("prime") && lower.ends_with(" set") {
-                    Some((name, url.to_string()))
-                } else {
-                    None
-                }
-            })
-            .collect()
+        send_timeout(&api::items(), Duration::from_secs(15))
+            .ok()
+            .and_then(|r| r.into_json::<serde_json::Value>().ok())
+            .map(|json| parse::prime_sets(&json))
+            .unwrap_or_default()
     }
 
     // ── Price cache ───────────────────────────────────────────────────────────
@@ -1301,95 +910,6 @@ impl Wfm {
     pub fn set_top_items(&self, items: Vec<WfmTopItem>) {
         *self.top_cache.lock().unwrap_or_else(|e| e.into_inner()) = Some((Instant::now(), items));
     }
-}
-
-// ==============================================================================
-// Pure helpers (no session, no network) — the tested core
-// ==============================================================================
-
-/// Convert a display name to a warframe.market URL slug.
-/// E.g. "Ash Prime Neuroptics Blueprint" → "ash_prime_neuroptics_blueprint"
-pub fn to_wfm_slug(name: &str) -> String {
-    name.to_lowercase()
-        .chars()
-        .map(|c| if c == ' ' { '_' } else { c })
-        .filter(|c| c.is_ascii_alphanumeric() || *c == '_')
-        .collect()
-}
-
-/// Warframe uses Private Use Area glyphs for rank pips in some item names.
-/// Standard UI fonts render those glyphs as boxes, so omit them at the boundary.
-pub fn sanitize_display_name(name: &str) -> String {
-    name.chars()
-        .filter(|&c| !('\u{E000}'..='\u{F8FF}').contains(&c) && !c.is_control())
-        .collect::<String>()
-        .trim()
-        .to_string()
-}
-
-/// The items of a warframe.market `/v2/items` answer.
-pub(crate) fn parse_items(json: &serde_json::Value) -> Result<Vec<WfmItem>, DiagError> {
-    let items = json["data"]
-        .as_array()
-        .ok_or_else(|| invalid("Item list could not be loaded: the answer has no data array"))?
-        .iter()
-        .filter_map(|v| {
-            Some(WfmItem {
-                id: v["id"].as_str().unwrap_or("").to_string(),
-                item_name: sanitize_display_name(v["i18n"]["en"]["name"].as_str()?),
-                url_name: v["slug"].as_str()?.to_string(),
-            })
-        })
-        .collect();
-    Ok(items)
-}
-
-/// The price in a warframe.market `/v1/items/{slug}/statistics` answer: the
-/// 48-hour median when there were at least three trades, else the 90-day one.
-pub(crate) fn price_from_statistics(json: &serde_json::Value) -> Option<u32> {
-    let h48 = json["payload"]["statistics_closed"]["48hours"].as_array();
-    let d90 = json["payload"]["statistics_closed"]["90days"].as_array();
-    let vol_48: f64 = h48
-        .map(|arr| arr.iter().filter_map(|e| e["volume"].as_f64()).sum())
-        .unwrap_or(0.0);
-    let p = if vol_48 >= 3.0 {
-        h48.and_then(|arr| trimmed_median_from_stats(arr))
-    } else {
-        None
-    };
-    p.or_else(|| d90.and_then(|arr| trimmed_median_from_stats(arr)))
-}
-
-/// Trimmed median of per-bucket price medians. Drops the cheapest and dearest
-/// 15 % of buckets before taking the median, so a single outlier day (e.g. a mod
-/// listed at 45 834 p) can't skew the price. Falls back to the full-set median
-/// when there are too few points to trim.
-fn trimmed_median_from_stats(arr: &[serde_json::Value]) -> Option<u32> {
-    let mut prices: Vec<f64> = arr
-        .iter()
-        .filter_map(|e| e["median"].as_f64())
-        .filter(|&p| p > 0.0)
-        .collect();
-    if prices.is_empty() {
-        return None;
-    }
-    prices.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let n = prices.len();
-    let cut = (n as f64 * 0.15).floor() as usize;
-    let lo = cut;
-    let hi = n.saturating_sub(cut);
-    let slice = if lo < hi {
-        &prices[lo..hi]
-    } else {
-        &prices[..]
-    };
-    let mid = slice.len() / 2;
-    let median = if slice.len() % 2 == 0 {
-        (slice[mid - 1] + slice[mid]) / 2.0
-    } else {
-        slice[mid]
-    };
-    Some(median.round() as u32)
 }
 
 // ==============================================================================
@@ -1554,32 +1074,6 @@ fn invalid(message: &'static str) -> DiagError {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn slug_lowercases_spaces_and_strips_punctuation() {
-        assert_eq!(
-            to_wfm_slug("Ash Prime Neuroptics Blueprint"),
-            "ash_prime_neuroptics_blueprint"
-        );
-        // Apostrophes and other punctuation are dropped, not replaced.
-        assert_eq!(to_wfm_slug("Vay Hek's Frequency"), "vay_heks_frequency");
-        assert_eq!(to_wfm_slug("Já Prime"), "j_prime"); // non-ascii dropped
-    }
-
-    #[test]
-    fn trimmed_median_ignores_price_outliers() {
-        let bucket = |m: f64| serde_json::json!({ "median": m });
-        // Nine ~10p days plus one 900p outlier — the outlier is trimmed away.
-        let mut arr: Vec<serde_json::Value> = (0..9).map(|_| bucket(10.0)).collect();
-        arr.push(bucket(900.0));
-        assert_eq!(trimmed_median_from_stats(&arr), Some(10));
-        // Too few points to trim → plain median.
-        assert_eq!(
-            trimmed_median_from_stats(&[bucket(5.0), bucket(7.0)]),
-            Some(6)
-        );
-        assert_eq!(trimmed_median_from_stats(&[]), None);
-    }
 
     #[test]
     fn rate_limiter_admits_up_to_limit_then_defers() {

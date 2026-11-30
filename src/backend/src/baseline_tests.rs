@@ -16,7 +16,7 @@ use serde_json::Value;
 
 use hexdesk_catalogue::Catalogue;
 
-use crate::{pricing, rivens, wfcd, wfm, worldstate};
+use crate::{rivens, wfcd, worldstate};
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/baseline")
@@ -161,7 +161,7 @@ fn bulk_prices() {
     let items: Vec<Value> = serde_json::from_value(fixture("pricing/items.json"))
         .expect("the pricing items fixture is a list");
     let (by_name, by_slug) =
-        pricing::parse_bulk_prices(items, &fixture("pricing/price_history_latest.json"));
+        hexdesk_market::bulk::parse(items, &fixture("pricing/price_history_latest.json"));
     assert_snapshot(
         "bulk-prices",
         &serde_json::json!({ "by_name": by_name, "by_slug": by_slug }),
@@ -170,8 +170,8 @@ fn bulk_prices() {
 
 #[test]
 fn market() {
-    let mut items = wfm::parse_items(&fixture("market/items.json"))
-        .unwrap_or_else(|_| panic!("the market items fixture parses"));
+    let mut items = hexdesk_market::parse::items(&fixture("market/items.json"))
+        .expect("the market items fixture parses");
     items.sort_by(|a, b| a.url_name.cmp(&b.url_name));
     assert_snapshot("market-items", &items);
 
@@ -179,7 +179,7 @@ fn market() {
         .into_iter()
         .map(|slug| {
             let stats = fixture(&format!("market/statistics-{slug}.json"));
-            (slug, wfm::price_from_statistics(&stats))
+            (slug, hexdesk_market::parse::price(&stats))
         })
         .collect();
     assert_snapshot("market-prices", &prices);

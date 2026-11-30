@@ -3,7 +3,6 @@ use std::path::PathBuf;
 use tauri::{Emitter, Manager, State};
 
 use crate::app_state::AppState;
-use crate::wfm::to_wfm_slug;
 use crate::{cache, refresh};
 
 /// Delete the bulk price cache and re-fetch from the HexDeskPricing mirror.
@@ -62,68 +61,16 @@ pub(crate) fn load_relics_run_cache(
     Some((by_name, by_slug))
 }
 
-const PRICING_BASE: &str = "https://raw.githubusercontent.com/OostHash/HexDeskPricing/main";
-
-/// Fetch items.json + the latest price_history from the HexDeskPricing mirror.
-/// Returns (by_name, by_slug):
-///   by_name: item display name (lowercase) → median sell price  (for get_item_price)
-///   by_slug: authoritative WFM slug         → median sell price  (for wfm_price_cache)
+/// The bulk prices from the HexDeskPricing mirror, as (by lower-cased name,
+/// by slug). Empty when a file could not be loaded.
 #[tracing::instrument(target = "hexdesk::market", level = "debug", skip_all)]
 pub(crate) fn fetch_relics_run_data() -> (HashMap<String, u32>, HashMap<String, u32>) {
-    let items = crate::net::get_json::<Vec<serde_json::Value>>(
-        &format!("{}/items.json", PRICING_BASE),
-        None,
-    )
-    .ok()
-    .unwrap_or_default();
-    let price_json: serde_json::Value =
-        crate::net::get_json(&format!("{}/price_history_latest.json", PRICING_BASE), None)
-            .ok()
+    let items =
+        crate::net::get_json::<Vec<serde_json::Value>>(&hexdesk_market::bulk::items().url, None)
             .unwrap_or_default();
-    parse_bulk_prices(items, &price_json)
-}
-
-/// The bulk prices from the HexDeskPricing `items.json` and
-/// `price_history_latest.json` bodies, as (by_name, by_slug).
-pub(crate) fn parse_bulk_prices(
-    items: Vec<serde_json::Value>,
-    price_json: &serde_json::Value,
-) -> (HashMap<String, u32>, HashMap<String, u32>) {
-    // items.json gives the authoritative name → WFM slug mapping for every tradeable item.
-    let name_to_slug: HashMap<String, String> = items
-        .into_iter()
-        .filter_map(|v| {
-            let name = v["i18n"]["en"]["name"].as_str()?.to_lowercase();
-            let slug = v["slug"].as_str()?.to_string();
-            Some((name, slug))
-        })
-        .collect();
-
-    let mut by_name: HashMap<String, u32> = HashMap::new();
-    let mut by_slug: HashMap<String, u32> = HashMap::new();
-
-    if let Some(obj) = price_json.as_object() {
-        for (name, records) in obj {
-            let price = records.as_array().and_then(|arr| {
-                arr.iter()
-                    .find(|r| r["order_type"].as_str() == Some("closed"))
-                    .and_then(|r| r["median"].as_f64())
-            });
-            if let Some(p) = price {
-                let price_u32 = p.round() as u32;
-                let name_lower = name.to_lowercase();
-                // Use authoritative slug from items.json; heuristic fallback for unknown items.
-                let slug = name_to_slug
-                    .get(&name_lower)
-                    .cloned()
-                    .unwrap_or_else(|| to_wfm_slug(&name_lower));
-                by_name.insert(name_lower, price_u32);
-                by_slug.insert(slug, price_u32);
-            }
-        }
-    }
-
-    (by_name, by_slug)
+    let prices: serde_json::Value =
+        crate::net::get_json(&hexdesk_market::bulk::prices().url, None).unwrap_or_default();
+    hexdesk_market::bulk::parse(items, &prices)
 }
 
 pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
