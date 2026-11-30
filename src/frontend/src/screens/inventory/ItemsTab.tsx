@@ -3,9 +3,8 @@ import { useMemo, useState } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
 import { useBulkPrices, useChangeLog, useCrafting, useItemListStatus, useModCounts, useOwnership } from "../../api/inventory";
 import { useFilterPresets } from "../../api/presets";
-import { useCatalogIndex } from "../../api/relics";
 import { useCardMeta } from "../../api/items";
-import { useWfmLookup } from "../../api/market";
+import { useCatalogList, useWfmLookup } from "../../api/market";
 import { cardSubline, itemRows, limitRows, rankRows } from "../../domain/items";
 import { normalizeForWfm } from "../../domain/market";
 import { openItemInfo } from "../../state/itemInfo";
@@ -19,6 +18,7 @@ import {
   effectiveSort,
   inventoryPresetCodec,
   lastChangedMap,
+  listedItems,
   recentSince,
   recentWindowFrom,
   needsPrices,
@@ -81,7 +81,8 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 
 /** The Items tab of Inventory: every catalogue item with your quantity, by category. */
 export function ItemsTab() {
-  const { index, isPending: catalogPending } = useCatalogIndex();
+  const catalog = useCatalogList();
+  const catalogPending = catalog.isPending;
   const { ownership, isPending: ownPending } = useOwnership();
   const { prices, status: priceStatus } = useBulkPrices();
   const changes = useChangeLog().data ?? EMPTY_CHANGES;
@@ -109,7 +110,7 @@ export function ItemsTab() {
     setFilters({ ...filters, ...patch });
   };
 
-  const items = useMemo(() => [...index.byName.values()] as InventoryCatalogItem[], [index]);
+  const items = useMemo(() => listedItems((catalog.data ?? []) as InventoryCatalogItem[], ownership), [catalog.data, ownership]);
   const recentFrom = recentSince(recentWindowFrom(settings?.recentWindow), nowSec, APP_STARTED_AT);
   const lastChanged = useMemo(() => lastChangedMap(changes, recentFrom), [changes, recentFrom]);
   const { rows } = useMemo(

@@ -154,6 +154,24 @@ export function effectiveSort(f: InventoryFilters, pricesReady: boolean, fallbac
   return needsPrices(f.sortMode) && !pricesReady ? fallback : f.sortMode;
 }
 
+/**
+ * The catalogue items the Items tab lists. Several items can share a display
+ * name (a companion and the resource it is caught as, skin variants): every
+ * one you own is listed, and of a name you own none of, only the first.
+ */
+export function listedItems<T extends CatalogItem>(items: readonly T[], own: Ownership): T[] {
+  const owned = (item: T) => (own.quantities[item.unique_name] ?? 0) > 0;
+  const ownedNames = new Set(items.filter(owned).map((i) => i.name.toLowerCase()));
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const name = item.name.toLowerCase();
+    if (ownedNames.has(name)) return owned(item);
+    if (seen.has(name)) return false;
+    seen.add(name);
+    return true;
+  });
+}
+
 export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbackSort: SortMode = "qty-desc"): { rows: InventoryRow[] } {
   const terms = splitSearchTerms(f.search);
   const ready = ctx.prices !== null;

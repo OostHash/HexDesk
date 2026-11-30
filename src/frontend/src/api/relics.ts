@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { buildCatalogIndex, buildPriceIndex, type CatalogIndex, type CatalogItem } from "../domain/relics";
+import { buildPriceIndex, type CatalogItem } from "../domain/relics";
 import { invoke } from "./invoke";
 
 /** Catalogue data lives under ["catalog"], so catalogue-updated (TauriEventBridge) refreshes it. */
@@ -19,17 +19,6 @@ export function useDropData() {
       await query.refetch({ throwOnError: true });
     },
   };
-}
-
-/** The full item catalogue, indexed by name and relic refinement. */
-export function useCatalogIndex(): { index: CatalogIndex; isPending: boolean } {
-  const query = useQuery({
-    queryKey: relicKeys.catalog,
-    queryFn: () => invoke("get_all_items"),
-    staleTime: Infinity,
-  });
-  const index = useMemo(() => buildCatalogIndex(query.data ?? []), [query.data]);
-  return { index, isPending: query.isPending };
 }
 
 /** The catalogue by uniqueName (changelog rows). */

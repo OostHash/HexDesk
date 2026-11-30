@@ -21,23 +21,6 @@ export type CatalogItem = {
   masterable?: boolean | null;
 };
 
-export type CatalogIndex = {
-  byName: ReadonlyMap<string, CatalogItem>;
-  /** Relics per refinement, keyed "meso v13 intact". */
-  relics: ReadonlyMap<string, CatalogItem>;
-};
-
-export function buildCatalogIndex(items: readonly CatalogItem[]): CatalogIndex {
-  const byName = new Map<string, CatalogItem>();
-  const relics = new Map<string, CatalogItem>();
-  for (const item of items) {
-    const key = item.name.toLowerCase();
-    byName.set(key, item);
-    if (item.category === "Relics") relics.set(key, item);
-  }
-  return { byName, relics };
-}
-
 // ── Drop data ───────────────────────────────────────────────────────────────
 
 export const RARITIES = ["Common", "Uncommon", "Rare"] as const;
@@ -128,12 +111,6 @@ export function relicSources(uniqueName: string, drops: readonly RelicDrop[], ow
       Number(a.vaulted === true) - Number(b.vaulted === true) ||
       a.relic.fullName.localeCompare(b.relic.fullName),
   );
-}
-
-/** "Burston Prime Barrel" → "Burston Prime". */
-export function primeParent(name: string): string | null {
-  const i = name.indexOf(" Prime");
-  return i >= 0 ? name.slice(0, i + " Prime".length) : null;
 }
 
 export const isFormaOrKuva = (name: string) => name.includes("Forma") || name === "Kuva";
