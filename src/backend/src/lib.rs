@@ -276,6 +276,7 @@ pub fn run() {
     let cache_dir = paths::cache_dir();
 
     hexdesk_capture::set_model_dir(cache_dir.join("ocr_models"));
+    rivens::load_stored(&cache_dir);
 
     // ── Path definitions ───────────────────────────────────────────────────
     let db_path = data_dir.join("data.db");

@@ -1677,6 +1677,7 @@ dependencies = [
  "hexdesk-persist",
  "hexdesk-platform",
  "hexdesk-player",
+ "hexdesk-rivens",
  "hexdesk-worldstate",
  "jiff 1.0.2",
  "lzma-rs",
@@ -1834,6 +1835,14 @@ name = "hexdesk-player"
 version = "1.3.0"
 dependencies = [
  "hexdesk-blob",
+ "hexdesk-model",
+ "serde",
+]
+
+[[package]]
+name = "hexdesk-rivens"
+version = "1.3.0"
+dependencies = [
  "hexdesk-model",
  "serde",
 ]

@@ -33,6 +33,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- The Riven database is refreshed every day and kept on disk, so the Rivens
+  screen and the riven overlay also have it when HexDesk starts offline. A
+  refresh that misses part of the sheet keeps the last complete database
+  instead of replacing it, and the weapon list updates when a new database
+  arrives.
 - Timers and fissure alerts could show node ids and internal paths for a
   whole session when the names failed to load at start. The names are now
   kept on disk and fetched again within minutes when they are missing.

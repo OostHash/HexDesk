@@ -16,7 +16,7 @@ use serde_json::Value;
 
 use hexdesk_catalogue::Catalogue;
 
-use crate::{rivens, wfcd};
+use crate::wfcd;
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/baseline")
@@ -209,11 +209,10 @@ fn worldstate() {
 
 #[test]
 fn riven_database() {
-    let mut database = HashMap::new();
-    for gid in ["0", "1505239276", "1413904270", "289737427", "965095749"] {
-        database.extend(rivens::parse_riven_csv(&fixture_text(&format!(
-            "rivens/tab-{gid}.csv"
-        ))));
-    }
-    assert_snapshot("riven-database", &database);
+    let tabs: HashMap<u64, String> = hexdesk_rivens::api::TABS
+        .iter()
+        .map(|&gid| (gid, fixture_text(&format!("rivens/tab-{gid}.csv"))))
+        .collect();
+    let database = hexdesk_rivens::Database::from_tabs(&tabs).expect("every tab lists weapons");
+    assert_snapshot("riven-database", database.entries());
 }
