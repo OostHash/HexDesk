@@ -3,16 +3,15 @@
 // ==============================================================================
 //
 // `Wfm` is the single seam to warframe.market. `hexdesk-market` describes
-// each request and reads each answer; `Wfm` holds the session, keeps the rate
-// limits and the price cache, sends through the app's client and turns
-// failures into the errors the UI shows.
+// each request, its rate rules and reads each answer; `Wfm` holds the session
+// and the price cache, sends through the app's client, which keeps the rate
+// rules, and turns failures into the errors the UI shows.
 //
 // What stays *outside* this module, at the Tauri boundary: acquiring a session
 // (the login webview + injected token scrape needs an `AppHandle`), persisting
 // it to the OS keyring, the price-prefetch queue and its event emission, and the
 // multi-source pricing glue.
 
-use std::collections::VecDeque;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -109,62 +108,11 @@ fn method_name(method: Method) -> &'static str {
 }
 
 // ==============================================================================
-// Rate limiter
-// ==============================================================================
-//
-// A sliding-window limiter. `try_acquire` records a slot or reports how long to
-// sleep; the caller sleeps *after* the lock is released so no request blocks
-// another while merely waiting its turn.
-
-struct RateLimiter {
-    times: VecDeque<Instant>,
-    limit: usize,
-    window: Duration,
-}
-
-impl RateLimiter {
-    fn new(limit: usize, window: Duration) -> Self {
-        Self {
-            times: VecDeque::new(),
-            limit,
-            window,
-        }
-    }
-
-    /// Returns None if a slot is available (and records the timestamp),
-    /// or Some(duration) if the caller should sleep before retrying.
-    fn try_acquire(&mut self) -> Option<Duration> {
-        let now = Instant::now();
-        while let Some(&front) = self.times.front() {
-            if now.duration_since(front) >= self.window {
-                self.times.pop_front();
-            } else {
-                break;
-            }
-        }
-        if self.times.len() < self.limit {
-            self.times.push_back(now);
-            None
-        } else {
-            let oldest = *self
-                .times
-                .front()
-                .expect("times.len() >= limit >= 1, so the window is non-empty");
-            Some(self.window.saturating_sub(now.duration_since(oldest)) + Duration::from_millis(10))
-        }
-    }
-}
-
-// ==============================================================================
 // The client
 // ==============================================================================
 
 pub struct Wfm {
     session: Mutex<Option<WfmSession>>,
-    /// General limit: ≤3 requests/second across every WFM endpoint.
-    limiter: Mutex<RateLimiter>,
-    /// Contract limit: ≤10 requests/minute for /v1/auctions/... (rivens, liches, sisters).
-    auction_limiter: Mutex<RateLimiter>,
     /// slug → (price, fetched_at). None price = unlisted. Shared with the prefetch thread.
     price_cache: Mutex<std::collections::HashMap<String, (Option<u32>, Instant)>>,
     /// Top-items-by-volume result, cached in memory for the session.
@@ -177,8 +125,6 @@ impl Default for Wfm {
     fn default() -> Self {
         Self {
             session: Mutex::new(None),
-            limiter: Mutex::new(RateLimiter::new(3, Duration::from_secs(1))),
-            auction_limiter: Mutex::new(RateLimiter::new(10, Duration::from_secs(60))),
             price_cache: Mutex::new(std::collections::HashMap::new()),
             top_cache: Mutex::new(None),
             prime_sets_cache: Mutex::new(None),
@@ -189,39 +135,6 @@ impl Default for Wfm {
 impl Wfm {
     pub fn new() -> Self {
         Self::default()
-    }
-
-    // ── Rate limiting (internal) ──────────────────────────────────────────────
-
-    /// Block until the general 3/sec budget allows another request.
-    fn wait(&self) {
-        loop {
-            let sleep_dur = self
-                .limiter
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .try_acquire();
-            match sleep_dur {
-                None => break,
-                Some(d) => std::thread::sleep(d),
-            }
-        }
-    }
-
-    /// Block until both the general 3/sec and the auction 10/min budgets allow one.
-    fn auction_wait(&self) {
-        self.wait();
-        loop {
-            let sleep_dur = self
-                .auction_limiter
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .try_acquire();
-            match sleep_dur {
-                None => break,
-                Some(d) => std::thread::sleep(d),
-            }
-        }
     }
 
     /// Sends a request that acts for the user or reads an API resource, and
@@ -311,7 +224,6 @@ impl Wfm {
         access_token: &str,
         err_ctx: &'static str,
     ) -> Result<serde_json::Value, DiagError> {
-        self.wait();
         send(&api::me(access_token))
             .map_err(fail(err_ctx))?
             .into_json()
@@ -330,7 +242,6 @@ impl Wfm {
 
     /// Log in via the v1 sign-in. Returns the in-game username.
     pub fn login(&self, email: &str, password: &str) -> Result<String, DiagError> {
-        self.wait();
         let resp = send(&api::sign_in(email, password)).map_err(fail("Sign-in failed"))?;
         let token = resp
             .header("set-cookie")
@@ -362,7 +273,6 @@ impl Wfm {
                 "Session could not be refreshed: the saved session has no refresh token",
             ));
         }
-        self.wait();
         let json: serde_json::Value = send(&api::refresh(&refresh_token, &client_id, &device_id))
             .map_err(fail("Session could not be refreshed"))?
             .into_json()
@@ -467,7 +377,6 @@ impl Wfm {
         mod_rank: Option<u32>,
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth_opt();
-        self.wait();
         let json: serde_json::Value = send(&api::item_orders(url_name, auth.as_deref()))
             .map_err(fail("Item orders could not be loaded"))?
             .into_json()
@@ -478,7 +387,6 @@ impl Wfm {
     /// 90-day daily price statistics for an item (for the chart).
     pub fn item_statistics(&self, url_name: &str) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth_opt();
-        self.wait();
         let json: serde_json::Value = send(&api::statistics(url_name, auth.as_deref()))
             .map_err(fail("Item statistics could not be loaded"))?
             .into_json()
@@ -490,7 +398,6 @@ impl Wfm {
     /// caller enriches it further; `Wfm` returns only what the wire gives.
     pub fn item_info(&self, url_name: &str) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth_opt().unwrap_or_default();
-        self.wait();
         self.call(api::item_info(url_name, &auth))
             .map_err(fail("Item info could not be loaded"))?
             .into_json::<serde_json::Value>()
@@ -501,7 +408,6 @@ impl Wfm {
     /// The authenticated user's active buy + sell orders.
     pub fn my_orders(&self) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth()?;
-        self.wait();
         let json: serde_json::Value = self
             .call(api::my_orders(&auth))
             .map_err(fail("Your orders could not be loaded"))?
@@ -521,7 +427,6 @@ impl Wfm {
         mod_rank: Option<u32>,
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth()?;
-        self.wait();
         self.call(api::create_order(
             &auth, item_id, order_type, platinum, quantity, visible, mod_rank,
         ))
@@ -540,7 +445,6 @@ impl Wfm {
         visible: bool,
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth()?;
-        self.wait();
         self.call(api::update_order(
             &auth, order_id, platinum, quantity, visible,
         ))
@@ -553,7 +457,6 @@ impl Wfm {
     /// Delete an order.
     pub fn delete_order(&self, order_id: &str) -> Result<(), DiagError> {
         let auth = self.auth()?;
-        self.wait();
         self.call(api::delete_order(&auth, order_id))
             .map_err(fail("Order could not be deleted"))?;
         Ok(())
@@ -567,7 +470,6 @@ impl Wfm {
         quantity: u32,
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth()?;
-        self.wait();
         self.call(api::close_order(&auth, order_id, quantity))
             .map_err(fail("Order could not be closed"))?
             .into_json::<serde_json::Value>()
@@ -614,7 +516,6 @@ impl Wfm {
             visible,
             is_direct_sell,
         };
-        self.auction_wait();
         self.call(api::create_riven_auction(&auth, &listing, &terms))
             .map_err(fail("Riven auction could not be created"))?
             .into_json()
@@ -634,19 +535,13 @@ impl Wfm {
         visible: bool,
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.v1_auth()?;
-
-        self.auction_wait();
         let entry: serde_json::Value = self
             .call(api::auction_entry(&auth, auction_id))
             .map_err(fail("Riven auction could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
-
-        self.auction_wait();
         self.call(api::close_auction(&auth, auction_id))
             .map_err(fail("Riven auction could not be deleted"))?;
-
-        self.auction_wait();
         self.call(api::recreate_riven_auction(
             &auth,
             &entry,
@@ -663,7 +558,6 @@ impl Wfm {
     /// Close (delete) a riven auction.
     pub fn delete_auction(&self, auction_id: &str) -> Result<(), DiagError> {
         let auth = self.v1_auth()?;
-        self.auction_wait();
         self.call(api::close_auction(&auth, auction_id))
             .map_err(fail("Riven auction could not be deleted"))?;
         Ok(())
@@ -679,7 +573,6 @@ impl Wfm {
         visible: bool,
     ) -> Result<(), DiagError> {
         let auth = self.v1_auth()?;
-        self.auction_wait();
         self.call(api::update_auction(
             &auth,
             auction_id,
@@ -694,7 +587,6 @@ impl Wfm {
     /// Toggle an auction's visibility.
     pub fn set_auction_visible(&self, auction_id: &str, visible: bool) -> Result<(), DiagError> {
         let auth = self.v1_auth()?;
-        self.auction_wait();
         self.call(api::set_auction_visible(&auth, auction_id, visible))
             .map_err(fail("Riven auction visibility could not be changed"))?;
         Ok(())
@@ -706,8 +598,6 @@ impl Wfm {
     pub fn my_riven_auctions(&self, stored_ids: &[String]) -> Result<serde_json::Value, DiagError> {
         let (v1_auth, username) =
             self.with_session(|s| (s.v1_auth_header(), s.username.clone()))?;
-
-        self.auction_wait();
         let profile: serde_json::Value = self
             .call(api::profile_auctions(&v1_auth, &username))
             .map_err(fail("Your riven auctions could not be loaded"))?
@@ -724,7 +614,6 @@ impl Wfm {
             if seen_ids.contains(id) {
                 continue;
             }
-            self.auction_wait();
             let entry: Option<serde_json::Value> = self
                 .call(api::auction_entry(&v1_auth, id))
                 .ok()
@@ -740,7 +629,6 @@ impl Wfm {
 
     /// The full warframe.market item list.
     pub fn items(&self) -> Result<Vec<WfmItem>, DiagError> {
-        self.wait();
         let json: serde_json::Value = send(&api::items())
             .map_err(fail("Item list could not be loaded"))?
             .into_json()
@@ -755,7 +643,6 @@ impl Wfm {
     /// parse failures, not for an item that is not listed.
     #[tracing::instrument(target = "hexdesk::market", level = "debug", skip_all, fields(slug = %slug))]
     pub fn price_for_slug(&self, slug: &str) -> Result<Option<u32>, DiagError> {
-        self.wait();
         match send(&api::statistics(slug, None)) {
             Ok(resp) => {
                 let json: serde_json::Value = resp.into_json().map_err(unreadable)?;
@@ -784,7 +671,6 @@ impl Wfm {
 
     /// 7-day price + average daily volume for a slug, or None if unlisted / stale.
     pub fn stats_7day(&self, slug: &str) -> Option<(u32, f64)> {
-        self.wait();
         let json: serde_json::Value =
             send_timeout(&api::statistics(slug, None), Duration::from_secs(10))
                 .ok()?
@@ -815,7 +701,6 @@ impl Wfm {
     }
 
     fn fetch_prime_sets(&self) -> Vec<(String, String)> {
-        self.wait();
         send_timeout(&api::items(), Duration::from_secs(15))
             .ok()
             .and_then(|r| r.into_json::<serde_json::Value>().ok())
@@ -1074,16 +959,6 @@ fn invalid(message: &'static str) -> DiagError {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn rate_limiter_admits_up_to_limit_then_defers() {
-        let mut rl = RateLimiter::new(3, Duration::from_secs(1));
-        assert!(rl.try_acquire().is_none());
-        assert!(rl.try_acquire().is_none());
-        assert!(rl.try_acquire().is_none());
-        // Fourth within the window must be told to wait.
-        assert!(rl.try_acquire().is_some());
-    }
 
     fn status_error(code: u16, body: &str) -> HttpError {
         HttpError::Status {

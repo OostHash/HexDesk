@@ -6,7 +6,9 @@
 //! for auctions. Read requests take it as an option; they work without a
 //! session but answer more with one.
 
-use hexdesk_model::{Method, Request};
+use std::time::Duration;
+
+use hexdesk_model::{Method, RateLimit, Request};
 use serde_json::{json, Value};
 
 use crate::types::RivenAttribute;
@@ -17,6 +19,26 @@ pub const API_BASE: &str = "https://api.warframe.market";
 pub const SOCKET_URL: &str = "wss://ws.warframe.market/socket";
 /// The path prefix of the auction endpoints, which have their own rate limit.
 pub const AUCTIONS_PATH: &str = "/v1/auctions";
+
+/// The site's rate rules: at most 3 requests a second, and 10 a minute to the
+/// auction endpoints.
+pub fn rate_limits() -> Vec<RateLimit> {
+    let host = API_BASE.trim_start_matches("https://").to_string();
+    vec![
+        RateLimit {
+            host: host.clone(),
+            path_prefix: None,
+            count: 3,
+            window: Duration::from_secs(1),
+        },
+        RateLimit {
+            host,
+            path_prefix: Some(AUCTIONS_PATH.to_string()),
+            count: 10,
+            window: Duration::from_secs(60),
+        },
+    ]
+}
 
 fn url(path: &str) -> String {
     format!("{API_BASE}{path}")

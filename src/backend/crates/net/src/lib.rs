@@ -2,7 +2,7 @@
 //!
 //! A [`Client`] sends a [`Request`] described by a domain crate and returns
 //! the [`Response`]. On every request it sets a timeout and the HexDesk user
-//! agent, caps the body size, keeps per-host rate limits, retries GET
+//! agent, caps the body size, keeps the rate limits of each source, retries GET
 //! requests that failed for a temporary reason, and lets identical GET
 //! requests in flight share one response.
 //!
@@ -22,12 +22,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub use error::NetError;
-pub use hexdesk_model::{Method, Request, Response};
+pub use hexdesk_model::{Method, RateLimit, Request, Response};
 pub use socket::Socket;
 
 use error::strip_query;
 use flight::Flights;
-use limit::{host_of, Limits};
+use limit::Limits;
 
 /// How a [`Client`] sends requests.
 #[derive(Debug, Clone)]
@@ -101,10 +101,11 @@ impl Client {
         }
     }
 
-    /// Spaces requests to `host` at least `interval` apart, across all
-    /// threads that use this client.
-    pub fn limit_host(&self, host: &str, interval: Duration) {
-        self.inner.limits.set(host, interval);
+    /// Keeps `limit` for every request this client and its clones send,
+    /// across all threads. A rule for the same host and path prefix is
+    /// replaced.
+    pub fn limit(&self, limit: RateLimit) {
+        self.inner.limits.set(limit);
     }
 
     /// Opens a WebSocket connection. `timeout` bounds the connect and every
@@ -170,10 +171,7 @@ impl Client {
     }
 
     fn send_once(&self, request: &Request, timeout: Duration) -> Result<Response, NetError> {
-        let wait = self
-            .inner
-            .limits
-            .reserve(host_of(&request.url), Instant::now());
+        let wait = self.inner.limits.reserve(&request.url, Instant::now());
         if !wait.is_zero() {
             std::thread::sleep(wait);
         }
