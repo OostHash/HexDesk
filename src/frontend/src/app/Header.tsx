@@ -6,7 +6,7 @@ import { useSettings } from "../api/settings";
 import { useDiscardTestReport, useExportTestReport, useTestReportFlows } from "../api/testReport";
 import { useSession } from "../api/trading";
 import { useNow } from "../state/useNow";
-import { cacheAge, cacheHealth, cacheLabel, sourceTone } from "../domain/cache";
+import { cacheAge, cacheDetails, cacheHealth, cacheLabel, stateTone } from "../domain/cache";
 import { memoryStatus, POKE_MS, wfmStatus } from "../domain/status";
 import { StatusChip } from "../patterns/StatusChip";
 import { Button } from "../primitives/actions";
@@ -272,8 +272,8 @@ function DataChip() {
             <div key={key} className="contents">
               <dt className="font-medium">{cacheLabel(key)}</dt>
               <dd className="text-end">
-                <Badge tone={sourceTone(status.source)} title={status.warning ?? undefined}>
-                  {status.source} · {cacheAge(status.last_updated, now)}
+                <Badge tone={stateTone(status.state)} title={cacheDetails(status, now)}>
+                  {status.state} · {cacheAge(status.last_success, now)}
                 </Badge>
               </dd>
             </div>

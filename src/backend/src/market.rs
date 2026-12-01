@@ -132,16 +132,7 @@ pub fn refresh_market_items(app: &tauri::AppHandle, force: bool) -> Result<(), S
         stored_etag.as_deref()
     };
     let fetched = cache::get_conditional(&hexdesk_market::api::items().url, send_etag);
-    let status = |source, warning: Option<String>| {
-        cache::set_status(
-            "market-items",
-            cache::CacheStatus {
-                source,
-                last_updated: Some(cache::now_unix()),
-                warning,
-            },
-        )
-    };
+    let status = |source, warning: Option<String>| cache::report("market-items", source, warning);
     let (body, etag) = match fetched {
         Ok(cache::Fetched::NotModified) => {
             status(cache::Source::Fresh, None);

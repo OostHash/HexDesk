@@ -3,7 +3,6 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl } from "../../api/catalog";
 import { useFilterPresets } from "../../api/presets";
 import { useDropData } from "../../api/relics";
-import type { Ownership } from "../../domain/completionist";
 import {
   DEFAULT_RELIC_FILTERS,
   ERAS,
@@ -12,7 +11,6 @@ import {
   matchesTerms,
   REFINEMENTS,
   REFINEMENT_LABEL,
-  refinementCounts,
   relicComplete,
   relicPresetCodec,
   splitSearchTerms,
@@ -62,9 +60,9 @@ function FilterGroup({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-type Props = { own: Ownership; prices: ReadonlyMap<string, number> };
+type Props = { prices: ReadonlyMap<string, number> };
 
-export function RelicsTab({ own, prices }: Props) {
+export function RelicsTab({ prices }: Props) {
   const drops = useDropData();
   const baseUrl = useImageBaseUrl();
   const [filters, setFilters] = useState<RelicFilters>(DEFAULT_RELIC_FILTERS);
@@ -85,16 +83,16 @@ export function RelicsTab({ own, prices }: Props) {
     setPage(0);
   };
 
-  const ctx = useMemo(() => ({ own, prices }), [own, prices]);
+  const ctx = useMemo(() => ({ prices }), [prices]);
   const visible = useMemo(() => filterRelics(drops.data ?? [], filters, ctx), [drops.data, filters, ctx]);
-  const ownedCount = useMemo(() => (drops.data ?? []).filter((d) => refinementCounts(d, own).total > 0).length, [drops.data, own]);
+  const ownedCount = useMemo(() => (drops.data ?? []).filter((d) => d.owned.total > 0).length, [drops.data]);
   const highlight = highlightTerms(splitSearchTerms(filters.search));
   const rewardMatches = highlight.length > 0 && visible.some((d) => d.rewards.some((r) => matchesTerms(highlight, r.itemName)));
   const pageCount = Math.ceil(visible.length / pageSize);
   const current = Math.min(page, Math.max(0, pageCount - 1));
   const scroller = useScrollTopOn(current);
   const paged = visible.slice(current * pageSize, (current + 1) * pageSize);
-  const shared: RelicCardShared = { own, baseUrl, ignoreFormaKuva: filters.ignoreFormaKuva, highlight };
+  const shared: RelicCardShared = { baseUrl, ignoreFormaKuva: filters.ignoreFormaKuva, highlight };
 
   const columns = useMemo<Array<TableColumn<RelicDrop>>>(
     () => [
@@ -112,13 +110,13 @@ export function RelicsTab({ own, prices }: Props) {
           </span>
         ),
       },
-      { id: "owned", header: "Owned", width: "sm", cell: (d) => refinementCounts(d, own).total, align: "end" },
+      { id: "owned", header: "Owned", width: "sm", cell: (d) => d.owned.total, align: "end" },
       {
         id: "refinements",
         header: "Refinements",
         width: "lg",
         cell: (d) => {
-          const c = refinementCounts(d, own);
+          const c = d.owned;
           return REFINEMENTS.filter((r) => c[r] > 0)
             .map((r) => `${String(c[r])} ${REFINEMENT_LABEL[r]}`)
             .join(", ");
@@ -129,14 +127,14 @@ export function RelicsTab({ own, prices }: Props) {
         header: "Status",
         width: "md",
         cell: (d) =>
-          relicComplete(d, own, filters.ignoreFormaKuva) ? (
+          relicComplete(d, filters.ignoreFormaKuva) ? (
             <Badge tone="domain" style={domainTone("ducat")} icon={CheckCheck}>
               All obtained
             </Badge>
           ) : null,
       },
     ],
-    [own, filters.ignoreFormaKuva],
+    [filters.ignoreFormaKuva],
   );
 
   if (drops.isPending) {

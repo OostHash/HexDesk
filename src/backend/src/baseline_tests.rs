@@ -298,6 +298,176 @@ mod item_view {
     }
 
     #[test]
+    fn summaries_carry_ownership_mastery_and_market_slugs() {
+        let catalogue = build_catalogue();
+        let frame = catalogue
+            .list
+            .iter()
+            .find(|i| i.category == "Warframes")
+            .expect("a warframe")
+            .unique_name
+            .clone();
+        let other = catalogue
+            .list
+            .iter()
+            .find(|i| i.category == "Primary")
+            .expect("a primary")
+            .unique_name
+            .clone();
+        let holdings = Holdings {
+            quantities: HashMap::from([(frame.clone(), 1), (other.clone(), 2)]),
+            mastery: HashMap::from([(other.clone(), 30)]),
+            subsumed: std::collections::HashSet::from([frame.clone()]),
+            ..Holdings::default()
+        };
+        let slugs = HashMap::from([(other.clone(), "some_slug".to_string())]);
+
+        let summaries = hexdesk_data::item_summaries(catalogue.list.clone(), &holdings, &slugs);
+
+        assert_eq!(summaries.len(), catalogue.list.len());
+        let of = |id: &str| summaries.iter().find(|s| s.item.unique_name == id).unwrap();
+        assert_eq!(of(&frame).owned, 0, "a subsumed warframe counts as none");
+        assert!(of(&frame).subsumed);
+        assert_eq!(of(&other).owned, 2);
+        assert_eq!(of(&other).mastery, 30);
+        assert_eq!(of(&other).market_slug.as_deref(), Some("some_slug"));
+    }
+
+    #[test]
+    fn recipe_parts_carry_owned_counts_and_owned_relics() {
+        let catalogue = build_catalogue();
+        let (parent, part, relic) = catalogue
+            .recipes
+            .iter()
+            .find_map(|(parent, components)| {
+                components.iter().find_map(|c| {
+                    let relic = catalogue.relic_drops.get(&c.unique_name)?.first()?;
+                    Some((parent.clone(), c.unique_name.clone(), relic.clone()))
+                })
+            })
+            .expect("a recipe with a part that drops from a relic");
+        let base = ["Bronze", "Silver", "Gold", "Platinum"]
+            .iter()
+            .find_map(|r| relic.strip_suffix(r))
+            .unwrap_or(&relic)
+            .to_string();
+        let flawless = format!("{base}Gold");
+        let holdings = Holdings {
+            quantities: HashMap::from([(part.clone(), 1), (flawless.clone(), 1)]),
+            ..Holdings::default()
+        };
+
+        let recipe = hexdesk_data::recipe(&catalogue, &holdings, &parent);
+        let node = recipe
+            .iter()
+            .find(|n| n.unique_name == part)
+            .expect("the part is in the recipe");
+
+        assert_eq!(node.owned, 1);
+        assert!(!node.relics.is_empty());
+        let name = catalogue
+            .list
+            .iter()
+            .find(|i| i.unique_name == flawless)
+            .map(|i| i.name.clone())
+            .unwrap_or_else(|| relic.rsplit('/').next().unwrap().to_string());
+        assert!(
+            node.owned_relics.contains(&name),
+            "{:?} lacks {name}",
+            node.owned_relics
+        );
+        let empty = hexdesk_data::recipe(&catalogue, &Holdings::default(), &parent);
+        assert!(empty
+            .iter()
+            .all(|n| n.owned == 0 && n.owned_relics.is_empty()));
+    }
+
+    #[test]
+    fn sets_carry_owned_parts_and_set_slugs() {
+        let catalogue = build_catalogue();
+        let sets = hexdesk_data::set_summaries(
+            &catalogue,
+            &Holdings::default(),
+            &HashMap::new(),
+            &HashMap::new(),
+        );
+        let set = sets.first().expect("a prime set");
+        let part = set.parts[0].summary.item.unique_name.clone();
+        let parent = set.parent.item.unique_name.clone();
+        let holdings = Holdings {
+            quantities: HashMap::from([(part.clone(), 2)]),
+            ..Holdings::default()
+        };
+        let set_slugs = HashMap::from([(parent.clone(), "a_set".to_string())]);
+
+        let sets = hexdesk_data::set_summaries(&catalogue, &holdings, &HashMap::new(), &set_slugs);
+        let set = sets
+            .iter()
+            .find(|s| s.parent.item.unique_name == parent)
+            .unwrap();
+
+        assert_eq!(set.set_market_slug.as_deref(), Some("a_set"));
+        let owned = set
+            .parts
+            .iter()
+            .find(|p| p.summary.item.unique_name == part)
+            .unwrap();
+        assert_eq!(owned.summary.owned, 2);
+    }
+
+    #[test]
+    fn relics_carry_owned_refinements_and_reward_states() {
+        let catalogue = build_catalogue();
+        let relics = catalogue.relics();
+        let (relic, reward) = relics
+            .iter()
+            .find_map(|r| {
+                let reward = r.rewards.iter().find(|w| w.parent.is_some())?;
+                r.refinements[3].is_some().then_some((r, reward))
+            })
+            .expect("a relic with a prime part reward and a Radiant refinement");
+        let radiant = relic.refinements[3].clone().unwrap();
+        let parent = reward.parent.clone().unwrap();
+
+        let view = |holdings: &Holdings| {
+            hexdesk_data::relic_views(&catalogue, holdings)
+                .into_iter()
+                .find(|v| v.unique_name == relic.unique_name)
+                .unwrap()
+        };
+        let reward_of = |v: &hexdesk_data::RelicView| {
+            v.rewards
+                .iter()
+                .find(|w| w.reward.unique_name == reward.unique_name)
+                .unwrap()
+                .clone()
+        };
+
+        let none = view(&Holdings::default());
+        assert_eq!(none.owned.total, 0);
+        assert!(!reward_of(&none).owned && !reward_of(&none).parent_complete);
+
+        let owned = view(&Holdings {
+            quantities: HashMap::from([(radiant, 2), (reward.unique_name.clone(), 1)]),
+            ..Holdings::default()
+        });
+        assert_eq!(owned.owned.radiant, 2);
+        assert_eq!(owned.owned.total, 2);
+        assert!(reward_of(&owned).owned);
+
+        let mastered = view(&Holdings {
+            mastery: HashMap::from([(parent.clone(), 30)]),
+            ..Holdings::default()
+        });
+        assert!(reward_of(&mastered).parent_complete);
+        let levelling = view(&Holdings {
+            mastery: HashMap::from([(parent, 29)]),
+            ..Holdings::default()
+        });
+        assert!(!reward_of(&levelling).parent_complete);
+    }
+
+    #[test]
     fn an_unknown_item_has_an_empty_view() {
         let catalogue = build_catalogue();
         let view = item_view(&catalogue, &Holdings::default(), "/Not/In/The/Catalogue");

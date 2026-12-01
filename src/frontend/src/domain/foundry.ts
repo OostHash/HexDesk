@@ -1,6 +1,5 @@
-import type { Ownership } from "./completionist.ts";
 import type { PresetCodec } from "./filterPresets.ts";
-import type { CatalogItem } from "./relics.ts";
+import type { ItemSummary } from "./inventory.ts";
 import { matchesTerms, splitSearchTerms } from "./relics.ts";
 
 /**
@@ -23,17 +22,24 @@ export const FOUNDRY_CATEGORIES = [
 ] as const;
 
 /** Craftable item as get_craftable_items returns it. */
-export type FoundryItem = CatalogItem & {
-  masterable?: boolean | null;
+/** A craftable item with what the player owns of it (get_craftable_items). */
+export type FoundryItem = ItemSummary & {
   /** Set for items acquired in-game rather than built. */
   source_type?: string | null;
 };
 
+/** One part of a recipe with what the player owns of it (get_recipes_bulk). */
 export type RecipeComponent = {
   unique_name: string;
   name: string;
   count: number;
   result_count: number;
+  /** Owned, as a part to build with; 0 for a subsumed warframe. */
+  owned: number;
+  /** Every relic that drops the part. */
+  relics: string[];
+  /** The relics that drop the part that the player owns, in any refinement. */
+  owned_relics: string[];
   components: RecipeComponent[];
 };
 
@@ -87,9 +93,6 @@ export function effectiveMaxCap(item: FoundryItem): number | null {
 export const isLichWeapon = (item: { name: string }) => item.name.startsWith("Kuva ") || item.name.startsWith("Tenet ");
 const isPrime = (item: FoundryItem) => item.name.includes("Prime") || item.vaulted != null;
 
-/** Owned quantity; Helminth-subsumed warframes count as 0. */
-export const ownedQty = (own: Ownership, uniqueName: string) => (own.subsumed.has(uniqueName) ? 0 : (own.quantities[uniqueName] ?? 0));
-
 /** Recipes list the same component twice sometimes (Akbolto: 2× Bolto); sum those. */
 export function mergeComponents(components: readonly RecipeComponent[]): RecipeComponent[] {
   const seen = new Map<string, RecipeComponent>();
@@ -101,23 +104,21 @@ export function mergeComponents(components: readonly RecipeComponent[]): RecipeC
 }
 
 /** Every top-level component present in the needed amount. */
-export function hasAllParts(recipe: readonly RecipeComponent[] | undefined, own: Ownership): boolean {
+export function hasAllParts(recipe: readonly RecipeComponent[] | undefined): boolean {
   if (!recipe || recipe.length === 0) return false;
-  return mergeComponents(recipe).every((c) => ownedQty(own, c.unique_name) >= (c.count || 1));
+  return mergeComponents(recipe).every((c) => c.owned >= (c.count || 1));
 }
 
 /** Ready to build: not owned yet and every part is there. */
-export const isReady = (item: FoundryItem, recipe: readonly RecipeComponent[] | undefined, own: Ownership) =>
-  ownedQty(own, item.unique_name) === 0 && hasAllParts(recipe, own);
+export const isReady = (item: FoundryItem, recipe: readonly RecipeComponent[] | undefined) => item.owned === 0 && hasAllParts(recipe);
 
-export function isMastered(item: FoundryItem, own: Ownership): boolean {
+export function isMastered(item: FoundryItem): boolean {
   const cap = effectiveMaxCap(item);
-  const rank = own.mastery[item.unique_name];
-  return rank !== undefined && cap !== null && rank >= cap;
+  return cap !== null && item.mastery >= cap;
 }
 
 /** Filters except "Ready", which needs recipes (see `applyReadyFilter`). */
-export function filterItems(items: readonly FoundryItem[], f: FoundryFilters, own: Ownership): FoundryItem[] {
+export function filterItems(items: readonly FoundryItem[], f: FoundryFilters): FoundryItem[] {
   const terms = splitSearchTerms(f.search);
   return items.filter((i) => {
     if (f.activeCat !== "All" && i.category !== f.activeCat) return false;
@@ -128,7 +129,7 @@ export function filterItems(items: readonly FoundryItem[], f: FoundryFilters, ow
     if (f.filterUnvaulted && i.vaulted !== false) return false;
     if (f.filterMastered || f.filterUnmastered) {
       if (!i.masterable) return false;
-      const rank = own.mastery[i.unique_name] ?? 0;
+      const rank = i.mastery;
       const cap = effectiveMaxCap(i) ?? 30;
       if (f.filterMastered ? rank < cap : rank >= cap) return false;
     }
@@ -136,7 +137,7 @@ export function filterItems(items: readonly FoundryItem[], f: FoundryFilters, ow
       if (f.ignoreFormaKuva && (i.name.includes("Forma") || i.name === "Kuva")) {
         if (!f.filterOwned) return false;
       } else {
-        const owned = ownedQty(own, i.unique_name) > 0;
+        const owned = i.owned > 0;
         if (f.filterOwned ? !owned : owned) return false;
       }
     }
@@ -145,14 +146,9 @@ export function filterItems(items: readonly FoundryItem[], f: FoundryFilters, ow
   });
 }
 
-export function applyReadyFilter(
-  items: readonly FoundryItem[],
-  f: FoundryFilters,
-  recipes: ReadonlyMap<string, RecipeComponent[]>,
-  own: Ownership,
-): FoundryItem[] {
+export function applyReadyFilter(items: readonly FoundryItem[], f: FoundryFilters, recipes: ReadonlyMap<string, RecipeComponent[]>): FoundryItem[] {
   if (!f.filterReady) return [...items];
-  return items.filter((i) => isReady(i, recipes.get(i.unique_name), own));
+  return items.filter((i) => isReady(i, recipes.get(i.unique_name)));
 }
 
 export function categoryCounts(items: readonly FoundryItem[]): Record<string, number> {
@@ -216,16 +212,16 @@ export const foundrySortFrom = (v: unknown): FoundrySort => (FOUNDRY_SORTS.some(
 const byName = (a: FoundryItem, b: FoundryItem) => a.name.localeCompare(b.name, "en");
 
 /** Unmastered masterable items, then mastered ones, then items without mastery. */
-const masteryRankOf = (item: FoundryItem, own: Ownership) => (!item.masterable ? 2 : isMastered(item, own) ? 1 : 0);
+const masteryRankOf = (item: FoundryItem) => (!item.masterable ? 2 : isMastered(item) ? 1 : 0);
 
 /** A sorted copy; ties are broken by name so the order is stable across inventory updates. */
-export function sortItems(items: readonly FoundryItem[], sort: FoundrySort, own: Ownership): FoundryItem[] {
+export function sortItems(items: readonly FoundryItem[], sort: FoundrySort): FoundryItem[] {
   const key = (item: FoundryItem): number => {
     switch (sort) {
       case "unmastered":
-        return masteryRankOf(item, own);
+        return masteryRankOf(item);
       case "missing":
-        return ownedQty(own, item.unique_name) > 0 ? 1 : 0;
+        return item.owned > 0 ? 1 : 0;
       case "category": {
         const index = (FOUNDRY_CATEGORIES as readonly string[]).indexOf(item.category);
         return index === -1 ? FOUNDRY_CATEGORIES.length : index;
@@ -250,15 +246,15 @@ export function applyBuildingFilter(
 }
 
 /** Done: mastered for masterable items, owned for the rest. */
-export const isCollected = (item: FoundryItem, own: Ownership) => (item.masterable ? isMastered(item, own) : ownedQty(own, item.unique_name) > 0);
+export const isCollected = (item: FoundryItem) => (item.masterable ? isMastered(item) : item.owned > 0);
 
 export type Progress = { done: number; total: number };
 
 /** Collected / total per category, plus "All". */
-export function categoryProgress(items: readonly FoundryItem[], own: Ownership): Record<string, Progress> {
+export function categoryProgress(items: readonly FoundryItem[]): Record<string, Progress> {
   const out: Record<string, Progress> = { All: { done: 0, total: 0 } };
   for (const i of items) {
-    const done = isCollected(i, own) ? 1 : 0;
+    const done = isCollected(i) ? 1 : 0;
     for (const key of ["All", i.category]) {
       const p = (out[key] ??= { done: 0, total: 0 });
       p.done += done;
@@ -287,31 +283,11 @@ export function patchFilters(f: FoundryFilters, patch: Partial<FoundryFilters>):
 
 export type ComponentStatus = "part" | "blueprint" | "none";
 
-export function componentStatus(c: RecipeComponent, own: Ownership): ComponentStatus {
-  if (ownedQty(own, c.unique_name) >= (c.count || 1)) return "part";
-  const blueprint = c.components[0]?.unique_name;
-  if (blueprint && ownedQty(own, blueprint) > 0) return "blueprint";
+export function componentStatus(c: RecipeComponent): ComponentStatus {
+  if (c.owned >= (c.count || 1)) return "part";
+  const blueprint = c.components[0];
+  if (blueprint && blueprint.owned > 0) return "blueprint";
   return "none";
-}
-
-const REFINEMENTS = ["Bronze", "Silver", "Gold", "Platinum"] as const;
-const relicBase = (uniqueName: string) => uniqueName.replace(/(Bronze|Silver|Gold|Platinum)$/, "");
-
-/** Names of owned relics (any refinement) that drop this component. */
-export function ownedRelicsFor(
-  componentUnique: string,
-  relicDrops: Readonly<Record<string, readonly string[]>>,
-  relicNames: ReadonlyMap<string, string>,
-  own: Ownership,
-): string[] {
-  const names = new Set<string>();
-  for (const relic of relicDrops[componentUnique] ?? []) {
-    const base = relicBase(relic);
-    const owned = REFINEMENTS.find((r) => ownedQty(own, `${base}${r}`) > 0);
-    if (!owned) continue;
-    names.add(relicNames.get(`${base}${owned}`) ?? relicNames.get(relic) ?? relic.split("/").pop() ?? relic);
-  }
-  return [...names];
 }
 
 // ── Recipe tree ─────────────────────────────────────────────────────────────
@@ -331,11 +307,11 @@ export type RecipeTreeNode = {
  * Owned = enough of it; craftable = every direct part is there; partial =
  * some of it or some parts; missing = nothing. Counts are per craft.
  */
-export function recipeTree(recipe: readonly RecipeComponent[], own: Ownership, parentKey = ""): RecipeTreeNode[] {
+export function recipeTree(recipe: readonly RecipeComponent[], parentKey = ""): RecipeTreeNode[] {
   return mergeComponents(recipe).map((c) => {
     const key = `${parentKey}/${c.unique_name}`;
-    const owned = ownedQty(own, c.unique_name);
-    const children = c.components.length > 0 ? recipeTree(c.components, own, key) : undefined;
+    const owned = c.owned;
+    const children = c.components.length > 0 ? recipeTree(c.components, key) : undefined;
     let status: RecipeTreeStatus;
     if (owned >= c.count) status = "owned";
     else if (children?.every((n) => n.status === "owned")) status = "craftable";
@@ -354,19 +330,19 @@ export function defaultExpanded(nodes: readonly RecipeTreeNode[], depth = 0): st
 export type Need = { unique_name: string; name: string; needed: number; owned: number };
 
 /** Everything short across the whole tree (leaves and intermediates), A–Z. */
-export function shoppingList(recipe: readonly RecipeComponent[], own: Ownership): Need[] {
-  const acc = new Map<string, { name: string; needed: number }>();
+export function shoppingList(recipe: readonly RecipeComponent[]): Need[] {
+  const acc = new Map<string, { name: string; needed: number; owned: number }>();
   const walk = (nodes: readonly RecipeComponent[], multiplier: number) => {
     for (const node of mergeComponents(nodes)) {
       const crafts = Math.ceil((node.count * multiplier) / (node.result_count || 1));
       if (node.components.length > 0) walk(node.components, crafts);
       const prev = acc.get(node.unique_name);
-      acc.set(node.unique_name, { name: node.name, needed: (prev?.needed ?? 0) + node.count * multiplier });
+      acc.set(node.unique_name, { name: node.name, needed: (prev?.needed ?? 0) + node.count * multiplier, owned: node.owned });
     }
   };
   walk(recipe, 1);
   return [...acc.entries()]
-    .map(([unique_name, { name, needed }]) => ({ unique_name, name, needed, owned: ownedQty(own, unique_name) }))
+    .map(([unique_name, { name, needed, owned }]) => ({ unique_name, name, needed, owned }))
     .filter((r) => r.owned < r.needed)
     .sort((a, b) => a.name.localeCompare(b.name));
 }

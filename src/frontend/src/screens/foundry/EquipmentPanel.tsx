@@ -90,7 +90,7 @@ type Props = {
 /** Craftable items of one category with in-game style status pills (the former Foundry screen). */
 export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const craftable = useCraftableItems();
-  const { own, crafting, baseUrl, infoFor, toggleTrack, ctx } = useCraftInfo(onOpen);
+  const { crafting, baseUrl, infoFor, toggleTrack, ctx } = useCraftInfo(onOpen);
   const { data: settings } = useSettings();
 
   const [page, setPage] = useState(0);
@@ -115,7 +115,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const presets = useFilterPresets(codec, filters, onFiltersChange, DEFAULT_FOUNDRY_FILTERS);
 
   const items = craftable.data ?? EMPTY_ITEMS;
-  const progress = useMemo(() => categoryProgress(items, own), [items, own]);
+  const progress = useMemo(() => categoryProgress(items), [items]);
   const catProgress = progress[filters.activeCat] ?? { done: 0, total: 0 };
   // Chosen in the toolbar; an older stored setting counts until then.
   const [pageSize, setPageSize] = usePageSize("foundry", settings?.foundryPageSize);
@@ -129,32 +129,32 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const needsRecipes = filters.filterReady || filters.filterBuilding;
   const allIds = useMemo(() => items.map((i) => i.unique_name), [items]);
   const allRecipes = useRecipes(allIds);
-  const candidates = useMemo(() => filterItems(items, filters, own), [items, filters, own]);
+  const candidates = useMemo(() => filterItems(items, filters), [items, filters]);
   const visible = useMemo(() => {
-    if (!needsRecipes) return sortItems(candidates, sort, own);
+    if (!needsRecipes) return sortItems(candidates, sort);
     if (!allRecipes) return [];
-    const ready = applyReadyFilter(candidates, filters, allRecipes, own);
-    return sortItems(applyBuildingFilter(ready, filters, allRecipes, crafting), sort, own);
-  }, [candidates, filters, allRecipes, own, crafting, needsRecipes, sort]);
+    const ready = applyReadyFilter(candidates, filters, allRecipes);
+    return sortItems(applyBuildingFilter(ready, filters, allRecipes, crafting), sort);
+  }, [candidates, filters, allRecipes, crafting, needsRecipes, sort]);
   const checking = needsRecipes && allRecipes === null;
 
   // Every pill counts what its list would show with the current category and search; Ready and Building
   // once the recipes are known.
   const pillCounts = useMemo((): Partial<Record<FoundryStatus, number>> => {
     const base = withStatus(filters, "all");
-    const inView = filterItems(items, base, own);
+    const inView = filterItems(items, base);
     return {
       all: inView.length,
-      missing: filterItems(items, withStatus(base, "missing"), own).length,
-      unmastered: filterItems(items, withStatus(base, "unmastered"), own).length,
+      missing: filterItems(items, withStatus(base, "missing")).length,
+      unmastered: filterItems(items, withStatus(base, "unmastered")).length,
       ...(allRecipes
         ? {
-            ready: applyReadyFilter(inView, withStatus(base, "ready"), allRecipes, own).length,
+            ready: applyReadyFilter(inView, withStatus(base, "ready"), allRecipes).length,
             building: applyBuildingFilter(inView, withStatus(base, "building"), allRecipes, crafting).length,
           }
         : {}),
     };
-  }, [items, filters, own, crafting, allRecipes]);
+  }, [items, filters, crafting, allRecipes]);
 
   const pageCount = Math.ceil(visible.length / pageSize);
   const current = Math.min(page, Math.max(0, pageCount - 1));

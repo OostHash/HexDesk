@@ -1,5 +1,7 @@
 use tauri::State;
 
+use hexdesk_data::{offer_status, Holdings, OfferStatus};
+
 use crate::app_state::AppState;
 
 // ─── Syndicate stores ─────────────────────────────────────────────────────────
@@ -18,6 +20,8 @@ pub(crate) struct SyndicateStoreItem {
     result_unique: Option<String>,
     /// For blueprint items: quantity of the crafted result in inventory.
     result_owned: u32,
+    /// Whether the player has it; set from the counts once the store is built.
+    status: OfferStatus,
 }
 
 #[derive(serde::Serialize)]
@@ -53,10 +57,8 @@ pub(crate) fn get_syndicate_stores(state: State<AppState>) -> Vec<SyndicateStore
     ];
     let catalogue = state.catalogue();
     let catalog = &catalogue.syndicate_catalog;
-    let qtys = state
-        .current_quantities
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let holdings = crate::item_details::holdings(&state);
+    let qtys = &holdings.quantities;
 
     let mut result: Vec<SyndicateStore> = ORDER
         .iter()
@@ -82,6 +84,7 @@ pub(crate) fn get_syndicate_stores(state: State<AppState>) -> Vec<SyndicateStore
                             owned,
                             result_unique: o.result_unique.clone(),
                             result_owned,
+                            status: OfferStatus::None,
                         }
                     })
                     .collect();
@@ -119,6 +122,7 @@ pub(crate) fn get_syndicate_stores(state: State<AppState>) -> Vec<SyndicateStore
                     owned,
                     result_unique: o.result_unique.clone(),
                     result_owned,
+                    status: OfferStatus::None,
                 }
             })
             .collect();
@@ -127,7 +131,20 @@ pub(crate) fn get_syndicate_stores(state: State<AppState>) -> Vec<SyndicateStore
             items,
         });
     }
-    result
+    with_status(result, &holdings)
+}
+
+/// The stores with each item's status from what the player owns.
+fn with_status(mut stores: Vec<SyndicateStore>, holdings: &Holdings) -> Vec<SyndicateStore> {
+    for item in stores.iter_mut().flat_map(|s| s.items.iter_mut()) {
+        item.status = offer_status(
+            holdings,
+            &item.unique_name,
+            item.result_unique.as_deref(),
+            i64::from(item.result_owned),
+        );
+    }
+    stores
 }
 
 // ─── Research lab stores ─────────────────────────────────────────────────────
@@ -461,10 +478,8 @@ pub(crate) fn get_research_lab_stores(state: State<AppState>) -> Vec<SyndicateSt
     };
 
     let items = &catalogue.items;
-    let qtys = state
-        .current_quantities
-        .lock()
-        .unwrap_or_else(|e| e.into_inner());
+    let holdings = crate::item_details::holdings(&state);
+    let qtys = &holdings.quantities;
 
     // Build lowercase-name → index for blueprint ↔ built-item pairing
     let by_name: std::collections::HashMap<String, usize> = items
@@ -473,7 +488,8 @@ pub(crate) fn get_research_lab_stores(state: State<AppState>) -> Vec<SyndicateSt
         .map(|(i, item)| (item.name.to_lowercase(), i))
         .collect();
 
-    LABS.iter()
+    let stores: Vec<SyndicateStore> = LABS
+        .iter()
         .map(|(lab_name, item_names)| {
             let mut store_items: Vec<SyndicateStoreItem> = Vec::new();
 
@@ -526,6 +542,7 @@ pub(crate) fn get_research_lab_stores(state: State<AppState>) -> Vec<SyndicateSt
                     owned,
                     result_unique,
                     result_owned,
+                    status: OfferStatus::None,
                 });
             }
 
@@ -597,7 +614,7 @@ pub(crate) fn get_research_lab_stores(state: State<AppState>) -> Vec<SyndicateSt
                             .then_some(ru)
                         }) {
                             si.result_unique = Some(parent_ru.clone());
-                            // result_owned stays 0 — TypeScript live inventory decides "complete".
+                            // result_owned stays 0: the status reads the result's own count.
                         }
                     }
                 }
@@ -609,5 +626,6 @@ pub(crate) fn get_research_lab_stores(state: State<AppState>) -> Vec<SyndicateSt
                 items: store_items,
             }
         })
-        .collect()
+        .collect();
+    with_status(stores, &holdings)
 }

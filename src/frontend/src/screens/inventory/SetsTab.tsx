@@ -29,7 +29,7 @@ import { DucatBadge, fmt } from "../../patterns/MarketBadges";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
 import { SetFiltersPopover } from "./SetFiltersPopover";
-import { openPartInfo, openSetInfo, setImage, SetPartsTable, SetValueLine, useSetData, type RelicLookup } from "./SetParts";
+import { openPartInfo, openSetInfo, setImage, SetPartsTable, SetValueLine, useSetData } from "./SetParts";
 
 const SORT_LABEL: Readonly<Record<SetFilters["sort"], string>> = {
   value: "Most platinum",
@@ -45,7 +45,6 @@ function SetCard({
   value,
   note,
   ctx,
-  relics,
   building,
   baseUrl,
 }: {
@@ -54,7 +53,6 @@ function SetCard({
   value: SetValue;
   note: string | null;
   ctx: SetContext;
-  relics: RelicLookup;
   building: boolean;
   baseUrl: string | undefined;
 }) {
@@ -104,7 +102,6 @@ function SetCard({
         <SetPartsTable
           set={set}
           ctx={ctx}
-          relics={relics}
           onOpenPart={(part) => {
             openPartInfo(set, part);
           }}
@@ -117,19 +114,18 @@ function SetCard({
 
 /** Prime sets: completion, duplicates and what selling them is worth. Filters are local. */
 export function SetsTab() {
-  const { sets, ctx, relics, isPending } = useSetData();
-  const { own, market } = ctx;
+  const { sets, ctx, isPending } = useSetData();
   const crafting = useCrafting();
   const baseUrl = useImageBaseUrl();
   const [filters, setFilters] = useState<SetFilters>(DEFAULT_SET_FILTERS);
   const presets = useFilterPresets(setPresetCodec, filters, setFilters, DEFAULT_SET_FILTERS);
 
   // Re-queues only when the slug order changes (useQueuePrices compares the joined list).
-  const queue = useMemo(() => (market.size > 0 ? queueOrder(sets, { own, market }) : []), [sets, market, own]);
+  const queue = useMemo(() => queueOrder(sets), [sets]);
   useQueuePrices(queue);
 
   const rows = useMemo(() => visibleSets(sets, filters, ctx), [sets, filters, ctx]);
-  const counts = useMemo(() => setGroupCounts(sets, own), [sets, own]);
+  const counts = useMemo(() => setGroupCounts(sets), [sets]);
   const [pageSize, setPageSize] = usePageSize("sets");
   const [cardScale, setCardScale] = useCardScale("sets");
   const [showImages, setShowImages] = useShowImages("sets");
@@ -277,17 +273,7 @@ export function SetsTab() {
             ) : (
               <ul className={CARD_GRID} style={cardGridStyle(17, cardScale)}>
                 {rows.slice(pager.start, pager.end).map(({ set: s, summary, value, reason }) => (
-                  <SetCard
-                    key={s.name}
-                    set={s}
-                    summary={summary}
-                    value={value}
-                    note={reason}
-                    ctx={ctx}
-                    relics={relics}
-                    building={building(s)}
-                    baseUrl={baseUrl}
-                  />
+                  <SetCard key={s.name} set={s} summary={summary} value={value} note={reason} ctx={ctx} building={building(s)} baseUrl={baseUrl} />
                 ))}
               </ul>
             )}

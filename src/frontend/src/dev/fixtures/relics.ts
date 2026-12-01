@@ -1,4 +1,3 @@
-import type { PrimeSet } from "../../domain/market";
 import type { CatalogItem, DropReward, Rarity, RelicDrop } from "../../domain/relics";
 import type { Fixture } from "./scenario";
 
@@ -12,7 +11,12 @@ const ERAS = ["Lith", "Meso", "Neo", "Axi"] as const;
 const PRIMES = ["Ash", "Braton", "Burston", "Ember", "Frost", "Galatine", "Loki", "Mag", "Nova", "Paris"] as const;
 const PARTS = ["Blueprint", "Barrel", "Receiver", "Stock", "Systems Blueprint"] as const;
 
-const relics: RelicDrop[] = [];
+/** A reward as the catalogue resolves it; the backend adds what is owned (see index.ts). */
+export type RawReward = Omit<DropReward, "owned" | "parentComplete">;
+/** A relic as the catalogue lists it; the backend adds what is owned (see index.ts). */
+export type RawRelic = Omit<RelicDrop, "rewards" | "owned"> & { rewards: RawReward[] };
+
+const relics: RawRelic[] = [];
 const items: CatalogItem[] = [];
 
 PRIMES.forEach((prime, p) => {
@@ -29,7 +33,7 @@ PRIMES.forEach((prime, p) => {
 items.push({ unique_name: "/Forma", name: "Forma Blueprint", category: "Misc", ducats: null });
 
 /** A reward as get_relics resolves it: by unique name, with its ducats and prime parent. */
-function reward(itemName: string, rarity: Rarity): DropReward {
+function reward(itemName: string, rarity: Rarity): RawReward {
   const item = items.find((x) => x.name === itemName);
   const prime = itemName.endsWith(" Prime Blueprint") ? itemName.slice(0, -" Blueprint".length) : null;
   const parent = items.find((x) => x.category === "Primary" && itemName.startsWith(`${x.name} `));
@@ -95,9 +99,12 @@ export const RELIC_QUANTITIES: Record<string, number> = {
 export const RELIC_MASTERY: Record<string, number> = { "/Prime/Ember": 30, "/Prime/Ash": 30 };
 
 export const allItems: Fixture<CatalogItem[]> = { default: () => items, empty: () => [] };
-export const relicList: Fixture<RelicDrop[]> = { default: () => relics, empty: () => [] };
+export const relicList: Fixture<RawRelic[]> = { default: () => relics, empty: () => [] };
+/** A prime with its parts as the catalogue builds it; the backend adds ownership (see index.ts). */
+export type RawPrimeSet = { name: string; parent: CatalogItem; parts: CatalogItem[] };
+
 /** Each fixture prime with its five parts, as get_prime_sets builds them from the recipes. */
-export const primeSets: Fixture<PrimeSet[]> = {
+export const primeSets: Fixture<RawPrimeSet[]> = {
   default: () =>
     PRIMES.flatMap((prime) => {
       const parent = items.find((i) => i.unique_name === `/Prime/${prime}`);

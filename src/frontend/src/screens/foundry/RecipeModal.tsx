@@ -2,7 +2,6 @@ import { CircleCheck, Gamepad2, Hammer, Swords } from "lucide-react";
 import { useMemo, useState } from "react";
 import { imageSources } from "../../api/catalog";
 import { useCraftableItems, useRecipes } from "../../api/foundry";
-import type { Ownership } from "../../domain/completionist";
 import { defaultExpanded, isLichWeapon, recipeTree, shoppingList, type RecipeTreeNode } from "../../domain/foundry";
 import { ItemImage } from "../../patterns/ItemImage";
 import { Tree, type TreeNode } from "../../primitives/data";
@@ -25,11 +24,11 @@ const toTreeNodes = (nodes: readonly RecipeTreeNode[]): TreeNode[] =>
 
 type Mode = "tree" | "needs";
 
-function RecipeBody({ info, own }: { info: CraftInfo; own: Ownership }) {
+function RecipeBody({ info }: { info: CraftInfo }) {
   const [mode, setMode] = useState<Mode>("tree");
   const { item, recipe } = info;
-  const tree = useMemo(() => (recipe ? recipeTree(recipe, own) : []), [recipe, own]);
-  const needs = useMemo(() => (recipe ? shoppingList(recipe, own) : []), [recipe, own]);
+  const tree = useMemo(() => (recipe ? recipeTree(recipe) : []), [recipe]);
+  const needs = useMemo(() => (recipe ? shoppingList(recipe) : []), [recipe]);
   // The Tree reads defaultExpandedKeys only when it mounts: short nodes open, up to depth 3.
   const expanded = defaultExpanded(tree);
 
@@ -104,14 +103,13 @@ function RecipeBody({ info, own }: { info: CraftInfo; own: Ownership }) {
 
 type Props = {
   info: CraftInfo | null;
-  own: Ownership;
   baseUrl: string | undefined;
   onClose: () => void;
   onToggleTrack: () => void;
 };
 
 /** Recipe of one item: full tree or what is still missing. */
-export function RecipeModal({ info, own, baseUrl, onClose, onToggleTrack }: Props) {
+export function RecipeModal({ info, baseUrl, onClose, onToggleTrack }: Props) {
   return (
     <Modal
       open={info !== null}
@@ -142,7 +140,7 @@ export function RecipeModal({ info, own, baseUrl, onClose, onToggleTrack }: Prop
         )
       }
     >
-      {info && <RecipeBody key={info.item.unique_name} info={info} own={own} />}
+      {info && <RecipeBody key={info.item.unique_name} info={info} />}
     </Modal>
   );
 }
@@ -152,14 +150,13 @@ const NO_OPEN: () => void = () => undefined;
 /** Recipe modal for any craftable item by uniqueName; shared by the equipment and syndicate views. */
 export function RecipeHost({ openId, onClose }: { openId: string | null; onClose: () => void }) {
   const craftable = useCraftableItems();
-  const { own, baseUrl, infoFor, toggleTrack } = useCraftInfo(NO_OPEN);
+  const { baseUrl, infoFor, toggleTrack } = useCraftInfo(NO_OPEN);
   const ids = useMemo(() => (openId ? [openId] : []), [openId]);
   const recipes = useRecipes(ids);
   const item = openId ? craftable.data?.find((i) => i.unique_name === openId) : undefined;
   return (
     <RecipeModal
       info={item ? infoFor(item, recipes?.get(item.unique_name) ?? null) : null}
-      own={own}
       baseUrl={baseUrl}
       onClose={onClose}
       onToggleTrack={() => {

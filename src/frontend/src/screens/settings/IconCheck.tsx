@@ -1,7 +1,7 @@
 import { Copy } from "lucide-react";
 import { useRef, useState } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
-import { useOwnership } from "../../api/inventory";
+import { useQuantities } from "../../api/inventory";
 import { useCatalogByUniqueName } from "../../api/relics";
 import { classifyPixels, formatIconReport, ICON_PROBLEM_LABEL, ICON_PROBLEMS, type IconFinding, type IconProblem } from "../../domain/iconCheck";
 import type { CatalogItem } from "../../domain/relics";
@@ -66,20 +66,22 @@ type Run = { scope: string; total: number; done: number; findings: IconFinding[]
  * no image anywhere, (nearly) empty, nearly all white or all black. Owned
  * items that the catalogue does not know are listed too.
  */
+const NO_QUANTITIES: Readonly<Record<string, number>> = {};
+
 export function IconCheckGroup() {
   const catalog = useCatalogByUniqueName();
-  const { ownership } = useOwnership();
+  const { data: quantities = NO_QUANTITIES } = useQuantities();
   const baseUrl = useImageBaseUrl();
   const [run, setRun] = useState<Run | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const running = run !== null && !run.finished;
 
   const start = (scope: "owned" | "all") => {
-    const owned = (unique: string) => (ownership.quantities[unique] ?? 0) > 0;
+    const owned = (unique: string) => (quantities[unique] ?? 0) > 0;
     const items = [...catalog.values()].filter((item) => scope === "all" || owned(item.unique_name));
     const unknown: IconFinding[] =
       scope === "owned"
-        ? Object.keys(ownership.quantities)
+        ? Object.keys(quantities)
             .filter((unique) => owned(unique) && !catalog.has(unique))
             .map((unique) => ({
               name: unique.split("/").pop() ?? unique,

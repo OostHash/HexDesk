@@ -18,7 +18,7 @@ pub fn stored_details() -> Index {
     hexdesk_catalogue::details_index(&refs)
 }
 
-pub use hexdesk_catalogue::{fallback_items, FetchResult, RecipeComponent, RelicReward, WfcdItem};
+pub use hexdesk_catalogue::{fallback_items, FetchResult, RelicReward, WfcdItem};
 
 use crate::cache::{self, Fetched};
 

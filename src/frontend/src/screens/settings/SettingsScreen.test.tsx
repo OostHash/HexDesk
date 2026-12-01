@@ -289,7 +289,7 @@ it("stores the accent colour and marks the chosen swatch", async () => {
 
 it("clears the inventory cache only after confirming", async () => {
   const { client, calls } = setup();
-  client.setQueryData(["mastery"], { "/a": 30 });
+  client.setQueryData(["live", "forma"], { "/a": 3 });
   await mount(client, "data");
   await expect.element(page.getByText("1,200 items · 300 recipes cached")).toBeVisible();
   await page.getByRole("button", { name: "Clear cache" }).click();
@@ -297,7 +297,7 @@ it("clears the inventory cache only after confirming", async () => {
   await page.getByRole("dialog", { name: "Clear the inventory cache?" }).getByRole("button", { name: "Clear cache" }).click();
   await expect.element(page.getByText("Cache cleared.")).toBeVisible();
   expect(calls.some((c) => c.cmd === "clear_cache")).toBe(true);
-  expect(client.getQueryData(["mastery"])).toEqual({});
+  expect(client.getQueryData(["live", "forma"])).toEqual({});
 });
 
 it("refreshes the catalogue and reports the result", async () => {

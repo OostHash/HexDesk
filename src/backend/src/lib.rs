@@ -72,6 +72,7 @@ mod worldstate;
 /// Built once at startup before the Tauri builder, then moved into `AppState`.
 struct InitialState {
     catalogue: hexdesk_catalogue::Catalogue,
+    player: hexdesk_player::PlayerState,
     quantities: HashMap<String, i64>,
     unique: HashMap<String, i64>,
     mods: HashMap<String, hexdesk_blob::ModCount>,
@@ -132,6 +133,7 @@ fn load_initial_state(paths: InitialCachePaths<'_>) -> InitialState {
 
     InitialState {
         catalogue,
+        player,
         quantities,
         unique,
         mods,
@@ -277,6 +279,18 @@ pub fn run() {
 
     hexdesk_capture::set_model_dir(cache_dir.join("ocr_models"));
     rivens::load_stored(&cache_dir);
+    // Sources whose stored copy is shown until their first refresh.
+    for (source, file) in [
+        ("catalogue", "catalogue.json"),
+        ("market-items", "market_items.json"),
+        ("bulk-prices", "prices.json"),
+        ("worldstate-names", "worldstate_languages.json"),
+        ("riven-db", "riven_db.json"),
+    ] {
+        if let Some(stored_at) = cache::stored_at(&cache_dir.join(file)) {
+            cache::mark_cached(source, stored_at);
+        }
+    }
 
     // ── Path definitions ───────────────────────────────────────────────────
     let db_path = data_dir.join("data.db");
@@ -388,6 +402,7 @@ pub fn run() {
             prices: Arc::new(Mutex::new(pricing::load_store(&prices_path))),
             prices_path,
             worldstate: worldstate::Published::new(&cache_dir),
+            player: std::sync::RwLock::new(Arc::new(initial.player)),
             corrections: initial.corrections,
             force_pid_check: Arc::new(AtomicBool::new(false)),
             game_running: Arc::new(AtomicBool::new(false)),
@@ -401,6 +416,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             catalogue::get_all_items,
             item_details::get_item_view,
+            item_details::get_item_summaries,
+            item_details::get_relic_sources,
             item_details::get_card_meta,
             catalogue::get_items_by_paths,
             catalogue::get_current_quantities,
@@ -422,7 +439,6 @@ pub fn run() {
             catalogue::get_weapon_catalog,
             catalogue::get_craftable_items,
             catalogue::get_recipes_bulk,
-            catalogue::get_relic_drops,
             wfm_commands::fetch_wfm_items,
             wfm_queue::start_wfm_queue,
             wfm_queue::wfm_queue_prices,
@@ -466,7 +482,6 @@ pub fn run() {
             wfm_commands::wfm_delete_auction,
             wfm_commands::wfm_update_auction,
             wfm_commands::wfm_set_auction_visible,
-            monitor::get_saved_inventory,
             monitor::get_rivens,
             rivens::get_weapon_dispositions,
             syndicates::get_syndicate_stores,

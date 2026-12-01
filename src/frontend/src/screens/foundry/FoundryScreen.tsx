@@ -2,7 +2,7 @@ import { RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSyndicateStores } from "../../api/catalog";
 import { useCraftableItems } from "../../api/foundry";
-import { useOwnership } from "../../api/inventory";
+import { useQuantities } from "../../api/inventory";
 import { storeProgress, SYNDICATE_GROUPS, syndicateGroup, type SyndicateGroup } from "../../domain/completionist";
 import {
   categoryProgress,
@@ -33,22 +33,22 @@ export function FoundryScreen() {
   const [nav, setNav] = useState<Nav>({ kind: "equipment" });
   const [filters, setFilters] = useState<FoundryFilters>(DEFAULT_FOUNDRY_FILTERS);
   const [openId, setOpenId] = useState<string | null>(null);
-  const { ownership, isError, refetch } = useOwnership();
+  const { isError, refetch } = useQuantities();
   const craftable = useCraftableItems();
   const stores = useSyndicateStores();
 
-  const equipment = useMemo(() => categoryProgress(craftable.data ?? [], ownership), [craftable.data, ownership]);
+  const equipment = useMemo(() => categoryProgress(craftable.data ?? []), [craftable.data]);
   const groups = useMemo(() => {
     const out: Partial<Record<SyndicateGroup, Progress>> = {};
     for (const s of stores.data ?? []) {
       const g = syndicateGroup(s.name);
-      const p = storeProgress(s, ownership);
+      const p = storeProgress(s);
       const acc = (out[g] ??= { done: 0, total: 0 });
       acc.done += p.complete;
       acc.total += p.total;
     }
     return out;
-  }, [stores.data, ownership]);
+  }, [stores.data]);
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -104,7 +104,13 @@ export function FoundryScreen() {
               tone="warning"
               title="Could not load your inventory"
               action={
-                <Button size="sm" leadingIcon={RefreshCw} onClick={refetch}>
+                <Button
+                  size="sm"
+                  leadingIcon={RefreshCw}
+                  onClick={() => {
+                    void refetch();
+                  }}
+                >
                   Retry
                 </Button>
               }
@@ -122,7 +128,7 @@ export function FoundryScreen() {
             }}
           />
         ) : (
-          <SyndicatesPanel group={nav.group} ownership={ownership} onOpen={setOpenId} />
+          <SyndicatesPanel group={nav.group} onOpen={setOpenId} />
         )}
       </div>
 

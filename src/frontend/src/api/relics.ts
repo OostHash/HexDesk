@@ -3,9 +3,12 @@ import { useMemo } from "react";
 import type { CatalogItem } from "../domain/relics";
 import { invoke } from "./invoke";
 
-/** Catalogue data lives under ["catalog"], so catalogue-updated (TauriEventBridge) refreshes it. */
+/**
+ * Catalogue data lives under ["catalog"], so catalogue-updated (TauriEventBridge) refreshes it. The relics hold
+ * ownership, so they are under ["items"], which inventory events refresh too.
+ */
 export const relicKeys = {
-  drops: ["catalog", "relics"] as const,
+  drops: ["items", "relics"] as const,
   catalog: ["catalog", "items"] as const,
   prices: ["prices", "wfm"] as const,
 };

@@ -28,11 +28,10 @@ it("invalidates the mapped queries when a backend event arrives", async () => {
   });
 });
 
-it("writes inventory-update payloads into the cache and merges mastery", async () => {
+it("writes inventory-update quantities into the cache", async () => {
   mockWindows("main");
   mockIPC(() => undefined, { shouldMockEvents: true });
   const client = new QueryClient();
-  client.setQueryData(["mastery"], { "/a": 10 });
   await render(
     <QueryClientProvider client={client}>
       <TauriEventBridge />
@@ -50,7 +49,6 @@ it("writes inventory-update payloads into the cache and merges mastery", async (
     });
     expect(client.getQueryData(["inventory", "quantities"])).toEqual({ "/q": 2 });
   });
-  expect(client.getQueryData(["mastery"])).toEqual({ "/a": 10, "/b": 30 });
 });
 
 it("keeps the account from player-name and inventory-update", async () => {

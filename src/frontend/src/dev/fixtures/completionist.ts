@@ -1,4 +1,4 @@
-import type { SyndicateItem, SyndicateStore, WeaponItem } from "../../domain/completionist";
+import type { SyndicateItem, WeaponItem } from "../../domain/completionist";
 import type { Fixture } from "./scenario";
 
 /**
@@ -8,7 +8,11 @@ import type { Fixture } from "./scenario";
  * screenshots never depend on the network.
  */
 
-const item = (unique_name: string, name: string, category: string, tier: string, extra: Partial<SyndicateItem> = {}): SyndicateItem => ({
+/** A store item as the catalogue lists it; the backend adds its status (see index.ts). */
+export type RawSyndicateItem = Omit<SyndicateItem, "status">;
+export type RawSyndicateStore = { name: string; items: RawSyndicateItem[] };
+
+const item = (unique_name: string, name: string, category: string, tier: string, extra: Partial<RawSyndicateItem> = {}): RawSyndicateItem => ({
   unique_name,
   name,
   category,
@@ -40,7 +44,7 @@ export const MASTERY: Record<string, number> = {
 
 export const CONSUMED_SUITS = ["/Warframes/Rhino"];
 
-const syndicates: SyndicateStore[] = [
+const syndicates: RawSyndicateStore[] = [
   {
     name: "Steel Meridian",
     items: [
@@ -74,7 +78,7 @@ const syndicates: SyndicateStore[] = [
   },
 ];
 
-const labs: SyndicateStore[] = [
+const labs: RawSyndicateStore[] = [
   {
     name: "Tenno Lab",
     items: [
@@ -98,8 +102,8 @@ const weapons: WeaponItem[] = [
   { unique_name: "/Weapons/Operator/Amp", name: "Sirocco", category: "Operator Weapons" },
 ];
 
-export const syndicateStores: Fixture<SyndicateStore[]> = { default: () => syndicates, empty: () => [] };
-export const researchLabStores: Fixture<SyndicateStore[]> = { default: () => labs, empty: () => [] };
+export const syndicateStores: Fixture<RawSyndicateStore[]> = { default: () => syndicates, empty: () => [] };
+export const researchLabStores: Fixture<RawSyndicateStore[]> = { default: () => labs, empty: () => [] };
 export const weaponCatalog: Fixture<WeaponItem[]> = { default: () => weapons, empty: () => [] };
 export const savedInventory: Fixture<{ consumedSuits: string[] }> = {
   default: () => ({ consumedSuits: CONSUMED_SUITS }),

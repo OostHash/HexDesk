@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../theme/index.css";
-import { liveKeys, masteryKeys } from "../../api/inventory";
-import { FOUNDRY_CRAFTING, FOUNDRY_FORMA, FOUNDRY_MASTERY, FOUNDRY_SHARDS } from "../../dev/fixtures/foundry";
+import { liveKeys } from "../../api/inventory";
+import { FOUNDRY_CRAFTING, FOUNDRY_FORMA, FOUNDRY_SHARDS } from "../../dev/fixtures/foundry";
 import { installMocks } from "../../dev/installMocks";
 import { FoundryScreen } from "./FoundryScreen";
 
@@ -13,7 +13,6 @@ async function renderScreen(search = "") {
   installMocks(search);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // Pushed-only data normally arrives by the inventory-update event.
-  client.setQueryData(masteryKeys.all, FOUNDRY_MASTERY);
   client.setQueryData(liveKeys.crafting, FOUNDRY_CRAFTING);
   client.setQueryData(liveKeys.shards, FOUNDRY_SHARDS);
   client.setQueryData(liveKeys.forma, FOUNDRY_FORMA);

@@ -135,24 +135,50 @@ fn run_task(app: &AppHandle, task: &'static Task, mut due: Instant) {
             continue;
         }
 
+        let before = cache::mark_refreshing(task.name);
+        let _ = app.emit(events::CACHE_STATUS, cache::statuses());
+
         // A panic in the fetcher must not end this task's refreshes for the
         // rest of the session.
         let result = catch_unwind(AssertUnwindSafe(|| (task.run)(app, force)))
             .unwrap_or_else(|_| Err(format!("{} refresh panicked", task.name)));
 
-        match result {
+        let wait = match &result {
             Ok(()) => {
                 failures = 0;
-                due = Instant::now() + task.interval;
+                task.interval
             }
-            Err(e) => {
-                warn!(task = task.name, error = %e, "refresh failed");
-                due = Instant::now() + backoff_delay(failures);
+            Err(_) => {
+                let wait = backoff_delay(failures);
                 failures = failures.saturating_add(1);
+                wait
             }
-        }
+        };
+        due = Instant::now() + wait;
+        let after = cache::finish(task.name, &result, cache::now_unix() + wait.as_secs());
+        log_outcome(task.name, &result, before.as_ref(), &after, wait);
 
         let _ = app.emit(events::CACHE_STATUS, cache::statuses());
+    }
+}
+
+/// Logs a failed refresh, and a source whose availability changed; a refresh
+/// that leaves it as it was is logged at debug level only.
+fn log_outcome(
+    name: &str,
+    result: &Result<(), String>,
+    before: Option<&cache::CacheStatus>,
+    after: &cache::CacheStatus,
+    wait: Duration,
+) {
+    let state = format!("{:?}", after.state).to_lowercase();
+    let next_in_s = wait.as_secs();
+    if let Err(error) = result {
+        hexdesk_diag::warn!(app, source = name, state = %state, next_in_s, error = %error, "Data source refresh failed");
+    } else if before.map(|b| b.state) != Some(after.state) {
+        hexdesk_diag::info!(app, source = name, state = %state, next_in_s, "Data source is {state}");
+    } else {
+        hexdesk_diag::debug!(app, source = name, state = %state, next_in_s, "Data source refreshed");
     }
 }
 

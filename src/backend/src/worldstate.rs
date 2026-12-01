@@ -79,14 +79,7 @@ fn stored_names(cache_dir: &Path) -> Names {
 }
 
 fn set_status(name: &str, source: cache::Source, warning: Option<String>) {
-    cache::set_status(
-        name,
-        cache::CacheStatus {
-            source,
-            last_updated: Some(cache::now_unix()),
-            warning,
-        },
-    );
+    cache::report(name, source, warning);
 }
 
 /// Reports a failed refresh: the last data stays in use when there is any.

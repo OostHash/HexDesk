@@ -1,22 +1,54 @@
 import { describe, expect, it } from "vitest";
-import { cacheAge, cacheHealth, cacheLabel, sourceTone, type CacheStatus } from "../../src/domain/cache";
+import { cacheAge, cacheDetails, cacheDue, cacheHealth, cacheLabel, stateTone, type CacheStatus } from "../../src/domain/cache";
 import { autoInvisibleMinutes, clampMinutes, closeActionFrom, minimizeActionFrom } from "../../src/domain/settings";
 import { memoryStatus, wfmStatus } from "../../src/domain/status";
 
-const cache = (source: CacheStatus["source"], warning: string | null = null): CacheStatus => ({ source, last_updated: 0, warning });
+const cache = (state: CacheStatus["state"], warning: string | null = null): CacheStatus => ({
+  state,
+  last_success: 0,
+  last_attempt: 0,
+  next_refresh: null,
+  warning,
+});
 
 describe("cacheHealth", () => {
-  it("is offline with no caches or any fallback", () => {
+  it("is offline with no sources or any source without data", () => {
     expect(cacheHealth({})).toBe("offline");
-    expect(cacheHealth({ a: cache("fresh"), b: cache("fallback") })).toBe("offline");
+    expect(cacheHealth({ a: cache("fresh"), b: cache("unavailable") })).toBe("offline");
   });
-  it("is stale with any stale cache or warning", () => {
+  it("is stale with any stale source or warning", () => {
     expect(cacheHealth({ a: cache("fresh"), b: cache("stale") })).toBe("stale");
-    expect(cacheHealth({ a: cache("refreshed", "slow") })).toBe("stale");
+    expect(cacheHealth({ a: cache("fresh", "slow") })).toBe("stale");
   });
-  it("is fresh when every cache is fresh or refreshed", () => {
-    expect(cacheHealth({ a: cache("fresh"), b: cache("refreshed") })).toBe("fresh");
+  it("is fresh when every source is fresh, cached or refreshing", () => {
+    expect(cacheHealth({ a: cache("fresh"), b: cache("cached"), c: cache("refreshing") })).toBe("fresh");
   });
+});
+
+describe("cacheDue", () => {
+  const now = 1_000_000 * 1000;
+  it.each([
+    [null, "not scheduled"],
+    [1_000_000 - 5, "now"],
+    [1_000_000 + 12, "in 12s"],
+    [1_000_000 + 5 * 60, "in 5m"],
+    [1_000_000 + 3 * 3600, "in 3h"],
+    [1_000_000 + 2 * 86_400, "in 2d"],
+  ])("%s → %s", (next, expected) => {
+    expect(cacheDue(next, now)).toBe(expected);
+  });
+});
+
+it("lists when the data is from, the last attempt, the next refresh and the warning", () => {
+  const now = 1_000_000 * 1000;
+  const status: CacheStatus = {
+    state: "stale",
+    last_success: 1_000_000 - 3600,
+    last_attempt: 1_000_000 - 60,
+    next_refresh: 1_000_000 + 300,
+    warning: "timed out",
+  };
+  expect(cacheDetails(status, now)).toBe("Data from 1h ago\nLast attempt 1m ago\nNext refresh in 5m\ntimed out");
 });
 
 describe("cacheAge", () => {
@@ -38,10 +70,12 @@ it("labels known caches and keeps unknown keys", () => {
   expect(cacheLabel("new-cache")).toBe("new-cache");
 });
 
-it("maps cache sources to tones", () => {
-  expect(sourceTone("refreshed")).toBe("success");
-  expect(sourceTone("stale")).toBe("warning");
-  expect(sourceTone("fallback")).toBe("neutral");
+it("maps source states to tones", () => {
+  expect(stateTone("fresh")).toBe("success");
+  expect(stateTone("cached")).toBe("success");
+  expect(stateTone("stale")).toBe("warning");
+  expect(stateTone("unavailable")).toBe("neutral");
+  expect(stateTone("refreshing")).toBe("info");
 });
 
 describe("memoryStatus", () => {

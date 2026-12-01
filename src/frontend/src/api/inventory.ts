@@ -1,18 +1,14 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
-import type { Ownership } from "../domain/completionist";
-import type { ChangeEntry, ModCounts } from "../domain/inventory";
+import type { ChangeEntry } from "../domain/inventory";
 import type { InventoryUpdatePayload } from "./events";
 import { invoke } from "./invoke";
 
 export const quantitiesKeys = { all: ["inventory", "quantities"] as const };
-export const consumedKeys = { all: ["inventory", "consumed"] as const };
 /**
  * Mastery is pushed by the backend (inventory-update), never pulled: there is
  * no command for it. It lives outside the ["inventory"] prefix so an
  * invalidation of inventory queries can never wipe it.
  */
-export const masteryKeys = { all: ["mastery"] as const };
 /** Pushed-only data (no command): kept outside ["inventory"] like mastery. */
 export const liveKeys = {
   mods: ["live", "mods"] as const,
@@ -30,10 +26,6 @@ export function useChangeLog() {
 
 const pushedOnly = <T>(key: readonly unknown[], empty: T) =>
   ({ queryKey: key, queryFn: () => empty, staleTime: Infinity, gcTime: Infinity }) as const;
-
-export function useModCounts() {
-  return useQuery(pushedOnly<ModCounts>(liveKeys.mods, {})).data ?? EMPTY_MODS;
-}
 
 export type ShardMap = Readonly<Record<string, ReadonlyArray<{ upgrade_type: string; color: string }>>>;
 export function useShards() {
@@ -65,7 +57,6 @@ export function useItemListStatus() {
 }
 
 type InventoryUpdateCrafting = InventoryUpdatePayload["crafting"];
-const EMPTY_MODS: ModCounts = {};
 const EMPTY_CRAFTING: InventoryUpdateCrafting = [];
 const EMPTY_SHARDS: ShardMap = {};
 const EMPTY_FORMA: Readonly<Record<string, number>> = {};
@@ -85,60 +76,13 @@ export function useQuantities() {
   });
 }
 
-function useConsumedSuits() {
-  return useQuery({
-    queryKey: consumedKeys.all,
-    queryFn: async () => (await invoke("get_saved_inventory")).consumedSuits,
-  });
-}
-
-function useMastery() {
-  return useQuery({
-    queryKey: masteryKeys.all,
-    queryFn: (): Record<string, number> => ({}),
-    staleTime: Infinity,
-    gcTime: Infinity,
-  });
-}
-
-const EMPTY: Readonly<Record<string, number>> = {};
-
-/** Quantities, mastery and Helminth state together, for completion views. */
-export function useOwnership(): { ownership: Ownership; isPending: boolean; isError: boolean; refetch: () => void } {
-  const quantities = useQuantities();
-  const consumed = useConsumedSuits();
-  const mastery = useMastery();
-  const ownership = useMemo(
-    () => ({
-      quantities: quantities.data ?? EMPTY,
-      mastery: mastery.data ?? EMPTY,
-      subsumed: new Set(consumed.data ?? []),
-    }),
-    [quantities.data, mastery.data, consumed.data],
-  );
-  return {
-    ownership,
-    isPending: quantities.isPending,
-    isError: quantities.isError,
-    refetch: () => {
-      void quantities.refetch();
-      void consumed.refetch();
-    },
-  };
-}
-
 /**
- * Writes an inventory-update event into the cache:
- * quantities are replaced, mastery is merged, consumed suits only replace
- * the cache when the scanner reported any.
+ * Writes an inventory-update event into the cache: quantities are replaced
+ * and the live crafting, shards and Forma are updated. Mastery
+ * and subsumed warframes reach the screens through the backend's views.
  */
 export function applyInventoryUpdate(queryClient: QueryClient, payload: InventoryUpdatePayload) {
   queryClient.setQueryData(quantitiesKeys.all, payload.quantities);
-  if (Object.keys(payload.mastery_data).length > 0) {
-    queryClient.setQueryData<Record<string, number>>(masteryKeys.all, (previous) => ({ ...previous, ...payload.mastery_data }));
-  }
-  if (payload.consumed_suits.length > 0) queryClient.setQueryData(consumedKeys.all, payload.consumed_suits);
-  if (Object.keys(payload.mods).length > 0) queryClient.setQueryData(liveKeys.mods, payload.mods);
   queryClient.setQueryData(liveKeys.crafting, payload.crafting);
   replaceOrMerge(queryClient, liveKeys.shards, payload.socketed_shards, payload.is_full_pass === true);
   replaceOrMerge(queryClient, liveKeys.forma, payload.forma_counts, payload.is_full_pass === true);
@@ -155,15 +99,14 @@ export async function refreshBulkPrices(queryClient: QueryClient): Promise<void>
 
 /**
  * Clears the scanned inventory in the backend, then empties what the app
- * holds of it: pushed data (mastery, mods, crafting, shards, Forma) is reset
- * here because no command would refill it; the rest is fetched again.
+ * holds of it: pushed data (crafting, shards, Forma) is reset here
+ * because no command would refill it; the rest is fetched again.
  */
 export async function clearInventoryCache(queryClient: QueryClient): Promise<void> {
   await invoke("clear_cache");
-  queryClient.setQueryData(masteryKeys.all, {});
-  queryClient.setQueryData(liveKeys.mods, {});
   queryClient.setQueryData(liveKeys.crafting, []);
   queryClient.setQueryData(liveKeys.shards, {});
   queryClient.setQueryData(liveKeys.forma, {});
   await queryClient.invalidateQueries({ queryKey: ["inventory"] });
+  await queryClient.invalidateQueries({ queryKey: ["items"] });
 }

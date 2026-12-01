@@ -1,4 +1,3 @@
-import type { Ownership } from "./completionist.ts";
 import { decodeFields, isBool, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
 
 /**
@@ -59,6 +58,10 @@ export type DropReward = {
   builds: string | null;
   /** The prime item the reward is a part of. */
   parent: string | null;
+  /** The reward, or what it builds, is owned. */
+  owned: boolean;
+  /** The prime it is a part of is owned or mastered. */
+  parentComplete: boolean;
 };
 
 /** One relic from get_relics, rewards sorted Common → Rare. */
@@ -73,23 +76,21 @@ export type RelicDrop = {
   /** Unique name per refinement, in REFINEMENTS order; null where unknown. */
   refinements: ReadonlyArray<string | null>;
   rewards: DropReward[];
+  /** Relics owned per refinement. */
+  owned: RelicOwned;
 };
 
+/** Relics owned per refinement, and in all. */
+export type RelicOwned = Record<Refinement, number> & { total: number };
+
 // ── Ownership ───────────────────────────────────────────────────────────────
-
-const qtyOf = (uniqueName: string | null | undefined, own: Ownership) => (uniqueName ? (own.quantities[uniqueName] ?? 0) : 0);
-
-export function refinementCounts(drop: RelicDrop, own: Ownership): Record<Refinement, number> & { total: number } {
-  const counts = Object.fromEntries(REFINEMENTS.map((r, i) => [r, qtyOf(drop.refinements[i], own)])) as Record<Refinement, number>;
-  return { ...counts, total: REFINEMENTS.reduce((sum, r) => sum + counts[r], 0) };
-}
 
 /** One relic that drops an item, with how many of that relic you own. */
 export type RelicSource = {
   relic: RelicDrop;
   /** The item's rarity in this relic. */
   rarity: Rarity;
-  owned: Record<Refinement, number> & { total: number };
+  owned: RelicOwned;
   /** Null when the catalogue does not know the relic's vault status. */
   vaulted: boolean | null;
 };
@@ -98,12 +99,12 @@ export type RelicSource = {
  * Every relic that drops the item `uniqueName`: relics you own first, then
  * unvaulted before vaulted, then by name.
  */
-export function relicSources(uniqueName: string, drops: readonly RelicDrop[], own: Ownership): RelicSource[] {
+export function relicSources(uniqueName: string, drops: readonly RelicDrop[]): RelicSource[] {
   const sources: RelicSource[] = [];
   for (const relic of drops) {
     const reward = relic.rewards.find((r) => r.uniqueName === uniqueName);
     if (!reward) continue;
-    sources.push({ relic, rarity: reward.rarity, owned: refinementCounts(relic, own), vaulted: relic.vaulted });
+    sources.push({ relic, rarity: reward.rarity, owned: relic.owned, vaulted: relic.vaulted });
   }
   return sources.sort(
     (a, b) =>
@@ -122,19 +123,17 @@ export type RewardState = { owned: boolean; complete: boolean };
  * complete: the parent prime item is owned or mastered (rank 30); Forma and
  * Kuva count as complete when ignoreFormaKuva is set.
  */
-export function rewardState(reward: DropReward, own: Ownership, ignoreFormaKuva: boolean): RewardState {
-  const owned = qtyOf(reward.uniqueName, own) > 0 || qtyOf(reward.builds, own) > 0;
+export function rewardState(reward: DropReward, ignoreFormaKuva: boolean): RewardState {
+  const owned = reward.owned;
   if (ignoreFormaKuva && isFormaOrKuva(reward.itemName)) return { owned, complete: true };
-  const parent = reward.parent;
-  const complete = parent ? qtyOf(parent, own) > 0 || (own.mastery[parent] ?? 0) >= 30 : false;
-  return { owned, complete };
+  return { owned, complete: reward.parentComplete };
 }
 
-export function relicComplete(drop: RelicDrop, own: Ownership, ignoreFormaKuva: boolean): boolean {
+export function relicComplete(drop: RelicDrop, ignoreFormaKuva: boolean): boolean {
   return (
     drop.rewards.length > 0 &&
     drop.rewards.every((r) => {
-      const s = rewardState(r, own, ignoreFormaKuva);
+      const s = rewardState(r, ignoreFormaKuva);
       return s.owned || s.complete;
     })
   );
@@ -211,7 +210,7 @@ export const DEFAULT_RELIC_FILTERS: RelicFilters = {
   sort: "count",
 };
 
-export type RelicContext = { own: Ownership; prices: ReadonlyMap<string, number> };
+export type RelicContext = { prices: ReadonlyMap<string, number> };
 
 /** One-or-none of a pair filters; both selected means no filter. */
 const pick = <T>(selected: readonly T[], yes: T, matches: boolean) => selected.length !== 1 || (selected[0] === yes ? matches : !matches);
@@ -221,7 +220,7 @@ const avgIntact = (drop: RelicDrop, metric: Metric, ctx: RelicContext) =>
 
 export function filterRelics(drops: readonly RelicDrop[], f: RelicFilters, ctx: RelicContext): RelicDrop[] {
   const terms = splitSearchTerms(f.search);
-  const total = (d: RelicDrop) => refinementCounts(d, ctx.own).total;
+  const total = (d: RelicDrop) => d.owned.total;
   const list = drops.filter(
     (d) =>
       d.relicName !== "" &&
@@ -229,7 +228,7 @@ export function filterRelics(drops: readonly RelicDrop[], f: RelicFilters, ctx: 
       (f.eras.length === 0 || f.eras.includes(d.tier.toLowerCase())) &&
       pick(f.ownership, "owned", total(d) > 0) &&
       pick(f.vault, "vaulted", d.vaulted === true) &&
-      pick(f.completion, "complete", relicComplete(d, ctx.own, f.ignoreFormaKuva)),
+      pick(f.completion, "complete", relicComplete(d, f.ignoreFormaKuva)),
   );
   const byName = (a: RelicDrop, b: RelicDrop) => a.fullName.localeCompare(b.fullName);
   switch (f.sort) {
@@ -304,7 +303,7 @@ export function plannerRows(drops: readonly RelicDrop[], o: PlannerOptions, ctx:
     .filter((d) => {
       if (!d.relicName) return false;
       const vaulted = d.vaulted === true;
-      if (o.ownedOnly && refinementCounts(d, ctx.own).total === 0) return false;
+      if (o.ownedOnly && d.owned.total === 0) return false;
       if (o.eras.length > 0 && !o.eras.includes(d.tier.toLowerCase())) return false;
       if (o.vault === "vaulted" && !vaulted) return false;
       if (o.vault === "unvaulted" && vaulted) return false;
@@ -319,7 +318,7 @@ export function plannerRows(drops: readonly RelicDrop[], o: PlannerOptions, ctx:
         values,
         ev,
         best,
-        owned: refinementCounts(drop, ctx.own).total,
+        owned: drop.owned.total,
         vaulted: drop.vaulted === true,
         gain: ev.radiant - ev.intact,
       };

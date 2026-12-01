@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { invoke } from "./invoke";
 
+/** The stores hold ownership, so they are under ["items"], which catalogue and inventory events refresh. */
 export const catalogKeys = {
-  syndicates: ["catalog", "syndicates"] as const,
+  syndicates: ["items", "syndicates"] as const,
   weapons: ["catalog", "weapons"] as const,
 };
 

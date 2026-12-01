@@ -78,6 +78,9 @@ pub struct AppState {
     pub prices: Arc<Mutex<hexdesk_market::PriceStore>>,
     /// Where `prices` is kept between runs.
     pub prices_path: PathBuf,
+    /// What the last full scan showed the player owns, with item mastery
+    /// and subsumed warframes. Replaced after each scan.
+    pub player: RwLock<Arc<hexdesk_player::PlayerState>>,
     /// The worldstate, its names and the news as the refresh tasks last
     /// published them.
     pub worldstate: crate::worldstate::Published,
@@ -139,6 +142,11 @@ impl AppState {
                 .unwrap_or_else(|e| e.into_inner())
                 .player,
         )
+    }
+
+    /// The player state of the last scan.
+    pub fn player(&self) -> Arc<hexdesk_player::PlayerState> {
+        Arc::clone(&self.player.read().unwrap_or_else(|e| e.into_inner()))
     }
 
     /// The current market index.

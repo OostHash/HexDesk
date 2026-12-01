@@ -1,9 +1,8 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ExternalLink, PanelRightClose, Star, X } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { useCraftableItems, useRecipes } from "../../api/foundry";
-import { useOwnership } from "../../api/inventory";
+import { summariesOf, useItemSummaries } from "../../api/items";
 import { useModularPrefs } from "../../api/modular";
-import { useCatalogByUniqueName } from "../../api/relics";
 import { useWorldState } from "../../api/worldstate";
 import { tierTone } from "../../domain/fissures";
 import { moveItem, trackedNeeds, trackedStatus, VARIANT_LABEL, watchedFissures, type SectionId, type TrackedStatus } from "../../domain/modular";
@@ -58,20 +57,20 @@ const STATUS: Record<Exclude<TrackedStatus, "none">, { label: string; title: str
 
 function Tracking({ view }: { view: "missing" | "all" }) {
   const { prefs, setTracked } = useModularPrefs();
-  const { ownership } = useOwnership();
   const craftable = useCraftableItems().data;
   const recipes = useRecipes(prefs.tracked);
-  const names = useMemo(() => new Map((craftable ?? []).map((c) => [c.unique_name, c.name])), [craftable]);
+  const byId = useMemo(() => new Map((craftable ?? []).map((c) => [c.unique_name, c])), [craftable]);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   if (prefs.tracked.length === 0) return <Empty>Star ☆ items in Foundry to track them.</Empty>;
   return (
     <ul className="flex flex-col">
       {prefs.tracked.map((id, index) => {
-        const name = names.get(id);
-        if (!name) return null;
+        const item = byId.get(id);
+        if (!item) return null;
+        const { name } = item;
         const recipe = recipes?.get(id);
-        const needs = recipe ? trackedNeeds(id, recipe, ownership) : [];
-        const status = trackedStatus(id, recipe, needs, ownership);
+        const needs = recipe ? trackedNeeds(id, recipe) : [];
+        const status = trackedStatus(item.owned, recipe, needs);
         const rows = view === "all" ? needs : needs.filter((n) => n.shortage > 0);
         const open = needs.length > 0 && !collapsed.has(id);
         const listId = `needs-${id}`;
@@ -152,8 +151,8 @@ function Tracking({ view }: { view: "missing" | "all" }) {
 
 function Favorites() {
   const { prefs, setFavorites } = useModularPrefs();
-  const { ownership } = useOwnership();
-  const catalog = useCatalogByUniqueName();
+  const summaries = useItemSummaries();
+  const catalog = useMemo(() => new Map(summariesOf(summaries.data).map((i) => [i.unique_name, i])), [summaries.data]);
   if (prefs.favorites.length === 0) return <Empty>Star ☆ items in Inventory to favorite them.</Empty>;
   return (
     <ul className="flex flex-col">
@@ -166,7 +165,7 @@ function Favorites() {
             <span className="min-w-0 flex-1 truncate text-sm" title={item.name}>
               {item.name}
             </span>
-            <span className="shrink-0 text-sm font-semibold text-text tabular-nums">{(ownership.quantities[id] ?? 0).toLocaleString()}</span>
+            <span className="shrink-0 text-sm font-semibold text-text tabular-nums">{item.owned.toLocaleString()}</span>
             <IconButton
               size="sm"
               icon={Star}

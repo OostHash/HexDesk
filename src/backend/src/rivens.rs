@@ -84,13 +84,10 @@ fn refresh(app: &tauri::AppHandle) -> Result<usize, String> {
             } else {
                 cache::Source::Fallback
             };
-            cache::set_status(
+            cache::report(
                 "riven-db",
-                cache::CacheStatus {
-                    source,
-                    last_updated: Some(cache::now_unix()),
-                    warning: Some(format!("riven-db: the refresh failed: {e}")),
-                },
+                source,
+                Some(format!("riven-db: the refresh failed: {e}")),
             );
             return Err(e);
         }
@@ -109,14 +106,7 @@ fn refresh(app: &tauri::AppHandle) -> Result<usize, String> {
     let count = fresh.len();
     info!(riven, weapons = count, "Riven database refreshed");
     publish(fresh);
-    cache::set_status(
-        "riven-db",
-        cache::CacheStatus {
-            source: cache::Source::Refreshed,
-            last_updated: Some(cache::now_unix()),
-            warning: None,
-        },
-    );
+    cache::report("riven-db", cache::Source::Refreshed, None);
     let _ = app.emit(events::RIVEN_DB_UPDATED, count);
     Ok(count)
 }

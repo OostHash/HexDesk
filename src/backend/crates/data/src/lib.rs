@@ -6,9 +6,22 @@
 //! facts.
 //!
 //! - [`ItemView`]: one item with its details, copies, relics and parts.
+//! - [`ItemSummary`]: every listed item with what the player owns, for the
+//!   lists.
+//! - [`RecipeNode`] and [`SetSummary`]: recipes and prime sets with what is
+//!   owned of every part and the relics that drop it.
+//! - [`RelicView`]: every relic with the refinements owned and what is
+//!   owned of each reward.
 
+mod crafting;
 mod holdings;
+mod relics;
+mod summary;
 mod view;
 
-pub use holdings::{Copies, Holdings};
-pub use view::{item_view, ComponentView, ItemView, RelicOwned, RelicSource};
+pub use crafting::{recipe, set_summaries, RecipeNode, Relics, SetPart, SetSummary};
+
+pub use holdings::{offer_status, Copies, Holdings, OfferStatus};
+pub use relics::{relic_views, RelicOwned, RelicView, RewardView};
+pub use summary::{item_summaries, ItemSummary};
+pub use view::{item_view, relic_sources_of, ComponentView, ItemView, RelicSource};

@@ -1,10 +1,10 @@
-//! Commands for item cards and the item window: card facts of mods and
-//! arcanes, and the item window's view of one item
-//! (`src/backend/crates/data`).
+//! Commands for item cards, the item window and the lists: card facts of
+//! mods and arcanes, the view of one item and the summaries of every listed
+//! item (`src/backend/crates/data`).
 
 use std::collections::HashMap;
 
-use hexdesk_data::{Copies, Holdings, ItemView};
+use hexdesk_data::{Copies, Holdings, ItemSummary, ItemView};
 use hexdesk_items::CardMeta;
 use tauri::State;
 
@@ -19,7 +19,7 @@ pub(crate) fn get_card_meta(state: State<'_, AppState>) -> HashMap<String, CardM
 
 /// What the player owns now: the counts of the last scan with the rewards
 /// since, unique items and mods.
-fn holdings(state: &AppState) -> Holdings {
+pub(crate) fn holdings(state: &AppState) -> Holdings {
     let mut quantities = state
         .current_quantities
         .lock()
@@ -47,7 +47,20 @@ fn holdings(state: &AppState) -> Holdings {
             (path.clone(), copies)
         })
         .collect();
-    Holdings { quantities, mods }
+    let player = state.player();
+    let mastery = player
+        .items
+        .iter()
+        .filter(|(_, item)| item.mastery_rank > 0)
+        .map(|(id, item)| (id.to_string(), item.mastery_rank))
+        .collect();
+    let subsumed = player.consumed_suits().into_iter().collect();
+    Holdings {
+        quantities,
+        mods,
+        mastery,
+        subsumed,
+    }
 }
 
 /// One item as the item window shows it: details, copies owned, the relics
@@ -55,4 +68,48 @@ fn holdings(state: &AppState) -> Holdings {
 #[tauri::command]
 pub(crate) fn get_item_view(unique_name: String, state: State<'_, AppState>) -> ItemView {
     hexdesk_data::item_view(&state.catalogue(), &holdings(&state), &unique_name)
+}
+
+/// Every item the lists show, with what the player owns of it and its
+/// market slug.
+#[tauri::command]
+pub(crate) fn get_item_summaries(state: State<'_, AppState>) -> Vec<ItemSummary> {
+    hexdesk_data::item_summaries(
+        crate::catalogue::listed_items(&state),
+        &holdings(&state),
+        &market_slugs(&state),
+    )
+}
+
+/// The warframe.market slug of every catalogue item the market lists.
+pub(crate) fn market_slugs(state: &AppState) -> HashMap<String, String> {
+    market_slugs_of(state).0
+}
+
+/// The market slugs of the catalogue items and of the sets they build, by
+/// unique name.
+pub(crate) fn market_slugs_of(
+    state: &AppState,
+) -> (HashMap<String, String>, HashMap<String, String>) {
+    let mut items = HashMap::new();
+    let mut sets = HashMap::new();
+    for (id, entry) in crate::market::entries(&state.catalogue(), &state.market()) {
+        if let Some(set) = entry.set {
+            sets.insert(id.clone(), set.slug);
+        }
+        if let Some(item) = entry.item {
+            items.insert(id, item.slug);
+        }
+    }
+    (items, sets)
+}
+
+/// The relics that drop each of `unique_names`, with how many of each the
+/// player owns per refinement.
+#[tauri::command]
+pub(crate) fn get_relic_sources(
+    unique_names: Vec<String>,
+    state: State<'_, AppState>,
+) -> HashMap<String, Vec<hexdesk_data::RelicSource>> {
+    hexdesk_data::relic_sources_of(&state.catalogue(), &holdings(&state), &unique_names)
 }

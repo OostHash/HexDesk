@@ -12,12 +12,13 @@ use tracing::{info, warn};
 
 use crate::app_state::AppState;
 use crate::events;
-use crate::wfcd::RecipeComponent;
 use crate::{cache, wfcd};
 
 use crate::monitor::CraftingJob;
 
-fn get_all_items_inner(state: &AppState) -> Vec<CatalogItem> {
+/// The catalogue list, with the blueprints the player owns that the
+/// catalogue only knows by path.
+pub(crate) fn listed_items(state: &AppState) -> Vec<CatalogItem> {
     let catalogue = state.catalogue();
     let owned_paths: Vec<String> = state
         .current_quantities
@@ -34,7 +35,7 @@ fn get_all_items_inner(state: &AppState) -> Vec<CatalogItem> {
 
 #[tauri::command]
 pub(crate) fn get_all_items(state: State<AppState>) -> Vec<CatalogItem> {
-    get_all_items_inner(&state)
+    listed_items(&state)
 }
 
 /// Return catalog items for the given unique-name paths plus all set-sibling items
@@ -42,7 +43,7 @@ pub(crate) fn get_all_items(state: State<AppState>) -> Vec<CatalogItem> {
 /// overlay so it never needs the full 19 000-item catalog at startup.
 #[tauri::command]
 pub(crate) fn get_items_by_paths(paths: Vec<String>, state: State<AppState>) -> Vec<CatalogItem> {
-    let all = get_all_items_inner(&state);
+    let all = listed_items(&state);
 
     let requested: std::collections::HashSet<ItemId> =
         paths.iter().map(|p| ItemId::from_path(p)).collect();
@@ -153,44 +154,23 @@ pub(crate) async fn fetch_item_list(
 
 /// Records how a catalogue refresh went, for the source status the UI shows.
 fn report_status<T>(state: &AppState, fetched: &Result<cache::Fetched<T>, String>) {
-    let stored_at = || {
-        let modified = std::fs::metadata(&state.catalogue_path)
-            .ok()?
-            .modified()
-            .ok()?;
-        Some(
-            modified
-                .duration_since(std::time::UNIX_EPOCH)
-                .ok()?
-                .as_secs(),
-        )
-    };
-    let (source, last_updated, warning) = match fetched {
-        Ok(cache::Fetched::New(..)) => (cache::Source::Refreshed, Some(cache::now_unix()), None),
-        Ok(cache::Fetched::NotModified) => (cache::Source::Fresh, Some(cache::now_unix()), None),
+    let (source, warning) = match fetched {
+        Ok(cache::Fetched::New(..)) => (cache::Source::Refreshed, None),
+        Ok(cache::Fetched::NotModified) => (cache::Source::Fresh, None),
         Err(e) if is_incomplete(&state.catalogue()) => (
             cache::Source::Fallback,
-            None,
             Some(format!(
                 "catalogue: nothing stored and the refresh failed: {e}"
             )),
         ),
         Err(e) => (
             cache::Source::Stale,
-            stored_at(),
             Some(format!(
                 "catalogue: showing the stored copy, the refresh failed: {e}"
             )),
         ),
     };
-    cache::set_status(
-        "catalogue",
-        cache::CacheStatus {
-            source,
-            last_updated,
-            warning,
-        },
-    );
+    cache::report("catalogue", source, warning);
 }
 
 /// Stores and publishes a new build as one snapshot. Dispositions, wiki
@@ -228,43 +208,51 @@ pub(crate) fn get_weapon_catalog(state: State<AppState>) -> Vec<CatalogItem> {
     state.catalogue().weapons()
 }
 
-/// See [`hexdesk_catalogue::craftable_list`].
+/// Every craftable item with what the player owns of it. See
+/// [`hexdesk_catalogue::craftable_list`].
 #[tauri::command]
-pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<CatalogItem> {
-    state.catalogue().craftable()
+pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<hexdesk_data::ItemSummary> {
+    hexdesk_data::item_summaries(
+        state.catalogue().craftable(),
+        &crate::item_details::holdings(&state),
+        &crate::item_details::market_slugs(&state),
+    )
 }
 
 #[tauri::command]
 pub(crate) fn get_recipes_bulk(
     state: State<AppState>,
     unique_names: Vec<String>,
-) -> HashMap<String, Vec<RecipeComponent>> {
+) -> HashMap<String, Vec<hexdesk_data::RecipeNode>> {
     let catalogue = state.catalogue();
+    let holdings = crate::item_details::holdings(&state);
     unique_names
         .into_iter()
         .map(|name| {
-            let r = catalogue.recipes.get(&name).cloned().unwrap_or_default();
-            (name, r)
+            let recipe = hexdesk_data::recipe(&catalogue, &holdings, &name);
+            (name, recipe)
         })
         .collect()
 }
 
-/// Every prime item with its relic parts. See [`hexdesk_catalogue::prime_sets`].
+/// Every prime item with its relic parts, with what the player owns of
+/// each. See [`hexdesk_catalogue::prime_sets`].
 #[tauri::command]
-pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_catalogue::PrimeSet> {
-    state.catalogue().prime_sets()
+pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_data::SetSummary> {
+    let (slugs, set_slugs) = crate::item_details::market_slugs_of(&state);
+    hexdesk_data::set_summaries(
+        &state.catalogue(),
+        &crate::item_details::holdings(&state),
+        &slugs,
+        &set_slugs,
+    )
 }
 
-/// Every relic with its rewards. See [`hexdesk_catalogue::relic_list`].
+/// Every relic with its rewards and what the player owns of both. See
+/// [`hexdesk_catalogue::relic_list`].
 #[tauri::command]
-pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_catalogue::Relic> {
-    state.catalogue().relics()
-}
-
-/// Returns the relic drop map: component unique_name → relic unique_names.
-#[tauri::command]
-pub(crate) fn get_relic_drops(state: State<AppState>) -> HashMap<String, Vec<String>> {
-    state.catalogue().relic_drops.clone()
+pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_data::RelicView> {
+    hexdesk_data::relic_views(&state.catalogue(), &crate::item_details::holdings(&state))
 }
 
 /// Bump this whenever a parsing-logic change (not an upstream data change)
