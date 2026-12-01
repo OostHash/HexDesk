@@ -31,6 +31,16 @@ impl Holdings {
         self.quantities.get(unique_name).copied().unwrap_or(0)
     }
 
+    /// The count of `unique_name` as a part or an item to build with: 0 for
+    /// a subsumed warframe.
+    pub fn usable(&self, unique_name: &str) -> i64 {
+        if self.subsumed.contains(unique_name) {
+            0
+        } else {
+            self.quantity(unique_name)
+        }
+    }
+
     /// Copies owned of `unique_name`: its count, or the copies of a mod
     /// when the scan counted more of them.
     pub fn owned(&self, unique_name: &str) -> i64 {

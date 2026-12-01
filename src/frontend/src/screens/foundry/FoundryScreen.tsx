@@ -37,7 +37,7 @@ export function FoundryScreen() {
   const craftable = useCraftableItems();
   const stores = useSyndicateStores();
 
-  const equipment = useMemo(() => categoryProgress(craftable.data ?? [], ownership), [craftable.data, ownership]);
+  const equipment = useMemo(() => categoryProgress(craftable.data ?? []), [craftable.data]);
   const groups = useMemo(() => {
     const out: Partial<Record<SyndicateGroup, Progress>> = {};
     for (const s of stores.data ?? []) {

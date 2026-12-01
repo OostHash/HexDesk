@@ -1,13 +1,17 @@
-import type { FoundryItem, RecipeComponent } from "../../domain/foundry";
 import type { CatalogItem } from "../../domain/relics";
-import type { Fixture } from "./scenario";
 
 /**
  * Foundry: one item per card state (missing, partial with blueprint and
  * relic, ready, owned + mastered with Forma and shards, subsumed, building,
  * Lich weapon, acquired in-game) and enough fillers for two pages.
  */
-const part = (unique_name: string, name: string, count = 1, components: RecipeComponent[] = []): RecipeComponent => ({
+/** A craftable item as the catalogue lists it; the backend adds ownership (see index.ts). */
+export type RawFoundryItem = CatalogItem & { source_type?: string };
+
+/** A recipe part as the catalogue has it; the backend adds ownership and relics (see index.ts). */
+export type RawPart = { unique_name: string; name: string; count: number; result_count: number; components: RawPart[] };
+
+const part = (unique_name: string, name: string, count = 1, components: RawPart[] = []): RawPart => ({
   unique_name,
   name,
   count,
@@ -46,7 +50,7 @@ const FILLER_NAMES = [
   "Ankyros",
 ];
 
-export const FOUNDRY_ITEMS: FoundryItem[] = [
+export const FOUNDRY_ITEMS: RawFoundryItem[] = [
   { unique_name: "/Foundry/ExcaliburPrime", name: "Excalibur Prime", category: "Warframes", vaulted: true, masterable: true },
   { unique_name: "/Foundry/BratonPrime", name: "Braton Prime", category: "Primary", vaulted: false, masterable: true, mastery_req: 8 },
   { unique_name: "/Foundry/Volt", name: "Volt", category: "Warframes", masterable: true },
@@ -82,7 +86,7 @@ const excaliburRecipe = [
   ]),
 ];
 
-export const FOUNDRY_RECIPES: Record<string, RecipeComponent[]> = {
+export const FOUNDRY_RECIPES: Record<string, RawPart[]> = {
   "/Foundry/ExcaliburPrime": excaliburRecipe,
   "/Foundry/ExcaliburPrimeChassis": excaliburRecipe[1]?.components ?? [],
   "/Foundry/BratonPrime": [
@@ -145,11 +149,3 @@ export const RELIC_DROPS: Record<string, string[]> = {
   "/Prime/Braton/Barrel": ["/Relics/NeoS1Bronze"],
   "/Prime/Braton/Receiver": ["/Relics/AxiS2Bronze"],
 };
-
-export const craftableItems: Fixture<FoundryItem[]> = { default: () => FOUNDRY_ITEMS, empty: () => [] };
-
-export const recipesBulk: Fixture<Record<string, RecipeComponent[]>, { uniqueNames: string[] }> = {
-  default: ({ uniqueNames }) => Object.fromEntries(uniqueNames.map((id) => [id, FOUNDRY_RECIPES[id] ?? []])),
-};
-
-export const relicDrops: Fixture<Record<string, string[]>> = { default: () => RELIC_DROPS, empty: () => ({}) };

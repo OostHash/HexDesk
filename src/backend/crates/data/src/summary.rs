@@ -31,17 +31,24 @@ pub fn item_summaries(
     slugs: &HashMap<String, String>,
 ) -> Vec<ItemSummary> {
     list.into_iter()
-        .map(|item| {
-            let id = item.unique_name.as_str();
-            let subsumed = holdings.subsumed.contains(id);
-            ItemSummary {
-                owned: if subsumed { 0 } else { holdings.owned(id) },
-                mastery: holdings.mastery.get(id).copied().unwrap_or(0),
-                subsumed,
-                copies: holdings.mods.get(id).filter(|c| c.total > 0).cloned(),
-                market_slug: slugs.get(id).cloned(),
-                item,
-            }
-        })
+        .map(|item| summarize(item, holdings, slugs))
         .collect()
+}
+
+/// The summary of one item.
+pub fn summarize(
+    item: CatalogItem,
+    holdings: &Holdings,
+    slugs: &HashMap<String, String>,
+) -> ItemSummary {
+    let id = item.unique_name.as_str();
+    let subsumed = holdings.subsumed.contains(id);
+    ItemSummary {
+        owned: if subsumed { 0 } else { holdings.owned(id) },
+        mastery: holdings.mastery.get(id).copied().unwrap_or(0),
+        subsumed,
+        copies: holdings.mods.get(id).filter(|c| c.total > 0).cloned(),
+        market_slug: slugs.get(id).cloned(),
+        item,
+    }
 }

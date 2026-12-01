@@ -12,7 +12,6 @@ use tracing::{info, warn};
 
 use crate::app_state::AppState;
 use crate::events;
-use crate::wfcd::RecipeComponent;
 use crate::{cache, wfcd};
 
 use crate::monitor::CraftingJob;
@@ -230,43 +229,50 @@ pub(crate) fn get_weapon_catalog(state: State<AppState>) -> Vec<CatalogItem> {
     state.catalogue().weapons()
 }
 
-/// See [`hexdesk_catalogue::craftable_list`].
+/// Every craftable item with what the player owns of it. See
+/// [`hexdesk_catalogue::craftable_list`].
 #[tauri::command]
-pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<CatalogItem> {
-    state.catalogue().craftable()
+pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<hexdesk_data::ItemSummary> {
+    hexdesk_data::item_summaries(
+        state.catalogue().craftable(),
+        &crate::item_details::holdings(&state),
+        &crate::item_details::market_slugs(&state),
+    )
 }
 
 #[tauri::command]
 pub(crate) fn get_recipes_bulk(
     state: State<AppState>,
     unique_names: Vec<String>,
-) -> HashMap<String, Vec<RecipeComponent>> {
+) -> HashMap<String, Vec<hexdesk_data::RecipeNode>> {
     let catalogue = state.catalogue();
+    let holdings = crate::item_details::holdings(&state);
     unique_names
         .into_iter()
         .map(|name| {
-            let r = catalogue.recipes.get(&name).cloned().unwrap_or_default();
-            (name, r)
+            let recipe = hexdesk_data::recipe(&catalogue, &holdings, &name);
+            (name, recipe)
         })
         .collect()
 }
 
-/// Every prime item with its relic parts. See [`hexdesk_catalogue::prime_sets`].
+/// Every prime item with its relic parts, with what the player owns of
+/// each. See [`hexdesk_catalogue::prime_sets`].
 #[tauri::command]
-pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_catalogue::PrimeSet> {
-    state.catalogue().prime_sets()
+pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_data::SetSummary> {
+    let (slugs, set_slugs) = crate::item_details::market_slugs_of(&state);
+    hexdesk_data::set_summaries(
+        &state.catalogue(),
+        &crate::item_details::holdings(&state),
+        &slugs,
+        &set_slugs,
+    )
 }
 
 /// Every relic with its rewards. See [`hexdesk_catalogue::relic_list`].
 #[tauri::command]
 pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_catalogue::Relic> {
     state.catalogue().relics()
-}
-
-/// Returns the relic drop map: component unique_name → relic unique_names.
-#[tauri::command]
-pub(crate) fn get_relic_drops(state: State<AppState>) -> HashMap<String, Vec<String>> {
-    state.catalogue().relic_drops.clone()
 }
 
 /// Bump this whenever a parsing-logic change (not an upstream data change)

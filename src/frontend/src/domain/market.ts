@@ -1,4 +1,3 @@
-import type { Ownership } from "./completionist.ts";
 import { decodeFields, isBool, isString, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
 import type { RecipeComponent } from "./foundry.ts";
 import { sellFromFor, type ItemSummary, type ModCounts, type ModRankFilter, type SellFrom } from "./inventory.ts";
@@ -28,11 +27,6 @@ export type MarketEntry = { item: MarketItem | null; set: MarketItem | null };
 /** Market entries by catalogue unique name. */
 export type MarketMap = ReadonlyMap<string, MarketEntry>;
 
-/** The market slug of a catalogue item; null when the market does not list it. */
-export const slugOf = (market: MarketMap, uniqueName: string): string | null => market.get(uniqueName)?.item?.slug ?? null;
-/** The market slug of a prime set; null when the market does not list it. */
-export const setSlugOf = (market: MarketMap, set: PrimeSet): string | null => market.get(set.parent.unique_name)?.set?.slug ?? null;
-
 export type LivePrice = { sell_median: number | null; tradeable?: boolean };
 export type PriceMap = ReadonlyMap<string, LivePrice>;
 export const priceOf = (prices: PriceMap, slug: string | null): number | null => (slug === null ? null : (prices.get(slug)?.sell_median ?? null));
@@ -41,8 +35,22 @@ export const priceOf = (prices: PriceMap, slug: string | null): number | null =>
 
 export const partLabel = (itemName: string, set: string) => (itemName.startsWith(set) ? itemName.slice(set.length).trim() || itemName : itemName);
 
-/** One prime item and its relic parts, from get_prime_sets. */
-export type PrimeSet = { name: string; parent: CatalogItem; parts: CatalogItem[] };
+/** A prime part with what the player owns of it and the relics that drop it. */
+export type SetPartItem = ItemSummary & {
+  /** Every relic that drops the part. */
+  relics: string[];
+  /** The relics that drop the part that the player owns, in any refinement. */
+  owned_relics: string[];
+};
+
+/** One prime item and its relic parts with what the player owns, from get_prime_sets. */
+export type PrimeSet = {
+  name: string;
+  parent: ItemSummary;
+  parts: SetPartItem[];
+  /** Null when warframe.market does not list the set. */
+  set_market_slug: string | null;
+};
 
 /** Most of each component any recipe needs (Aksomati Prime: 2× Barrel). */
 export function requiredCounts(recipes: Iterable<readonly RecipeComponent[]>): Map<string, number> {
@@ -129,15 +137,12 @@ export const setPresetCodec: PresetCodec<SetFilters> = {
 export const toggleIn = <T>(list: readonly T[], value: T): T[] => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
 export type SetContext = {
-  own: Ownership;
   /** Per ducat value, the price from which a part is better sold (`sellFromSetting`). */
   sellFrom: SellFrom;
   required: ReadonlyMap<string, number>;
-  market: MarketMap;
   prices: PriceMap;
 };
 
-const qty = (own: Ownership, id: string) => own.quantities[id] ?? 0;
 const need = (ctx: SetContext, id: string) => ctx.required.get(id) ?? 1;
 
 /**
@@ -166,20 +171,18 @@ export type SetSummary = {
 };
 
 export function summarizeSet(set: PrimeSet, ctx: SetContext): SetSummary {
-  const owned = set.parts.filter((p) => qty(ctx.own, p.unique_name) > 0).length;
-  const slug = setSlugOf(ctx.market, set);
+  const owned = set.parts.filter((p) => p.owned > 0).length;
+  const slug = set.set_market_slug;
   return {
     owned,
     complete: owned === set.parts.length,
-    dupes: set.parts.some((p) => qty(ctx.own, p.unique_name) > need(ctx, p.unique_name)),
+    dupes: set.parts.some((p) => p.owned > need(ctx, p.unique_name)),
     ducatSpares: set.parts.some(
-      (p) =>
-        qty(ctx.own, p.unique_name) > need(ctx, p.unique_name) &&
-        betterDeal(p, priceOf(ctx.prices, slugOf(ctx.market, p.unique_name)), ctx).better === "ducats",
+      (p) => p.owned > need(ctx, p.unique_name) && betterDeal(p, priceOf(ctx.prices, p.market_slug), ctx).better === "ducats",
     ),
-    itemOwned: qty(ctx.own, set.parent.unique_name) > 0,
+    itemOwned: set.parent.owned > 0,
     vaulted: set.parent.vaulted === true,
-    ducats: set.parts.reduce((s, p) => s + (p.ducats ?? 0) * qty(ctx.own, p.unique_name), 0),
+    ducats: set.parts.reduce((s, p) => s + (p.ducats ?? 0) * p.owned, 0),
     slug,
     price: priceOf(ctx.prices, slug),
   };
@@ -207,10 +210,10 @@ export function setValue(set: PrimeSet, summary: SetSummary, ctx: SetContext): S
   let parts: number | null = 0;
   let ducats = 0;
   for (const p of set.parts) {
-    const copies = Math.min(qty(ctx.own, p.unique_name), need(ctx, p.unique_name));
+    const copies = Math.min(p.owned, need(ctx, p.unique_name));
     if (copies === 0) continue;
     ducats += (p.ducats ?? 0) * copies;
-    const price = priceOf(ctx.prices, slugOf(ctx.market, p.unique_name));
+    const price = priceOf(ctx.prices, p.market_slug);
     parts = price === null || parts === null ? null : parts + price * copies;
   }
   const whole = summary.price;
@@ -279,11 +282,11 @@ export function visibleSets(sets: readonly PrimeSet[], f: SetFilters, ctx: SetCo
 }
 
 /** Per navigator group: sets with at least one owned part, and all sets. */
-export function setGroupCounts(sets: readonly PrimeSet[], own: Ownership): { withParts: Record<string, number>; total: Record<string, number> } {
+export function setGroupCounts(sets: readonly PrimeSet[]): { withParts: Record<string, number>; total: Record<string, number> } {
   const withParts: Record<string, number> = {};
   const total: Record<string, number> = {};
   for (const s of sets) {
-    const has = s.parts.some((p) => qty(own, p.unique_name) > 0);
+    const has = s.parts.some((p) => p.owned > 0);
     for (const g of ["all", setGroup(s)]) {
       total[g] = (total[g] ?? 0) + 1;
       if (has) withParts[g] = (withParts[g] ?? 0) + 1;
@@ -338,13 +341,13 @@ const partRank = (label: string) => {
 export function setParts(set: PrimeSet, ctx: SetContext) {
   return set.parts
     .map((item) => {
-      const slug = slugOf(ctx.market, item.unique_name);
+      const slug = item.market_slug;
       const price = priceOf(ctx.prices, slug);
       const { sellFrom, better } = betterDeal(item, price, ctx);
       return {
         item,
         label: partLabel(item.name, set.name),
-        qty: qty(ctx.own, item.unique_name),
+        qty: item.owned,
         required: need(ctx, item.unique_name),
         slug,
         price,
@@ -363,7 +366,7 @@ export function ducatTotals(sets: readonly PrimeSet[], ctx: SetContext): { total
   let dupes = 0;
   for (const s of sets) {
     for (const p of s.parts) {
-      const q = qty(ctx.own, p.unique_name);
+      const q = p.owned;
       total += (p.ducats ?? 0) * q;
       dupes += (p.ducats ?? 0) * Math.max(0, q - need(ctx, p.unique_name));
     }
@@ -372,13 +375,13 @@ export function ducatTotals(sets: readonly PrimeSet[], ctx: SetContext): { total
 }
 
 /** Slugs to queue: owned sets first, each set's slug before its parts. */
-export function queueOrder(sets: readonly PrimeSet[], ctx: Pick<SetContext, "own" | "market">): string[] {
+export function queueOrder(sets: readonly PrimeSet[]): string[] {
   const owned: string[] = [];
   const unowned: string[] = [];
   const seen = new Set<string>();
   for (const s of sets) {
-    const target = s.parts.some((p) => qty(ctx.own, p.unique_name) > 0) ? owned : unowned;
-    for (const slug of [setSlugOf(ctx.market, s), ...s.parts.map((p) => slugOf(ctx.market, p.unique_name))]) {
+    const target = s.parts.some((p) => p.owned > 0) ? owned : unowned;
+    for (const slug of [s.set_market_slug, ...s.parts.map((p) => p.market_slug)]) {
       if (slug === null || seen.has(slug)) continue;
       seen.add(slug);
       target.push(slug);

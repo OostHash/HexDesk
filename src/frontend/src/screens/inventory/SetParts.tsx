@@ -1,14 +1,21 @@
 import { CircleCheck } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
-import { useRecipes, useRelicDrops, useRelicNames } from "../../api/foundry";
-import { useOwnership } from "../../api/inventory";
-import { useLivePrices, useMarketItems, usePrimeSets } from "../../api/market";
-import { useDropData } from "../../api/relics";
+import { useRecipes } from "../../api/foundry";
+import { useRelicSources } from "../../api/items";
+import { useLivePrices, usePrimeSets } from "../../api/market";
 import { useSettings } from "../../api/settings";
-import { ownedRelicsFor } from "../../domain/foundry";
 import { sellFromSetting } from "../../domain/inventory";
-import { requiredCounts, setParts, setValue, summarizeSet, type PrimeSet, type SetContext, type SetValue } from "../../domain/market";
-import { REFINEMENT_LABEL, REFINEMENTS, relicSources, type RelicSource } from "../../domain/relics";
+import {
+  requiredCounts,
+  setParts,
+  setValue,
+  summarizeSet,
+  type PrimeSet,
+  type SetContext,
+  type SetPartItem,
+  type SetValue,
+} from "../../domain/market";
+import { REFINEMENT_LABEL, REFINEMENTS, type RelicSource } from "../../domain/relics";
 import { FactList } from "../../patterns/InfoBlocks";
 import { fmt } from "../../patterns/MarketBadges";
 import { NAV_ICONS } from "../../patterns/navIcons";
@@ -19,23 +26,12 @@ import { Badge, domainTone, Icon } from "../../primitives/display";
 
 const EMPTY_RECIPES = new Map();
 
-/** Which relics drop a part (relic paths) and their display names. */
-export type RelicLookup = {
-  drops: Readonly<Record<string, readonly string[]>>;
-  names: ReadonlyMap<string, string>;
-};
-
 const NO_SETS: readonly PrimeSet[] = [];
 
 /** Every prime set, and what the set cards and the set info window need to show them. */
 export function useSetData() {
   const primeSets = usePrimeSets();
-  const { ownership: own } = useOwnership();
-  const market = useMarketItems();
   const { prices } = useLivePrices();
-  const relicDrops = useRelicDrops();
-  const relicNames = useRelicNames();
-  const relics: RelicLookup = useMemo(() => ({ drops: relicDrops, names: relicNames }), [relicDrops, relicNames]);
   const sets = primeSets.data ?? NO_SETS;
   const parentIds = useMemo(() => sets.map((s) => s.parent.unique_name), [sets]);
   const recipes = useRecipes(parentIds) ?? EMPTY_RECIPES;
@@ -43,8 +39,8 @@ export function useSetData() {
   const { data: settings } = useSettings();
   const storedSellFrom = settings?.sellFrom;
   const sellFrom = useMemo(() => sellFromSetting(storedSellFrom), [storedSellFrom]);
-  const ctx: SetContext = useMemo(() => ({ own, sellFrom, required, market, prices }), [own, sellFrom, required, market, prices]);
-  return { sets, ctx, relics, isPending: primeSets.isPending };
+  const ctx: SetContext = useMemo(() => ({ sellFrom, required, prices }), [sellFrom, required, prices]);
+  return { sets, ctx, isPending: primeSets.isPending };
 }
 
 function ValueCell({ label, best, children }: { label: string; best: boolean; children: ReactNode }) {
@@ -141,8 +137,8 @@ const nameList = (names: readonly string[]) =>
  * Stands in for the count of a part you do not own: a relic in green when a
  * relic you own drops it, in grey when it drops only from relics you lack.
  */
-function MissingPart({ id, own, relics }: { id: string; own: SetContext["own"]; relics: RelicLookup }) {
-  const all = [...new Set((relics.drops[id] ?? []).map((r) => relicLabel(relics.names.get(r) ?? r.split("/").pop() ?? r)))].sort();
+function MissingPart({ part }: { part: SetPartItem }) {
+  const all = [...new Set(part.relics.map(relicLabel))].sort();
   if (all.length === 0) {
     return (
       <span className="justify-self-center text-faint">
@@ -151,7 +147,7 @@ function MissingPart({ id, own, relics }: { id: string; own: SetContext["own"]; 
       </span>
     );
   }
-  const owned = ownedRelicsFor(id, relics.drops, relics.names, own);
+  const owned = part.owned_relics;
   const title = owned.length > 0 ? `Your relics: ${nameList(owned)}` : `Drops from ${nameList(all)}; you own none of them`;
   return (
     <span title={title} className={cn("justify-self-center", owned.length > 0 ? "text-success" : "text-faint")}>
@@ -190,17 +186,7 @@ export function openPartInfo(set: PrimeSet, part: SetPart) {
 }
 
 /** A set's parts: ducats and price (the better deal marked) and how many you own. */
-export function SetPartsTable({
-  set,
-  ctx,
-  relics,
-  onOpenPart,
-}: {
-  set: PrimeSet;
-  ctx: SetContext;
-  relics: RelicLookup;
-  onOpenPart: (part: SetPart) => void;
-}) {
+export function SetPartsTable({ set, ctx, onOpenPart }: { set: PrimeSet; ctx: SetContext; onOpenPart: (part: SetPart) => void }) {
   return (
     <ul aria-label={`Parts of ${set.name}`} className="flex w-full flex-col divide-y divide-border/60 border-t border-border text-start text-xs">
       {setParts(set, ctx).map((p) => (
@@ -229,7 +215,7 @@ export function SetPartsTable({
               title={tradeTitle(p.item.ducats ?? null, p.price, p.sellFrom, p.better)}
             />
             {p.qty === 0 ? (
-              <MissingPart id={p.item.unique_name} own={ctx.own} relics={relics} />
+              <MissingPart part={p.item} />
             ) : (
               <Badge tone={p.qty > p.required ? "warning" : "success"} className="justify-self-center">
                 {p.qty}
@@ -340,13 +326,14 @@ const SET_RELIC_COLUMNS: ReadonlyArray<TableColumn<SetRelic>> = [
 
 function SetRelics({ name }: { name: string }) {
   const { sets, ctx } = useSetData();
-  const drops = useDropData();
   const set = sets.find((s) => s.name === name);
+  const partIds = useMemo(() => (set ? set.parts.map((p) => p.unique_name) : []), [set]);
+  const sources = useRelicSources(partIds);
   const relics = useMemo(() => {
     if (!set) return [];
     const byRelic = new Map<string, SetRelic>();
     for (const part of setParts(set, ctx)) {
-      for (const source of relicSources(part.item.unique_name, drops.data ?? [], ctx.own)) {
+      for (const source of sources.data?.[part.item.unique_name] ?? []) {
         const entry = byRelic.get(source.relic.fullName) ?? { source, parts: [] };
         entry.parts.push({ label: part.label, rarity: source.rarity, qty: part.qty });
         byRelic.set(source.relic.fullName, entry);
@@ -359,8 +346,8 @@ function SetRelics({ name }: { name: string }) {
         b.parts.length - a.parts.length ||
         a.source.relic.fullName.localeCompare(b.source.relic.fullName),
     );
-  }, [set, ctx, drops.data]);
-  if (relics.length === 0) return <p className="text-sm text-muted">{drops.isPending ? "Loading relics…" : "No relic drops this set's parts."}</p>;
+  }, [set, ctx, sources.data]);
+  if (relics.length === 0) return <p className="text-sm text-muted">{sources.isPending ? "Loading relics…" : "No relic drops this set's parts."}</p>;
   return (
     <Table
       label="Relics that drop its parts"
@@ -377,7 +364,7 @@ function SetRelics({ name }: { name: string }) {
  * each part, with how many you own, to switch between them.
  */
 export function SetPartStrip({ target }: { target: ItemInfoTarget }) {
-  const { sets, ctx, relics } = useSetData();
+  const { sets, ctx } = useSetData();
   const set = target.set ? sets.find((s) => s.name === target.set) : sets.find((s) => s.parts.some((p) => p.unique_name === target.uniqueName));
   if (!set) return null;
   const chip = (current: boolean) =>
@@ -411,7 +398,7 @@ export function SetPartStrip({ target }: { target: ItemInfoTarget }) {
           >
             {part.label}
             {part.qty === 0 ? (
-              <MissingPart id={part.item.unique_name} own={ctx.own} relics={relics} />
+              <MissingPart part={part.item} />
             ) : (
               <Badge tone={part.qty > part.required ? "warning" : "success"}>
                 {part.qty}

@@ -2,13 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { RecipeComponent } from "../domain/foundry";
 import { invoke } from "./invoke";
-import { relicKeys } from "./relics";
 
-/** Under ["catalog"], so catalogue-updated (TauriEventBridge) refreshes all of it. */
+/** Under ["items"]: they hold ownership, so catalogue and inventory events (TauriEventBridge) refresh them. */
 export const foundryKeys = {
-  craftable: ["catalog", "craftable"] as const,
-  recipes: (ids: readonly string[]) => ["catalog", "recipes", ...ids] as const,
-  relicDrops: ["catalog", "relic-drops"] as const,
+  craftable: ["items", "craftable"] as const,
+  recipes: (ids: readonly string[]) => ["items", "recipes", ...ids] as const,
 };
 
 export function useCraftableItems() {
@@ -35,16 +33,4 @@ export function useRecipes(ids: readonly string[], enabled = true): ReadonlyMap<
   });
   if (sorted.length === 0) return EMPTY_RECIPES;
   return query.data ?? null;
-}
-
-const EMPTY_DROPS: Readonly<Record<string, readonly string[]>> = {};
-
-export function useRelicDrops() {
-  return useQuery({ queryKey: foundryKeys.relicDrops, queryFn: () => invoke("get_relic_drops"), staleTime: Infinity }).data ?? EMPTY_DROPS;
-}
-
-/** Relic uniqueName to display name, from the full catalogue (shared cache with Relics). */
-export function useRelicNames(): ReadonlyMap<string, string> {
-  const { data } = useQuery({ queryKey: relicKeys.catalog, queryFn: () => invoke("get_all_items"), staleTime: Infinity });
-  return useMemo(() => new Map((data ?? []).filter((i) => i.category === "Relics").map((i) => [i.unique_name, i.name])), [data]);
 }

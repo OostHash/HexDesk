@@ -1,6 +1,7 @@
 //! One item as the item window shows it.
 
 use std::cmp::Ordering;
+use std::collections::HashMap;
 
 use hexdesk_catalogue::{Catalogue, Relic};
 use hexdesk_items::ItemDetails;
@@ -102,6 +103,20 @@ pub fn item_view(catalogue: &Catalogue, holdings: &Holdings, unique_name: &str) 
         relics: relic_sources(catalogue.relics(), holdings, unique_name),
         components,
     }
+}
+
+/// The relics that drop each of `unique_names`, in the order of
+/// [`ItemView::relics`].
+pub fn relic_sources_of(
+    catalogue: &Catalogue,
+    holdings: &Holdings,
+    unique_names: &[String],
+) -> HashMap<String, Vec<RelicSource>> {
+    let relics = catalogue.relics();
+    unique_names
+        .iter()
+        .map(|id| (id.clone(), relic_sources(relics.clone(), holdings, id)))
+        .collect()
 }
 
 fn relic_sources(relics: Vec<Relic>, holdings: &Holdings, unique_name: &str) -> Vec<RelicSource> {

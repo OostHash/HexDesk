@@ -14,6 +14,9 @@ import type { WsFissure } from "../../src/domain/worldstate.types";
 
 const own = (quantities: Record<string, number>): Ownership => ({ quantities, mastery: {}, subsumed: new Set() });
 const part = (unique_name: string, name: string, count = 1, components: RecipeComponent[] = [], result_count = 1): RecipeComponent => ({
+  owned: 0,
+  relics: [],
+  owned_relics: [],
   unique_name,
   name,
   count,

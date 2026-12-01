@@ -21,9 +21,9 @@ export function useCatalogList() {
   return useQuery({ queryKey: relicKeys.catalog, queryFn: () => invoke("get_all_items"), staleTime: Infinity });
 }
 
-/** Every prime item with its relic parts, from the catalogue (refreshed on catalogue-updated). */
+/** Every prime item with its relic parts and what the player owns of them (refreshed on catalogue and inventory events). */
 export function usePrimeSets() {
-  return useQuery({ queryKey: ["catalog", "prime-sets"] as const, queryFn: () => invoke("get_prime_sets"), staleTime: Infinity });
+  return useQuery({ queryKey: ["items", "prime-sets"] as const, queryFn: () => invoke("get_prime_sets"), staleTime: Infinity });
 }
 
 export function useWfmItems() {

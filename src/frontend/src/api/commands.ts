@@ -7,7 +7,7 @@ import type { RelicRewards } from "./events";
 import type { ChangeEntry, ItemSummary } from "../domain/inventory";
 import type { CardMeta, ItemView } from "../domain/items";
 import type { MarketEntry, PrimeSet, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
-import type { CatalogItem, RelicDrop } from "../domain/relics";
+import type { CatalogItem, RelicDrop, RelicSource } from "../domain/relics";
 import type { BackendCard } from "../domain/relicReward";
 import type { SnapshotPoint, TopItem, TrackedItem, Trade } from "../domain/statistics";
 import type { OwnedRiven, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
@@ -44,6 +44,7 @@ export interface CommandMap {
   /** Details of one mod or arcane; null for other items. */
   get_item_view: { args: { uniqueName: string }; result: ItemView };
   get_item_summaries: { args: undefined; result: ItemSummary[] };
+  get_relic_sources: { args: { uniqueNames: string[] }; result: Record<string, RelicSource[]> };
   /** Raw drop tables JSON; force re-downloads. */
   get_relics: { args: undefined; result: RelicDrop[] };
   get_prime_sets: { args: undefined; result: PrimeSet[] };
@@ -60,7 +61,6 @@ export interface CommandMap {
   /** Recipe per uniqueName; [] when unknown. */
   get_recipes_bulk: { args: { uniqueNames: string[] }; result: Record<string, RecipeComponent[]> };
   /** Component uniqueName to the relics (uniqueNames) that drop it. */
-  get_relic_drops: { args: undefined; result: Record<string, string[]> };
   /** Starts the backend price queue (idempotent). */
   start_wfm_queue: { args: undefined; result: null };
   /** Queues price lookups; results arrive as wfm-price-update events. */

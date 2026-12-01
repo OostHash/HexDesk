@@ -1,13 +1,11 @@
 import { CircleCheck, CircleDashed, FileText, Gem, Hammer, Lock, LockOpen, Skull, Sparkles, Star, Swords, Zap } from "lucide-react";
 import { imageSources } from "../../api/catalog";
 import { openExternal } from "../../api/links";
-import type { Ownership } from "../../domain/completionist";
 import {
   componentStatus,
   foundryWikiUrl,
   isLichWeapon,
   mergeComponents,
-  ownedRelicsFor,
   shardLabel,
   type ArchonShard,
   type ComponentStatus,
@@ -37,9 +35,6 @@ export type CraftInfo = {
 };
 
 export type CraftContext = {
-  own: Ownership;
-  relicDrops: Readonly<Record<string, readonly string[]>>;
-  relicNames: ReadonlyMap<string, string>;
   baseUrl: string | undefined;
   onOpen: (item: FoundryItem) => void;
   onToggleTrack: (item: FoundryItem) => void;
@@ -136,7 +131,7 @@ const PART_STATUS: Record<ComponentStatus, { icon: typeof CircleCheck; label: st
   none: { icon: CircleDashed, label: "Missing", className: "text-muted" },
 };
 
-function Parts({ info, ctx }: { info: CraftInfo; ctx: CraftContext }) {
+function Parts({ info }: { info: CraftInfo }) {
   const { item, recipe } = info;
   if (item.source_type) return <p className="text-xs text-muted italic">Acquired in-game</p>;
   if (recipe === null) return <p className="text-xs text-muted">Loading parts…</p>;
@@ -144,8 +139,8 @@ function Parts({ info, ctx }: { info: CraftInfo; ctx: CraftContext }) {
   return (
     <ul aria-label={`Parts of ${item.name}`} className="flex flex-col divide-y divide-border/60 text-xs">
       {mergeComponents(recipe).map((c) => {
-        const status = PART_STATUS[componentStatus(c, ctx.own)];
-        const relics = ownedRelicsFor(c.unique_name, ctx.relicDrops, ctx.relicNames, ctx.own);
+        const status = PART_STATUS[componentStatus(c)];
+        const relics = c.owned_relics;
         return (
           <li key={c.unique_name} className="flex items-center gap-1.5 py-1">
             <Icon icon={status.icon} size="xs" className={status.className} />
@@ -217,7 +212,7 @@ export function CraftCard({ info, ctx }: { info: CraftInfo; ctx: CraftContext })
         </div>
         {ctx.showParts !== false && (
           <div className="mt-auto border-t border-border pt-1">
-            <Parts info={info} ctx={ctx} />
+            <Parts info={info} />
           </div>
         )}
       </Card>
