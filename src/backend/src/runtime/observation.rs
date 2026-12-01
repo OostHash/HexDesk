@@ -1,9 +1,65 @@
-//! Supervises the memory-monitor worker.
+//! Composes and supervises inventory observation.
 
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
 
-use crate::app::state::AppState;
-use crate::{blob_capture, monitor};
+use hexdesk_persist::{load_player_state, QuantityChange};
+use hexdesk_player::{is_unique_path, PlayerState};
+
+use crate::app::state::{AppState, CorrectionEntry};
+use crate::blob_capture;
+
+#[derive(serde::Serialize, Clone)]
+pub(crate) struct BlobStatusPayload {
+    pub stage: String,
+    pub detail: String,
+}
+
+#[derive(serde::Serialize, Clone)]
+pub(crate) struct InventoryUpdate {
+    pub quantities: HashMap<String, i64>,
+    pub crafting: Vec<hexdesk_player::CraftingJob>,
+    pub mastery_rank: Option<u32>,
+    pub mastery_data: HashMap<String, u32>,
+    pub changes: Vec<QuantityChange>,
+    pub warframe_running: bool,
+    pub scanned_at: i64,
+    /// Warframe paths read from `InfestedFoundry.ConsumedSuits`.
+    pub consumed_suits: Vec<String>,
+    /// Mod and arcane copies, including their rank distribution.
+    pub mods: HashMap<String, hexdesk_blob::ModCount>,
+    /// Archon Shards grouped by their socketed Warframe.
+    pub socketed_shards: HashMap<String, Vec<hexdesk_blob::ArchonShard>>,
+    /// Forma counts for items that have at least one polarization.
+    pub forma_counts: HashMap<String, u32>,
+    /// Whether consumers must replace state instead of merging this update.
+    pub is_full_pass: bool,
+    /// Account name observed in EE.log, when available.
+    pub player_name: Option<String>,
+}
+
+pub(crate) struct MonitorCatalog {
+    pub path_to_name: HashMap<String, String>,
+    pub crafting_names: HashMap<String, String>,
+    pub path_to_category: HashMap<String, String>,
+    pub alias_excluded: HashSet<String>,
+    pub ignored_paths: HashSet<String>,
+    pub stackable_paths: HashSet<String>,
+    pub path_aliases: HashMap<String, String>,
+}
+
+pub(crate) struct MonitorStartupState {
+    pub known: HashMap<String, i64>,
+    pub prev_mods: HashMap<String, hexdesk_blob::ModCount>,
+    pub unique_stable: HashMap<String, u8>,
+    pub confirmed_unique: HashSet<String>,
+    pub known_mods: HashMap<String, hexdesk_blob::ModCount>,
+    pub current_mastery_rank: Option<u32>,
+    pub current_mastery_data: HashMap<String, u32>,
+    pub current_consumed_suits: Vec<String>,
+    pub current_socketed_shards: HashMap<String, Vec<hexdesk_blob::ArchonShard>>,
+    pub current_forma_counts: HashMap<String, u32>,
+}
 
 /// Starts the inventory scan loop unless it is already running.
 pub(crate) fn start(app: &tauri::AppHandle, state: &AppState) -> Result<(), String> {
@@ -13,7 +69,7 @@ pub(crate) fn start(app: &tauri::AppHandle, state: &AppState) -> Result<(), Stri
 
     let catalog = {
         let catalogue = state.catalogue();
-        monitor::build_monitor_catalog(&catalogue.items, &state.corrections)
+        build_monitor_catalog(&catalogue.items, &state.corrections)
     };
 
     let flag = state.monitor_active.clone();
@@ -36,7 +92,217 @@ pub(crate) fn start(app: &tauri::AppHandle, state: &AppState) -> Result<(), Stri
         catalog,
     );
 
-    // The EE.log tailer runs for the whole application lifetime; only its
-    // relic-reward OCR trigger follows the memory scanner's on/off state.
+    // The log tailer is application-lived; only its reward trigger follows
+    // the observation service's enabled state.
     Ok(())
+}
+
+pub(crate) fn build_monitor_catalog(
+    wfcd_items: &[hexdesk_catalogue::WfcdItem],
+    corrections: &HashMap<String, CorrectionEntry>,
+) -> MonitorCatalog {
+    let mut crafting_names: HashMap<String, String> = wfcd_items
+        .iter()
+        .map(|item| (item.unique_name.clone(), item.name.clone()))
+        .collect();
+    for (path, name) in [
+        ("/_currency/Endo", "Endo"),
+        ("/_currency/Credits", "Credits"),
+        ("/_currency/Platinum", "Platinum"),
+        ("/_currency/PlatinumGift", "Platinum (Gift)"),
+    ] {
+        crafting_names.insert(path.to_string(), name.to_string());
+    }
+
+    let path_aliases: HashMap<String, String> = [
+        (
+            "/Lotus/Powersuits/SiriusOrion/OrionSuit".to_string(),
+            "/Lotus/Powersuits/SiriusOrion/SiriusSuit".to_string(),
+        ),
+        (
+            "/Lotus/Powersuits/SiriusOrion/OrionSuitBlueprint".to_string(),
+            "/Lotus/Types/Recipes/WarframeRecipes/SiriusOrionBlueprint".to_string(),
+        ),
+    ]
+    .into_iter()
+    .collect();
+
+    let mut alias_excluded: HashSet<String> = path_aliases.keys().cloned().collect();
+    let mut path_to_name = crafting_names.clone();
+    for (alternate, primary) in &path_aliases {
+        if let Some(name) = path_to_name.get(primary).cloned() {
+            path_to_name.insert(alternate.clone(), name);
+        }
+    }
+
+    let mut path_to_category: HashMap<String, String> = wfcd_items
+        .iter()
+        .map(|item| {
+            (
+                item.unique_name.clone(),
+                hexdesk_catalogue::rules::fix_category(
+                    &item.name,
+                    &item.item_type,
+                    &item.product_category,
+                    &item.category,
+                    &item.unique_name,
+                ),
+            )
+        })
+        .collect();
+
+    for (path, name) in [
+        ("/_currency/Endo", "Endo"),
+        ("/_currency/Credits", "Credits"),
+        ("/_currency/Platinum", "Platinum"),
+        ("/_currency/PlatinumGift", "Platinum (Gift)"),
+    ] {
+        path_to_name.insert(path.to_string(), name.to_string());
+        path_to_category.insert(path.to_string(), "Miscellaneous".to_string());
+    }
+
+    let ignored_paths: HashSet<String> = corrections
+        .iter()
+        .filter(|(_, correction)| correction.category.as_deref() == Some("Ignored"))
+        .map(|(path, _)| path.clone())
+        .collect();
+    let stackable_paths: HashSet<String> = corrections
+        .iter()
+        .filter(|(_, correction)| correction.is_stackable == Some(true))
+        .map(|(path, _)| path.clone())
+        .collect();
+
+    for path in &ignored_paths {
+        path_to_name.remove(path);
+        path_to_category.remove(path);
+    }
+    for (path, correction) in corrections {
+        if ignored_paths.contains(path) {
+            continue;
+        }
+        if let Some(name) = correction.name.as_ref().filter(|name| !name.is_empty()) {
+            path_to_name.insert(path.clone(), name.clone());
+        }
+        if let Some(category) = &correction.category {
+            path_to_category.insert(path.clone(), category.clone());
+        }
+    }
+    alias_excluded.extend(ignored_paths.iter().cloned());
+
+    MonitorCatalog {
+        path_to_name,
+        crafting_names,
+        path_to_category,
+        alias_excluded,
+        ignored_paths,
+        stackable_paths,
+        path_aliases,
+    }
+}
+
+fn ranked_mods(player: &PlayerState) -> HashMap<String, hexdesk_blob::ModCount> {
+    player
+        .items
+        .iter()
+        .filter_map(|(path, item)| {
+            item.ranks().map(|by_rank| {
+                let total = by_rank.values().sum();
+                (path.to_string(), hexdesk_blob::ModCount { total, by_rank })
+            })
+        })
+        .collect()
+}
+
+pub(crate) fn init_monitor_startup_state(
+    shared_quantities: &std::sync::Arc<std::sync::Mutex<HashMap<String, i64>>>,
+    shared_mods: &std::sync::Arc<std::sync::Mutex<HashMap<String, hexdesk_blob::ModCount>>>,
+    inventory_state_cache_path: &std::path::Path,
+) -> MonitorStartupState {
+    let mut known = shared_quantities
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .clone();
+    let startup = load_player_state(inventory_state_cache_path);
+    let prev_mods = ranked_mods(&startup);
+
+    for (path, item) in &startup.items {
+        if item.amount > 0
+            && item.mod_ranks.is_none()
+            && (item.is_stackable || !is_unique_path(path.as_str()))
+        {
+            known.entry(path.to_string()).or_insert(item.amount);
+        }
+    }
+    {
+        let mut quantities = shared_quantities
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if quantities.is_empty() && !known.is_empty() {
+            *quantities = known.clone();
+        }
+    }
+
+    let mut unique_stable: HashMap<String, u8> = startup
+        .items
+        .iter()
+        .filter(|(path, item)| {
+            item.mod_ranks.is_none()
+                && item.amount > 0
+                && !item.subsumed
+                && !item.is_stackable
+                && is_unique_path(path.as_str())
+        })
+        .map(|(path, _)| (path.to_string(), 4))
+        .collect();
+    let mut confirmed_unique: HashSet<String> = unique_stable.keys().cloned().collect();
+
+    let known_mods = {
+        let from_shared = shared_mods
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .clone();
+        if from_shared.is_empty() {
+            prev_mods.clone()
+        } else {
+            from_shared
+        }
+    };
+
+    let current_mastery_rank = startup.mastery_rank;
+    let current_mastery_data = startup
+        .items
+        .iter()
+        .filter(|(_, item)| item.mastery_rank > 0)
+        .map(|(path, item)| (path.to_string(), item.mastery_rank))
+        .collect();
+    let current_consumed_suits = startup.consumed_suits();
+    let current_socketed_shards = startup
+        .items
+        .iter()
+        .filter(|(_, item)| !item.archon_shards.is_empty())
+        .map(|(path, item)| (path.to_string(), item.archon_shards.clone()))
+        .collect();
+    let current_forma_counts = startup
+        .items
+        .iter()
+        .filter_map(|(path, item)| item.forma_count.map(|count| (path.to_string(), count)))
+        .collect();
+
+    for suit in &current_consumed_suits {
+        confirmed_unique.remove(suit);
+        unique_stable.remove(suit);
+    }
+
+    MonitorStartupState {
+        known,
+        prev_mods,
+        unique_stable,
+        confirmed_unique,
+        known_mods,
+        current_mastery_rank,
+        current_mastery_data,
+        current_consumed_suits,
+        current_socketed_shards,
+        current_forma_counts,
+    }
 }

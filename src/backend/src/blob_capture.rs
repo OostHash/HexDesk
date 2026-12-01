@@ -8,7 +8,7 @@ use tauri::{Emitter, Manager};
 
 use crate::app::events;
 use crate::app::state::AppState;
-use crate::monitor::{self, BlobStatusPayload, InventoryUpdate};
+use crate::runtime::observation::{self, BlobStatusPayload, InventoryUpdate, MonitorCatalog};
 use crate::runtime::scanner;
 use hexdesk_persist::{atomic_write, save_player_state, Database, QuantityChange};
 use hexdesk_player::PlayerState;
@@ -36,7 +36,7 @@ pub(crate) struct BlobCaptureDeps {
 /// - Capturing memory blobs every 10s when the game is active
 /// - Processing incoming blobs via the channel and updating shared state
 /// - Emitting inventory-update events to the UI
-pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor::MonitorCatalog) {
+pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: MonitorCatalog) {
     let BlobCaptureDeps {
         app,
         flag,
@@ -51,7 +51,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
         blob_tx,
     } = deps;
 
-    let monitor::MonitorCatalog {
+    let MonitorCatalog {
         path_to_name,
         crafting_names,
         path_to_category,
@@ -83,7 +83,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
         let mut scan_state = load_scan_state(&scan_state_path);
         let mut last_unread_keys: Vec<String> = Vec::new();
 
-        let startup = monitor::init_monitor_startup_state(
+        let startup = observation::init_monitor_startup_state(
             &shared_quantities,
             &shared_mods,
             &inventory_state_cache_path,

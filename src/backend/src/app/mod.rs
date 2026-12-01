@@ -10,8 +10,7 @@ pub(crate) mod single_instance;
 pub(crate) mod state;
 
 use crate::{
-    captures, commands, diagnostics, image_cache, monitor, overlay_key, overlays, wfm_queue,
-    windows,
+    captures, commands, diagnostics, image_cache, overlay_key, overlays, wfm_queue, windows,
 };
 
 pub(crate) fn run() {
@@ -51,7 +50,7 @@ pub(crate) fn run() {
             commands::stats::get_item_snapshots,
             commands::trades::get_trades,
             commands::trades::add_trade,
-            monitor::clear_cache,
+            commands::observation::clear_cache,
             commands::settings::load_settings,
             commands::settings::save_settings,
             commands::settings::set_ocr_models,
@@ -102,7 +101,7 @@ pub(crate) fn run() {
             commands::market::wfm_delete_auction,
             commands::market::wfm_update_auction,
             commands::market::wfm_set_auction_visible,
-            monitor::get_rivens,
+            commands::observation::get_rivens,
             commands::rivens::get_weapon_dispositions,
             commands::catalogue::get_syndicate_stores,
             commands::catalogue::get_research_lab_stores,
@@ -126,15 +125,15 @@ pub(crate) fn run() {
             diagnostics::get_recent_logs,
             diagnostics::remove_logs,
             commands::observation::start_monitor,
-            monitor::stop_monitor,
-            monitor::poke_scan,
-            monitor::set_relic_pick_enabled,
-            monitor::set_riven_enabled,
-            monitor::set_overlay_manual,
+            commands::observation::stop_monitor,
+            commands::observation::poke_scan,
+            commands::observation::set_relic_pick_enabled,
+            commands::observation::set_riven_enabled,
+            commands::observation::set_overlay_manual,
             captures::set_overlay_areas,
-            monitor::set_relic_reward_enabled,
-            monitor::set_overlays_enabled,
-            monitor::get_monitor_status,
+            commands::observation::set_relic_reward_enabled,
+            commands::observation::set_overlays_enabled,
+            commands::observation::get_monitor_status,
             commands::system::get_system_locale,
             commands::player::get_current_crafting,
             windows::overlays::show_relic_pick_window,
