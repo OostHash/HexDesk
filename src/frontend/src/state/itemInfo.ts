@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ItemDetails } from "../domain/items";
+import type { ComponentView, ItemDetails } from "../domain/items";
 import type { RelicSource } from "../domain/relics";
 import { closeItemWindow, showItem, type ItemWindowTab } from "./itemWindow";
 
@@ -31,6 +31,8 @@ export type SectionContext = {
   copies: Readonly<Record<string, number>> | undefined;
   /** Relics that drop the item; empty for items that do not drop from relics. */
   relics: readonly RelicSource[];
+  /** What crafting the item takes, with how many of each are owned. */
+  components: readonly ComponentView[];
 };
 
 /**

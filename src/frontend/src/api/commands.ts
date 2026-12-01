@@ -5,7 +5,7 @@ import type { CacheStatuses } from "../domain/cache";
 import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
 import type { ChangeEntry } from "../domain/inventory";
-import type { CardMeta, ItemDetails } from "../domain/items";
+import type { CardMeta, ItemView } from "../domain/items";
 import type { MarketEntry, PrimeSet, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
 import type { CatalogItem, RelicDrop } from "../domain/relics";
 import type { BackendCard } from "../domain/relicReward";
@@ -42,7 +42,7 @@ export interface CommandMap {
   /** Card facts (rarity, polarity, compatibility, max rank) of every mod and arcane, by uniqueName. */
   get_card_meta: { args: undefined; result: Record<string, CardMeta> };
   /** Details of one mod or arcane; null for other items. */
-  get_item_details: { args: { uniqueName: string }; result: ItemDetails | null };
+  get_item_view: { args: { uniqueName: string }; result: ItemView };
   /** Raw drop tables JSON; force re-downloads. */
   get_relics: { args: undefined; result: RelicDrop[] };
   get_prime_sets: { args: undefined; result: PrimeSet[] };

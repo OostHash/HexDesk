@@ -400,7 +400,7 @@ pub fn run() {
         .setup(setup_app)
         .invoke_handler(tauri::generate_handler![
             catalogue::get_all_items,
-            item_details::get_item_details,
+            item_details::get_item_view,
             item_details::get_card_meta,
             catalogue::get_items_by_paths,
             catalogue::get_current_quantities,

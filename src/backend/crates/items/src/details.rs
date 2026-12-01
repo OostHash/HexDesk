@@ -121,6 +121,17 @@ impl ItemDetails {
         }
     }
 
+    /// What crafting the item takes; `None` for mods, arcanes and items
+    /// without a blueprint.
+    pub fn crafting(&self) -> Option<&crate::Crafting> {
+        match self {
+            ItemDetails::Weapon(w) => w.crafting.as_ref(),
+            ItemDetails::Frame(f) => f.crafting.as_ref(),
+            ItemDetails::Companion(c) => c.crafting.as_ref(),
+            ItemDetails::Mod(_) | ItemDetails::Arcane(_) => None,
+        }
+    }
+
     /// The card facts of a mod or arcane; other items show no facts on a card.
     pub fn card_meta(&self) -> Option<CardMeta> {
         Some(match self {
