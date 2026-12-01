@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use super::state::{load_corrections, AppState, CatalogueSnapshot, CorrectionEntry};
 use crate::inventory_state::migrate_player_state;
 use crate::wfm::Wfm;
-use crate::{cache, catalogue, db, market, ocr, paths, pricing, rivens, wfcd, worldstate};
+use crate::{cache, catalogue, market, ocr, paths, pricing, rivens, wfcd, worldstate};
 
 struct InitialState {
     catalogue: hexdesk_catalogue::Catalogue,
@@ -95,7 +95,8 @@ pub(super) fn state() -> AppState {
         .expect("settings directory was just created");
     ocr::load_models_setting(settings.snapshot().map());
 
-    let conn = db::init_db(&db_path).expect("Failed to initialize database");
+    let database =
+        hexdesk_persist::Database::open(&db_path).expect("Failed to initialize database");
 
     // Version changes invalidate derived data but preserve user-owned state.
     const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -134,7 +135,7 @@ pub(super) fn state() -> AppState {
         quantities_cache_path,
         inventory_state_cache_path,
         settings,
-        conn: Mutex::new(conn),
+        database: Mutex::new(database),
         catalogue_snapshot: std::sync::RwLock::new(CatalogueSnapshot::new(Arc::new(
             initial.catalogue,
         ))),

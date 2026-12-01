@@ -6,7 +6,6 @@ mod cache;
 mod captures;
 mod catalogue;
 mod credentials;
-mod db;
 mod diagnostics;
 mod events;
 mod game_watch;

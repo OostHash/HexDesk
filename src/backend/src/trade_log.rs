@@ -1,7 +1,7 @@
 use tauri::State;
 
 use crate::app::state::AppState;
-use crate::db::{self, Trade};
+use hexdesk_persist::Trade;
 
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -23,8 +23,8 @@ pub(crate) struct AddTradeParams {
 
 #[tauri::command]
 pub(crate) fn get_trades(state: State<AppState>) -> Result<Vec<Trade>, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    db::get_trades(&conn).map_err(|e| e.to_string())
+    let database = state.database.lock().map_err(|e| e.to_string())?;
+    database.trades().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -45,8 +45,8 @@ pub(crate) fn add_trade(state: State<AppState>, params: AddTradeParams) -> Resul
         session_id: params.session_id.unwrap_or_default(),
         trade_type: params.trade_type.unwrap_or_default(),
     };
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    let trade_id = db::add_trade(&conn, &trade).map_err(|e| e.to_string())?;
+    let database = state.database.lock().map_err(|e| e.to_string())?;
+    let trade_id = database.add_trade(&trade).map_err(|e| e.to_string())?;
     tracing::info!(
         trade_id,
         session_id = %trade.session_id,

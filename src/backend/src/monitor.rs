@@ -4,9 +4,9 @@ use std::sync::atomic::Ordering;
 use tauri::State;
 
 use crate::app::state::AppState;
-use crate::db::QuantityChange;
 use crate::inventory_state::{is_unique_path, load_player_state, modular_component_path};
 use crate::memory_scanner;
+use hexdesk_persist::QuantityChange;
 
 #[derive(serde::Serialize, Clone)]
 pub(crate) struct CraftingJob {
@@ -115,10 +115,11 @@ pub(crate) async fn get_rivens(
 #[tauri::command]
 pub(crate) fn clear_cache(state: State<AppState>) -> Result<(), String> {
     // Clear change log from DB
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    conn.execute("DELETE FROM quantity_changes", [])
+    let database = state.database.lock().map_err(|e| e.to_string())?;
+    database
+        .clear_quantity_changes()
         .map_err(|e| e.to_string())?;
-    drop(conn);
+    drop(database);
 
     // Reset all in-memory inventory state
     state

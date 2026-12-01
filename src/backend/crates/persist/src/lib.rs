@@ -6,8 +6,10 @@
 
 mod atomic;
 mod db;
+mod repository;
 pub mod settings;
 
 pub use atomic::atomic_write;
 pub use db::{open_database, Migration};
+pub use repository::{Database, QuantityChange, SavedRiven, SnapshotPoint, TrackedItem, Trade};
 pub use settings::{Changes, FeedbackFrequency, Map, Settings, Snapshot};

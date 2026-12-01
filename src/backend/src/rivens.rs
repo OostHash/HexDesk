@@ -343,8 +343,8 @@ pub(crate) fn save_riven_roll(
     verdict: String,
     score: f64,
 ) -> Result<String, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    let count = crate::db::count_saved_rivens(&conn).unwrap_or(0);
+    let database = state.database.lock().map_err(|e| e.to_string())?;
+    let count = database.saved_riven_count().unwrap_or(0);
     if count >= 50 {
         return Err("Maximum of 50 saved rivens reached. Delete some to save more.".into());
     }
@@ -358,7 +358,7 @@ pub(crate) fn save_riven_roll(
     let saved_at = jiff::ZonedDateTime::now()
         .strftime("%Y-%m-%dT%H:%M:%S")
         .to_string();
-    let riven = crate::db::SavedRiven {
+    let riven = hexdesk_persist::SavedRiven {
         id: id.clone(),
         weapon,
         label,
@@ -367,16 +367,16 @@ pub(crate) fn save_riven_roll(
         score,
         saved_at,
     };
-    crate::db::save_riven(&conn, &riven).map_err(|e| e.to_string())?;
+    database.save_riven(&riven).map_err(|e| e.to_string())?;
     Ok(id)
 }
 
 #[tauri::command]
 pub(crate) fn get_saved_riven_rolls(
     state: tauri::State<'_, AppState>,
-) -> Result<Vec<crate::db::SavedRiven>, String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    crate::db::get_saved_rivens(&conn).map_err(|e| e.to_string())
+) -> Result<Vec<hexdesk_persist::SavedRiven>, String> {
+    let database = state.database.lock().map_err(|e| e.to_string())?;
+    database.saved_rivens().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -384,8 +384,8 @@ pub(crate) fn delete_saved_riven_roll(
     state: tauri::State<'_, AppState>,
     id: String,
 ) -> Result<(), String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    crate::db::delete_saved_riven(&conn, &id).map_err(|e| e.to_string())
+    let database = state.database.lock().map_err(|e| e.to_string())?;
+    database.delete_saved_riven(&id).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -394,8 +394,10 @@ pub(crate) fn rename_saved_riven_roll(
     id: String,
     label: String,
 ) -> Result<(), String> {
-    let conn = state.conn.lock().map_err(|e| e.to_string())?;
-    crate::db::rename_saved_riven(&conn, &id, &label).map_err(|e| e.to_string())
+    let database = state.database.lock().map_err(|e| e.to_string())?;
+    database
+        .rename_saved_riven(&id, &label)
+        .map_err(|e| e.to_string())
 }
 
 /// Every weapon in the Riven database, sorted.

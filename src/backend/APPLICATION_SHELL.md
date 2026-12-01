@@ -41,7 +41,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `app/mod.rs` | keep | Owns Tauri builder, plugins, command registration, and application run. | Remain the composition root. |
 | `app/runtime.rs` | merge | Starts the memory-monitor worker through a Tauri command. | Split thin command into `commands/observation.rs`; supervise the service in `runtime/observation.rs`. |
 | `app/setup.rs` | keep | Connects logging, diagnostics, single-instance handling, tray, windows, and workers. | Retain lifecycle wiring; call service handles rather than worker implementations. |
-| `app/state.rs` | keep | Holds application paths, settings, repositories, domain snapshots, queues, and worker flags; read by most commands and workers. | Reduce to service handles, configuration, and genuinely shared ephemeral application state. |
+| `app/state.rs` | keep | Holds application paths, settings, a `Database` repository handle, domain snapshots, queues, and worker flags; read by most commands and workers. | Reduce the remaining domain state to service handles, configuration, and genuinely shared ephemeral application state. |
 | `app/window.rs` | merge | Handles Tauri main-window persistence, tray resize, and shutdown. | `windows/lifecycle.rs`. |
 | `baseline_tests.rs` | keep | Characterizes catalogue, market, worldstate, Riven, and composed item behavior. | Move each baseline with its owning crate as extractions land. |
 | `blob_capture.rs` | move | Runs inventory scans, reconciliation, persistence, and event emission; started by monitor runtime. | Observation service built from `hexdesk-blob`, `hexdesk-player`, and `hexdesk-platform`; application retains only supervision/events. |
@@ -49,7 +49,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `captures.rs` | move | Owns debug capture flags, files, pruning, and capture commands; used by overlays and diagnostics. | Capture storage in `hexdesk-capture` or `hexdesk-diag`; thin adapters in `commands/testing.rs`. |
 | `catalogue.rs` | move | Mixes catalogue commands, refresh policy, snapshots, disk storage, and event publication. | Source/cache work in `hexdesk-catalogue`/`hexdesk-data`; thin reads in `commands/catalogue.rs`; refresh supervision in `runtime/refresh.rs`. |
 | `credentials.rs` | merge | Thin credential commands over platform credential storage; called by WFM login/logout. | `commands/market.rs`, preserving command names. |
-| `db.rs` | move | Implements SQLite schema, queries, trade/Riven repositories, snapshots, and change detection. | `hexdesk-persist` repositories; inject handles into services. |
+| ~~`db.rs`~~ | move | Removed: it implemented SQLite schema, queries, repositories, and inventory-change rules in the application crate. | Completed: repositories and migrations are behind `hexdesk-persist::Database`; pure change detection is in `hexdesk-player`. |
 | `diagnostics.rs` | merge | Mixes Tauri commands/event forwarding with export assembly and file cleanup. | Collection/export behind `hexdesk-diag`; Tauri adapters in `commands/diagnostics.rs`; startup hooks in `app/setup.rs`. |
 | `events.rs` | merge | Defines frontend event names shared by runtime modules. | `app/events.rs`; domain crates return values and do not know frontend event names. |
 | `game_watch.rs` | move | Polls game presence and drives overlay/window state. | Game-presence service behind `hexdesk-platform`; supervision in `runtime/game.rs`. |
@@ -106,9 +106,10 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 - `AppState` currently duplicates authoritative catalogue, market, player,
   quantity, mod, crafting, price, worldstate, and auction state. Replace these
   fields with coherent service/repository handles one capability at a time.
-- The backend-local database, cache status registry, provider disk caches, refresh
-  schedules, item resolver, and WFM client are transitional implementations, not
-  application-shell responsibilities.
+- The cache status registry, provider disk caches, refresh schedules, item
+  resolver, and WFM client are transitional implementations, not
+  application-shell responsibilities. The former backend-local database has
+  moved behind `hexdesk-persist::Database`.
 - Global path, capture, overlay, testing, cache, and OCR state should become owned
   service state so startup can construct and supervise it explicitly.
 
@@ -116,8 +117,8 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 
 1. Establish the shell (`app`, `commands`, `runtime`, `windows`) without changing
    command names or behavior.
-2. Move SQLite repositories and migrations into `hexdesk-persist` so services can
-   receive repository handles instead of a raw connection.
+2. **Completed:** move SQLite repositories and migrations into `hexdesk-persist`
+   so services receive a repository handle instead of a raw connection.
 3. Move source clients, cache policy, and refresh jobs into their owning crates.
 4. Move observation, log-watching, capture, OCR, and overlay workers behind service
    APIs, then reduce `AppState` to those handles.

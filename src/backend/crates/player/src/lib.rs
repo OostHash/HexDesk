@@ -12,12 +12,14 @@
 //! [`PlayerState`] is what the player owns, kept between runs.
 
 pub mod catalogue;
+mod changes;
 pub mod inventory;
 pub mod scan;
 pub mod sets;
 pub mod state;
 
 pub use catalogue::{Catalogue, Item, RecipeLine};
+pub use changes::{mod_rank_changes, quantity_changes, InventoryChange};
 pub use inventory::{Count, Evidence, Inventory, Source};
 pub use scan::{SavedScan, SavedSection, ScanOutcome, ScanState, SectionOutcome, EMPTY_AFTER};
 pub use sets::{RewardCard, SetPart};

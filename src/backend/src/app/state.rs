@@ -26,7 +26,8 @@ pub struct AppState {
     pub quantities_cache_path: PathBuf,
     pub inventory_state_cache_path: PathBuf,
     pub settings: Arc<hexdesk_persist::Settings>,
-    pub conn: Mutex<rusqlite::Connection>,
+    /// Durable user records behind repository methods.
+    pub database: Mutex<hexdesk_persist::Database>,
     /// The catalogue and player rules' view built from the same snapshot.
     pub catalogue_snapshot: RwLock<CatalogueSnapshot>,
     /// The warframe.market item list indexed by game item.

@@ -8,12 +8,11 @@ use tauri::{Emitter, Manager};
 
 use crate::app::state::AppState;
 use crate::catalogue;
-use crate::db;
 use crate::events;
 use crate::inventory_state::{save_player_state, PlayerState};
 use crate::memory_scanner;
 use crate::monitor::{self, BlobStatusPayload, InventoryUpdate};
-use hexdesk_persist::atomic_write;
+use hexdesk_persist::{atomic_write, Database, QuantityChange};
 
 /// Shared state needed by the blob capture thread, extracted from AppState
 /// to keep the clone list at the spawn site manageable.
@@ -65,15 +64,15 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
     } = catalog;
 
     std::thread::spawn(move || {
-        let conn = match hexdesk_persist::open_database(&db_path, crate::db::MIGRATIONS) {
-            Ok(c) => c,
-            Err(e) => {
+        let database = match Database::open(&db_path) {
+            Ok(database) => database,
+            Err(error) => {
                 let _ = DiagError::new(
                     Source::Scanner,
                     Kind::Io,
                     "Inventory scanning stopped: the inventory database could not be opened",
                 )
-                .caused_by(&e)
+                .caused_by(&error)
                 .log_at(Level::Error);
                 return;
             }
@@ -181,7 +180,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
                 process_blob(
                     &blob,
                     &app,
-                    &conn,
+                    &database,
                     &inventory_state_cache_path,
                     &path_to_name,
                     &path_to_category,
@@ -358,7 +357,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
 fn process_blob(
     blob: &hexdesk_blob::BlobInventory,
     app: &tauri::AppHandle,
-    conn: &rusqlite::Connection,
+    database: &Database,
     inventory_state_cache_path: &std::path::Path,
     path_to_name: &HashMap<String, String>,
     path_to_category: &HashMap<String, String>,
@@ -450,14 +449,17 @@ fn process_blob(
     }
 
     // Detect and record every quantity change (up, down, new, gone-to-0).
-    let mut changes =
-        db::detect_quantity_changes(conn, &prev_all, &emit_qty, ignored_paths, path_to_name);
+    let mut changes = record_changes(
+        database,
+        hexdesk_player::quantity_changes(&prev_all, &emit_qty, ignored_paths, path_to_name),
+        now,
+    );
 
     // Rank-specific change detection for mods/arcanes.
     {
         let rank_changes =
-            db::detect_mod_rank_changes(conn, prev_mods, known_mods, ignored_paths, path_to_name);
-        changes.extend(rank_changes);
+            hexdesk_player::mod_rank_changes(prev_mods, known_mods, ignored_paths, path_to_name);
+        changes.extend(record_changes(database, rank_changes, now));
     }
     // Update prev_mods for next iteration
     *prev_mods = known_mods.clone();
@@ -522,13 +524,43 @@ fn process_blob(
     let today = jiff::Timestamp::now().strftime("%Y-%m-%d").to_string();
     if *last_snapshot_date != today {
         *last_snapshot_date = today.clone();
-        if let Ok(tracked) = db::get_tracked_items(conn) {
+        if let Ok(tracked) = database.tracked_items() {
             for item in &tracked {
                 let qty = *known.get(&item.unique_name).unwrap_or(&0);
-                let _ = db::record_snapshot(conn, &item.unique_name, &today, qty);
+                let _ = database.record_snapshot(&item.unique_name, &today, qty);
             }
         }
     }
+}
+
+fn record_changes(
+    database: &Database,
+    changes: Vec<hexdesk_player::InventoryChange>,
+    timestamp: i64,
+) -> Vec<QuantityChange> {
+    changes
+        .into_iter()
+        .map(|change| {
+            let _ = database.record_quantity_change(
+                &change.unique_name,
+                &change.item_name,
+                change.old_qty,
+                change.new_qty,
+                timestamp,
+                change.rank,
+            );
+            QuantityChange {
+                id: 0,
+                unique_name: change.unique_name,
+                item_name: change.item_name,
+                old_qty: change.old_qty,
+                new_qty: change.new_qty,
+                delta: change.new_qty - change.old_qty,
+                timestamp,
+                rank: change.rank,
+            }
+        })
+        .collect()
 }
 
 /// Cache files this version does not read. They are removed at start so they
