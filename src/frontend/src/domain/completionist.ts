@@ -30,13 +30,6 @@ export type WeaponItem = {
   max_level_cap?: number;
 };
 
-/** What the player has: owned quantity, mastery rank and Helminth-consumed frames. */
-export type Ownership = {
-  quantities: Readonly<Record<string, number>>;
-  mastery: Readonly<Record<string, number>>;
-  subsumed: ReadonlySet<string>;
-};
-
 // ── Syndicates ──────────────────────────────────────────────────────────────
 
 export type ItemStatus = "complete" | "blueprint" | "subsumed" | "none";

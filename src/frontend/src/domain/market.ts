@@ -1,6 +1,6 @@
 import { decodeFields, isBool, isString, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
 import type { RecipeComponent } from "./foundry.ts";
-import { sellFromFor, type ItemSummary, type ModCounts, type ModRankFilter, type SellFrom } from "./inventory.ts";
+import { sellFromFor, type ItemSummary, type ModRankFilter, type SellFrom } from "./inventory.ts";
 import { matchMod } from "./modSearch.ts";
 import { inModGroup, isExilusMod, isIncomplete, modDisplayName, modGroups, type CardMeta } from "./items.ts";
 import type { CatalogItem } from "./relics.ts";
@@ -498,14 +498,6 @@ export function visibleMods(
       if (f.sort === "za") return b.name.localeCompare(a.name);
       return a.name.localeCompare(b.name);
     });
-}
-
-/** Ranks with copies, highest first. */
-export function rankCopies(mods: ModCounts, id: string): Array<{ rank: number; count: number }> {
-  return Object.entries(mods[id]?.by_rank ?? {})
-    .filter(([, count]) => count > 0)
-    .map(([rank, count]) => ({ rank: Number(rank), count }))
-    .sort((a, b) => b.rank - a.rank);
 }
 
 // ── Item window ─────────────────────────────────────────────────────────────

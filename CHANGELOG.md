@@ -26,6 +26,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   from an earlier version is converted on the next start.
 - The highest rank for a mod or arcane order on warframe.market is found by
   the item itself instead of by its name.
+- The Data panel shows for each source whether it has data and how current
+  it is: cached, fresh, stale, unavailable or refreshing, with when the data
+  is from, the last attempt and the next refresh. Failed refreshes and
+  sources that change state appear in the activity console.
 - The worldstate is fetched in the background and Timers updates as soon as
   a new one arrives. News is fetched every 30 minutes instead of every
   minute. The Data panel shows the worldstate, its names and the news

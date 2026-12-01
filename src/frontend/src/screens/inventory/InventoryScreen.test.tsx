@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../theme/index.css";
-import { liveKeys, masteryKeys } from "../../api/inventory";
-import { CRAFTING, INVENTORY_MASTERY, MOD_COUNTS } from "../../dev/fixtures/inventory";
+import { liveKeys } from "../../api/inventory";
+import { CRAFTING } from "../../dev/fixtures/inventory";
 import { installMocks } from "../../dev/installMocks";
 import { resetInventoryFilters } from "../../state/inventoryFilters";
 import { InventoryScreen } from "./InventoryScreen";
@@ -14,8 +14,6 @@ async function renderScreen(search = "") {
   installMocks(search);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // Pushed-only data normally arrives by the inventory-update event.
-  client.setQueryData(masteryKeys.all, INVENTORY_MASTERY);
-  client.setQueryData(liveKeys.mods, MOD_COUNTS);
   client.setQueryData(liveKeys.crafting, CRAFTING);
   return render(
     <QueryClientProvider client={client}>

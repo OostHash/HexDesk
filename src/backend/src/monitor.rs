@@ -110,22 +110,6 @@ pub(crate) async fn get_rivens(
         .map_err(|e| e.to_string())
 }
 
-/// What get_saved_inventory returns: camelCase for the frontend.
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) struct SavedInventory {
-    consumed_suits: Vec<String>,
-}
-
-/// Called once on startup so the frontend can restore state without waiting for Warframe to run.
-#[tauri::command]
-pub(crate) fn get_saved_inventory(state: tauri::State<'_, AppState>) -> SavedInventory {
-    let player = load_player_state(&state.inventory_state_cache_path);
-    SavedInventory {
-        consumed_suits: player.consumed_suits(),
-    }
-}
-
 /// Forgets the inventory: the change history, the in-memory state and the
 /// cache files, so nothing reloads on the next start.
 #[tauri::command]

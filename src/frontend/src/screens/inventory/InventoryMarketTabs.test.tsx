@@ -4,8 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../theme/index.css";
-import { liveKeys } from "../../api/inventory";
-import { MOD_COUNTS } from "../../dev/fixtures/inventory";
 import { resetMockTrading } from "../../dev/fixtures/trading";
 import { installMocks } from "../../dev/installMocks";
 import { ToastRegion } from "../../primitives/overlay";
@@ -18,7 +16,6 @@ async function renderScreen(search = "") {
   installMocks(search);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // Mod ranks normally arrive by the inventory-update event.
-  client.setQueryData(liveKeys.mods, MOD_COUNTS);
   const screen = await render(
     <QueryClientProvider client={client}>
       <InventoryScreen />

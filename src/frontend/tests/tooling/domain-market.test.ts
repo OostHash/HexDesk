@@ -6,7 +6,6 @@ import {
   median48h,
   prefillPrice,
   queueOrder,
-  rankCopies,
   requiredCounts,
   matchSet,
   setGroup,
@@ -277,13 +276,6 @@ describe("mods", () => {
       },
     },
   };
-
-  it("lists ranks with copies highest first", () => {
-    expect(rankCopies(mods, "/serration")).toEqual([
-      { rank: 10, count: 2 },
-      { rank: 0, count: 1 },
-    ]);
-  });
 
   it("filters by navigator group and ownership and sorts by price", () => {
     const names = (patch: Partial<typeof DEFAULT_MOD_FILTERS>) =>

@@ -154,44 +154,23 @@ pub(crate) async fn fetch_item_list(
 
 /// Records how a catalogue refresh went, for the source status the UI shows.
 fn report_status<T>(state: &AppState, fetched: &Result<cache::Fetched<T>, String>) {
-    let stored_at = || {
-        let modified = std::fs::metadata(&state.catalogue_path)
-            .ok()?
-            .modified()
-            .ok()?;
-        Some(
-            modified
-                .duration_since(std::time::UNIX_EPOCH)
-                .ok()?
-                .as_secs(),
-        )
-    };
-    let (source, last_updated, warning) = match fetched {
-        Ok(cache::Fetched::New(..)) => (cache::Source::Refreshed, Some(cache::now_unix()), None),
-        Ok(cache::Fetched::NotModified) => (cache::Source::Fresh, Some(cache::now_unix()), None),
+    let (source, warning) = match fetched {
+        Ok(cache::Fetched::New(..)) => (cache::Source::Refreshed, None),
+        Ok(cache::Fetched::NotModified) => (cache::Source::Fresh, None),
         Err(e) if is_incomplete(&state.catalogue()) => (
             cache::Source::Fallback,
-            None,
             Some(format!(
                 "catalogue: nothing stored and the refresh failed: {e}"
             )),
         ),
         Err(e) => (
             cache::Source::Stale,
-            stored_at(),
             Some(format!(
                 "catalogue: showing the stored copy, the refresh failed: {e}"
             )),
         ),
     };
-    cache::set_status(
-        "catalogue",
-        cache::CacheStatus {
-            source,
-            last_updated,
-            warning,
-        },
-    );
+    cache::report("catalogue", source, warning);
 }
 
 /// Stores and publishes a new build as one snapshot. Dispositions, wiki

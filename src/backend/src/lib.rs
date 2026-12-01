@@ -279,6 +279,18 @@ pub fn run() {
 
     hexdesk_capture::set_model_dir(cache_dir.join("ocr_models"));
     rivens::load_stored(&cache_dir);
+    // Sources whose stored copy is shown until their first refresh.
+    for (source, file) in [
+        ("catalogue", "catalogue.json"),
+        ("market-items", "market_items.json"),
+        ("bulk-prices", "prices.json"),
+        ("worldstate-names", "worldstate_languages.json"),
+        ("riven-db", "riven_db.json"),
+    ] {
+        if let Some(stored_at) = cache::stored_at(&cache_dir.join(file)) {
+            cache::mark_cached(source, stored_at);
+        }
+    }
 
     // ── Path definitions ───────────────────────────────────────────────────
     let db_path = data_dir.join("data.db");
@@ -470,7 +482,6 @@ pub fn run() {
             wfm_commands::wfm_delete_auction,
             wfm_commands::wfm_update_auction,
             wfm_commands::wfm_set_auction_visible,
-            monitor::get_saved_inventory,
             monitor::get_rivens,
             rivens::get_weapon_dispositions,
             syndicates::get_syndicate_stores,

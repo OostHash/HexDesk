@@ -37,8 +37,8 @@ function setup(backend: Backend = {}) {
         return null;
       case "get_cache_statuses":
         return {
-          worldstate: { source: "fresh", last_updated: null, warning: null },
-          catalogue: { source: "stale", last_updated: null, warning: null },
+          worldstate: { state: "fresh", last_success: null, last_attempt: null, next_refresh: null, warning: null },
+          catalogue: { state: "stale", last_success: null, last_attempt: null, next_refresh: null, warning: null },
         };
       default:
         return null;

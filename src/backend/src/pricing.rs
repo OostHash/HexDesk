@@ -118,16 +118,7 @@ pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, force: bool) -> Result<(
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default();
 
-    let report = |source, warning: Option<String>| {
-        cache::set_status(
-            "bulk-prices",
-            cache::CacheStatus {
-                source,
-                last_updated: Some(cache::now_unix()),
-                warning,
-            },
-        )
-    };
+    let report = |source, warning: Option<String>| cache::report("bulk-prices", source, warning);
     let has_bulk = |now| {
         state
             .prices

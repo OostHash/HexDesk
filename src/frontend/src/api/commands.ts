@@ -32,7 +32,6 @@ export interface CommandMap {
   /** Owned quantity per uniqueName. */
   get_current_quantities: { args: undefined; result: Record<string, number> };
   /** Cached companion-API inventory; only consumedSuits (Helminth) is used so far. */
-  get_saved_inventory: { args: undefined; result: { consumedSuits: string[] } };
   get_syndicate_stores: { args: undefined; result: SyndicateStore[] };
   get_research_lab_stores: { args: undefined; result: SyndicateStore[] };
   get_weapon_catalog: { args: undefined; result: WeaponItem[] };

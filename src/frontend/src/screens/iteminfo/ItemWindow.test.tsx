@@ -4,8 +4,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../theme/index.css";
-import { liveKeys } from "../../api/inventory";
-import { MOD_COUNTS } from "../../dev/fixtures/inventory";
 import { installMocks } from "../../dev/installMocks";
 import { ItemWindowHost } from "../../dev/hosts";
 import { closeItemInfo, openItemInfo } from "../../state/itemInfo";
@@ -13,8 +11,6 @@ import { closeItemInfo, openItemInfo } from "../../state/itemInfo";
 async function renderWindow() {
   installMocks("");
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  // Mod ranks normally arrive by the inventory-update event.
-  client.setQueryData(liveKeys.mods, MOD_COUNTS);
   return render(
     <QueryClientProvider client={client}>
       <ItemWindowHost />
