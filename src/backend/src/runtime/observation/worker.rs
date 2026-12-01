@@ -8,10 +8,11 @@ use tauri::{Emitter, Manager};
 
 use crate::app::events;
 use crate::app::state::AppState;
-use crate::runtime::observation::{self, BlobStatusPayload, InventoryUpdate, MonitorCatalog};
 use crate::runtime::scanner;
 use hexdesk_persist::{atomic_write, save_player_state, Database, QuantityChange};
 use hexdesk_player::PlayerState;
+
+use super::{self as observation, BlobStatusPayload, InventoryUpdate, MonitorCatalog};
 
 /// Shared state needed by the blob capture thread, extracted from AppState
 /// to keep the clone list at the spawn site manageable.

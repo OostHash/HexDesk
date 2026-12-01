@@ -1,5 +1,7 @@
 //! Composes and supervises inventory observation.
 
+mod worker;
+
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
 
@@ -7,7 +9,8 @@ use hexdesk_persist::{load_player_state, QuantityChange};
 use hexdesk_player::{is_unique_path, PlayerState};
 
 use crate::app::state::{AppState, CorrectionEntry};
-use crate::blob_capture;
+
+pub(crate) use worker::scan_state_path;
 
 #[derive(serde::Serialize, Clone)]
 pub(crate) struct BlobStatusPayload {
@@ -75,8 +78,8 @@ pub(crate) fn start(app: &tauri::AppHandle, state: &AppState) -> Result<(), Stri
     let flag = state.monitor_active.clone();
     let (blob_tx, blob_rx) = std::sync::mpsc::channel::<hexdesk_blob::BlobRead>();
 
-    blob_capture::spawn_blob_capture_thread(
-        blob_capture::BlobCaptureDeps {
+    worker::spawn_blob_capture_thread(
+        worker::BlobCaptureDeps {
             app: app.clone(),
             flag: flag.clone(),
             db_path: state.db_path.clone(),

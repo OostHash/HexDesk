@@ -1,7 +1,6 @@
 mod app;
 #[cfg(test)]
 mod baseline_tests;
-mod blob_capture;
 mod captures;
 mod commands;
 mod diagnostics;

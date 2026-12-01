@@ -103,7 +103,7 @@ pub(crate) fn clear_cache(state: State<AppState>) -> Result<(), String> {
 
     let _ = std::fs::remove_file(&state.quantities_cache_path);
     let _ = std::fs::remove_file(&state.inventory_state_cache_path);
-    let _ = std::fs::remove_file(crate::blob_capture::scan_state_path(
+    let _ = std::fs::remove_file(crate::runtime::observation::scan_state_path(
         &state.inventory_state_cache_path,
     ));
 
