@@ -92,7 +92,7 @@ pub(super) fn watch_title(visit: VisitId, op: Span) {
                 }
 
                 let read = tauri::async_runtime::spawn_blocking(|| {
-                    crate::ocr::read_screen_title_quiet(|text| {
+                    hexdesk_capture::read_screen_title_quiet(|text| {
                         screen_from_title(text).is_some()
                     })
                 })
@@ -611,11 +611,16 @@ pub(crate) async fn capture_reward_items(
     use hexdesk_overlays::read::reward::{read_reward_screen, RewardInput};
     tauri::async_runtime::spawn_blocking(move || {
         let started = std::time::Instant::now();
-        let (frame, info) = crate::ocr::capture_warframe_reward_area()?;
+        let (frame, info) =
+            hexdesk_capture::capture_warframe_reward_area(crate::captures::save_areas)?;
         let capture_ms = started.elapsed().as_millis() as u64;
         let bmp = frame.to_bmp();
-        let read =
-            crate::ocr::recognize(crate::ocr::Reader::Rewards, &bmp, frame.width, frame.height);
+        let read = hexdesk_capture::recognize_for(
+            hexdesk_capture::Reader::Rewards,
+            &bmp,
+            frame.width,
+            frame.height,
+        );
         let ocr_ms = started.elapsed().as_millis() as u64 - capture_ms;
         if let Ok(read) = &read {
             crate::testing::save_read(visit, hexdesk_overlays::Overlay::RelicReward, &bmp, read);

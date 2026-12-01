@@ -5,7 +5,6 @@ use std::sync::{Arc, Mutex};
 
 use super::paths;
 use super::state::{load_corrections, AppState, CatalogueSnapshot, CorrectionEntry, Published};
-use crate::ocr;
 use crate::runtime;
 use crate::wfm::Wfm;
 use hexdesk_persist::migrate_player_state;
@@ -108,7 +107,7 @@ pub(super) fn state() -> AppState {
     settings
         .initialize_installation(fresh_install)
         .expect("settings directory was just created");
-    ocr::load_models_setting(settings.snapshot().map());
+    crate::commands::settings::load_ocr_models_setting(settings.snapshot().map());
 
     let database =
         hexdesk_persist::Database::open(&db_path).expect("Failed to initialize database");

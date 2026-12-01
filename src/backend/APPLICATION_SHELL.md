@@ -65,8 +65,8 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `memory_scanner.rs` | move | Finds the game process, reads regions, stitches blobs, and reports scan failures. | Process access in `hexdesk-platform`; stitching and blob selection in `hexdesk-blob`. |
 | `monitor.rs` | move | Mixes observation commands, catalogue construction, player reconciliation, crafting conversion, and cache reset. | Service API across `hexdesk-player`/`hexdesk-blob`; thin controls in `commands/observation.rs`; supervisor in `runtime/observation.rs`. |
 | ~~`net.rs`~~ | delete | Completed: owning adapters validate their own responses through `hexdesk-net`; only the shared client construction remains in `app/net.rs`. | Removed; source-specific transport adaptation lives with each runtime or service adapter. |
-| `ocr/mod.rs` | move | Owns OCR settings plus capture/model orchestration and a Tauri command. | `hexdesk-capture`; thin setting adapter in `commands/settings.rs`. |
-| `ocr/screen.rs` | move | Implements OCR screen capture and reading. | `hexdesk-capture`. |
+| ~~`ocr/mod.rs`~~ | move | Completed: model readiness lives in `hexdesk-capture`; settings parsing and the Tauri command live in `commands/settings.rs`. | Removed; callers use the owning capture and command APIs. |
+| ~~`ocr/screen.rs`~~ | move | Completed: game-area capture and OCR readers live in `hexdesk-capture`, with debug-area storage injected by the application. | `hexdesk-capture` reader APIs; the application retains only capture storage policy. |
 | `overlay_key.rs` | merge | Mixes key commands, testing configuration, and platform keyboard hooks. | Thin adapters in `commands/overlays.rs`; hook lifecycle behind `hexdesk-platform` and supervised in `runtime/input.rs`. |
 | `overlays/mod.rs` | move | Implements overlay runtime, capture/testing flows, commands, and event orchestration. | Runtime and interpretation in `hexdesk-overlays`; thin commands/events remain in the shell. |
 | `overlays/pick.rs` | move | Implements relic-pick capture and interpretation. | `hexdesk-overlays` using `hexdesk-capture` APIs. |

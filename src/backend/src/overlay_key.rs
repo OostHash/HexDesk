@@ -186,7 +186,10 @@ fn on_key(app: &tauri::AppHandle, press: &str) {
         return;
     }
     overlays::status(app, "Reading the game screen…");
-    let read = match crate::ocr::read_screen_title(|text| screen_from_title(text).is_some()) {
+    let read = match hexdesk_capture::read_screen_title(
+        |text| screen_from_title(text).is_some(),
+        crate::captures::save_areas,
+    ) {
         Ok(read) => read,
         Err(error) => {
             overlays::status(app, "Could not capture the game screen");

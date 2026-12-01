@@ -4,8 +4,7 @@
 
 use std::time::{Duration, Instant};
 
-use crate::ocr::Reader;
-use hexdesk_capture::Provider;
+use hexdesk_capture::{Provider, Reader, ScreenRead};
 use hexdesk_overlays::read::era_of_list;
 use hexdesk_overlays::read::relic_list::{
     read_relic_list_with, Names, ReadLines, ReadText, RelicList,
@@ -15,7 +14,6 @@ use hexdesk_overlays::{Screen, VisitId};
 use tracing::Span;
 
 use super::{is_current, send, status, Input};
-use crate::ocr::ScreenRead;
 
 /// How often the list is read before giving up, and the pause in between.
 /// Inside a mission the relic list follows the extract vote about two
@@ -119,7 +117,7 @@ pub(super) fn read(app: tauri::AppHandle, visit: VisitId, wait_for_render: bool,
 /// One read of the relic list, logged with the era line OCR returned and,
 /// when captures are on, the picture and the OCR result.
 fn read_once(visit: VisitId, attempt: u32) -> Option<(&'static str, ScreenRead, Option<Screen>)> {
-    let list = match crate::ocr::read_relic_list() {
+    let list = match hexdesk_capture::read_relic_list(crate::captures::save_areas) {
         Ok(list) => list,
         Err(reason) => {
             hexdesk_diag::info!(
@@ -184,7 +182,7 @@ fn read_tiles(visit: VisitId, era: &str, list: &ScreenRead, app: &tauri::AppHand
         all: &all,
     };
     let reread = |part: &hexdesk_capture::Frame| {
-        crate::ocr::recognize(Reader::RelicList, &part.to_bmp(), part.width, part.height)
+        hexdesk_capture::recognize_for(Reader::RelicList, &part.to_bmp(), part.width, part.height)
             .ok()
             .map(|read| read.text().split_whitespace().collect::<Vec<_>>().join(" "))
             .filter(|text| !text.trim().is_empty())
@@ -193,9 +191,9 @@ fn read_tiles(visit: VisitId, era: &str, list: &ScreenRead, app: &tauri::AppHand
     // so it reads the tags and badges of owned tiles on their own, and ocrs
     // reads what it still could not, when the player allowed its models.
     let windows = list.read.engine == "windows";
-    let fallback =
-        (windows && crate::ocr::ocrs_fallback()).then_some(|part: &hexdesk_capture::Frame| {
-            crate::ocr::recognize_with(
+    let fallback = (windows && hexdesk_capture::ocrs_fallback_ready()).then_some(
+        |part: &hexdesk_capture::Frame| {
+            hexdesk_capture::recognize_with_for(
                 Reader::RelicList,
                 Provider::Ocrs,
                 &part.to_bmp(),
@@ -203,7 +201,8 @@ fn read_tiles(visit: VisitId, era: &str, list: &ScreenRead, app: &tauri::AppHand
                 part.height,
             )
             .ok()
-        });
+        },
+    );
     let tiles = read_relic_list_with(
         &list.read,
         &list.frame,

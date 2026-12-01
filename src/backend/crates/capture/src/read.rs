@@ -1,9 +1,11 @@
-//! Capture and OCR of the game screen for the readers in this module, on top
-//! of `hexdesk-capture` (`src/backend/crates/capture`).
+//! Capture and OCR of the game areas used by overlay readers.
 
 use std::time::Instant;
 
-use hexdesk_capture::{capture_game, Frame, Provider, Rect, TextRead};
+use crate::{capture_game, Frame, Provider, Rect, TextRead};
+
+/// Application hook for saving an outlined copy of the areas a reader uses.
+pub type SaveAreas = fn(&str, &Frame, &[Rect]);
 
 /// The text OCR read with its segments: (text, [(segment, centre x, centre y)]).
 pub type OcrResult = (String, Vec<(String, f32, f32)>);
@@ -66,15 +68,20 @@ impl Reader {
 
 /// Reads the text in a .bmp file, with Windows OCR where it is available,
 /// and logs which engine read it and how long that took.
-pub fn recognize(reader: Reader, bmp: &[u8], width: u32, height: u32) -> Result<TextRead, String> {
+pub fn recognize_for(
+    reader: Reader,
+    bmp: &[u8],
+    width: u32,
+    height: u32,
+) -> Result<TextRead, String> {
     let read = recognize_quiet(bmp, width, height);
     log_read(reader, &read.0, read.1);
     read.0
 }
 
 /// Reads the text in a .bmp file with one given engine, logged like
-/// [`recognize`]: a second engine reading what the first could not.
-pub fn recognize_with(
+/// [`recognize_for`]: a second engine reading what the first could not.
+pub fn recognize_with_for(
     reader: Reader,
     provider: Provider,
     bmp: &[u8],
@@ -82,15 +89,15 @@ pub fn recognize_with(
     height: u32,
 ) -> Result<TextRead, String> {
     let started = Instant::now();
-    let read = hexdesk_capture::recognize_bmp_with(provider, bmp, width, height);
+    let read = crate::recognize_bmp_with(provider, bmp, width, height);
     log_read(reader, &read, started.elapsed().as_millis() as u64);
     read
 }
 
-/// [`recognize`] without the log entry, for a reader that polls.
+/// [`recognize_for`] without the log entry, for a reader that polls.
 fn recognize_quiet(bmp: &[u8], width: u32, height: u32) -> (Result<TextRead, String>, u64) {
     let started = Instant::now();
-    let read = hexdesk_capture::recognize_bmp(bmp, width, height);
+    let read = crate::recognize_bmp(bmp, width, height);
     (read, started.elapsed().as_millis() as u64)
 }
 
@@ -99,23 +106,23 @@ fn log_read(reader: Reader, read: &Result<TextRead, String>, ocr_ms: u64) {
     let id = reader.id();
     match reader {
         Reader::RelicList => {
-            hexdesk_diag::debug!(relic_pick, reader = id, engine, ocr_ms, "OCR read")
+            tracing::debug!(target: "hexdesk::relic_pick", reader = id, engine, ocr_ms, "OCR read")
         }
         Reader::Rewards => {
-            hexdesk_diag::debug!(relic_reward, reader = id, engine, ocr_ms, "OCR read")
+            tracing::debug!(target: "hexdesk::relic_reward", reader = id, engine, ocr_ms, "OCR read")
         }
         Reader::Riven => {
-            hexdesk_diag::debug!(riven, reader = id, engine, ocr_ms, "OCR read")
+            tracing::debug!(target: "hexdesk::riven", reader = id, engine, ocr_ms, "OCR read")
         }
         Reader::Title => {
-            hexdesk_diag::debug!(overlay, reader = id, engine, ocr_ms, "OCR read")
+            tracing::debug!(target: "hexdesk::overlay", reader = id, engine, ocr_ms, "OCR read")
         }
     }
 }
 
 /// Reads the text in a .bmp file and splits it into segments.
 fn run_ocr(reader: Reader, bmp: &[u8], width: u32, height: u32) -> Result<OcrResult, String> {
-    recognize(reader, bmp, width, height).map(|read| segmented(&read))
+    recognize_for(reader, bmp, width, height).map(|read| segmented(&read))
 }
 
 /// The game window as BGRA pixels with their width and height.
@@ -126,9 +133,9 @@ pub fn capture_warframe_pixels() -> Result<(Vec<u8>, u32, u32), String> {
 
 /// The top 80 % of the game window, where the reward cards are, with how it
 /// was captured.
-pub fn capture_warframe_reward_area() -> Option<(Frame, String)> {
+pub fn capture_warframe_reward_area(save_areas: SaveAreas) -> Option<(Frame, String)> {
     let capture = capture_game().ok()?;
-    crate::captures::save_areas("relic-reward", &capture.frame, &[REWARD_AREA, REWARD_NAMES]);
+    save_areas("relic-reward", &capture.frame, &[REWARD_AREA, REWARD_NAMES]);
     let full_h = capture.frame.height;
     let area = capture.frame.crop(REWARD_AREA).ok()?;
     let mut info = format!(
@@ -206,7 +213,7 @@ pub struct ScreenRead {
 fn read_part(reader: Reader, frame: &Frame, rect: Rect) -> Result<ScreenRead, String> {
     let part = frame.crop(rect)?.grayscale();
     let image = part.to_bmp();
-    let read = recognize(reader, &image, part.width, part.height)?;
+    let read = recognize_for(reader, &image, part.width, part.height)?;
     Ok(ScreenRead {
         image,
         read,
@@ -216,9 +223,9 @@ fn read_part(reader: Reader, frame: &Frame, rect: Rect) -> Result<ScreenRead, St
 
 /// The left 60 % of the screen, where a relic list shows its era and its
 /// relics.
-pub fn read_relic_list() -> Result<ScreenRead, String> {
+pub fn read_relic_list(save_areas: SaveAreas) -> Result<ScreenRead, String> {
     let frame = capture_game()?.frame;
-    crate::captures::save_areas("relic-list", &frame, &[RELIC_LIST_HEAD, RELIC_LIST_TILES]);
+    save_areas("relic-list", &frame, &[RELIC_LIST_HEAD, RELIC_LIST_TILES]);
     read_part(Reader::RelicList, &frame, RELIC_LIST)
 }
 
@@ -239,24 +246,27 @@ pub struct ScreenTitle {
 /// text: OCR skips the title's thin, widely spaced letters at one size on one
 /// screen and at another size on the next. Returns the accepted read, or the
 /// last one. Fails when the game window cannot be captured.
-pub fn read_screen_title(accept: impl Fn(&str) -> bool) -> Result<ScreenTitle, String> {
-    read_screen_title_with(accept, false)
+pub fn read_screen_title(
+    accept: impl Fn(&str) -> bool,
+    save_areas: SaveAreas,
+) -> Result<ScreenTitle, String> {
+    read_screen_title_with(accept, Some(save_areas))
 }
 
 /// Reads the screen title without saving the outlined debug area or logging
 /// each OCR read. Used by a background watcher, where doing so on every poll
 /// would flood the captures list and the log.
 pub fn read_screen_title_quiet(accept: impl Fn(&str) -> bool) -> Result<ScreenTitle, String> {
-    read_screen_title_with(accept, true)
+    read_screen_title_with(accept, None)
 }
 
 fn read_screen_title_with(
     accept: impl Fn(&str) -> bool,
-    polled: bool,
+    save_areas: Option<SaveAreas>,
 ) -> Result<ScreenTitle, String> {
     let frame = capture_game()?.frame;
-    if !polled {
-        crate::captures::save_areas("screen-title", &frame, &[SCREEN_TITLE]);
+    if let Some(save) = save_areas {
+        save("screen-title", &frame, &[SCREEN_TITLE]);
     }
     let gray = frame.crop(SCREEN_TITLE)?.grayscale();
     let sizes = [
@@ -269,7 +279,7 @@ fn read_screen_title_with(
     for (scale, frame) in sizes {
         let bmp = frame.to_bmp();
         let (read, ocr_ms) = recognize_quiet(&bmp, frame.width, frame.height);
-        if !polled {
+        if save_areas.is_some() {
             log_read(Reader::Title, &read, ocr_ms);
         }
         let text = read.ok().map(|read| segmented(&read).0);
@@ -287,10 +297,4 @@ fn read_screen_title_with(
         scale,
         attempts,
     })
-}
-
-/// Language tags of the installed Windows OCR language packs, for the
-/// diagnostics export.
-pub fn ocr_languages() -> Vec<String> {
-    hexdesk_capture::languages()
 }

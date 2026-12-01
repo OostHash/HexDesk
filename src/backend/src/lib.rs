@@ -10,7 +10,6 @@ mod log_watcher;
 mod mem_regions;
 mod memory_scanner;
 mod monitor;
-mod ocr;
 mod overlay_key;
 mod overlays;
 mod relic_pick;

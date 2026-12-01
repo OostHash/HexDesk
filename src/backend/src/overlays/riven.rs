@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use tracing::{Instrument, Span};
 
 use super::{send, Input};
-use crate::ocr;
+use hexdesk_capture as ocr;
 
 /// Reads the riven card on screen: the weapon, the rolled stats and, on the
 /// comparison screen, the stats of the card before the reroll.

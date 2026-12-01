@@ -10,7 +10,7 @@ pub(crate) mod single_instance;
 pub(crate) mod state;
 
 use crate::{
-    captures, commands, diagnostics, image_cache, monitor, ocr, overlay_key, overlays, wfm_queue,
+    captures, commands, diagnostics, image_cache, monitor, overlay_key, overlays, wfm_queue,
     wfm_top, windows,
 };
 
@@ -54,7 +54,7 @@ pub(crate) fn run() {
             monitor::clear_cache,
             commands::settings::load_settings,
             commands::settings::save_settings,
-            ocr::set_ocr_models,
+            commands::settings::set_ocr_models,
             lifecycle::force_quit,
             commands::items::get_weapon_catalog,
             commands::items::get_craftable_items,

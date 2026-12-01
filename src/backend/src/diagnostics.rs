@@ -194,7 +194,7 @@ pub(crate) async fn export_diagnostics(
     let mut bundle = Bundle::new();
     bundle.add_text("README.txt", README);
     if parts.system {
-        let ocr_languages = tokio::task::spawn_blocking(crate::ocr::ocr_languages)
+        let ocr_languages = tokio::task::spawn_blocking(hexdesk_capture::languages)
             .await
             .unwrap_or_default();
         bundle.add_json("system.json", system_facts(&app, ocr_languages));
