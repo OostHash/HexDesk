@@ -8,8 +8,8 @@ use tauri::{Emitter, Manager};
 
 use crate::app::events;
 use crate::app::state::AppState;
-use crate::memory_scanner;
 use crate::monitor::{self, BlobStatusPayload, InventoryUpdate};
+use crate::runtime::scanner;
 use hexdesk_persist::{atomic_write, save_player_state, Database, QuantityChange};
 use hexdesk_player::PlayerState;
 
@@ -99,7 +99,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
         // Emit an immediate status before the first scan so the UI shows cached
         // inventory data without waiting for the scan to finish.
         {
-            let game_found = memory_scanner::find_warframe_pid_pub().is_some();
+            let game_found = scanner::find_warframe_pid().is_some();
             let now_pre = jiff::Timestamp::now().as_second();
             let mut initial_qty = known.clone();
             for k in unique_stable.keys() {
@@ -135,7 +135,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
 
         let mut current_mastery_rank = startup.current_mastery_rank;
         let mut current_mastery_data = startup.current_mastery_data;
-        let mut current_recipes: Vec<memory_scanner::PendingRecipe> = Vec::new();
+        let mut current_recipes: Vec<scanner::PendingRecipe> = Vec::new();
         let mut current_consumed_suits = startup.current_consumed_suits;
         let mut current_socketed_shards = startup.current_socketed_shards;
         let mut current_forma_counts = startup.current_forma_counts;
@@ -282,7 +282,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
                         }
                         let _guard = ClearOnDrop(active);
                         let _op = hexdesk_diag::op!(scanner, "Inventory scan").entered();
-                        if let Err(e) = memory_scanner::capture_all_blobs(tx) {
+                        if let Err(e) = scanner::capture_all_blobs(tx) {
                             let _ = e.log();
                         }
                     });
@@ -375,7 +375,7 @@ fn process_blob(
     known_mods: &mut HashMap<String, hexdesk_blob::ModCount>,
     current_mastery_rank: &mut Option<u32>,
     current_mastery_data: &mut HashMap<String, u32>,
-    current_recipes: &mut Vec<memory_scanner::PendingRecipe>,
+    current_recipes: &mut Vec<scanner::PendingRecipe>,
     current_consumed_suits: &mut Vec<String>,
     current_socketed_shards: &mut HashMap<String, Vec<hexdesk_blob::ArchonShard>>,
     current_forma_counts: &mut HashMap<String, u32>,

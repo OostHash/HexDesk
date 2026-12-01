@@ -7,4 +7,5 @@ pub(crate) mod observation;
 pub(crate) mod overlays;
 pub(crate) mod refresh;
 pub(crate) mod rivens;
+pub(crate) mod scanner;
 pub(crate) mod worldstate;

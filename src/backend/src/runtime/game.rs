@@ -44,7 +44,7 @@ pub(crate) fn spawn(app: tauri::AppHandle) {
                             hexdesk_elevated = elevated_text(),
                             "Warframe process found"
                         );
-                        crate::memory_scanner::reset_last_blob_region();
+                        super::scanner::reset_last_blob_region();
                     }
                     Some((before, None)) => {
                         info!(scanner, previous_pid = ?before, "Warframe process no longer running");

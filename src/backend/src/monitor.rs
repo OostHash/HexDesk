@@ -4,7 +4,7 @@ use std::sync::atomic::Ordering;
 use tauri::State;
 
 use crate::app::state::AppState;
-use crate::memory_scanner;
+use crate::runtime::scanner;
 use hexdesk_persist::{load_player_state, QuantityChange};
 use hexdesk_player::{is_unique_path, modular_component_path, PlayerState};
 
@@ -285,7 +285,7 @@ pub(crate) struct InventoryState<'a> {
     pub current_mastery_rank: &'a mut Option<u32>,
     pub current_mastery_data: &'a mut HashMap<String, u32>,
     pub current_consumed_suits: &'a mut Vec<String>,
-    pub current_recipes: &'a mut Vec<memory_scanner::PendingRecipe>,
+    pub current_recipes: &'a mut Vec<scanner::PendingRecipe>,
 }
 
 pub(crate) fn apply_blob_to_state(
@@ -383,7 +383,7 @@ pub(crate) fn apply_blob_to_state(
     *state.current_recipes = blob
         .pending_recipes
         .iter()
-        .map(|r| memory_scanner::PendingRecipe {
+        .map(|r| scanner::PendingRecipe {
             unique_name: r.item_type.clone(),
             completion_ms: r.completion_ms,
         })
