@@ -8,7 +8,7 @@ use super::state::{load_corrections, AppState, CatalogueSnapshot, CorrectionEntr
 use crate::inventory_state::migrate_player_state;
 use crate::runtime;
 use crate::wfm::Wfm;
-use crate::{catalogue, ocr, pricing, rivens, wfcd};
+use crate::{catalogue, ocr, pricing, wfcd};
 
 struct InitialState {
     catalogue: hexdesk_catalogue::Catalogue,
@@ -68,7 +68,7 @@ pub(super) fn state() -> AppState {
     let cache_dir = paths::cache_dir();
 
     hexdesk_capture::set_model_dir(cache_dir.join("ocr_models"));
-    rivens::load_stored(&cache_dir);
+    runtime::rivens::load_stored(&cache_dir);
     let cache = hexdesk_data::CacheStatuses::new();
     for (source, file) in [
         ("catalogue", "catalogue.json"),

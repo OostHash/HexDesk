@@ -10,7 +10,7 @@ pub(crate) mod state;
 
 use crate::{
     captures, catalogue, commands, diagnostics, image_cache, monitor, ocr, overlay_key, overlays,
-    pricing, rivens, wfm_queue, wfm_top, windows,
+    pricing, wfm_queue, wfm_top, windows,
 };
 
 pub(crate) fn run() {
@@ -71,13 +71,13 @@ pub(crate) fn run() {
             commands::system::install_update,
             lifecycle::factory_reset,
             commands::market::wfm_set_status,
-            rivens::save_riven_roll,
-            rivens::get_saved_riven_rolls,
-            rivens::delete_saved_riven_roll,
-            rivens::rename_saved_riven_roll,
-            rivens::get_riven_weapons,
-            rivens::reload_riven_database,
-            rivens::analyze_riven,
+            commands::rivens::save_riven_roll,
+            commands::rivens::get_saved_riven_rolls,
+            commands::rivens::delete_saved_riven_roll,
+            commands::rivens::rename_saved_riven_roll,
+            commands::rivens::get_riven_weapons,
+            commands::rivens::reload_riven_database,
+            commands::rivens::analyze_riven,
             commands::market::wfm_get_item_orders,
             commands::market::wfm_get_item_statistics,
             commands::market::wfm_refresh_token,
@@ -102,7 +102,7 @@ pub(crate) fn run() {
             commands::market::wfm_update_auction,
             commands::market::wfm_set_auction_visible,
             monitor::get_rivens,
-            rivens::get_weapon_dispositions,
+            commands::rivens::get_weapon_dispositions,
             commands::catalogue::get_syndicate_stores,
             commands::catalogue::get_research_lab_stores,
             commands::worldstate::fetch_worldstate,

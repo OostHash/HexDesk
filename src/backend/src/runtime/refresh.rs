@@ -90,7 +90,7 @@ const TASKS: &[Task] = &[
         name: "riven-db",
         interval: Duration::from_secs(24 * 3600),
         due_at_launch: true,
-        run: crate::rivens::refresh_riven_db_task,
+        run: crate::runtime::rivens::refresh_riven_db_task,
     },
     Task {
         name: "wfm-top",

@@ -21,7 +21,6 @@ mod pricing;
 mod relic_pick;
 mod resolver;
 mod reward_watcher;
-mod rivens;
 mod runtime;
 mod testing;
 mod wfcd;

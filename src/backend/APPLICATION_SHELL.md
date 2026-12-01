@@ -80,7 +80,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `relic_pick.rs` | move | Reconciles relic-pick OCR output with player state. | `hexdesk-overlays` and `hexdesk-player`. |
 | `resolver.rs` | delete | Backend-local item-name resolver duplicates catalogue identity behavior. | Use the owning `hexdesk-catalogue`/`hexdesk-items` resolver API. |
 | `reward_watcher.rs` | move | Implements reward-title watcher thread and triggers overlay reads. | `hexdesk-overlays`; supervise its service handle in `runtime/overlays.rs`. |
-| `rivens.rs` | move | Mixes Riven commands, database persistence, analysis, cache loading, and refresh. | Analysis/source work in `hexdesk-rivens`, repositories in `hexdesk-persist`, thin adapters in `commands/rivens.rs`. |
+| ~~`rivens.rs`~~ | move | Completed: commands in `commands/rivens.rs`, database lifecycle in `runtime/rivens.rs`, and card reading in `overlays/riven.rs`; roll rating stays in `hexdesk-rivens` and saved rolls in `hexdesk-persist`. | Analysis/source work in `hexdesk-rivens`, repositories in `hexdesk-persist`, thin adapters in `commands/rivens.rs`. |
 | `commands/settings.rs` | keep | Thin settings load/save commands plus runtime side effects. | Remains a thin adapter; side effects expressed as service configuration updates. |
 | `app/single_instance.rs` | keep | Adapts the platform single-instance guard to Tauri window activation. | Remains the single-instance integration. |
 | `commands/stats.rs` | keep | Thin tracking/history commands over `hexdesk-persist` repositories. | Remains a thin adapter. |
