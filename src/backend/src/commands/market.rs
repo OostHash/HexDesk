@@ -3,11 +3,10 @@ use std::collections::HashMap;
 use tauri::State;
 
 use crate::app::state::AppState;
-use crate::resolver::ItemResolver;
 use crate::wfm::{to_wfm_slug, WfmItem, WfmRivenAttribute};
 use hexdesk_diag::{DiagError, Kind, Source};
 use hexdesk_market::{entries, entry_of, MarketEntry};
-use hexdesk_model::ItemId;
+use hexdesk_model::{ItemId, NameMatch};
 use hexdesk_persist::atomic_write;
 use hexdesk_platform::{CredentialStore, Platform};
 
@@ -446,9 +445,23 @@ pub(crate) fn get_item_price(
     // The item the name belongs to, and the market item that is. A name the
     // catalogue does not know falls back to the slug its words would make.
     let catalogue = state.catalogue();
-    let unique = ItemResolver::from_items(&catalogue.items)
-        .by_display(&item_name)
-        .map(|r| r.unique_name.clone());
+    let matched = catalogue.resolve_name(&item_name);
+    match &matched {
+        NameMatch::Known(_) => {}
+        NameMatch::Ambiguous(ids) => tracing::debug!(
+            target: "hexdesk::catalogue",
+            name = item_name,
+            candidates = ids.len(),
+            chosen = %ids[0],
+            "display name matches several items"
+        ),
+        NameMatch::Unknown => tracing::debug!(
+            target: "hexdesk::catalogue",
+            name = item_name,
+            "display name matches no item"
+        ),
+    }
+    let unique = matched.first().map(ToString::to_string);
     let known_slug = unique
         .as_deref()
         .map(|u| entry_of(&catalogue, &state.market(), u).and_then(|e| e.item.map(|m| m.slug)));
