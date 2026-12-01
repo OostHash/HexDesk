@@ -13,6 +13,39 @@ use hexdesk_platform::{CredentialStore, Platform};
 
 const WFM_TARGET: &str = "HexDesk_WFM";
 
+/// The current price of every catalogue item warframe.market lists, by unique
+/// name. Items without a current price are left out.
+#[tauri::command]
+pub(crate) fn get_item_prices(state: State<'_, AppState>) -> HashMap<String, u32> {
+    item_prices(&state)
+}
+
+pub(crate) fn item_prices(state: &AppState) -> HashMap<String, u32> {
+    let now = crate::app::clock::now_unix();
+    let entries = entries(&state.catalogue(), &state.market());
+    let store = state
+        .prices
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    entries
+        .into_iter()
+        .filter_map(|(unique, entry)| {
+            let plat = store.get(&entry.item?.slug, now)?.plat?;
+            Some((unique, plat))
+        })
+        .collect()
+}
+
+/// Fetches the bulk prices again, whether or not they changed.
+#[tauri::command]
+pub(crate) async fn refresh_bulk_prices(app: tauri::AppHandle) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::runtime::market::refresh_bulk_prices(&app, true)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 #[tauri::command]
 pub(crate) fn wfm_save_credentials(email: String, token: String) -> Result<(), String> {
     Platform::save_credentials(WFM_TARGET, &email, &token)
@@ -451,7 +484,7 @@ pub(crate) fn get_item_price(
         price,
         crate::app::clock::now_unix(),
     );
-    crate::pricing::save_store(&state.prices_path, &state.prices);
+    crate::runtime::market::save_price_store(&state.prices_path, &state.prices);
 
     Ok(price)
 }

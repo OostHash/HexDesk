@@ -1,5 +1,6 @@
 //! Thin Tauri command adapters, grouped by the capability they serve.
 
+pub(crate) mod cache;
 pub(crate) mod catalogue;
 pub(crate) mod items;
 pub(crate) mod market;

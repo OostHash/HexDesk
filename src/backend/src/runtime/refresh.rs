@@ -72,7 +72,7 @@ const TASKS: &[Task] = &[
         name: "bulk-prices",
         interval: Duration::from_secs(3600),
         due_at_launch: true,
-        run: crate::pricing::refresh_bulk_prices_task,
+        run: crate::runtime::market::refresh_bulk_prices,
     },
     Task {
         name: "catalogue",

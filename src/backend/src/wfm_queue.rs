@@ -82,7 +82,7 @@ pub(crate) fn start_wfm_queue(
                 price,
                 crate::app::clock::now_unix(),
             );
-            crate::pricing::save_store(&prices_path, &prices);
+            crate::runtime::market::save_price_store(&prices_path, &prices);
 
             // Notify the frontend.
             let _ = app.emit(

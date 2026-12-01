@@ -6,9 +6,9 @@ use std::sync::{Arc, Mutex};
 use super::paths;
 use super::state::{load_corrections, AppState, CatalogueSnapshot, CorrectionEntry, Published};
 use crate::inventory_state::migrate_player_state;
+use crate::ocr;
 use crate::runtime;
 use crate::wfm::Wfm;
-use crate::{ocr, pricing};
 
 struct InitialState {
     catalogue: hexdesk_catalogue::Catalogue,
@@ -172,7 +172,7 @@ pub(super) fn state() -> AppState {
         img_server_port: Mutex::new(0),
         local_player_name: Arc::new(Mutex::new(None)),
         pending_relic_rewards: Mutex::new(None),
-        prices: Arc::new(Mutex::new(pricing::load_store(&prices_path))),
+        prices: Arc::new(Mutex::new(runtime::market::load_price_store(&prices_path))),
         prices_path,
         worldstate: Published::new(runtime::worldstate::stored_names(&cache_dir)),
         player: std::sync::RwLock::new(Arc::new(initial.player)),

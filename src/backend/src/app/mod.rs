@@ -9,8 +9,8 @@ pub(crate) mod single_instance;
 pub(crate) mod state;
 
 use crate::{
-    captures, commands, diagnostics, image_cache, monitor, ocr, overlay_key, overlays, pricing,
-    wfm_queue, wfm_top, windows,
+    captures, commands, diagnostics, image_cache, monitor, ocr, overlay_key, overlays, wfm_queue,
+    wfm_top, windows,
 };
 
 pub(crate) fn run() {
@@ -65,8 +65,8 @@ pub(crate) fn run() {
             wfm_queue::wfm_get_cached_prices,
             wfm_top::get_wfm_top_items,
             commands::market::get_item_price,
-            pricing::refresh_bulk_prices,
-            pricing::get_item_prices,
+            commands::market::refresh_bulk_prices,
+            commands::market::get_item_prices,
             commands::system::check_for_update,
             commands::system::install_update,
             lifecycle::factory_reset,
@@ -152,8 +152,8 @@ pub(crate) fn run() {
             commands::items::get_relics,
             commands::items::get_prime_sets,
             commands::market::get_market_items,
-            pricing::get_cache_statuses,
-            pricing::refresh_all_caches,
+            commands::cache::get_cache_statuses,
+            commands::cache::refresh_all_caches,
             windows::tray::hide_main_window,
         ])
         .on_window_event(windows::lifecycle::handle)

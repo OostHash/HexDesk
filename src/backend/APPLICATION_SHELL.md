@@ -75,7 +75,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `windows/overlays.rs` | keep | Owns Tauri overlay-window creation, placement, visibility, and window commands. | Remains the overlay-window integration; pure layout stays in `hexdesk-overlays`/`hexdesk-platform`. |
 | `app/paths.rs` | keep | Selects development/production roots and application directories. | Remains the path configuration; expose resolved values rather than growing new global lookups. |
 | `commands/player.rs` | keep | Thin reward-card query over catalogue and player state. | Remains a thin adapter; query composition belongs behind `hexdesk-player`/`hexdesk-data`. |
-| `pricing.rs` | move | Owns bulk-price storage, refresh policy, cache status, and commands. | `hexdesk-market` plus cache service; thin commands in `commands/market.rs`. |
+| ~~`pricing.rs`~~ | move | Completed: bulk-price storage and refresh live in `runtime/market.rs`, price queries in `commands/market.rs`, and cache controls in `commands/cache.rs`. | Bulk parsing and price rules remain in `hexdesk-market`; application adapters live in `commands` and `runtime`. |
 | `runtime/refresh.rs` | move | Owns the task table, intervals and backoff, invokes each provider module, and reports through `AppState.cache`; moved from `refresh.rs`. | Schedule/backoff policy behind a refresh service in `hexdesk-data`; the shell keeps only start/stop supervision here. |
 | `relic_pick.rs` | move | Reconciles relic-pick OCR output with player state. | `hexdesk-overlays` and `hexdesk-player`. |
 | `resolver.rs` | delete | Backend-local item-name resolver duplicates catalogue identity behavior. | Use the owning `hexdesk-catalogue`/`hexdesk-items` resolver API. |

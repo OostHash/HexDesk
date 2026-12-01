@@ -16,7 +16,6 @@ mod net;
 mod ocr;
 mod overlay_key;
 mod overlays;
-mod pricing;
 mod relic_pick;
 mod resolver;
 mod reward_watcher;
