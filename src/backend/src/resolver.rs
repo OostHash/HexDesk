@@ -3,7 +3,7 @@
 //! `unique_name` is the canonical identity; a display name is a localised
 //! label that resolves to it.
 
-use crate::wfcd::WfcdItem;
+use hexdesk_catalogue::WfcdItem;
 use hexdesk_model::{ItemIndex, NameMatch};
 use std::collections::HashMap;
 

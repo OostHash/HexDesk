@@ -78,7 +78,7 @@ const TASKS: &[Task] = &[
         name: "catalogue",
         interval: Duration::from_secs(24 * 3600),
         due_at_launch: false,
-        run: crate::catalogue::refresh_catalogue,
+        run: crate::runtime::catalogue::refresh_catalogue,
     },
     Task {
         name: "market-items",

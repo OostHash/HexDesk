@@ -16,4 +16,5 @@ name = "hexdesk_data"
 [dependencies]
 hexdesk-catalogue = { path = "../catalogue" }
 hexdesk-items = { path = "../items" }
+hexdesk-model = { path = "../model" }
 serde = { version = "1", features = ["derive"] }

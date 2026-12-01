@@ -1,5 +1,6 @@
 //! Long-running services that the application starts and supervises.
 
+pub(crate) mod catalogue;
 pub(crate) mod market;
 pub(crate) mod observation;
 pub(crate) mod refresh;

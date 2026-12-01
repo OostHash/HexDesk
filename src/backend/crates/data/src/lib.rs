@@ -15,7 +15,6 @@
 //! - [`CacheStatuses`]: the availability and freshness of each data source.
 
 mod crafting;
-mod fetch;
 mod holdings;
 mod relics;
 mod status;
@@ -24,7 +23,7 @@ mod view;
 
 pub use crafting::{recipe, set_summaries, RecipeNode, Relics, SetPart, SetSummary};
 
-pub use fetch::Fetched;
+pub use hexdesk_model::Fetched;
 pub use holdings::{offer_status, Copies, Holdings, OfferStatus};
 pub use relics::{relic_views, RelicOwned, RelicView, RewardView};
 pub use status::{Availability, CacheStatus, CacheStatuses, Source};

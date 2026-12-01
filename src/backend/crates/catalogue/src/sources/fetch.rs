@@ -1,94 +1,29 @@
+//! Probing the upstream sources and resolving them into one build.
+//!
+//! The caller injects the conditional fetch and the body store, so this runs
+//! without any I/O: it decides which sources to ask about, which stored copy
+//! to fall back to, and whether anything changed.
+
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::io::Cursor;
 use std::sync::Mutex;
+
+use hexdesk_items::Index;
+use hexdesk_model::Fetched;
 use tracing::{info, warn};
 
-pub use hexdesk_catalogue::sources::CATEGORIES;
-use hexdesk_catalogue::sources::{self, wiki, Source};
-use hexdesk_items::Index;
+use super::{
+    Source, CATEGORIES, DICT_EN, DUCAT_EXCEPTIONS, EXPORT_RECIPES, EXPORT_RESOURCES, SYNDICATES,
+};
 
-/// The details index of the category files the last build stored. A file
-/// not stored yet leaves its items out.
-pub fn stored_details() -> Index {
-    let files: Vec<(&str, serde_json::Value)> = hexdesk_catalogue::DETAIL_CATEGORIES
-        .iter()
-        .filter_map(|c| Some((*c, serde_json::from_str(&cached_body(c)?).ok()?)))
-        .collect();
-    let refs: Vec<(&str, &serde_json::Value)> = files.iter().map(|(c, v)| (*c, v)).collect();
-    hexdesk_catalogue::details_index(&refs)
-}
-
-pub use hexdesk_catalogue::{fallback_items, FetchResult, RelicReward, WfcdItem};
-
-use hexdesk_data::Fetched;
-
-/// The relic reward names on the wiki. An unreachable page adds nothing.
-#[tracing::instrument(target = "hexdesk::catalogue", level = "debug", skip_all)]
-fn fetch_wiki_reward_names() -> HashSet<String> {
-    wiki::parse_reward_names(
-        crate::net::get_text(wiki::VOID_MODULE_URL).ok().as_deref(),
-        crate::net::get_text(wiki::BY_RELIC_URL).ok().as_deref(),
-    )
-}
-
-/// Where the raw upstream bodies live between builds.
-///
-/// Keeping them means an upstream commit to one file re-downloads that file
-/// rather than all twenty-three.
-trait BodyStore: Sync {
+/// Where raw upstream bodies live between builds, keyed by source name.
+pub trait BodyStore: Sync {
     fn read(&self, name: &str) -> Option<String>;
     fn write(&self, name: &str, body: &str);
 }
 
-struct DiskStore;
-
-impl DiskStore {
-    fn dir() -> std::path::PathBuf {
-        let dir = crate::app::paths::cache_dir().join("catalogue");
-        let _ = std::fs::create_dir_all(&dir);
-        dir
-    }
-
-    fn etags_path() -> std::path::PathBuf {
-        Self::dir().join("etags.json")
-    }
-
-    fn read_etags() -> Option<String> {
-        std::fs::read_to_string(Self::etags_path()).ok()
-    }
-
-    fn write_etags(etags: &str) {
-        if let Err(e) = hexdesk_persist::atomic_write(&Self::etags_path(), etags.as_bytes()) {
-            warn!("cannot store catalogue ETags: {e}");
-        }
-    }
-}
-
-/// The stored body of one catalogue source, such as "Mods", as last downloaded.
-pub fn cached_body(name: &str) -> Option<String> {
-    DiskStore.read(name)
-}
-
-pub fn clear_cached_etags() {
-    let _ = std::fs::remove_file(DiskStore::etags_path());
-}
-
-impl BodyStore for DiskStore {
-    fn read(&self, name: &str) -> Option<String> {
-        std::fs::read_to_string(Self::dir().join(format!("{name}.json"))).ok()
-    }
-
-    fn write(&self, name: &str, body: &str) {
-        let path = Self::dir().join(format!("{name}.json"));
-        if let Err(e) = hexdesk_persist::atomic_write(&path, body.as_bytes()) {
-            warn!("cannot store {name}: {e}");
-        }
-    }
-}
-
-/// A conditional GET, injected so the resolution table below can be tested
-/// without a network.
-type FetchFn<'a> = dyn Fn(&str, Option<&str>) -> Result<Fetched<String>, String> + Sync + 'a;
+/// A conditional GET, injected so the resolution table can be tested without
+/// a network.
+pub type FetchFn<'a> = dyn Fn(&str, Option<&str>) -> Result<Fetched<String>, String> + Sync + 'a;
 
 /// What the server said when asked about one source.
 enum Probe {
@@ -262,41 +197,21 @@ fn probe_all(
 ///
 /// `prev_etags` is what the last successful build stored; `force` asks for the
 /// bodies regardless of it, and still uses it to tell an outage apart from a
-/// source that was never there.
+/// source that was never there. `wiki_reward_names` is fetched by the caller,
+/// so the builder runs on its inputs alone.
 /// A new build comes with the details index of the same category files.
-pub fn fetch_items(
-    prev_etags: Option<&str>,
-    force: bool,
-) -> Result<Fetched<(FetchResult, Index)>, String> {
-    // Keep ETag reads and writes inside the lock so a queued non-forced caller
-    // conditionally validates the catalogue produced by the preceding caller.
-    static FETCH_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _guard = FETCH_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let persisted_etags = DiskStore::read_etags();
-    let etags = prev_etags.or(persisted_etags.as_deref());
-    let fetched = fetch_items_with(
-        etags,
-        force,
-        &|url, etag| crate::net::get_conditional(url, etag),
-        &DiskStore,
-    )?;
-    if let Fetched::New(_, Some(etags)) = &fetched {
-        DiskStore::write_etags(etags);
-    }
-    Ok(fetched)
-}
-
 #[tracing::instrument(target = "hexdesk::catalogue", level = "info", skip_all, fields(force))]
-fn fetch_items_with(
+pub fn fetch_sources(
     prev_etags: Option<&str>,
     force: bool,
+    wiki_reward_names: HashSet<String>,
     fetch: &FetchFn<'_>,
     store: &dyn BodyStore,
-) -> Result<Fetched<(FetchResult, Index)>, String> {
+) -> Result<Fetched<(crate::FetchResult, Index)>, String> {
     let prev: BTreeMap<String, String> = prev_etags
         .and_then(|s| serde_json::from_str(s).ok())
         .unwrap_or_default();
-    let specs = sources::sources();
+    let specs = super::sources();
 
     let probes = probe_all(&specs, &prev, force, fetch);
     let unchanged = probes
@@ -347,19 +262,16 @@ fn fetch_items_with(
         .collect();
 
     info!(categories = categories.len(), "catalogue sources assembled");
-    let mut result = hexdesk_catalogue::build(hexdesk_catalogue::Bodies {
+    let mut result = crate::build(crate::Bodies {
         categories: &categories,
-        recipes: bodies.get(sources::EXPORT_RECIPES),
-        syndicates: bodies.get(sources::SYNDICATES),
+        recipes: bodies.get(EXPORT_RECIPES),
+        syndicates: bodies.get(SYNDICATES),
         relics: bodies.get("Relics"),
-        resources: bodies.get(sources::EXPORT_RESOURCES),
-        dict: bodies.get(sources::DICT_EN),
-        ducat_exceptions: bodies.get(sources::DUCAT_EXCEPTIONS),
+        resources: bodies.get(EXPORT_RESOURCES),
+        dict: bodies.get(DICT_EN),
+        ducat_exceptions: bodies.get(DUCAT_EXCEPTIONS),
     })?;
-    // Fetched outside the builder, so the builder runs on its inputs alone.
-    // Not blocking on failure: an unreachable wiki leaves the existing
-    // prime/forma filters in the overlay catalog builder to decide.
-    result.wiki_reward_names = fetch_wiki_reward_names();
+    result.wiki_reward_names = wiki_reward_names;
     info!(
         items = result.items.len(),
         recipes = result.recipes.len(),
@@ -369,32 +281,12 @@ fn fetch_items_with(
         "catalogue rebuilt"
     );
 
-    let details = hexdesk_catalogue::details_index(&categories);
+    let details = crate::details_index(&categories);
 
     Ok(Fetched::New(
         (result, details),
         serde_json::to_string(&etags).ok(),
     ))
-}
-
-/// Fetch the LZMA-compressed Warframe public export index and return a map of
-/// endpoint filename → full URL (e.g. "ExportRecipes_en.json!HASH" → full URL).
-#[allow(dead_code)]
-fn fetch_export_index() -> Result<Vec<String>, String> {
-    let index_url = "https://origin.warframe.com/PublicExport/index_en.txt.lzma";
-    let compressed = crate::net::get(index_url, None).map_err(|e| format!("index fetch: {}", e))?;
-
-    // Decompress LZMA1 "alone" format (13-byte header + raw stream)
-    let mut decompressed = Vec::new();
-    lzma_rs::lzma_decompress(&mut Cursor::new(&compressed), &mut decompressed)
-        .map_err(|e| format!("lzma decompress: {}", e))?;
-
-    let text = String::from_utf8_lossy(&decompressed);
-    Ok(text
-        .lines()
-        .filter(|l| !l.trim().is_empty())
-        .map(|l| l.trim().to_string())
-        .collect())
 }
 
 #[cfg(test)]

@@ -162,7 +162,7 @@ pub(crate) struct MonitorCatalog {
 }
 
 pub(crate) fn build_monitor_catalog(
-    wfcd_items: &[crate::wfcd::WfcdItem],
+    wfcd_items: &[hexdesk_catalogue::WfcdItem],
     corrections: &std::collections::HashMap<String, crate::app::state::CorrectionEntry>,
 ) -> MonitorCatalog {
     let mut unique_names: Vec<String> = wfcd_items.iter().map(|i| i.unique_name.clone()).collect();
@@ -210,7 +210,7 @@ pub(crate) fn build_monitor_catalog(
         .map(|i| {
             (
                 i.unique_name.clone(),
-                crate::catalogue::fix_category(
+                hexdesk_catalogue::rules::fix_category(
                     &i.name,
                     &i.item_type,
                     &i.product_category,

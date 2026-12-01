@@ -9,8 +9,8 @@ pub(crate) mod single_instance;
 pub(crate) mod state;
 
 use crate::{
-    captures, catalogue, commands, diagnostics, image_cache, monitor, ocr, overlay_key, overlays,
-    pricing, wfm_queue, wfm_top, windows,
+    captures, commands, diagnostics, image_cache, monitor, ocr, overlay_key, overlays, pricing,
+    wfm_queue, wfm_top, windows,
 };
 
 pub(crate) fn run() {
@@ -33,16 +33,16 @@ pub(crate) fn run() {
         .manage(bootstrap::state())
         .setup(setup::run)
         .invoke_handler(tauri::generate_handler![
-            catalogue::get_all_items,
+            commands::items::get_all_items,
             commands::items::get_item_view,
             commands::items::get_item_summaries,
             commands::items::get_relic_sources,
             commands::items::get_card_meta,
-            catalogue::get_items_by_paths,
-            catalogue::get_current_quantities,
-            catalogue::get_player_name,
-            catalogue::get_item_list_status,
-            catalogue::fetch_item_list,
+            commands::items::get_items_by_paths,
+            commands::player::get_current_quantities,
+            commands::player::get_player_name,
+            commands::items::get_item_list_status,
+            commands::catalogue::fetch_item_list,
             commands::stats::get_change_log,
             commands::stats::get_tracked_items,
             commands::stats::add_tracked_item,
@@ -55,9 +55,9 @@ pub(crate) fn run() {
             commands::settings::save_settings,
             ocr::set_ocr_models,
             lifecycle::force_quit,
-            catalogue::get_weapon_catalog,
-            catalogue::get_craftable_items,
-            catalogue::get_recipes_bulk,
+            commands::items::get_weapon_catalog,
+            commands::items::get_craftable_items,
+            commands::items::get_recipes_bulk,
             commands::market::fetch_wfm_items,
             wfm_queue::start_wfm_queue,
             wfm_queue::wfm_queue_prices,
@@ -135,7 +135,7 @@ pub(crate) fn run() {
             monitor::set_overlays_enabled,
             monitor::get_monitor_status,
             commands::system::get_system_locale,
-            catalogue::get_current_crafting,
+            commands::player::get_current_crafting,
             windows::overlays::show_relic_pick_window,
             windows::overlays::park_relic_pick_window,
             windows::overlays::show_overlay_status_window,
@@ -149,8 +149,8 @@ pub(crate) fn run() {
             commands::player::get_reward_cards,
             captures::get_capture,
             captures::set_overlay_screenshot,
-            catalogue::get_relics,
-            catalogue::get_prime_sets,
+            commands::items::get_relics,
+            commands::items::get_prime_sets,
             commands::market::get_market_items,
             pricing::get_cache_statuses,
             pricing::refresh_all_caches,

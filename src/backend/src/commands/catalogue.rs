@@ -3,6 +3,19 @@ use tauri::State;
 use hexdesk_data::{offer_status, Holdings, OfferStatus};
 
 use crate::app::state::AppState;
+use crate::runtime::catalogue as catalogue_runtime;
+
+#[tauri::command]
+pub(crate) async fn fetch_item_list(
+    app: tauri::AppHandle,
+    force: Option<bool>,
+) -> Result<usize, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        catalogue_runtime::refresh_for_command(&app, force.unwrap_or(false))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
 
 // ─── Syndicate stores ─────────────────────────────────────────────────────────
 

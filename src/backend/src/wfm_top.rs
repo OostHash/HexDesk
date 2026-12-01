@@ -6,8 +6,8 @@ use tauri::{Emitter, Manager, State};
 
 use crate::app::events;
 use crate::app::state::AppState;
-use crate::wfcd::WfcdItem;
 use crate::wfm::{sanitize_display_name, WfmTopItem};
+use hexdesk_catalogue::WfcdItem;
 
 // ── Top WFM items by 7-day trade volume ───────────────────────────────────────
 

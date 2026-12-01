@@ -8,7 +8,7 @@ use super::state::{load_corrections, AppState, CatalogueSnapshot, CorrectionEntr
 use crate::inventory_state::migrate_player_state;
 use crate::runtime;
 use crate::wfm::Wfm;
-use crate::{catalogue, ocr, pricing, wfcd};
+use crate::{ocr, pricing};
 
 struct InitialState {
     catalogue: hexdesk_catalogue::Catalogue,
@@ -49,7 +49,7 @@ fn load_initial_state(paths: InitialCachePaths<'_>) -> InitialState {
         .and_then(|contents| serde_json::from_str(&contents).ok())
         .unwrap_or_default();
     let corrections = load_corrections(paths.corrections);
-    let catalogue = catalogue::load_catalogue(paths.catalogue, corrections.clone());
+    let catalogue = runtime::catalogue::load_catalogue(paths.catalogue, corrections.clone());
 
     InitialState {
         catalogue,
@@ -128,7 +128,7 @@ pub(super) fn state() -> AppState {
         ] {
             let _ = std::fs::remove_file(cache_dir.join(name));
         }
-        wfcd::clear_cached_etags();
+        runtime::catalogue::clear_cached_etags();
         let _ = settings.merge(|map| {
             map.insert(
                 hexdesk_persist::settings::keys::LAST_VERSION.to_string(),

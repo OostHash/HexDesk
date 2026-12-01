@@ -4,12 +4,69 @@
 
 use std::collections::HashMap;
 
+use hexdesk_catalogue::rules::prime_set_prefix;
+use hexdesk_catalogue::CatalogItem;
 use hexdesk_data::{Copies, Holdings, ItemSummary, ItemView};
 use hexdesk_items::CardMeta;
 use hexdesk_market::entries;
+use hexdesk_model::ItemId;
 use tauri::State;
 
 use crate::app::state::AppState;
+
+/// The catalogue list, with the blueprints the player owns that the catalogue
+/// only knows by path.
+pub(crate) fn listed_items(state: &AppState) -> Vec<CatalogItem> {
+    let catalogue = state.catalogue();
+    let owned_paths: Vec<String> = state
+        .current_quantities
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .keys()
+        .cloned()
+        .collect();
+    let mut list = catalogue.list.clone();
+    list.extend(hexdesk_catalogue::owned_blueprints(&list, &owned_paths));
+    list
+}
+
+#[tauri::command]
+pub(crate) fn get_all_items(state: State<AppState>) -> Vec<CatalogItem> {
+    listed_items(&state)
+}
+
+/// The requested items plus all items from the same Prime sets.
+#[tauri::command]
+pub(crate) fn get_items_by_paths(paths: Vec<String>, state: State<AppState>) -> Vec<CatalogItem> {
+    let all = listed_items(&state);
+    let requested: std::collections::HashSet<ItemId> =
+        paths.iter().map(|path| ItemId::from_path(path)).collect();
+    let prefixes: Vec<String> = all
+        .iter()
+        .filter(|item| requested.contains(&ItemId::from_path(&item.unique_name)))
+        .filter_map(|item| prime_set_prefix(&item.name))
+        .collect();
+
+    all.into_iter()
+        .filter(|item| {
+            requested.contains(&ItemId::from_path(&item.unique_name))
+                || prefixes
+                    .iter()
+                    .any(|prefix| item.name.to_lowercase().starts_with(&prefix.to_lowercase()))
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub(crate) fn get_item_list_status(state: State<AppState>) -> serde_json::Value {
+    let catalogue = state.catalogue();
+    let sample: Vec<&String> = catalogue.recipes.keys().take(3).collect();
+    serde_json::json!({
+        "count": catalogue.items.len(),
+        "recipe_count": catalogue.recipes.len(),
+        "recipe_sample": sample,
+    })
+}
 
 /// Card facts (rarity, polarity, compatibility, augment) of every mod and
 /// arcane, by unique name.
@@ -76,10 +133,55 @@ pub(crate) fn get_item_view(unique_name: String, state: State<'_, AppState>) -> 
 #[tauri::command]
 pub(crate) fn get_item_summaries(state: State<'_, AppState>) -> Vec<ItemSummary> {
     hexdesk_data::item_summaries(
-        crate::catalogue::listed_items(&state),
+        listed_items(&state),
         &holdings(&state),
         &market_slugs(&state),
     )
+}
+
+/// See [`hexdesk_catalogue::weapon_list`].
+#[tauri::command]
+pub(crate) fn get_weapon_catalog(state: State<AppState>) -> Vec<CatalogItem> {
+    state.catalogue().weapons()
+}
+
+/// Every craftable item with what the player owns of it.
+#[tauri::command]
+pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<ItemSummary> {
+    hexdesk_data::item_summaries(
+        state.catalogue().craftable(),
+        &holdings(&state),
+        &market_slugs(&state),
+    )
+}
+
+#[tauri::command]
+pub(crate) fn get_recipes_bulk(
+    state: State<AppState>,
+    unique_names: Vec<String>,
+) -> HashMap<String, Vec<hexdesk_data::RecipeNode>> {
+    let catalogue = state.catalogue();
+    let holdings = holdings(&state);
+    unique_names
+        .into_iter()
+        .map(|name| {
+            let recipe = hexdesk_data::recipe(&catalogue, &holdings, &name);
+            (name, recipe)
+        })
+        .collect()
+}
+
+/// Every Prime item with its relic parts and owned counts.
+#[tauri::command]
+pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_data::SetSummary> {
+    let (slugs, set_slugs) = market_slugs_of(&state);
+    hexdesk_data::set_summaries(&state.catalogue(), &holdings(&state), &slugs, &set_slugs)
+}
+
+/// Every relic with its rewards and owned counts.
+#[tauri::command]
+pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_data::RelicView> {
+    hexdesk_data::relic_views(&state.catalogue(), &holdings(&state))
 }
 
 /// The warframe.market slug of every catalogue item the market lists.

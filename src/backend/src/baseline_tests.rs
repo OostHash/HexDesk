@@ -14,9 +14,8 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use serde_json::Value;
 
+use hexdesk_catalogue::sources::CATEGORIES;
 use hexdesk_catalogue::Catalogue;
-
-use crate::wfcd;
 
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/baseline")
@@ -88,12 +87,11 @@ fn wiki_reward_names() -> HashSet<String> {
 /// The catalogue built from the WFCD, Public Export Plus and wiki fixtures,
 /// with the bundled corrections.
 fn build_catalogue() -> Catalogue {
-    let bodies: HashMap<&str, Value> = wfcd::CATEGORIES
+    let bodies: HashMap<&str, Value> = CATEGORIES
         .iter()
         .map(|c| (*c, fixture(&format!("wfcd/{c}.json"))))
         .collect();
-    let categories: Vec<(&str, &Value)> =
-        wfcd::CATEGORIES.iter().map(|c| (*c, &bodies[c])).collect();
+    let categories: Vec<(&str, &Value)> = CATEGORIES.iter().map(|c| (*c, &bodies[c])).collect();
     let recipes = fixture("wfcd/ExportRecipes.json");
     let syndicates = fixture("wfcd/syndicates.json");
     let resources = fixture("wfcd/ExportResources.json");

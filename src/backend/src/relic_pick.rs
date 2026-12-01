@@ -283,7 +283,7 @@ pub(crate) fn build_relic_pick_payload(
                 return None;
             }
 
-            // Rewards keyed by display name in relic_rewards (after wfcd.rs fix).
+            // Relic rewards are keyed by display name, not unique-name path.
             let reward_list: Vec<RelicPickReward> = relic_rewards
                 .get(&item.name)
                 .map(|rewards| {

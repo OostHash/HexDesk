@@ -8,9 +8,52 @@ use std::sync::{Arc, Mutex};
 
 use hexdesk_model::ItemId;
 use hexdesk_player::{Catalogue, Inventory, Item, Millis, RecipeLine, RewardCard};
-use tauri::Manager;
+use tauri::{Manager, State};
 
 use crate::app::state::AppState;
+use crate::monitor::CraftingJob;
+
+#[tauri::command]
+pub(crate) fn get_current_quantities(state: State<AppState>) -> HashMap<String, i64> {
+    let mut quantities = state
+        .current_quantities
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .clone();
+    let unique = state
+        .unique_quantities
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    for (name, &count) in unique.iter() {
+        quantities.entry(name.clone()).or_insert(count);
+    }
+    let mods = state
+        .current_mods
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    for (path, copies) in mods.iter() {
+        quantities.entry(path.clone()).or_insert(copies.total);
+    }
+    quantities
+}
+
+#[tauri::command]
+pub(crate) fn get_player_name(state: State<AppState>) -> Option<String> {
+    state
+        .local_player_name
+        .lock()
+        .ok()
+        .and_then(|name| name.clone())
+}
+
+#[tauri::command]
+pub(crate) fn get_current_crafting(state: State<AppState>) -> Vec<CraftingJob> {
+    state
+        .current_crafting
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .clone()
+}
 
 /// When the last inventory scan was applied; None while the counts come from
 /// the saved scan.

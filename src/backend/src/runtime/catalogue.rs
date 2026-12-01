@@ -1,0 +1,317 @@
+//! Catalogue source storage and the network adapter for catalogue builds.
+
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::Mutex;
+
+use hexdesk_catalogue::sources::{wiki, BodyStore};
+use hexdesk_catalogue::{Catalogue, CorrectionEntry, FetchResult};
+use hexdesk_data::Fetched;
+use hexdesk_items::Index;
+use tauri::{Emitter, Manager};
+use tracing::{info, warn};
+
+use crate::app::events;
+use crate::app::state::AppState;
+
+/// The details index of the category files the last build stored. A file
+/// not stored yet leaves its items out.
+pub(crate) fn stored_details() -> Index {
+    let files: Vec<(&str, serde_json::Value)> = hexdesk_catalogue::DETAIL_CATEGORIES
+        .iter()
+        .filter_map(|category| {
+            Some((
+                *category,
+                serde_json::from_str(&cached_body(category)?).ok()?,
+            ))
+        })
+        .collect();
+    let refs: Vec<(&str, &serde_json::Value)> = files
+        .iter()
+        .map(|(category, value)| (*category, value))
+        .collect();
+    hexdesk_catalogue::details_index(&refs)
+}
+
+/// The relic reward names on the wiki. An unreachable page adds nothing.
+#[tracing::instrument(target = "hexdesk::catalogue", level = "debug", skip_all)]
+fn fetch_wiki_reward_names() -> HashSet<String> {
+    wiki::parse_reward_names(
+        crate::net::get_text(wiki::VOID_MODULE_URL).ok().as_deref(),
+        crate::net::get_text(wiki::BY_RELIC_URL).ok().as_deref(),
+    )
+}
+
+/// Where the raw upstream bodies live between builds.
+///
+/// Keeping them means an upstream commit to one file re-downloads that file
+/// rather than all twenty-three.
+struct DiskStore;
+
+impl DiskStore {
+    fn dir() -> std::path::PathBuf {
+        let dir = crate::app::paths::cache_dir().join("catalogue");
+        let _ = std::fs::create_dir_all(&dir);
+        dir
+    }
+
+    fn etags_path() -> std::path::PathBuf {
+        Self::dir().join("etags.json")
+    }
+
+    fn read_etags() -> Option<String> {
+        std::fs::read_to_string(Self::etags_path()).ok()
+    }
+
+    fn write_etags(etags: &str) {
+        if let Err(error) = hexdesk_persist::atomic_write(&Self::etags_path(), etags.as_bytes()) {
+            warn!("cannot store catalogue ETags: {error}");
+        }
+    }
+}
+
+fn cached_body(name: &str) -> Option<String> {
+    DiskStore.read(name)
+}
+
+pub(crate) fn clear_cached_etags() {
+    let _ = std::fs::remove_file(DiskStore::etags_path());
+}
+
+impl BodyStore for DiskStore {
+    fn read(&self, name: &str) -> Option<String> {
+        std::fs::read_to_string(Self::dir().join(format!("{name}.json"))).ok()
+    }
+
+    fn write(&self, name: &str, body: &str) {
+        let path = Self::dir().join(format!("{name}.json"));
+        if let Err(error) = hexdesk_persist::atomic_write(&path, body.as_bytes()) {
+            warn!("cannot store {name}: {error}");
+        }
+    }
+}
+
+/// Rebuild the catalogue unless every source says nothing has moved.
+///
+/// `prev_etags` is what the last successful build stored; `force` asks for the
+/// bodies regardless of it, and still uses it to tell an outage apart from a
+/// source that was never there. A new build comes with the details index of the
+/// same category files.
+pub(crate) fn fetch_items(
+    prev_etags: Option<&str>,
+    force: bool,
+) -> Result<Fetched<(FetchResult, Index)>, String> {
+    // Keep ETag reads and writes inside the lock so a queued non-forced caller
+    // conditionally validates the catalogue produced by the preceding caller.
+    static FETCH_LOCK: Mutex<()> = Mutex::new(());
+    let _guard = FETCH_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+    let persisted_etags = DiskStore::read_etags();
+    let etags = prev_etags.or(persisted_etags.as_deref());
+    let fetched = hexdesk_catalogue::sources::fetch_sources(
+        etags,
+        force,
+        fetch_wiki_reward_names(),
+        &|url, etag| crate::net::get_conditional(url, etag),
+        &DiskStore,
+    )?;
+    if let Fetched::New(_, Some(etags)) = &fetched {
+        DiskStore::write_etags(etags);
+    }
+    Ok(fetched)
+}
+
+/// Whether `catalogue` lacks what a build always has: more than the fallback
+/// items, recipes and relic rewards.
+fn is_incomplete(catalogue: &Catalogue) -> bool {
+    catalogue.items.len() <= 15
+        || catalogue.recipes.is_empty()
+        || catalogue.relic_rewards.is_empty()
+}
+
+/// Records how a catalogue refresh went, for the source status the UI shows.
+fn report_status<T>(state: &AppState, fetched: &Result<Fetched<T>, String>) {
+    let (source, warning) = match fetched {
+        Ok(Fetched::New(..)) => (hexdesk_data::Source::Refreshed, None),
+        Ok(Fetched::NotModified) => (hexdesk_data::Source::Fresh, None),
+        Err(error) if is_incomplete(&state.catalogue()) => (
+            hexdesk_data::Source::Fallback,
+            Some(format!(
+                "catalogue: nothing stored and the refresh failed: {error}"
+            )),
+        ),
+        Err(error) => (
+            hexdesk_data::Source::Stale,
+            Some(format!(
+                "catalogue: showing the stored copy, the refresh failed: {error}"
+            )),
+        ),
+    };
+    state
+        .cache
+        .report("catalogue", source, warning, crate::app::clock::now_unix());
+}
+
+/// Stores and publishes a new build as one snapshot. Optional sources that
+/// came back empty keep their previous values.
+fn apply_catalogue(
+    state: &AppState,
+    mut result: FetchResult,
+    details: hexdesk_items::Index,
+) -> usize {
+    let previous = state.catalogue();
+    if result.weapon_dispositions.is_empty() {
+        result.weapon_dispositions = previous.weapon_dispositions.clone();
+    }
+    if result.wiki_reward_names.is_empty() {
+        result.wiki_reward_names = previous.wiki_reward_names.clone();
+    }
+    if result.syndicate_catalog.is_empty() {
+        result.syndicate_catalog = previous.syndicate_catalog.clone();
+    }
+    let catalogue = Catalogue::from_parts(result, details, state.corrections.clone());
+    let count = catalogue.items.len();
+
+    store_catalogue(&state.catalogue_path, &catalogue);
+    state.publish_catalogue(Arc::new(catalogue));
+    count
+}
+
+const CATALOGUE_SCHEMA: u32 = 2;
+
+/// The stored form of a snapshot. The details index is rebuilt from the stored
+/// category files.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct StoredCatalogue {
+    schema: u32,
+    result: FetchResult,
+}
+
+/// Writes `catalogue` to `path` in one atomic write.
+fn store_catalogue(path: &Path, catalogue: &Catalogue) {
+    let stored = StoredCatalogue {
+        schema: CATALOGUE_SCHEMA,
+        result: catalogue.stored(),
+    };
+    match serde_json::to_vec(&stored) {
+        Ok(bytes) => {
+            if let Err(error) = hexdesk_persist::atomic_write(path, &bytes) {
+                warn!("cannot store the catalogue: {error}");
+            }
+        }
+        Err(error) => warn!("cannot serialize the catalogue: {error}"),
+    }
+}
+
+/// The snapshot stored by the last build, or the fallback items when there is
+/// none or it was stored with another schema. Called once at startup.
+pub(crate) fn load_catalogue(
+    path: &Path,
+    corrections: HashMap<String, CorrectionEntry>,
+) -> Catalogue {
+    let stored = std::fs::read(path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<StoredCatalogue>(&bytes).ok())
+        .filter(|stored| stored.schema == CATALOGUE_SCHEMA);
+    match stored {
+        Some(stored) => Catalogue::from_parts(stored.result, stored_details(), corrections),
+        None => {
+            info!("no usable stored catalogue; starting from the fallback items");
+            let result = FetchResult {
+                items: hexdesk_catalogue::fallback_items(),
+                recipes: HashMap::new(),
+                relic_drops: HashMap::new(),
+                relic_rewards: HashMap::new(),
+                blueprint_names: HashMap::new(),
+                blueprint_results: HashMap::new(),
+                wiki_reward_names: Default::default(),
+                syndicate_catalog: HashMap::new(),
+                weapon_dispositions: HashMap::new(),
+            };
+            Catalogue::from_parts(result, hexdesk_items::Index::default(), corrections)
+        }
+    }
+}
+
+struct RefreshOutcome {
+    count: usize,
+    changed: bool,
+}
+
+fn refresh(app: &tauri::AppHandle, force: bool) -> Result<RefreshOutcome, String> {
+    let state = app.state::<AppState>();
+    let fetched = fetch_items(None, force);
+    report_status(&state, &fetched);
+    let (result, details) = match fetched? {
+        Fetched::New(built, _) => built,
+        Fetched::NotModified => {
+            return Ok(RefreshOutcome {
+                count: state.catalogue().items.len(),
+                changed: false,
+            });
+        }
+    };
+    let count = apply_catalogue(&state, result, details);
+    let _ = app.emit(events::CATALOGUE_UPDATED, count);
+    Ok(RefreshOutcome {
+        count,
+        changed: true,
+    })
+}
+
+pub(crate) fn refresh_for_command(app: &tauri::AppHandle, force: bool) -> Result<usize, String> {
+    let force = {
+        let state = app.state::<AppState>();
+        force || is_incomplete(&state.catalogue())
+    };
+    refresh(app, force).map(|outcome| outcome.count)
+}
+
+/// Daily pass for long-running sessions. The launch probe belongs to the
+/// frontend, so the refresh supervisor holds this task back for one interval.
+pub(crate) fn refresh_catalogue(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
+    let force = {
+        let state = app.state::<AppState>();
+        force || !state.catalogue_path.exists()
+    };
+    let outcome = refresh(app, force)?;
+    if outcome.changed {
+        info!(items = outcome.count, "catalogue refreshed in background");
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_path(name: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!("hexdesk-{name}-{}.json", std::process::id()))
+    }
+
+    #[test]
+    fn a_stored_catalogue_loads_whole_after_a_restart() {
+        let mut result = load_catalogue(Path::new("no stored catalogue"), HashMap::new()).stored();
+        result.recipes.insert("/Lotus/Built".into(), Vec::new());
+        result.wiki_reward_names.insert("forma blueprint".into());
+        let catalogue =
+            Catalogue::from_parts(result, hexdesk_items::Index::default(), HashMap::new());
+        let path = temp_path("catalogue-roundtrip");
+        store_catalogue(&path, &catalogue);
+
+        let loaded = load_catalogue(&path, HashMap::new());
+        assert_eq!(loaded.items.len(), catalogue.items.len());
+        assert!(loaded.recipes.contains_key("/Lotus/Built"));
+        assert!(loaded.wiki_reward_names.contains("forma blueprint"));
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn a_catalogue_stored_with_another_schema_is_not_used() {
+        let path = temp_path("catalogue-old-schema");
+        std::fs::write(&path, r#"{"schema":0,"result":{}}"#).unwrap();
+        let loaded = load_catalogue(&path, HashMap::new());
+        assert!(is_incomplete(&loaded), "the fallback asks for a rebuild");
+        let _ = std::fs::remove_file(path);
+    }
+}
