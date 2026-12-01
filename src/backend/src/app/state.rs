@@ -82,7 +82,7 @@ pub struct CatalogueSnapshot {
 
 impl CatalogueSnapshot {
     pub fn new(catalogue: Arc<Catalogue>) -> CatalogueSnapshot {
-        let player = Arc::new(crate::player::catalogue_of(&catalogue));
+        let player = Arc::new(crate::commands::player::catalogue_of(&catalogue));
         CatalogueSnapshot { catalogue, player }
     }
 }

@@ -180,8 +180,8 @@ pub(crate) fn build_relic_pick_payload(
 
     // A reward counts as owned when the player has it or an item built with
     // it; the rules live in src/backend/crates/player.
-    let catalogue = crate::player::catalogue(app);
-    let inventory = crate::player::inventory(app);
+    let catalogue = crate::commands::player::catalogue(app);
+    let inventory = crate::commands::player::inventory(app);
     let is_owned = |item_name: &str| -> bool {
         hexdesk_player::sets::has_item_or_build(&catalogue, &inventory, item_name)
     };

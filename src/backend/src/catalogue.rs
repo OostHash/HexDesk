@@ -214,8 +214,8 @@ pub(crate) fn get_weapon_catalog(state: State<AppState>) -> Vec<CatalogItem> {
 pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<hexdesk_data::ItemSummary> {
     hexdesk_data::item_summaries(
         state.catalogue().craftable(),
-        &crate::item_details::holdings(&state),
-        &crate::item_details::market_slugs(&state),
+        &crate::commands::items::holdings(&state),
+        &crate::commands::items::market_slugs(&state),
     )
 }
 
@@ -225,7 +225,7 @@ pub(crate) fn get_recipes_bulk(
     unique_names: Vec<String>,
 ) -> HashMap<String, Vec<hexdesk_data::RecipeNode>> {
     let catalogue = state.catalogue();
-    let holdings = crate::item_details::holdings(&state);
+    let holdings = crate::commands::items::holdings(&state);
     unique_names
         .into_iter()
         .map(|name| {
@@ -239,10 +239,10 @@ pub(crate) fn get_recipes_bulk(
 /// each. See [`hexdesk_catalogue::prime_sets`].
 #[tauri::command]
 pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_data::SetSummary> {
-    let (slugs, set_slugs) = crate::item_details::market_slugs_of(&state);
+    let (slugs, set_slugs) = crate::commands::items::market_slugs_of(&state);
     hexdesk_data::set_summaries(
         &state.catalogue(),
-        &crate::item_details::holdings(&state),
+        &crate::commands::items::holdings(&state),
         &slugs,
         &set_slugs,
     )
@@ -252,7 +252,10 @@ pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_data::SetSum
 /// [`hexdesk_catalogue::relic_list`].
 #[tauri::command]
 pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_data::RelicView> {
-    hexdesk_data::relic_views(&state.catalogue(), &crate::item_details::holdings(&state))
+    hexdesk_data::relic_views(
+        &state.catalogue(),
+        &crate::commands::items::holdings(&state),
+    )
 }
 
 /// Bump this whenever a parsing-logic change (not an upstream data change)

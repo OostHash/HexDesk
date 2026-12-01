@@ -4,10 +4,10 @@ use tauri::Manager;
 use tracing::info;
 
 use crate::image_cache::serve_image_files;
-use crate::window_state::restore_window_state;
+use crate::windows::state::restore_window_state;
 use crate::{
     diagnostics, game_watch, logging, overlays, paths, refresh, reward_watcher, single_instance,
-    tray,
+    windows::tray,
 };
 
 use super::state::AppState;

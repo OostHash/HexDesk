@@ -47,7 +47,7 @@ pub(crate) fn spawn(app: tauri::AppHandle) {
                 }
                 if let Some(running) = change.running {
                     state.game_running.store(running, Ordering::SeqCst);
-                    crate::overlays::window::game_running(&app, running);
+                    crate::windows::overlays::game_running(&app, running);
                 }
             }
             std::thread::sleep(FORCE_POLL);

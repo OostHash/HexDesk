@@ -57,7 +57,7 @@ pub(crate) fn get_syndicate_stores(state: State<AppState>) -> Vec<SyndicateStore
     ];
     let catalogue = state.catalogue();
     let catalog = &catalogue.syndicate_catalog;
-    let holdings = crate::item_details::holdings(&state);
+    let holdings = crate::commands::items::holdings(&state);
     let qtys = &holdings.quantities;
 
     let mut result: Vec<SyndicateStore> = ORDER
@@ -478,7 +478,7 @@ pub(crate) fn get_research_lab_stores(state: State<AppState>) -> Vec<SyndicateSt
     };
 
     let items = &catalogue.items;
-    let holdings = crate::item_details::holdings(&state);
+    let holdings = crate::commands::items::holdings(&state);
     let qtys = &holdings.quantities;
 
     // Build lowercase-name → index for blueprint ↔ built-item pairing

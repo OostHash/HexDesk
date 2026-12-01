@@ -1,0 +1,10 @@
+//! Thin Tauri command adapters, grouped by the capability they serve.
+
+pub(crate) mod catalogue;
+pub(crate) mod items;
+pub(crate) mod market;
+pub(crate) mod player;
+pub(crate) mod settings;
+pub(crate) mod stats;
+pub(crate) mod system;
+pub(crate) mod trades;

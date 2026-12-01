@@ -176,7 +176,7 @@ impl Testing {
     /// switch to HexDesk to know an answer or report was saved.
     fn confirm(&self, text: &str, success: bool) {
         // Shown first: the window may have to be created before it can hear the notice.
-        let _ = crate::overlays::window::show_status_line(&self.app);
+        let _ = crate::windows::overlays::show_status_line(&self.app);
         let _ = self.app.emit(
             events::TESTING_NOTICE,
             serde_json::json!({ "text": text, "tone": if success { "success" } else { "danger" } }),
@@ -216,7 +216,7 @@ impl Testing {
                         "timeoutMs": PROMPT_TIMEOUT.as_millis() as u64,
                     }),
                 );
-                if let Err(reason) = crate::overlays::window::show_testing_feedback(&self.app) {
+                if let Err(reason) = crate::windows::overlays::show_testing_feedback(&self.app) {
                     hexdesk_diag::info!(overlay, flow, reason = %reason, "Testing prompt could not be shown");
                 }
                 std::thread::spawn(move || {

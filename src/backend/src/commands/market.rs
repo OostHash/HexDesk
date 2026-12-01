@@ -1,12 +1,28 @@
 use tauri::State;
 
 use crate::app::state::AppState;
-use crate::credentials::wfm_delete_credentials;
 use crate::resolver::ItemResolver;
 use crate::wfm::{to_wfm_slug, WfmItem, WfmRivenAttribute};
 use hexdesk_diag::{DiagError, Kind, Source};
 use hexdesk_model::ItemId;
 use hexdesk_persist::atomic_write;
+use hexdesk_platform::{CredentialStore, Platform};
+
+const WFM_TARGET: &str = "HexDesk_WFM";
+
+#[tauri::command]
+pub(crate) fn wfm_save_credentials(email: String, token: String) -> Result<(), String> {
+    Platform::save_credentials(WFM_TARGET, &email, &token)
+}
+
+#[tauri::command]
+pub(crate) fn wfm_load_credentials() -> Result<Option<(String, String)>, String> {
+    Platform::load_credentials(WFM_TARGET)
+}
+
+async fn wfm_delete_credentials() -> Result<(), String> {
+    Platform::delete_credentials(WFM_TARGET)
+}
 
 /// A failure inside HexDesk itself: a worker task that stopped or a poisoned
 /// lock.

@@ -712,7 +712,7 @@ pub(crate) fn retry_after_no_match(
 
 /// Hides the Relic Reward window and drops the cards it was sent.
 pub(super) fn hide(app: &tauri::AppHandle) {
-    super::window::park_reward(app);
+    crate::windows::overlays::park_reward(app);
     if let Ok(mut pending) = app.state::<AppState>().pending_relic_rewards.lock() {
         *pending = None;
     }

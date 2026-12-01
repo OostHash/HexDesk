@@ -64,5 +64,5 @@ pub(crate) fn release() {
 fn show_main_window(app: &AppHandle) {
     info!(app, "Another start was handed over to this instance");
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || crate::tray::show_main(&handle));
+    let _ = app.run_on_main_thread(move || crate::windows::tray::show_main(&handle));
 }

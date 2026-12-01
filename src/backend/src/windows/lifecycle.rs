@@ -1,9 +1,8 @@
 use tauri::Manager;
 
-use crate::window_state::save_window_state;
-use crate::{logging, tray};
-
-use super::state::AppState;
+use crate::app::state::AppState;
+use crate::windows::state::save_window_state;
+use crate::{logging, windows::tray};
 
 pub(crate) fn handle(window: &tauri::Window, event: &tauri::WindowEvent) {
     let label = window.label().to_string();

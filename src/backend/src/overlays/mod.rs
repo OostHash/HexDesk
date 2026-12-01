@@ -12,7 +12,6 @@
 mod pick;
 pub(crate) mod reward;
 mod riven;
-pub(crate) mod window;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -30,6 +29,7 @@ use tracing::Span;
 
 use crate::app::state::AppState;
 use crate::events;
+use crate::windows::overlays as window;
 
 /// How long an overlay window has to confirm that it drew what it was sent.
 /// A window that was just shown again can take over a second to draw.

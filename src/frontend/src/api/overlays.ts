@@ -226,7 +226,7 @@ export const PICK_WIDTH = 460;
  * Sizes the pick window to its content. With native zoom a CSS pixel is
  * `scale` logical pixels, so the window is the content size times the scale,
  * kept within the monitor. The right edge stays where the backend put it
- * (src/backend/src/overlays/window.rs), so a wider window grows to the left
+ * (src/backend/src/windows/overlays.rs), so a wider window grows to the left
  * instead of off the screen.
  */
 export async function fitPickWindow(contentHeight: number, scale: number): Promise<void> {

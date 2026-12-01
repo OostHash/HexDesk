@@ -12,7 +12,8 @@ use hexdesk_platform::keyboard_hook::{self, Key, Verdict};
 use tauri::Manager;
 
 use crate::app::state::AppState;
-use crate::overlays::{self, window};
+use crate::overlays;
+use crate::windows::overlays as window;
 
 /// Virtual-key code of the key; 0 means no key.
 static KEY: AtomicU32 = AtomicU32::new(0);

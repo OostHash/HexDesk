@@ -36,23 +36,23 @@ const QUIT_FALLBACK: Duration = Duration::from_secs(10);
 const TRAY_ICONS: [(u32, &[u8], &[u8]); 4] = [
     (
         16,
-        include_bytes!("../../../assets/branding/exports/hexdesk-logo-white-16.png"),
-        include_bytes!("../../../assets/branding/exports/hexdesk-logo-black-16.png"),
+        include_bytes!("../../../../assets/branding/exports/hexdesk-logo-white-16.png"),
+        include_bytes!("../../../../assets/branding/exports/hexdesk-logo-black-16.png"),
     ),
     (
         24,
-        include_bytes!("../../../assets/branding/exports/hexdesk-logo-white-24.png"),
-        include_bytes!("../../../assets/branding/exports/hexdesk-logo-black-24.png"),
+        include_bytes!("../../../../assets/branding/exports/hexdesk-logo-white-24.png"),
+        include_bytes!("../../../../assets/branding/exports/hexdesk-logo-black-24.png"),
     ),
     (
         32,
-        include_bytes!("../../../assets/branding/exports/hexdesk-logo-white-32.png"),
-        include_bytes!("../../../assets/branding/exports/hexdesk-logo-black-32.png"),
+        include_bytes!("../../../../assets/branding/exports/hexdesk-logo-white-32.png"),
+        include_bytes!("../../../../assets/branding/exports/hexdesk-logo-black-32.png"),
     ),
     (
         48,
-        include_bytes!("../../../assets/branding/exports/hexdesk-logo-white-48.png"),
-        include_bytes!("../../../assets/branding/exports/hexdesk-logo-black-48.png"),
+        include_bytes!("../../../../assets/branding/exports/hexdesk-logo-white-48.png"),
+        include_bytes!("../../../../assets/branding/exports/hexdesk-logo-black-48.png"),
     ),
 ];
 

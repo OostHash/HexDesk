@@ -1,5 +1,14 @@
+//! System commands: the user's locale and the Tauri updater.
+
 use hexdesk_diag::{info, DiagError, Kind, Source};
+use hexdesk_platform::{LocaleProvider, Platform};
 use tauri_plugin_updater::UpdaterExt;
+
+/// The user's locale as the operating system reports it, such as `en-US`.
+#[tauri::command]
+pub(crate) fn get_system_locale() -> String {
+    <Platform as LocaleProvider>::get_system_locale()
+}
 
 /// The error for a failed updater step, with the plugin's error as the cause.
 fn update_error(what: &'static str, kind: Kind, e: tauri_plugin_updater::Error) -> DiagError {
