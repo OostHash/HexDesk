@@ -1,3 +1,5 @@
+//! Supervises EE.log input and feeds the overlay runtime and related adapters.
+
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
@@ -9,8 +11,8 @@ use crate::log_watcher;
 use crate::overlays;
 use hexdesk_catalogue::RelicReward;
 
-/// Shared state for the reward watcher thread.
-pub(crate) struct RewardWatcherDeps {
+/// Shared state for the EE.log supervisor thread.
+pub(crate) struct Deps {
     pub app: tauri::AppHandle,
     pub flag: Arc<AtomicBool>,
     pub relic_rewards: HashMap<String, Vec<RelicReward>>,
@@ -28,8 +30,8 @@ pub(crate) struct RewardWatcherDeps {
 ///   reward card read, which runs only while `deps.flag` (the memory
 ///   scanner's `monitor_active` state) is true
 /// - Updates the inventory from the rewards EE.log reports
-pub(crate) fn spawn_reward_watcher_thread(deps: RewardWatcherDeps) {
-    let RewardWatcherDeps {
+pub(crate) fn spawn(deps: Deps) {
+    let Deps {
         app,
         flag,
         relic_rewards,

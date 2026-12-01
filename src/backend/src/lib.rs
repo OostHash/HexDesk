@@ -14,7 +14,6 @@ mod ocr;
 mod overlay_key;
 mod overlays;
 mod relic_pick;
-mod reward_watcher;
 mod runtime;
 mod testing;
 mod wfm;
