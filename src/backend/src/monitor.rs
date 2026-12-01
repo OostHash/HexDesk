@@ -3,7 +3,7 @@ use std::sync::atomic::Ordering;
 
 use tauri::State;
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::db::QuantityChange;
 use crate::inventory_state::{is_unique_path, load_player_state, modular_component_path};
 use crate::memory_scanner;
@@ -162,7 +162,7 @@ pub(crate) struct MonitorCatalog {
 
 pub(crate) fn build_monitor_catalog(
     wfcd_items: &[crate::wfcd::WfcdItem],
-    corrections: &std::collections::HashMap<String, crate::app_state::CorrectionEntry>,
+    corrections: &std::collections::HashMap<String, crate::app::state::CorrectionEntry>,
 ) -> MonitorCatalog {
     let mut unique_names: Vec<String> = wfcd_items.iter().map(|i| i.unique_name.clone()).collect();
     let mut display_names: Vec<String> = wfcd_items.iter().map(|i| i.name.clone()).collect();

@@ -100,7 +100,7 @@ fn build_catalogue() -> Catalogue {
     let dict = fixture("wfcd/dict_en.json");
     let ducat_exceptions = fixture("wfcd/DucatExceptions.json");
     let corrections =
-        crate::app_state::load_corrections(Path::new("no user corrections in a test"));
+        crate::app::state::load_corrections(Path::new("no user corrections in a test"));
     Catalogue::build(
         hexdesk_catalogue::Bodies {
             categories: &categories,

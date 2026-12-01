@@ -10,7 +10,7 @@ use hexdesk_model::ItemId;
 use tauri::{Emitter, Manager, State};
 use tracing::{info, warn};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::{cache, events};
 
 /// Where the last `/v2/items` answer is kept, and the ETag it came with.

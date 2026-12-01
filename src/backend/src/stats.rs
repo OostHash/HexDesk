@@ -1,6 +1,6 @@
 use tauri::State;
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::db;
 use crate::db::{QuantityChange, SnapshotPoint, TrackedItem};
 

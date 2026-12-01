@@ -9,7 +9,7 @@ use hexdesk_diag::info;
 use hexdesk_platform::game_presence::GamePresence;
 use tauri::Manager;
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::memory_scanner;
 
 /// Time between looks at the process list; a process snapshot is not free.

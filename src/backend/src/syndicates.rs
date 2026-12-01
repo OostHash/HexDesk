@@ -2,7 +2,7 @@ use tauri::State;
 
 use hexdesk_data::{offer_status, Holdings, OfferStatus};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 
 // ─── Syndicate stores ─────────────────────────────────────────────────────────
 

@@ -8,7 +8,7 @@ use hexdesk_data::{Copies, Holdings, ItemSummary, ItemView};
 use hexdesk_items::CardMeta;
 use tauri::State;
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 
 /// Card facts (rarity, polarity, compatibility, augment) of every mod and
 /// arcane, by unique name.

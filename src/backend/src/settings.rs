@@ -3,7 +3,7 @@
 
 use tauri::{Emitter, State};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::events;
 
 #[tauri::command]

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use tauri::{Emitter, Manager};
 use tracing::{info, warn};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::events;
 
 // ── Trade dialog parser ───────────────────────────────────────────────────────
@@ -526,6 +526,26 @@ pub(crate) fn apply_reward_inventory_update(app: &tauri::AppHandle, store_path: 
 
 // ── WFM whisper parsing ──────────────────────────────────────────────────────
 
+fn sanitize_chat_item_name(value: &str) -> String {
+    let rank = value
+        .chars()
+        .filter(|&character| ('\u{E000}'..='\u{F8FF}').contains(&character))
+        .count();
+    let clean = value
+        .chars()
+        .filter(|&character| {
+            !('\u{E000}'..='\u{F8FF}').contains(&character) && !character.is_control()
+        })
+        .collect::<String>()
+        .trim()
+        .to_string();
+    if rank > 0 {
+        format!("{clean} (R{rank})")
+    } else {
+        clean
+    }
+}
+
 pub(crate) fn parse_and_emit_wfm_whisper(app: &tauri::AppHandle, log_line: &str) {
     let raw = log_line;
     let from = raw
@@ -540,7 +560,7 @@ pub(crate) fn parse_and_emit_wfm_whisper(app: &tauri::AppHandle, log_line: &str)
         raw.find(prefix).and_then(|i| {
             let rest = &raw[i + prefix.len()..];
             rest.find(suffix)
-                .map(|j| crate::sanitize_chat_item_name(&rest[..j]))
+                .map(|j| sanitize_chat_item_name(&rest[..j]))
         })
     };
     let price: Option<u64> = raw.find(" for ").and_then(|i| {
@@ -564,16 +584,17 @@ pub(crate) fn parse_and_emit_wfm_whisper(app: &tauri::AppHandle, log_line: &str)
 mod trade_dialog_tests {
     use super::*;
 
-    /// Real (player-redacted) dialog text captured from EE.log for a trade where
-    /// the local player sold 4 Sevagoth Prime blueprints for 33 platinum. The
-    /// player name is followed by a private-use-area glyph (U+E000) with no
-    /// preceding space, and item lines are prefixed with a bare '\r'.
-    /// Regression coverage for the "trades not detected" report (2026-09-28):
-    /// the backend-modularization refactor (eaaaa42) accidentally turned the
-    /// single-stage `received_raw` extraction into a two-stage one that
-    /// re-searched the already-stripped substring for "the following:" — a
-    /// string that, by construction, could never be found there again, so
-    /// every trade's received side (items and/or platinum) silently vanished.
+    #[test]
+    fn whisper_item_name_keeps_the_rank_encoded_by_private_glyphs() {
+        assert_eq!(
+            sanitize_chat_item_name("Serration\u{E000}\u{E001}\r\n"),
+            "Serration (R2)"
+        );
+    }
+
+    /// Player-redacted EE.log dialog where the local player sold four
+    /// blueprints. The player name has a private-use-area glyph without a
+    /// preceding space, and item lines start with a bare carriage return.
     #[test]
     fn trade_sale_for_platinum_extracts_received_plat_and_offered_items() {
         let raw = "1037.335 Script [Info]: Dialog.lua: Dialog::CreateOkCancel(description=Are you sure you want to accept this trade? You are offering:\n\rSevagoth Prime Chassis Blueprint\n\rSevagoth Prime Neuroptics Blueprint\n\rSevagoth Prime Systems Blueprint\n\rSevagoth Prime Blueprint\r\n\r\nand will receive from Winter.Mine\u{E000} the following:\n\rPlatinum x 33, title= leftItem=/Menu/Confirm_Item_Ok, rightItem=/Menu/Confirm_Item_Cancel)\n";

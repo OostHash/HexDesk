@@ -15,7 +15,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::events;
 
 /// The name of the sign-in entry. Debug builds use their own, so a dev build

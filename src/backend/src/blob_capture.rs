@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use hexdesk_diag::{debug, info, DiagError, Kind, Level, Source};
 use tauri::{Emitter, Manager};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::catalogue;
 use crate::db;
 use crate::events;

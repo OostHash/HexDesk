@@ -10,7 +10,7 @@ use hexdesk_worldstate::Names;
 use serde_json::Value;
 use tauri::{Emitter, Manager, State};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::{cache, events};
 
 /// The worldstate, its names and the news as last fetched.

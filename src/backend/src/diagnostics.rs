@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use hexdesk_diag::{info, Bundle, DiagError, Entry, Kind, Source};
 use tauri::{Emitter, State};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 
 const FILE_PREFIX: &str = "hexdesk-diagnostics-";
 

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use hexdesk_diag::{info, DiagError, Kind, Source};
 use tauri::{Emitter, Manager, State};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::events;
 use crate::wfcd::WfcdItem;
 use crate::wfm::{sanitize_display_name, WfmTopItem};

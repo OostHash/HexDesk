@@ -11,7 +11,7 @@ use tauri::{Emitter, State};
 use hexdesk_overlays::read::riven;
 use hexdesk_rivens::{Database, RivenAnalysis};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::{cache, events, ocr};
 
 // ─── Riven database ───────────────────────────────────────────────────────────

@@ -10,7 +10,7 @@ use hexdesk_model::ItemId;
 use hexdesk_player::{Catalogue, Inventory, Item, Millis, RecipeLine, RewardCard};
 use tauri::Manager;
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 
 /// When the last inventory scan was applied; None while the counts come from
 /// the saved scan.

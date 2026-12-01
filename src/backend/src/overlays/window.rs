@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use hexdesk_overlays::layout;
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::events;
 
 /// The Relic Reward window.

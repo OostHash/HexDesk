@@ -3,7 +3,7 @@
 
 use tauri::State;
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::paths;
 
 /// Wipes all user data and restarts the app into a clean state.

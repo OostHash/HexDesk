@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tauri::State;
 use tracing::debug;
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 
 /// Minimal HTTP/1.1 file server for the local image cache: GET /{filename}
 /// from `cache_dir`, with keep-alive so one browser connection serves many

@@ -1,6 +1,6 @@
 use tauri::State;
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::credentials::wfm_delete_credentials;
 use crate::resolver::ItemResolver;
 use crate::wfm::{to_wfm_slug, WfmItem, WfmRivenAttribute};

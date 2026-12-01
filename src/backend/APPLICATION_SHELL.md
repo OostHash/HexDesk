@@ -1,0 +1,125 @@
+# Backend application shell
+
+This document is the migration inventory for [issue #157](https://github.com/OostHash/HexDesk/issues/157).
+It records the current ownership boundary; it is not a description of the desired
+steady-state implementation. Update a row when its responsibility moves.
+
+## Boundary
+
+The backend crate owns Tauri composition, command input/output adapters, frontend
+event publication, desktop windows and plugins, and service supervision. Domain
+rules, provider clients, parsing, durable repositories, cache policy, capture,
+scanning, and overlay interpretation belong behind crate APIs.
+
+Use application-role names in this crate. Provider names are acceptable in public
+command names for compatibility, but not as the organizing structure.
+
+The target module map is:
+
+```text
+src/
+|- main.rs
+|- lib.rs
+|- app/          # bootstrap, state, lifecycle, events, service supervision
+|- commands/     # thin adapters grouped by capability
+|- runtime/      # start, stop, and supervise crate services
+`- windows/      # Tauri window, tray, and overlay-window integration
+```
+
+`keep` means the responsibility belongs in the application shell. `merge` means
+the responsibility belongs here but should join a role-based module. `move` means
+the implementation must move behind a crate API, although a thin command or
+runtime adapter may remain. `delete` means callers should use an existing crate API.
+
+## Inventory
+
+| Current module | Decision | Current ownership and callers | Intended destination |
+| --- | --- | --- | --- |
+| `main.rs` | keep | Binary entrypoint called by the desktop executable. | Remain the binary entrypoint. |
+| `lib.rs` | keep | Declares backend modules and delegates application startup. | Remain a small public entrypoint; composition lives in `app`. |
+| `app/bootstrap.rs` | keep | Builds paths, settings, database connection, cached initial state, and `AppState`. | Retain composition only; move cache loading and repositories behind crate APIs. |
+| `app/mod.rs` | keep | Owns Tauri builder, plugins, command registration, and application run. | Remain the composition root. |
+| `app/runtime.rs` | merge | Starts the memory-monitor worker through a Tauri command. | Split thin command into `commands/observation.rs`; supervise the service in `runtime/observation.rs`. |
+| `app/setup.rs` | keep | Connects logging, diagnostics, single-instance handling, tray, windows, and workers. | Retain lifecycle wiring; call service handles rather than worker implementations. |
+| `app/state.rs` | keep | Holds application paths, settings, repositories, domain snapshots, queues, and worker flags; read by most commands and workers. | Reduce to service handles, configuration, and genuinely shared ephemeral application state. |
+| `app/window.rs` | merge | Handles Tauri main-window persistence, tray resize, and shutdown. | `windows/lifecycle.rs`. |
+| `baseline_tests.rs` | keep | Characterizes catalogue, market, worldstate, Riven, and composed item behavior. | Move each baseline with its owning crate as extractions land. |
+| `blob_capture.rs` | move | Runs inventory scans, reconciliation, persistence, and event emission; started by monitor runtime. | Observation service built from `hexdesk-blob`, `hexdesk-player`, and `hexdesk-platform`; application retains only supervision/events. |
+| `cache.rs` | move | Owns global source status, refresh metadata, conditional HTTP, and stored timestamps; used by all refresh modules. | Cache/refresh policy in `hexdesk-data` and conditional transport in `hexdesk-net`; expose status through a service. |
+| `captures.rs` | move | Owns debug capture flags, files, pruning, and capture commands; used by overlays and diagnostics. | Capture storage in `hexdesk-capture` or `hexdesk-diag`; thin adapters in `commands/testing.rs`. |
+| `catalogue.rs` | move | Mixes catalogue commands, refresh policy, snapshots, disk storage, and event publication. | Source/cache work in `hexdesk-catalogue`/`hexdesk-data`; thin reads in `commands/catalogue.rs`; refresh supervision in `runtime/refresh.rs`. |
+| `credentials.rs` | merge | Thin credential commands over platform credential storage; called by WFM login/logout. | `commands/market.rs`, preserving command names. |
+| `db.rs` | move | Implements SQLite schema, queries, trade/Riven repositories, snapshots, and change detection. | `hexdesk-persist` repositories; inject handles into services. |
+| `diagnostics.rs` | merge | Mixes Tauri commands/event forwarding with export assembly and file cleanup. | Collection/export behind `hexdesk-diag`; Tauri adapters in `commands/diagnostics.rs`; startup hooks in `app/setup.rs`. |
+| `events.rs` | merge | Defines frontend event names shared by runtime modules. | `app/events.rs`; domain crates return values and do not know frontend event names. |
+| `game_watch.rs` | move | Polls game presence and drives overlay/window state. | Game-presence service behind `hexdesk-platform`; supervision in `runtime/game.rs`. |
+| `image_cache.rs` | move | Implements local HTTP serving, request parsing, cache prewarming, and commands. | Image storage/fetch in `hexdesk-data`; only local server lifecycle and thin commands remain. |
+| `inventory_state.rs` | move | Loads, saves, and migrates durable player inventory snapshots. | Repository/migration in `hexdesk-persist`, model ownership in `hexdesk-player`. |
+| `item_details.rs` | merge | Composes holdings and delegates item views to `hexdesk-data`; called only as Tauri commands/helpers. | `commands/items.rs`; move any remaining composition inputs behind a query service. |
+| `lifecycle.rs` | merge | Implements factory-reset and force-quit commands. | `app/lifecycle.rs` with thin command wrappers. |
+| `locale.rs` | merge | Thin system-locale command. | `commands/system.rs`. |
+| `logging.rs` | merge | Adapts application settings to `hexdesk-logging`. | `app/setup.rs` or `app/logging.rs`. |
+| `log_watcher.rs` | move | Parses EE.log trades, names, relics, rewards, and WFM whispers, mutates state, and emits events. | Parsing/state machines in owning crates (`hexdesk-overlays`, `hexdesk-player`, `hexdesk-market`); runtime adapter only tails and publishes. |
+| `market.rs` | move | Resolves catalogue items to market entries, owns market snapshot loading/refresh, and exposes a command. | `hexdesk-market`; thin query/refresh adapters in `commands/market.rs`. |
+| `mem_regions.rs` | move | Implements process-memory region access and recorded-region sources. | `hexdesk-platform` for process access and `hexdesk-blob` for scan inputs. |
+| `memory_scanner.rs` | move | Finds the game process, reads regions, stitches blobs, and reports scan failures. | Process access in `hexdesk-platform`; stitching and blob selection in `hexdesk-blob`. |
+| `monitor.rs` | move | Mixes observation commands, catalogue construction, player reconciliation, crafting conversion, and cache reset. | Service API across `hexdesk-player`/`hexdesk-blob`; thin controls in `commands/observation.rs`; supervisor in `runtime/observation.rs`. |
+| `net.rs` | delete | Pass-through helpers around the shared `hexdesk-net` client. | Call typed `hexdesk-net` APIs from owning source crates. |
+| `ocr/mod.rs` | move | Owns OCR settings plus capture/model orchestration and a Tauri command. | `hexdesk-capture`; thin setting adapter in `commands/settings.rs`. |
+| `ocr/screen.rs` | move | Implements OCR screen capture and reading. | `hexdesk-capture`. |
+| `overlay_key.rs` | merge | Mixes key commands, testing configuration, and platform keyboard hooks. | Thin adapters in `commands/overlays.rs`; hook lifecycle behind `hexdesk-platform` and supervised in `runtime/input.rs`. |
+| `overlays/mod.rs` | move | Implements overlay runtime, capture/testing flows, commands, and event orchestration. | Runtime and interpretation in `hexdesk-overlays`; thin commands/events remain in the shell. |
+| `overlays/pick.rs` | move | Implements relic-pick capture and interpretation. | `hexdesk-overlays` using `hexdesk-capture` APIs. |
+| `overlays/reward.rs` | move | Implements reward screen capture, retries, matching, state, and publication. | `hexdesk-overlays`; retain only event publication and pending-payload command adapter. |
+| `overlays/riven.rs` | move | Implements Riven overlay capture and interpretation. | `hexdesk-overlays` using `hexdesk-rivens` and `hexdesk-capture`. |
+| `overlays/window.rs` | merge | Owns Tauri overlay-window creation, placement, visibility, and window commands. | `windows/overlays.rs`; pure layout stays in `hexdesk-overlays`/`hexdesk-platform`. |
+| `paths.rs` | merge | Selects development/production roots and application directories. | `app/paths.rs`; expose resolved configuration rather than global lookups. |
+| `player.rs` | merge | Thin reward-card query over catalogue and player state. | `commands/player.rs`; query composition behind `hexdesk-player`/`hexdesk-data`. |
+| `pricing.rs` | move | Owns bulk-price storage, refresh policy, cache status, and commands. | `hexdesk-market` plus cache service; thin commands in `commands/market.rs`. |
+| `refresh.rs` | move | Defines refresh schedules and invokes each provider module. | Policy behind a refresh service in `hexdesk-data`; shell retains start/stop supervision in `runtime/refresh.rs`. |
+| `relic_pick.rs` | move | Reconciles relic-pick OCR output with player state. | `hexdesk-overlays` and `hexdesk-player`. |
+| `resolver.rs` | delete | Backend-local item-name resolver duplicates catalogue identity behavior. | Use the owning `hexdesk-catalogue`/`hexdesk-items` resolver API. |
+| `reward_watcher.rs` | move | Implements reward-title watcher thread and triggers overlay reads. | `hexdesk-overlays`; supervise its service handle in `runtime/overlays.rs`. |
+| `rivens.rs` | move | Mixes Riven commands, database persistence, analysis, cache loading, and refresh. | Analysis/source work in `hexdesk-rivens`, repositories in `hexdesk-persist`, thin adapters in `commands/rivens.rs`. |
+| `settings.rs` | merge | Thin settings load/save commands plus runtime side effects. | `commands/settings.rs`; side effects expressed as service configuration updates. |
+| `single_instance.rs` | merge | Adapts the platform single-instance guard to Tauri window activation. | `app/single_instance.rs`. |
+| `stats.rs` | merge | Thin tracking/history commands over backend-local database queries. | `commands/stats.rs` over `hexdesk-persist` repositories. |
+| `syndicates.rs` | merge | Thin catalogue-derived store commands. | `commands/catalogue.rs`; remaining rules belong in `hexdesk-catalogue`. |
+| `testing/mod.rs` | move | Owns opt-in test runtime state and report command orchestration. | Capture/report implementation in `hexdesk-capture`/`hexdesk-diag`; thin commands in `commands/testing.rs`. |
+| `testing/store.rs` | move | Implements test-run filesystem storage, pruning, and report assembly. | `hexdesk-diag` or `hexdesk-capture`. |
+| `testing/thumbnail.rs` | move | Implements image thumbnails and visual similarity. | `hexdesk-capture`. |
+| `trade_log.rs` | merge | Thin trade-history commands over backend-local database queries. | `commands/trades.rs` over `hexdesk-persist` repositories. |
+| `tray.rs` | merge | Owns Tauri tray, main-window visibility, quit, and autostart integration. | `windows/tray.rs`; platform autostart remains behind `hexdesk-platform`. |
+| `updater.rs` | merge | Thin Tauri updater commands and error translation. | `commands/system.rs` or `app/updater.rs`. |
+| `wfcd.rs` | move | Implements external source selection, ETags, disk bodies, parsing, and catalogue source aggregation. | Typed sources in `hexdesk-catalogue`; transport/cache in `hexdesk-net`/`hexdesk-data`. |
+| `wfm.rs` | move | Implements the warframe.market client, session, parsing, transport errors, and API operations. | `hexdesk-market`; expose a typed client/service handle. |
+| `wfm_commands.rs` | merge | Tauri adapters over WFM plus auction-id persistence and some session orchestration. | `commands/market.rs`; persistence behind `hexdesk-persist`; client behavior in `hexdesk-market`. |
+| `wfm_queue.rs` | move | Implements price-fetch queues, worker startup, caching, and commands. | Market query service in `hexdesk-market`; supervisor in `runtime/market.rs`; thin commands in `commands/market.rs`. |
+| `wfm_top.rs` | move | Implements top-item scan, progress, image backfill, disk cache, refresh, and command. | `hexdesk-market`/`hexdesk-data`; thin adapter in `commands/market.rs`. |
+| `window_state.rs` | merge | Persists and restores Tauri window geometry using platform monitor data. | `windows/state.rs`, delegating pure placement to `hexdesk-platform`. |
+| `worldstate.rs` | move | Owns worldstate/name/news fetching, storage, cache status, publication, and command. | `hexdesk-worldstate` plus cache service; thin adapter in `commands/worldstate.rs`. |
+
+## Compatibility and duplicate state
+
+- Tauri command names and payloads are the compatibility boundary. Moving an
+  adapter must not rename its function until a separate frontend migration exists.
+- `AppState` currently duplicates authoritative catalogue, market, player,
+  quantity, mod, crafting, price, worldstate, and auction state. Replace these
+  fields with coherent service/repository handles one capability at a time.
+- The backend-local database, cache status registry, provider disk caches, refresh
+  schedules, item resolver, and WFM client are transitional implementations, not
+  application-shell responsibilities.
+- Global path, capture, overlay, testing, cache, and OCR state should become owned
+  service state so startup can construct and supervise it explicitly.
+
+## Migration order
+
+1. Establish the shell (`app`, `commands`, `runtime`, `windows`) without changing
+   command names or behavior.
+2. Move SQLite repositories and migrations into `hexdesk-persist` so services can
+   receive repository handles instead of a raw connection.
+3. Move source clients, cache policy, and refresh jobs into their owning crates.
+4. Move observation, log-watching, capture, OCR, and overlay workers behind service
+   APIs, then reduce `AppState` to those handles.
+5. Delete pass-through and duplicate modules, split characterization tests between
+   owning crates, and perform the full application smoke pass.

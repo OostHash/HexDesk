@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use hexdesk_capture::Provider;
 use tauri::{Emitter, State};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::events;
 
 /// Whether the player allowed the ocrs models: then ocrs reads what Windows

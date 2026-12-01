@@ -13,7 +13,7 @@ use tauri::{Emitter, Manager};
 use tracing::{Instrument, Span};
 
 use super::{is_current, now, send, Input};
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::events;
 
 /// What the EE.log watcher collects for reading reward cards.

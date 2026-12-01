@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use tauri::Manager;
 use tracing::info;
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 
 #[derive(serde::Serialize, Clone)]
 struct RelicPickReward {

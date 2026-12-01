@@ -9,7 +9,7 @@ use hexdesk_market::PriceStore;
 use tauri::{Emitter, Manager, State};
 use tracing::{info, warn};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::{cache, refresh};
 
 /// Where the bulk price files and their ETags are kept between refreshes.

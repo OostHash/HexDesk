@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use tauri::{Emitter, State};
 
-use crate::app_state::AppState;
+use crate::app::state::AppState;
 use crate::events;
 
 // ─── WFM price queue ──────────────────────────────────────────────────────────

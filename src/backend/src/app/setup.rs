@@ -1,0 +1,78 @@
+use std::sync::Arc;
+
+use tauri::Manager;
+use tracing::info;
+
+use crate::image_cache::serve_image_files;
+use crate::window_state::restore_window_state;
+use crate::{
+    diagnostics, game_watch, logging, overlays, paths, refresh, reward_watcher, single_instance,
+    tray,
+};
+
+use super::state::AppState;
+
+pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let settings = Arc::clone(&app.state::<AppState>().settings);
+    logging::init(settings.snapshot().log_retention_days());
+    settings.on_change(|changes, written| {
+        if changes.contains(hexdesk_persist::settings::keys::LOG_RETENTION_DAYS) {
+            if let Err(error) = logging::set_retention(written.log_retention_days()) {
+                tracing::warn!(error = %error, "log retention could not be applied to the active logger");
+            }
+        }
+    });
+    diagnostics::forward_entries_to(app.handle().clone());
+    single_instance::listen(app.handle());
+    diagnostics::remove_old_debug_files(&paths::cache_dir(), &std::env::temp_dir());
+
+    match paths::root() {
+        Some(root) => info!("app root: {} (dev)", root.display()),
+        None => info!("app root: user directories (production)"),
+    }
+
+    let img_cache_dir = app.state::<AppState>().img_cache_dir.clone();
+    let std_listener = std::net::TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
+    let port = std_listener.local_addr().map_err(|e| e.to_string())?.port();
+    *app.state::<AppState>().img_server_port.lock().unwrap() = port;
+    tauri::async_runtime::spawn(async move {
+        std_listener.set_nonblocking(true).ok();
+        if let Ok(tokio_listener) = tokio::net::TcpListener::from_std(std_listener) {
+            serve_image_files(tokio_listener, img_cache_dir).await;
+        }
+    });
+
+    if let Some(window) = app.get_webview_window("main") {
+        let icon = tauri::image::Image::from_bytes(include_bytes!("../../icons/icon.png"))
+            .map_err(|e| e.to_string())?;
+        window.set_icon(icon).map_err(|e| e.to_string())?;
+
+        let state = app.state::<AppState>();
+        restore_window_state(app.handle(), &window, &state.settings, "window", 400, 300);
+        if tray::start_hidden(&state.settings) {
+            info!("main window starts hidden in the tray");
+        } else {
+            let _ = window.show();
+        }
+    }
+    tray::create(app.handle())?;
+    tray::follow_autostart(&settings);
+
+    // The single EE.log tailer feeds the overlay runtime, trade completion and
+    // market whispers for the whole application lifetime. Only reward-card
+    // reads follow the memory scanner setting.
+    {
+        let state = app.state::<AppState>();
+        let relic_rewards_map = state.catalogue().relic_rewards.clone();
+        overlays::start(app.handle().clone());
+        game_watch::spawn(app.handle().clone());
+        reward_watcher::spawn_reward_watcher_thread(reward_watcher::RewardWatcherDeps {
+            app: app.handle().clone(),
+            flag: state.monitor_active.clone(),
+            relic_rewards: relic_rewards_map,
+        });
+    }
+
+    refresh::spawn(app.handle().clone());
+    Ok(())
+}
