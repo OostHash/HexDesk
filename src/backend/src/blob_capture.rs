@@ -24,7 +24,7 @@ pub(crate) struct BlobCaptureDeps {
     pub shared_unique: Arc<Mutex<HashMap<String, i64>>>,
     pub shared_mods: Arc<Mutex<HashMap<String, hexdesk_blob::ModCount>>>,
     pub shared_crafting: Arc<Mutex<Vec<monitor::CraftingJob>>>,
-    /// Whether the game runs, kept by `src/backend/src/game_watch.rs`.
+    /// Whether the game runs, kept by `src/backend/src/runtime/game.rs`.
     pub game_running: Arc<AtomicBool>,
     pub blob_rx: Receiver<hexdesk_blob::BlobRead>,
     pub blob_tx: Sender<hexdesk_blob::BlobRead>,

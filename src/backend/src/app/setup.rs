@@ -6,7 +6,7 @@ use tracing::info;
 use super::{logging, paths, single_instance, state::AppState};
 use crate::image_cache::serve_image_files;
 use crate::windows::state::restore_window_state;
-use crate::{diagnostics, game_watch, overlays, reward_watcher, runtime, windows::tray};
+use crate::{diagnostics, overlays, reward_watcher, runtime, windows::tray};
 
 pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let settings = Arc::clone(&app.state::<AppState>().settings);
@@ -61,7 +61,7 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
         let state = app.state::<AppState>();
         let relic_rewards_map = state.catalogue().relic_rewards.clone();
         overlays::start(app.handle().clone());
-        game_watch::spawn(app.handle().clone());
+        runtime::game::spawn(app.handle().clone());
         reward_watcher::spawn_reward_watcher_thread(reward_watcher::RewardWatcherDeps {
             app: app.handle().clone(),
             flag: state.monitor_active.clone(),

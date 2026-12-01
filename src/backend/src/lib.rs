@@ -5,7 +5,6 @@ mod blob_capture;
 mod captures;
 mod commands;
 mod diagnostics;
-mod game_watch;
 mod image_cache;
 mod log_watcher;
 mod mem_regions;
