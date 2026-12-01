@@ -7,7 +7,6 @@ mod commands;
 mod diagnostics;
 mod image_cache;
 mod log_watcher;
-mod mem_regions;
 mod memory_scanner;
 mod monitor;
 mod overlay_key;

@@ -1,6 +1,6 @@
 use hexdesk_blob::{
-    blob_seed_offsets, find_blob_end, read_blob, BlobRead, BlobReject, ALT_STARTS, END_MARKERS,
-    END_MARKER_MAX_LEN, START_MARKER,
+    blob_seed_offsets, find_blob_end, read_blob, BlobRead, BlobReject, RegionSource, ALT_STARTS,
+    END_MARKERS, END_MARKER_MAX_LEN, START_MARKER,
 };
 use hexdesk_diag::{debug, info, DiagError, Kind, OptionExt, Source};
 use serde::Serialize;
@@ -27,6 +27,44 @@ pub fn elevated_text() -> &'static str {
 pub fn find_warframe_pid_pub() -> Option<u32> {
     use hexdesk_platform::{Platform, ProcessAccess};
     Platform::find_warframe_pid()
+}
+
+struct ProcessRegionSource(hexdesk_platform::process_regions::ProcessRegions);
+
+impl ProcessRegionSource {
+    fn open(
+        pid: u32,
+        min_region: usize,
+        read_cap: usize,
+        chunk: usize,
+        filter: Option<hexdesk_platform::process_regions::RegionFilter>,
+    ) -> Result<Self, String> {
+        use hexdesk_platform::{Platform, ProcessAccess};
+        let handle = Platform::open_process(pid)?;
+        Ok(Self(
+            hexdesk_platform::process_regions::ProcessRegions::new(
+                handle, min_region, read_cap, chunk, None, filter,
+            ),
+        ))
+    }
+
+    fn stats(&self) -> hexdesk_platform::process_regions::RegionStats {
+        self.0.stats()
+    }
+}
+
+impl RegionSource for ProcessRegionSource {
+    fn next_region(&mut self) -> Option<(usize, &[u8])> {
+        self.0.next_region()
+    }
+
+    fn is_readable(&self, addr: usize) -> bool {
+        self.0.is_readable(addr)
+    }
+
+    fn read_at(&self, addr: usize, max_len: usize) -> Option<(usize, Vec<u8>)> {
+        self.0.read_at(addr, max_len)
+    }
 }
 
 // ─── Blob capture ─────────────────────────────────────────────────────────────
@@ -80,7 +118,6 @@ const ANCHORS: &[&[u8]] = &[
 ///
 /// Returns why no blob was found when none was.
 pub fn capture_all_blobs(blob_tx: std::sync::mpsc::Sender<BlobRead>) -> Result<(), DiagError> {
-    use crate::mem_regions;
     const MIN_REGION: usize = 64_000;
 
     let pid = find_warframe_pid_pub().or_diag(
@@ -89,12 +126,11 @@ pub fn capture_all_blobs(blob_tx: std::sync::mpsc::Sender<BlobRead>) -> Result<(
         "Warframe process not found",
     )?;
     debug!(scanner, pid, "Reading Warframe memory");
-    let mut src = mem_regions::open_region_source(
+    let mut src = ProcessRegionSource::open(
         pid,
         MIN_REGION,
         MAX_READ,
         MAX_SCAN,
-        None, // no deadline — one-shot caller
         Some(Box::new(|r| {
             // Skip executable pages (code, JIT) and file-backed mappings
             // (PE image sections whose string constants false-trigger the
@@ -114,11 +150,11 @@ pub fn capture_all_blobs(blob_tx: std::sync::mpsc::Sender<BlobRead>) -> Result<(
     })?;
 
     let cached_addr = LAST_BLOB_REGION.load(std::sync::atomic::Ordering::Relaxed) as usize;
-    if cached_addr != 0 && try_cached_blob(&*src, cached_addr, &blob_tx) {
+    if cached_addr != 0 && try_cached_blob(&src, cached_addr, &blob_tx) {
         return Ok(());
     }
 
-    let report = stitch_blobs(&mut *src, blob_tx);
+    let report = stitch_blobs(&mut src, blob_tx);
     let stats = src.stats();
     debug!(
         scanner,
@@ -184,22 +220,19 @@ impl StitchReport {
 /// Fast path: re-read the cached address from the last successful scan.
 /// Returns true if a valid blob was found and sent, false if the fast path missed.
 fn try_cached_blob(
-    src: &dyn crate::mem_regions::RegionSource,
+    src: &dyn RegionSource,
     cached_addr: usize,
     blob_tx: &std::sync::mpsc::Sender<BlobRead>,
 ) -> bool {
     // Quick check: is the cached address still mapped? Avoids a costly read_at
     // on a region that has been unmapped since the last scan.
-    match src.region_at(cached_addr) {
-        Some(r) if r.is_committed && r.is_readable => {}
-        _ => {
-            debug!(
-                scanner,
-                addr = format_args!("0x{cached_addr:012x}"),
-                "Cached blob address no longer mapped"
-            );
-            return false;
-        }
+    if !src.is_readable(cached_addr) {
+        debug!(
+            scanner,
+            addr = format_args!("0x{cached_addr:012x}"),
+            "Cached blob address no longer mapped"
+        );
+        return false;
     }
 
     let (mut next_addr, first_bytes) = match src.read_at(cached_addr, MAX_SCAN) {
@@ -279,7 +312,7 @@ fn try_cached_blob(
 /// Walk all memory regions via `src`, stitch blobs, parse and send them.
 /// Returns what the walk found.
 fn stitch_blobs(
-    src: &mut dyn crate::mem_regions::RegionSource,
+    src: &mut dyn RegionSource,
     blob_tx: std::sync::mpsc::Sender<BlobRead>,
 ) -> StitchReport {
     // Cap on how many distinct candidate seeds (start-marker
@@ -605,8 +638,7 @@ fn stitch_blobs(
 #[cfg(test)]
 mod stitch_engine_tests {
     use super::stitch_blobs;
-    use crate::mem_regions::RecordedRegions;
-    use hexdesk_blob::BlobInventory;
+    use hexdesk_blob::{BlobInventory, RecordedRegions};
 
     /// Builds a blob with every section in `hexdesk_blob::SECTIONS`, padded
     /// past the parser's minimum size, and one real Suit entry. `fields` is
@@ -721,7 +753,7 @@ mod failure_reason_tests {
     //! A failed capture must say why in the log, without a raw capture.
 
     use super::{stitch_blobs, StitchReport};
-    use crate::mem_regions::RecordedRegions;
+    use hexdesk_blob::RecordedRegions;
 
     fn account_blob(extra: &str, suits: &str) -> String {
         let padding = "x".repeat(60_000);
