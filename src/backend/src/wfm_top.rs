@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use hexdesk_diag::{info, DiagError, Kind, Source};
+use hexdesk_market::entry_of;
 use tauri::{Emitter, Manager, State};
 
 use crate::app::events;
@@ -55,7 +56,7 @@ pub(crate) fn start_wfm_top_scan(app: tauri::AppHandle) {
             .iter()
             .filter(|i| i.category == "Arcanes")
             .filter_map(|i| {
-                let item = crate::market::entry_of(&catalogue, &market, &i.unique_name)?.item?;
+                let item = entry_of(&catalogue, &market, &i.unique_name)?.item?;
                 Some((
                     sanitize_display_name(&i.name),
                     item.slug,

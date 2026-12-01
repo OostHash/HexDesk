@@ -9,8 +9,8 @@ pub(crate) mod single_instance;
 pub(crate) mod state;
 
 use crate::{
-    captures, catalogue, commands, diagnostics, image_cache, market, monitor, ocr, overlay_key,
-    overlays, pricing, rivens, wfm_queue, wfm_top, windows, worldstate,
+    captures, catalogue, commands, diagnostics, image_cache, monitor, ocr, overlay_key, overlays,
+    pricing, rivens, wfm_queue, wfm_top, windows, worldstate,
 };
 
 pub(crate) fn run() {
@@ -151,7 +151,7 @@ pub(crate) fn run() {
             captures::set_overlay_screenshot,
             catalogue::get_relics,
             catalogue::get_prime_sets,
-            market::get_market_items,
+            commands::market::get_market_items,
             pricing::get_cache_statuses,
             pricing::refresh_all_caches,
             windows::tray::hide_main_window,

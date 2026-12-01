@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use hexdesk_data::{Copies, Holdings, ItemSummary, ItemView};
 use hexdesk_items::CardMeta;
+use hexdesk_market::entries;
 use tauri::State;
 
 use crate::app::state::AppState;
@@ -93,7 +94,7 @@ pub(crate) fn market_slugs_of(
 ) -> (HashMap<String, String>, HashMap<String, String>) {
     let mut items = HashMap::new();
     let mut sets = HashMap::new();
-    for (id, entry) in crate::market::entries(&state.catalogue(), &state.market()) {
+    for (id, entry) in entries(&state.catalogue(), &state.market()) {
         if let Some(set) = entry.set {
             sets.insert(id.clone(), set.slug);
         }

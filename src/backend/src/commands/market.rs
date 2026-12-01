@@ -1,9 +1,12 @@
+use std::collections::HashMap;
+
 use tauri::State;
 
 use crate::app::state::AppState;
 use crate::resolver::ItemResolver;
 use crate::wfm::{to_wfm_slug, WfmItem, WfmRivenAttribute};
 use hexdesk_diag::{DiagError, Kind, Source};
+use hexdesk_market::{entries, entry_of, MarketEntry};
 use hexdesk_model::ItemId;
 use hexdesk_persist::atomic_write;
 use hexdesk_platform::{CredentialStore, Platform};
@@ -392,6 +395,13 @@ pub(crate) fn fetch_wfm_items(state: State<AppState>) -> Result<Vec<WfmItem>, Di
     state.wfm.items()
 }
 
+/// The market entry of every catalogue item warframe.market lists, by
+/// unique name.
+#[tauri::command]
+pub(crate) fn get_market_items(state: State<AppState>) -> HashMap<String, MarketEntry> {
+    entries(&state.catalogue(), &state.market())
+}
+
 /// The market price of an item by display name, from the price store or
 /// fetched; the overlay and the main window share the store.
 /// Returns None when the item is not listed on warframe.market.
@@ -406,9 +416,9 @@ pub(crate) fn get_item_price(
     let unique = ItemResolver::from_items(&catalogue.items)
         .by_display(&item_name)
         .map(|r| r.unique_name.clone());
-    let known_slug = unique.as_deref().map(|u| {
-        crate::market::entry_of(&catalogue, &state.market(), u).and_then(|e| e.item.map(|m| m.slug))
-    });
+    let known_slug = unique
+        .as_deref()
+        .map(|u| entry_of(&catalogue, &state.market(), u).and_then(|e| e.item.map(|m| m.slug)));
     let slug = match known_slug {
         Some(Some(slug)) => slug,
         // A catalogue item warframe.market does not list has no price.

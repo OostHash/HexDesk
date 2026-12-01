@@ -10,7 +10,6 @@ mod game_watch;
 mod image_cache;
 mod inventory_state;
 mod log_watcher;
-mod market;
 mod mem_regions;
 mod memory_scanner;
 mod monitor;

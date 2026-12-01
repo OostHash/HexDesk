@@ -1,19 +1,15 @@
-//! The warframe.market item list, and the market item of each catalogue item.
+//! The warframe.market item list: the stored snapshot and its daily refresh.
 
-use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 
 use hexdesk_data::{Fetched, Source};
 use hexdesk_market::MarketIndex;
-use tauri::{Emitter, Manager, State};
+use tauri::{Emitter, Manager};
 use tracing::{info, warn};
 
 use crate::app::state::AppState;
 use crate::app::{clock, events};
-
-/// The market entry of a catalogue item, and the entry of each catalogue item.
-pub(crate) use hexdesk_market::{entries, entry_of, MarketEntry};
 
 /// Where the last `/v2/items` answer is kept, and the ETag it came with.
 const ITEMS_FILE: &str = "market_items.json";
@@ -26,13 +22,6 @@ pub(crate) fn load_index(cache_dir: &Path) -> MarketIndex {
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .and_then(|json| MarketIndex::parse(&json))
         .unwrap_or_default()
-}
-
-/// The market entry of every catalogue item warframe.market lists, by
-/// unique name.
-#[tauri::command]
-pub(crate) fn get_market_items(state: State<AppState>) -> HashMap<String, MarketEntry> {
-    entries(&state.catalogue(), &state.market())
 }
 
 /// Daily: downloads the item list when it changed, keeps it on disk and

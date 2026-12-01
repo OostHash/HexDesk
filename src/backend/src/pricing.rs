@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::Mutex;
 
 use hexdesk_data::{CacheStatus, Fetched, Source};
-use hexdesk_market::PriceStore;
+use hexdesk_market::{entries, PriceStore};
 use tauri::{Emitter, Manager, State};
 use tracing::{info, warn};
 
@@ -50,7 +50,7 @@ pub(crate) fn get_item_prices(state: State<'_, AppState>) -> HashMap<String, u32
 /// See [`get_item_prices`].
 pub(crate) fn item_prices(state: &AppState) -> HashMap<String, u32> {
     let now = clock::now_unix();
-    let entries = crate::market::entries(&state.catalogue(), &state.market());
+    let entries = entries(&state.catalogue(), &state.market());
     let store = state.prices.lock().unwrap_or_else(|e| e.into_inner());
     entries
         .into_iter()

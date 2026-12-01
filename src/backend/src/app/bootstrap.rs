@@ -6,8 +6,9 @@ use std::sync::{Arc, Mutex};
 use super::paths;
 use super::state::{load_corrections, AppState, CatalogueSnapshot, CorrectionEntry};
 use crate::inventory_state::migrate_player_state;
+use crate::runtime;
 use crate::wfm::Wfm;
-use crate::{catalogue, market, ocr, pricing, rivens, wfcd, worldstate};
+use crate::{catalogue, ocr, pricing, rivens, wfcd, worldstate};
 
 struct InitialState {
     catalogue: hexdesk_catalogue::Catalogue,
@@ -154,7 +155,7 @@ pub(super) fn state() -> AppState {
         catalogue_snapshot: std::sync::RwLock::new(CatalogueSnapshot::new(Arc::new(
             initial.catalogue,
         ))),
-        market_index: std::sync::RwLock::new(Arc::new(market::load_index(&cache_dir))),
+        market_index: std::sync::RwLock::new(Arc::new(runtime::market::load_index(&cache_dir))),
         current_quantities: Arc::new(Mutex::new(initial.quantities)),
         unique_quantities: Arc::new(Mutex::new(initial.unique)),
         current_mods: Arc::new(Mutex::new(initial.mods)),

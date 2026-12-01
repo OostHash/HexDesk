@@ -84,7 +84,7 @@ const TASKS: &[Task] = &[
         name: "market-items",
         interval: Duration::from_secs(24 * 3600),
         due_at_launch: true,
-        run: crate::market::refresh_market_items,
+        run: crate::runtime::market::refresh_market_items,
     },
     Task {
         name: "riven-db",
