@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { Ownership } from "../../src/domain/completionist.ts";
 import {
   addPreset,
   isPresetActive,
@@ -27,26 +26,32 @@ import {
   toggleRank,
   listedItems,
   visibleItems,
-  type InventoryCatalogItem,
   type InventoryContext,
+  type ItemSummary,
   type InventoryFilters,
 } from "../../src/domain/inventory.ts";
 import { DEFAULT_RELIC_FILTERS, relicPresetCodec } from "../../src/domain/relics.ts";
 
-const items: InventoryCatalogItem[] = [
-  { unique_name: "/a", name: "Ash Prime Systems", category: "Parts", vaulted: true, ducats: 100 },
-  { unique_name: "/b", name: "Braton", category: "Primary" },
-  { unique_name: "/c", name: "Ferrite", category: "Resources" },
-  { unique_name: "/m", name: "Serration", category: "Mods" },
-  { unique_name: "/g", name: "Blueprint", category: "Blueprints" },
+/** A summary as the backend gives it; owned and copies default to none. */
+const summary = (o: Partial<ItemSummary> & Pick<ItemSummary, "unique_name" | "name" | "category">): ItemSummary => ({
+  owned: 0,
+  mastery: 0,
+  subsumed: false,
+  copies: null,
+  market_slug: null,
+  ...o,
+});
+const items: ItemSummary[] = [
+  summary({ unique_name: "/a", name: "Ash Prime Systems", category: "Parts", vaulted: true, ducats: 100, owned: 2 }),
+  summary({ unique_name: "/b", name: "Braton", category: "Primary", mastery: 30 }),
+  summary({ unique_name: "/c", name: "Ferrite", category: "Resources", owned: 900 }),
+  summary({ unique_name: "/m", name: "Serration", category: "Mods", copies: { total: 3, by_rank: { "0": 1, "10": 2 } } }),
+  summary({ unique_name: "/g", name: "Blueprint", category: "Blueprints" }),
 ];
-const own = (o: Partial<Ownership> = {}): Ownership => ({ quantities: { "/a": 2, "/c": 900 }, mastery: { "/b": 30 }, subsumed: new Set(), ...o });
 const ctx = (o: Partial<InventoryContext> = {}): InventoryContext => ({
   items,
-  own: own(),
   prices: new Map([["/a", 20]]),
   lastChanged: { "/c": 1000 },
-  mods: { "/m": { total: 3, by_rank: { "0": 1, "10": 2 } } },
   ...o,
 });
 const f = (o: Partial<InventoryFilters>): InventoryFilters => ({ ...DEFAULT_INVENTORY_FILTERS, ...o });
@@ -70,17 +75,14 @@ describe("visibleItems", () => {
     expect(names({ category: "Mods", filterRank: [5, 10] })).toEqual(["Serration"]);
     expect(toggleRank([10, "unranked"], 3)).toEqual(["unranked", 3, 10]);
     expect(toggleRank([3, 10], 3)).toEqual([10]);
-    expect(availableRanks(ctx().mods)).toEqual([10]);
+    expect(availableRanks(items)).toEqual([10]);
   });
   it("price sorts hide unpriced items and fall back while prices load", () => {
     expect(names({ sortMode: "plat-desc" })).toEqual(["Ash Prime Systems"]);
     expect(names({ sortMode: "plat-desc" }, ctx({ prices: null }))).toEqual(["Ferrite", "Ash Prime Systems", "Braton", "Serration"]);
   });
-  it("counts subsumed warframes as zero", () => {
-    expect(visibleItems(f({}), ctx({ own: own({ subsumed: new Set(["/a"]) }) })).rows.find((r) => r.item.unique_name === "/a")?.qty).toBe(0);
-  });
   it("counts per category", () => {
-    expect(categoryCounts(items, own())).toMatchObject({ owned: { all: 2, Parts: 1, Resources: 1 }, total: { all: 5, Mods: 1 } });
+    expect(categoryCounts(items)).toMatchObject({ owned: { all: 2, Parts: 1, Resources: 1 }, total: { all: 5, Mods: 1 } });
   });
 });
 
@@ -210,16 +212,18 @@ describe("filter presets", () => {
 });
 
 describe("listedItems", () => {
-  const items = [
-    { unique_name: "/pet", name: "Crescent Vulpaphyla", category: "Companions" },
-    { unique_name: "/res", name: "Crescent Vulpaphyla", category: "Resources" },
-    { unique_name: "/a1", name: "Arcane Steadfast", category: "Arcanes" },
-    { unique_name: "/a2", name: "Arcane Steadfast", category: "Arcanes" },
-  ];
-  const owner = (quantities: Record<string, number>) => ({ quantities, mastery: {}, subsumed: new Set<string>() });
+  const listed = (owned: Record<string, number>) =>
+    listedItems(
+      [
+        summary({ unique_name: "/pet", name: "Crescent Vulpaphyla", category: "Companions" }),
+        summary({ unique_name: "/res", name: "Crescent Vulpaphyla", category: "Resources" }),
+        summary({ unique_name: "/a1", name: "Arcane Steadfast", category: "Arcanes" }),
+        summary({ unique_name: "/a2", name: "Arcane Steadfast", category: "Arcanes" }),
+      ].map((i) => ({ ...i, owned: owned[i.unique_name] ?? 0 })),
+    ).map((i) => i.unique_name);
 
   it("lists every owned item of a shared name and one of a name you own none of", () => {
-    expect(listedItems(items, owner({ "/res": 2 })).map((i) => i.unique_name)).toEqual(["/res", "/a1"]);
-    expect(listedItems(items, owner({ "/pet": 1, "/res": 1, "/a2": 1 })).map((i) => i.unique_name)).toEqual(["/pet", "/res", "/a2"]);
+    expect(listed({ "/res": 2 })).toEqual(["/res", "/a1"]);
+    expect(listed({ "/pet": 1, "/res": 1, "/a2": 1 })).toEqual(["/pet", "/res", "/a2"]);
   });
 });

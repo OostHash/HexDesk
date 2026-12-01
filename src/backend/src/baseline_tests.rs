@@ -298,6 +298,42 @@ mod item_view {
     }
 
     #[test]
+    fn summaries_carry_ownership_mastery_and_market_slugs() {
+        let catalogue = build_catalogue();
+        let frame = catalogue
+            .list
+            .iter()
+            .find(|i| i.category == "Warframes")
+            .expect("a warframe")
+            .unique_name
+            .clone();
+        let other = catalogue
+            .list
+            .iter()
+            .find(|i| i.category == "Primary")
+            .expect("a primary")
+            .unique_name
+            .clone();
+        let holdings = Holdings {
+            quantities: HashMap::from([(frame.clone(), 1), (other.clone(), 2)]),
+            mastery: HashMap::from([(other.clone(), 30)]),
+            subsumed: std::collections::HashSet::from([frame.clone()]),
+            ..Holdings::default()
+        };
+        let slugs = HashMap::from([(other.clone(), "some_slug".to_string())]);
+
+        let summaries = hexdesk_data::item_summaries(catalogue.list.clone(), &holdings, &slugs);
+
+        assert_eq!(summaries.len(), catalogue.list.len());
+        let of = |id: &str| summaries.iter().find(|s| s.item.unique_name == id).unwrap();
+        assert_eq!(of(&frame).owned, 0, "a subsumed warframe counts as none");
+        assert!(of(&frame).subsumed);
+        assert_eq!(of(&other).owned, 2);
+        assert_eq!(of(&other).mastery, 30);
+        assert_eq!(of(&other).market_slug.as_deref(), Some("some_slug"));
+    }
+
+    #[test]
     fn an_unknown_item_has_an_empty_view() {
         let catalogue = build_catalogue();
         let view = item_view(&catalogue, &Holdings::default(), "/Not/In/The/Catalogue");

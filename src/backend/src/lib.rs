@@ -72,6 +72,7 @@ mod worldstate;
 /// Built once at startup before the Tauri builder, then moved into `AppState`.
 struct InitialState {
     catalogue: hexdesk_catalogue::Catalogue,
+    player: hexdesk_player::PlayerState,
     quantities: HashMap<String, i64>,
     unique: HashMap<String, i64>,
     mods: HashMap<String, hexdesk_blob::ModCount>,
@@ -132,6 +133,7 @@ fn load_initial_state(paths: InitialCachePaths<'_>) -> InitialState {
 
     InitialState {
         catalogue,
+        player,
         quantities,
         unique,
         mods,
@@ -388,6 +390,7 @@ pub fn run() {
             prices: Arc::new(Mutex::new(pricing::load_store(&prices_path))),
             prices_path,
             worldstate: worldstate::Published::new(&cache_dir),
+            player: std::sync::RwLock::new(Arc::new(initial.player)),
             corrections: initial.corrections,
             force_pid_check: Arc::new(AtomicBool::new(false)),
             game_running: Arc::new(AtomicBool::new(false)),
@@ -401,6 +404,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             catalogue::get_all_items,
             item_details::get_item_view,
+            item_details::get_item_summaries,
             item_details::get_card_meta,
             catalogue::get_items_by_paths,
             catalogue::get_current_quantities,

@@ -1,6 +1,6 @@
 //! What the player owns, as the views read it.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::Serialize;
 
@@ -19,6 +19,10 @@ pub struct Holdings {
     pub quantities: HashMap<String, i64>,
     /// Mods, arcanes and rivens with their copies by rank.
     pub mods: HashMap<String, Copies>,
+    /// Item rank reached for mastery, for items above rank 0.
+    pub mastery: HashMap<String, u32>,
+    /// Warframes fed to the Helminth.
+    pub subsumed: HashSet<String>,
 }
 
 impl Holdings {

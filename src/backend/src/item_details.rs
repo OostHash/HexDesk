@@ -1,10 +1,10 @@
-//! Commands for item cards and the item window: card facts of mods and
-//! arcanes, and the item window's view of one item
-//! (`src/backend/crates/data`).
+//! Commands for item cards, the item window and the lists: card facts of
+//! mods and arcanes, the view of one item and the summaries of every listed
+//! item (`src/backend/crates/data`).
 
 use std::collections::HashMap;
 
-use hexdesk_data::{Copies, Holdings, ItemView};
+use hexdesk_data::{Copies, Holdings, ItemSummary, ItemView};
 use hexdesk_items::CardMeta;
 use tauri::State;
 
@@ -47,7 +47,20 @@ fn holdings(state: &AppState) -> Holdings {
             (path.clone(), copies)
         })
         .collect();
-    Holdings { quantities, mods }
+    let player = state.player();
+    let mastery = player
+        .items
+        .iter()
+        .filter(|(_, item)| item.mastery_rank > 0)
+        .map(|(id, item)| (id.to_string(), item.mastery_rank))
+        .collect();
+    let subsumed = player.consumed_suits().into_iter().collect();
+    Holdings {
+        quantities,
+        mods,
+        mastery,
+        subsumed,
+    }
 }
 
 /// One item as the item window shows it: details, copies owned, the relics
@@ -55,4 +68,20 @@ fn holdings(state: &AppState) -> Holdings {
 #[tauri::command]
 pub(crate) fn get_item_view(unique_name: String, state: State<'_, AppState>) -> ItemView {
     hexdesk_data::item_view(&state.catalogue(), &holdings(&state), &unique_name)
+}
+
+/// Every item the lists show, with what the player owns of it and its
+/// market slug.
+#[tauri::command]
+pub(crate) fn get_item_summaries(state: State<'_, AppState>) -> Vec<ItemSummary> {
+    let slugs: HashMap<String, String> =
+        crate::market::entries(&state.catalogue(), &state.market())
+            .into_iter()
+            .filter_map(|(id, entry)| entry.item.map(|item| (id, item.slug)))
+            .collect();
+    hexdesk_data::item_summaries(
+        crate::catalogue::listed_items(&state),
+        &holdings(&state),
+        &slugs,
+    )
 }

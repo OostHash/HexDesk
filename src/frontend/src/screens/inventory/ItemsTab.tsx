@@ -1,12 +1,10 @@
 import { ChevronDown, Hammer, Layers, PackageOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
-import { useBulkPrices, useChangeLog, useCrafting, useItemListStatus, useModCounts, useOwnership } from "../../api/inventory";
+import { useBulkPrices, useChangeLog, useCrafting, useItemListStatus } from "../../api/inventory";
 import { useFilterPresets } from "../../api/presets";
-import { useCardMeta } from "../../api/items";
-import { useCatalogList, useMarketItems } from "../../api/market";
+import { summariesOf, useCardMeta, useItemSummaries } from "../../api/items";
 import { cardSubline, itemRows, limitRows, rankRows } from "../../domain/items";
-import { slugOf } from "../../domain/market";
 import { openItemInfo } from "../../state/itemInfo";
 import { openItemWindow } from "../../state/itemWindow";
 import { useSaveSettings, useSettings } from "../../api/settings";
@@ -25,7 +23,7 @@ import {
   recentDelta,
   toggleRank,
   visibleItems,
-  type InventoryCatalogItem,
+  type ItemSummary,
   type InventoryFilters,
   type InventoryRow,
   type ModRankFilter,
@@ -81,16 +79,13 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 
 /** The Items tab of Inventory: every catalogue item with your quantity, by category. */
 export function ItemsTab() {
-  const catalog = useCatalogList();
-  const catalogPending = catalog.isPending;
-  const { ownership, isPending: ownPending } = useOwnership();
+  const summaries = useItemSummaries();
+  const catalogPending = summaries.isPending;
   const { prices, status: priceStatus } = useBulkPrices();
   const changes = useChangeLog().data ?? EMPTY_CHANGES;
-  const mods = useModCounts();
   const crafting = useCrafting();
   const baseUrl = useImageBaseUrl();
   const cardMeta = useCardMeta();
-  const market = useMarketItems();
   const listStatus = useItemListStatus();
   const { data: settings } = useSettings();
   const saveSettings = useSaveSettings();
@@ -110,20 +105,20 @@ export function ItemsTab() {
     setFilters({ ...filters, ...patch });
   };
 
-  const items = useMemo(() => listedItems((catalog.data ?? []) as InventoryCatalogItem[], ownership), [catalog.data, ownership]);
+  const items = useMemo(() => listedItems(summariesOf(summaries.data)), [summaries.data]);
   const recentFrom = recentSince(recentWindowFrom(settings?.recentWindow), nowSec, APP_STARTED_AT);
   const lastChanged = useMemo(() => lastChangedMap(changes, recentFrom), [changes, recentFrom]);
   const { rows } = useMemo(
-    () => visibleItems(filters, { items, own: ownership, prices, lastChanged, mods }, fallbackSort),
-    [filters, items, ownership, prices, lastChanged, mods, fallbackSort],
+    () => visibleItems(filters, { items, prices, lastChanged }, fallbackSort),
+    [filters, items, prices, lastChanged, fallbackSort],
   );
   // Pages of the size chosen in the toolbar; new filters start at page 1 again.
   const [pageSize, setPageSize] = usePageSize("inventory");
   const pager = usePage(rows.length, pageSize, filters);
   const scroller = useScrollTopOn(pager.page);
   const pageRows = useMemo(() => rows.slice(pager.start, pager.end), [rows, pager.start, pager.end]);
-  const counts = useMemo(() => categoryCounts(items, ownership), [items, ownership]);
-  const ranks = useMemo(() => availableRanks(mods), [mods]);
+  const counts = useMemo(() => categoryCounts(items), [items]);
+  const ranks = useMemo(() => availableRanks(items), [items]);
   const favoriteList = settings?.favorites;
   const favorites = useMemo(() => new Set(Array.isArray(favoriteList) ? (favoriteList as string[]) : []), [favoriteList]);
   const buildingByItem = useMemo(() => new Map(crafting.map((c) => [c.unique_name, c.item_name])), [crafting]);
@@ -132,7 +127,7 @@ export function ItemsTab() {
     const next = favorites.has(id) ? [...favorites].filter((f) => f !== id) : [...favorites, id];
     saveSettings.mutate({ favorites: next });
   };
-  const openInfo = (item: InventoryCatalogItem) => {
+  const openInfo = (item: ItemSummary) => {
     openItemInfo({ uniqueName: item.unique_name, name: item.name, imageName: item.image_name ?? null, category: item.category });
   };
   const cardFor = (row: InventoryRow): ItemCardProps => {
@@ -140,7 +135,7 @@ export function ItemsTab() {
     const meta = cardMeta[item.unique_name];
     const building = buildingByItem.has(item.unique_name);
     const recent = recentDelta(changes, item.unique_name, recentFrom, nowSec);
-    const slug = slugOf(market, item.unique_name);
+    const slug = item.market_slug;
     const ranked = item.category === "Mods" || item.category === "Arcanes";
     return {
       name: item.name,
@@ -167,7 +162,7 @@ export function ItemsTab() {
       },
       badges: recent ? <ChangeBadge recent={recent} /> : undefined,
       recent,
-      rows: limitRows(ranked ? rankRows(mods[item.unique_name]?.by_rank, meta?.max_rank) : itemRows(item, mastery, building)),
+      rows: limitRows(ranked ? rankRows(item.copies?.by_rank, meta?.max_rank) : itemRows(item, mastery, building)),
     };
   };
 
@@ -250,7 +245,7 @@ export function ItemsTab() {
   ];
 
   // List view: the table fills the area below the toolbar and scrolls itself (sticky header).
-  const tableMode = view === "list" && !(catalogPending || ownPending) && rows.length > 0;
+  const tableMode = view === "list" && !catalogPending && rows.length > 0;
   return (
     <ItemImagesContext value={showImages}>
       <div className="flex min-h-0 flex-1">
@@ -435,7 +430,7 @@ export function ItemsTab() {
           </div>
 
           <div ref={scroller} className={cn("flex min-h-0 flex-1 flex-col", tableMode ? "" : "gap-3 overflow-y-auto p-4")}>
-            {catalogPending || ownPending ? (
+            {catalogPending ? (
               <ul aria-busy="true" className={CARD_GRID} style={cardGridStyle(11, cardScale)}>
                 {Array.from({ length: 12 }, (_, i) => (
                   <li key={i}>

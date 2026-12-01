@@ -388,6 +388,10 @@ fn process_blob(
     if let Err(error) = save_player_state(inventory_state_cache_path, &player) {
         hexdesk_diag::warn!(scanner, error = %error, "Player state could not be stored");
     }
+    *app.state::<AppState>()
+        .player
+        .write()
+        .unwrap_or_else(|e| e.into_inner()) = std::sync::Arc::new(player);
 
     // Snapshot previous full inventory (known + uniques + mods) for change detection.
     let prev_all: HashMap<String, i64> = {

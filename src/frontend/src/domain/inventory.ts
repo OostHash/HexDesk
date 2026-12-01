@@ -1,4 +1,3 @@
-import type { Ownership } from "./completionist.ts";
 import type { PresetCodec } from "./filterPresets.ts";
 import type { CatalogItem } from "./relics.ts";
 import { matchesTerms, splitSearchTerms } from "./relics.ts";
@@ -125,8 +124,21 @@ export type InventoryCatalogItem = CatalogItem & { tradeable_wfm?: boolean | nul
 /** Scanner mod counts: uniqueName → { total, by_rank }. */
 export type ModCounts = Readonly<Record<string, { total: number; by_rank: Readonly<Record<string, number>> }>>;
 
+/** One listed item with what the player owns of it, composed by the backend (get_item_summaries). */
+export type ItemSummary = InventoryCatalogItem & {
+  /** Copies owned; 0 for a subsumed warframe. */
+  owned: number;
+  /** Item rank reached for mastery. */
+  mastery: number;
+  subsumed: boolean;
+  /** Copies by rank of an owned mod, arcane or riven. */
+  copies: { total: number; by_rank: Readonly<Record<string, number>> } | null;
+  /** Null when warframe.market does not list the item. */
+  market_slug: string | null;
+};
+
 export type InventoryRow = {
-  item: InventoryCatalogItem;
+  item: ItemSummary;
   qty: number;
   plat: number | null;
   ducats: number | null;
@@ -134,13 +146,11 @@ export type InventoryRow = {
 };
 
 export type InventoryContext = {
-  items: readonly InventoryCatalogItem[];
-  own: Ownership;
+  items: readonly ItemSummary[];
   /** Market prices by unique name; null while loading or unavailable. */
   prices: ReadonlyMap<string, number> | null;
   /** uniqueName → last change (seconds). */
   lastChanged: Readonly<Record<string, number>>;
-  mods: ModCounts;
 };
 
 const isModLike = (category: string) => category === "Mods" || category === "Arcanes";
@@ -159,8 +169,8 @@ export function effectiveSort(f: InventoryFilters, pricesReady: boolean, fallbac
  * name (a companion and the resource it is caught as, skin variants): every
  * one you own is listed, and of a name you own none of, only the first.
  */
-export function listedItems<T extends CatalogItem>(items: readonly T[], own: Ownership): T[] {
-  const owned = (item: T) => (own.quantities[item.unique_name] ?? 0) > 0;
+export function listedItems(items: readonly ItemSummary[]): ItemSummary[] {
+  const owned = (item: ItemSummary) => item.owned > 0;
   const ownedNames = new Set(items.filter(owned).map((i) => i.name.toLowerCase()));
   const seen = new Set<string>();
   return items.filter((item) => {
@@ -181,7 +191,7 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
     if (item.name === "Blueprint") continue;
     if (f.category !== "all" && item.category !== f.category) continue;
     if (!matchesTerms(terms, item.name)) continue;
-    const qty = ctx.own.subsumed.has(item.unique_name) ? 0 : (ctx.own.quantities[item.unique_name] ?? 0);
+    const qty = item.owned;
     if (f.filterOwned && qty === 0) continue;
     if (f.filterRecent && ctx.lastChanged[item.unique_name] === undefined) continue;
     if (f.filterPrime && !item.name.includes("Prime") && (item.vaulted ?? null) === null) continue;
@@ -198,11 +208,11 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
       continue;
     }
     if (f.filterRank.length > 0 && isModLike(item.category)) {
-      const counts = ctx.mods[item.unique_name];
+      const counts = item.copies;
       if (!counts) continue;
       if (!f.filterRank.some((r) => (counts.by_rank[r === "unranked" ? "0" : String(r)] ?? 0) > 0)) continue;
     }
-    rows.push({ item, qty, plat, ducats, mastery: ctx.own.mastery[item.unique_name] ?? 0 });
+    rows.push({ item, qty, plat, ducats, mastery: item.mastery });
   }
   const byName = (a: InventoryRow, b: InventoryRow) => a.item.name.localeCompare(b.item.name);
   const ratio = (r: InventoryRow) => ducatsPerPlat(r.ducats, r.plat) ?? 0;
@@ -235,15 +245,12 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
 }
 
 /** Owned and total per category; "all" counts everything. */
-export function categoryCounts(
-  items: readonly InventoryCatalogItem[],
-  own: Ownership,
-): { owned: Record<string, number>; total: Record<string, number> } {
+export function categoryCounts(items: readonly ItemSummary[]): { owned: Record<string, number>; total: Record<string, number> } {
   const owned: Record<string, number> = { all: 0 };
   const total: Record<string, number> = { all: items.length };
   for (const item of items) {
     total[item.category] = (total[item.category] ?? 0) + 1;
-    if ((own.quantities[item.unique_name] ?? 0) > 0) {
+    if (item.owned > 0) {
       owned.all = (owned.all ?? 0) + 1;
       owned[item.category] = (owned[item.category] ?? 0) + 1;
     }
@@ -251,11 +258,11 @@ export function categoryCounts(
   return { owned, total };
 }
 
-/** Ranks above 0 that any scanned mod has, for the rank filter. */
-export function availableRanks(mods: ModCounts): number[] {
+/** Ranks above 0 that any owned mod has, for the rank filter. */
+export function availableRanks(items: readonly ItemSummary[]): number[] {
   const set = new Set<number>();
-  for (const m of Object.values(mods))
-    for (const [rank, count] of Object.entries(m.by_rank)) if (Number(rank) > 0 && count > 0) set.add(Number(rank));
+  for (const item of items)
+    for (const [rank, count] of Object.entries(item.copies?.by_rank ?? {})) if (Number(rank) > 0 && count > 0) set.add(Number(rank));
   return [...set].sort((a, b) => a - b);
 }
 

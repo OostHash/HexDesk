@@ -1,8 +1,8 @@
 import type { CommandArgs, CommandName, CommandResult } from "../../api/commands";
 import { resolveFixture, type Fixture, type Scenario } from "./scenario";
-import { OWNED_QUANTITIES, researchLabStores, savedInventory, syndicateStores, weaponCatalog } from "./completionist";
-import { allItems, primeSets, RELIC_QUANTITIES, relicList, wfmItems, wfmPrices } from "./relics";
-import { craftableItems, FOUNDRY_QUANTITIES, FOUNDRY_RELICS, recipesBulk, relicDrops } from "./foundry";
+import { CONSUMED_SUITS, MASTERY, OWNED_QUANTITIES, researchLabStores, savedInventory, syndicateStores, weaponCatalog } from "./completionist";
+import { allItems, primeSets, RELIC_MASTERY, RELIC_QUANTITIES, relicList, wfmItems, wfmPrices } from "./relics";
+import { craftableItems, FOUNDRY_MASTERY, FOUNDRY_QUANTITIES, FOUNDRY_RELICS, recipesBulk, relicDrops } from "./foundry";
 import {
   createOrder,
   itemInfo,
@@ -17,7 +17,7 @@ import {
 import { rivenFixtures } from "./rivens";
 import { statisticsFixtures } from "./statistics";
 import { tradingFixtures } from "./trading";
-import { changeLog, INVENTORY_ITEMS, INVENTORY_QUANTITIES, itemListStatus, itemPrices, MOD_COUNTS } from "./inventory";
+import { changeLog, INVENTORY_ITEMS, INVENTORY_MASTERY, INVENTORY_QUANTITIES, itemListStatus, itemPrices, MOD_COUNTS } from "./inventory";
 import { appFixtures } from "./app";
 import { cardMeta, itemDetails } from "./items";
 import { overlayFixtures } from "./overlays";
@@ -26,6 +26,8 @@ import { loadSettings, saveSettings, setOcrModels } from "./settings";
 import { worldstate } from "./worldstate";
 import { relicSources } from "../../domain/relics";
 import type { ItemView } from "../../domain/items";
+import type { ItemSummary } from "../../domain/inventory";
+import type { MarketEntry } from "../../domain/market";
 
 type Fixtures = { [C in CommandName]: Fixture<CommandResult<C>, CommandArgs<C>> };
 
@@ -39,10 +41,44 @@ const QUANTITIES: Readonly<Record<string, number>> = {
   ...MARKET_QUANTITIES,
 };
 
+const CATALOGUE = () => [...allItems.default(undefined), ...INVENTORY_ITEMS, ...FOUNDRY_RELICS, ...MARKET_ITEMS];
+
+/** The backend finds market items by game path; the fixtures have none, so they match by name here. */
+function marketEntries(): Record<string, MarketEntry> {
+  const listed = new Map(
+    [...wfmItems.default(undefined), ...MARKET_WFM_ITEMS].map((w) => [w.item_name, { id: w.id, slug: w.url_name, name: w.item_name }]),
+  );
+  return Object.fromEntries(
+    CATALOGUE().flatMap((i) => {
+      const entry = { item: listed.get(i.name) ?? null, set: listed.get(`${i.name} Set`) ?? null };
+      return entry.item || entry.set ? [[i.unique_name, entry]] : [];
+    }),
+  );
+}
+
+/** The backend joins the list with ownership and market slugs; here the other fixtures do. */
+function itemSummaries(): ItemSummary[] {
+  const mastery: Record<string, number> = { ...MASTERY, ...RELIC_MASTERY, ...INVENTORY_MASTERY, ...FOUNDRY_MASTERY };
+  const market = marketEntries();
+  return CATALOGUE().map((item) => {
+    const id = item.unique_name;
+    const copies = MOD_COUNTS[id];
+    const subsumed = CONSUMED_SUITS.includes(id);
+    return {
+      ...item,
+      owned: subsumed ? 0 : Math.max(QUANTITIES[id] ?? 0, copies?.total ?? 0),
+      mastery: mastery[id] ?? 0,
+      subsumed,
+      copies: copies && copies.total > 0 ? { total: copies.total, by_rank: copies.by_rank } : null,
+      market_slug: market[id]?.item?.slug ?? null,
+    };
+  });
+}
+
 /** The backend composes the view from the catalogue and ownership; here from the other fixtures. */
 function itemView(uniqueName: string): ItemView {
   const details = itemDetails.default({ uniqueName });
-  const catalog = [...allItems.default(undefined), ...INVENTORY_ITEMS, ...FOUNDRY_RELICS, ...MARKET_ITEMS];
+  const catalog = CATALOGUE();
   const copies = MOD_COUNTS[uniqueName];
   const own = { quantities: QUANTITIES, mastery: {}, subsumed: new Set<string>() };
   const crafting = details && "crafting" in details ? details.crafting : null;
@@ -84,6 +120,7 @@ export const fixtures: Fixtures = {
   get_img_cache_dir: { default: () => "" },
   get_all_items: { default: (args) => [...allItems.default(args), ...INVENTORY_ITEMS, ...FOUNDRY_RELICS, ...MARKET_ITEMS], empty: () => [] },
   get_card_meta: cardMeta,
+  get_item_summaries: { default: () => itemSummaries(), empty: () => [] },
   get_item_view: {
     default: ({ uniqueName }) => itemView(uniqueName),
     empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [] }),
@@ -94,19 +131,7 @@ export const fixtures: Fixtures = {
   wfm_get_cached_prices: { default: (args) => ({ ...wfmPrices.default(args), ...MARKET_PRICES }), empty: () => ({}) },
   get_item_prices: itemPrices,
   get_market_items: {
-    // The backend finds market items by game path; the fixtures have none, so they match by name here.
-    default: (args) => {
-      const listed = new Map(
-        [...wfmItems.default(args), ...MARKET_WFM_ITEMS].map((w) => [w.item_name, { id: w.id, slug: w.url_name, name: w.item_name }]),
-      );
-      const catalogue = [...allItems.default(args), ...INVENTORY_ITEMS, ...FOUNDRY_RELICS, ...MARKET_ITEMS];
-      return Object.fromEntries(
-        catalogue.flatMap((i) => {
-          const entry = { item: listed.get(i.name) ?? null, set: listed.get(`${i.name} Set`) ?? null };
-          return entry.item || entry.set ? [[i.unique_name, entry]] : [];
-        }),
-      );
-    },
+    default: () => marketEntries(),
     empty: () => ({}),
   },
   get_change_log: changeLog,

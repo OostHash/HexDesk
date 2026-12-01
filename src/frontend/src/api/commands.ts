@@ -4,7 +4,7 @@ import type { FoundryItem, RecipeComponent } from "../domain/foundry";
 import type { CacheStatuses } from "../domain/cache";
 import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
-import type { ChangeEntry } from "../domain/inventory";
+import type { ChangeEntry, ItemSummary } from "../domain/inventory";
 import type { CardMeta, ItemView } from "../domain/items";
 import type { MarketEntry, PrimeSet, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
 import type { CatalogItem, RelicDrop } from "../domain/relics";
@@ -43,6 +43,7 @@ export interface CommandMap {
   get_card_meta: { args: undefined; result: Record<string, CardMeta> };
   /** Details of one mod or arcane; null for other items. */
   get_item_view: { args: { uniqueName: string }; result: ItemView };
+  get_item_summaries: { args: undefined; result: ItemSummary[] };
   /** Raw drop tables JSON; force re-downloads. */
   get_relics: { args: undefined; result: RelicDrop[] };
   get_prime_sets: { args: undefined; result: PrimeSet[] };

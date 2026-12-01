@@ -17,7 +17,9 @@ use crate::{cache, wfcd};
 
 use crate::monitor::CraftingJob;
 
-fn get_all_items_inner(state: &AppState) -> Vec<CatalogItem> {
+/// The catalogue list, with the blueprints the player owns that the
+/// catalogue only knows by path.
+pub(crate) fn listed_items(state: &AppState) -> Vec<CatalogItem> {
     let catalogue = state.catalogue();
     let owned_paths: Vec<String> = state
         .current_quantities
@@ -34,7 +36,7 @@ fn get_all_items_inner(state: &AppState) -> Vec<CatalogItem> {
 
 #[tauri::command]
 pub(crate) fn get_all_items(state: State<AppState>) -> Vec<CatalogItem> {
-    get_all_items_inner(&state)
+    listed_items(&state)
 }
 
 /// Return catalog items for the given unique-name paths plus all set-sibling items
@@ -42,7 +44,7 @@ pub(crate) fn get_all_items(state: State<AppState>) -> Vec<CatalogItem> {
 /// overlay so it never needs the full 19 000-item catalog at startup.
 #[tauri::command]
 pub(crate) fn get_items_by_paths(paths: Vec<String>, state: State<AppState>) -> Vec<CatalogItem> {
-    let all = get_all_items_inner(&state);
+    let all = listed_items(&state);
 
     let requested: std::collections::HashSet<ItemId> =
         paths.iter().map(|p| ItemId::from_path(p)).collect();

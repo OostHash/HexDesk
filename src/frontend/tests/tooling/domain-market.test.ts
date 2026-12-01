@@ -5,7 +5,6 @@ import {
   DEFAULT_MOD_FILTERS,
   ducatTotals,
   median48h,
-  modQty,
   prefillPrice,
   queueOrder,
   rankCopies,
@@ -26,7 +25,7 @@ import {
   type SetFilters,
   type SetContext,
 } from "../../src/domain/market.ts";
-import { DEFAULT_SELL_FROM } from "../../src/domain/inventory.ts";
+import { DEFAULT_SELL_FROM, type ItemSummary } from "../../src/domain/inventory.ts";
 import type { CatalogItem } from "../../src/domain/relics.ts";
 
 const own = (quantities: Record<string, number> = {}): Ownership => ({ quantities, mastery: {}, subsumed: new Set() });
@@ -217,10 +216,16 @@ describe("prime sets", () => {
 
 describe("mods", () => {
   const mods = { "/serration": { total: 3, by_rank: { "0": 1, "10": 2 } } };
+  const summarize = (i: CatalogItem): ItemSummary => ({
+    ...i,
+    owned: i.unique_name === "/serration" ? 3 : 0,
+    mastery: 0,
+    subsumed: false,
+    copies: i.unique_name === "/serration" ? mods["/serration"] : null,
+    market_slug: i.unique_name === "/grace" ? "arcane_grace" : null,
+  });
+  const summaries = catalog.map(summarize);
   const ctx = {
-    own: own({ "/serration": 1 }),
-    mods,
-    market: new Map([["/grace", { item: { id: "g", slug: "arcane_grace", name: "Arcane Grace" }, set: null }]]),
     prices: new Map([["arcane_grace", { sell_median: 30 }]]),
     meta: {
       "/serration": {
@@ -250,8 +255,7 @@ describe("mods", () => {
     },
   };
 
-  it("counts scanner copies and lists ranks highest first", () => {
-    expect(modQty(ctx.own, mods, "/serration")).toBe(3);
+  it("lists ranks with copies highest first", () => {
     expect(rankCopies(mods, "/serration")).toEqual([
       { rank: 10, count: 2 },
       { rank: 0, count: 1 },
@@ -259,7 +263,8 @@ describe("mods", () => {
   });
 
   it("filters by navigator group and ownership and sorts by price", () => {
-    const names = (patch: Partial<typeof DEFAULT_MOD_FILTERS>) => visibleMods(catalog, { ...DEFAULT_MOD_FILTERS, ...patch }, ctx).map((i) => i.name);
+    const names = (patch: Partial<typeof DEFAULT_MOD_FILTERS>) =>
+      visibleMods(summaries, { ...DEFAULT_MOD_FILTERS, ...patch }, ctx).map((i) => i.name);
     expect(names({})).toEqual(["Serration", "Arcane Grace"]);
     expect(names({ group: "arcanes" })).toEqual(["Arcane Grace"]);
     expect(names({ group: "mod-primary" })).toEqual(["Serration"]);
@@ -270,7 +275,8 @@ describe("mods", () => {
   });
 
   it("filters by rarity, polarity, traits and owned rank", () => {
-    const names = (patch: Partial<typeof DEFAULT_MOD_FILTERS>) => visibleMods(catalog, { ...DEFAULT_MOD_FILTERS, ...patch }, ctx).map((i) => i.name);
+    const names = (patch: Partial<typeof DEFAULT_MOD_FILTERS>) =>
+      visibleMods(summaries, { ...DEFAULT_MOD_FILTERS, ...patch }, ctx).map((i) => i.name);
     expect(names({ rarity: ["Legendary"] })).toEqual(["Arcane Grace"]);
     expect(names({ polarity: ["madurai"] })).toEqual(["Serration"]);
     expect(names({ traits: ["augment"] })).toEqual([]);
@@ -281,11 +287,11 @@ describe("mods", () => {
 
   it("lists rivens in their own group and counts each navigator group", () => {
     const riven = { unique_name: "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod", name: "Rifle Riven Mod", category: "Mods" };
-    const withRiven = [...catalog, riven];
+    const withRiven = [...summaries, summarize(riven)];
     const names = (group: string) => visibleMods(withRiven, { ...DEFAULT_MOD_FILTERS, group }, ctx).map((i) => i.name);
     expect(names("mod-riven")).toEqual(["Rifle Riven Mod"]);
     expect(names("mod-primary")).toEqual(["Serration"]);
-    const counts = modGroupCounts(withRiven, ctx);
+    const counts = modGroupCounts(withRiven, ctx.meta);
     expect(counts.total).toEqual({ all: 3, mods: 2, "mod-primary": 1, "mod-riven": 1, arcanes: 1, "arcane-warframe": 1 });
     expect(counts.owned).toEqual({ all: 1, mods: 1, "mod-primary": 1 });
   });

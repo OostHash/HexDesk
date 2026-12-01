@@ -1,13 +1,12 @@
 import { PackageOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useImageBaseUrl } from "../../api/catalog";
-import { useModCounts, useOwnership } from "../../api/inventory";
-import { prioritisePrice, useCatalogList, useLivePrices, useMarketItems, useQueuePrices } from "../../api/market";
-import { DEFAULT_MOD_FILTERS, modGroupCounts, modPresetCodec, modQty, priceOf, slugOf, visibleMods, type ModFilters } from "../../domain/market";
+import { prioritisePrice, useLivePrices, useQueuePrices } from "../../api/market";
+import { DEFAULT_MOD_FILTERS, modGroupCounts, modPresetCodec, priceOf, visibleMods, type ModFilters } from "../../domain/market";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
 import { cardSubline, limitRows, MOD_GROUPS, modDisplayName, rankRows } from "../../domain/items";
-import { useCardMeta } from "../../api/items";
+import { summariesOf, useCardMeta, useItemSummaries } from "../../api/items";
 import { useOwnedRivens, useWeaponNames } from "../../api/rivens";
 import { ownRivenCards, rivenGroupCount, rivenRows, veiledCounts, visibleRivens, type RivenEntry } from "../../domain/rivenCards";
 import type { CatalogItem } from "../../domain/relics";
@@ -16,7 +15,7 @@ import { useSaveSettings, useSettings } from "../../api/settings";
 import { openItemInfo } from "../../state/itemInfo";
 import { ItemCard } from "./ItemCard";
 import { ModFiltersPopover } from "./ModFiltersPopover";
-import { availableRanks } from "../../domain/inventory";
+import { availableRanks, type ItemSummary } from "../../domain/inventory";
 import { matchMod } from "../../domain/modSearch";
 import { Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
 import { SearchInput, Select } from "../../primitives/forms";
@@ -33,7 +32,7 @@ const SECTION_LABEL = { all: "All mods and arcanes", mods: "Mods", arcanes: "Arc
 const RIVEN_GROUP = "mod-riven";
 
 /** A card on the page: a catalogue mod or arcane, or an entry of the Rivens group. */
-type Entry = { kind: "mod"; item: CatalogItem } | RivenEntry;
+type Entry = { kind: "mod"; item: ItemSummary } | RivenEntry;
 
 const SORT_LABEL: Readonly<Record<ModFilters["sort"], string>> = {
   qty: "Most owned",
@@ -44,10 +43,7 @@ const SORT_LABEL: Readonly<Record<ModFilters["sort"], string>> = {
 
 /** Mods and arcanes with copies per rank and prices. Filters are local. */
 export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) {
-  const catalog = useCatalogList();
-  const { ownership: own } = useOwnership();
-  const mods = useModCounts();
-  const market = useMarketItems();
+  const summaries = useItemSummaries();
   const { prices } = useLivePrices();
   const baseUrl = useImageBaseUrl();
   const cardMeta = useCardMeta();
@@ -73,7 +69,8 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   };
   const presets = useFilterPresets(modPresetCodec, filters, replaceFilters, DEFAULT_MOD_FILTERS);
 
-  const all = useMemo(() => catalog.data ?? [], [catalog.data]);
+  const all = summariesOf(summaries.data);
+  const byId = useMemo(() => new Map(all.map((i) => [i.unique_name, i])), [all]);
   const ownedRivens = useOwnedRivens();
   const weaponNames = useWeaponNames();
   const rivenCards = useMemo(() => ownRivenCards(ownedRivens.data ?? [], weaponNames), [ownedRivens.data, weaponNames]);
@@ -82,9 +79,9 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   const rivenCtx = useMemo(
     () => ({
       meta: cardMeta,
-      price: (i: CatalogItem) => priceOf(prices, slugOf(market, i.unique_name)) ?? 0,
+      price: (i: CatalogItem) => priceOf(prices, byId.get(i.unique_name)?.market_slug ?? null) ?? 0,
     }),
-    [cardMeta, prices, market],
+    [cardMeta, prices, byId],
   );
   const isRivens = filters.group === RIVEN_GROUP;
   // Rivens are listed from the inventory, not the catalogue: see src/frontend/src/domain/rivenCards.ts.
@@ -92,15 +89,15 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
     (): Entry[] =>
       isRivens
         ? visibleRivens(all, rivenCards, veiled, filters, rivenCtx)
-        : visibleMods(all, filters, { own, mods, market, prices, meta: cardMeta }).map((item) => ({ kind: "mod", item })),
-    [isRivens, all, rivenCards, veiled, filters, rivenCtx, own, mods, market, prices, cardMeta],
+        : visibleMods(all, filters, { prices, meta: cardMeta }).map((item) => ({ kind: "mod", item })),
+    [isRivens, all, rivenCards, veiled, filters, rivenCtx, prices, cardMeta],
   );
-  const ranks = useMemo(() => availableRanks(mods), [mods]);
+  const ranks = useMemo(() => availableRanks(all), [all]);
   const counts = useMemo((): { owned: Record<string, number>; total: Record<string, number> } => {
-    const out = modGroupCounts(all, { own, mods, meta: cardMeta });
+    const out = modGroupCounts(all, cardMeta);
     const rivens = rivenGroupCount(visibleRivens(all, rivenCards, veiled, { ...DEFAULT_MOD_FILTERS, group: RIVEN_GROUP }, rivenCtx));
     return { owned: { ...out.owned, [RIVEN_GROUP]: rivens.owned }, total: { ...out.total, [RIVEN_GROUP]: rivens.total } };
-  }, [all, own, mods, cardMeta, rivenCards, veiled, rivenCtx]);
+  }, [all, cardMeta, rivenCards, veiled, rivenCtx]);
   const ownedCount = counts.owned[filters.group] ?? 0;
   const totalCount = counts.total[filters.group] ?? 0;
   const pageCount = Math.ceil(rows.length / pageSize);
@@ -108,7 +105,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   const scroller = useScrollTopOn(current);
   const pageItems = rows.slice(current * pageSize, (current + 1) * pageSize);
   useQueuePrices(
-    useMemo(() => pageItems.flatMap((e) => (e.kind === "riven" ? [] : (slugOf(market, e.item.unique_name) ?? []))), [pageItems, market]),
+    useMemo(() => pageItems.flatMap((e) => (e.kind === "riven" ? [] : (byId.get(e.item.unique_name)?.market_slug ?? []))), [pageItems, byId]),
   );
 
   const open = (t: MarketTarget) => {
@@ -215,7 +212,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
           </div>
 
           <div ref={scroller} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 lg:p-6">
-            {catalog.isPending ? (
+            {summaries.isPending ? (
               <ul aria-busy="true" className={CARD_GRID} style={cardGridStyle(10, cardScale)}>
                 {Array.from({ length: 12 }, (_, i) => (
                   <li key={i}>
@@ -253,10 +250,10 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                     );
                   }
                   const item = entry.item;
-                  const slug = slugOf(market, item.unique_name);
+                  const summary = byId.get(item.unique_name);
+                  const slug = summary?.market_slug ?? null;
                   const price = priceOf(prices, slug);
-                  const count =
-                    entry.kind === "veiled" ? Math.max(entry.count, modQty(own, mods, item.unique_name)) : modQty(own, mods, item.unique_name);
+                  const count = entry.kind === "veiled" ? Math.max(entry.count, summary?.owned ?? 0) : (summary?.owned ?? 0);
                   const meta = cardMeta[item.unique_name];
                   const imageName = item.image_name ?? null;
                   return (
@@ -287,7 +284,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                       onToggleFavorite={() => {
                         toggleFavorite(item.unique_name);
                       }}
-                      rows={limitRows(rankRows(mods[item.unique_name]?.by_rank, meta?.max_rank))}
+                      rows={limitRows(rankRows(summary?.copies?.by_rank, meta?.max_rank))}
                     />
                   );
                 })}

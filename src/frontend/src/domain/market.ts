@@ -1,7 +1,7 @@
 import type { Ownership } from "./completionist.ts";
 import { decodeFields, isBool, isString, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
 import type { RecipeComponent } from "./foundry.ts";
-import { sellFromFor, type ModCounts, type ModRankFilter, type SellFrom } from "./inventory.ts";
+import { sellFromFor, type ItemSummary, type ModCounts, type ModRankFilter, type SellFrom } from "./inventory.ts";
 import { matchMod } from "./modSearch.ts";
 import { inModGroup, isExilusMod, isIncomplete, modDisplayName, modGroups, type CardMeta } from "./items.ts";
 import type { CatalogItem } from "./relics.ts";
@@ -448,15 +448,15 @@ export const isModOrArcane = (i: CatalogItem) => i.category === "Mods" || i.cate
 
 /** Owned and total items per navigator entry of Mods & Arcanes. */
 export function modGroupCounts(
-  catalog: readonly CatalogItem[],
-  ctx: { own: Ownership; mods: ModCounts; meta: Readonly<Record<string, CardMeta>> },
+  catalog: readonly ItemSummary[],
+  meta: Readonly<Record<string, CardMeta>>,
 ): { owned: Record<string, number>; total: Record<string, number> } {
   const owned: Record<string, number> = {};
   const total: Record<string, number> = {};
   for (const i of catalog) {
     if (!isModOrArcane(i)) continue;
-    const has = modQty(ctx.own, ctx.mods, i.unique_name) > 0;
-    for (const key of modGroups(i, ctx.meta[i.unique_name])) {
+    const has = i.owned > 0;
+    for (const key of modGroups(i, meta[i.unique_name])) {
       total[key] = (total[key] ?? 0) + 1;
       if (has) owned[key] = (owned[key] ?? 0) + 1;
     }
@@ -464,19 +464,14 @@ export function modGroupCounts(
   return { owned, total };
 }
 
-/** Owned copies: the scanner's mod total counts too. */
-export const modQty = (own: Ownership, mods: ModCounts, id: string) => Math.max(own.quantities[id] ?? 0, mods[id]?.total ?? 0);
-
 export function visibleMods(
-  catalog: readonly CatalogItem[],
+  catalog: readonly ItemSummary[],
   f: ModFilters,
-  ctx: { own: Ownership; mods: ModCounts; market: MarketMap; prices: PriceMap; meta: Readonly<Record<string, CardMeta>> },
-): CatalogItem[] {
+  ctx: { prices: PriceMap; meta: Readonly<Record<string, CardMeta>> },
+): ItemSummary[] {
   const q = f.search.trim().toLowerCase();
-  const price = (i: CatalogItem) => {
-    return priceOf(ctx.prices, slugOf(ctx.market, i.unique_name)) ?? 0;
-  };
-  const count = (i: CatalogItem) => modQty(ctx.own, ctx.mods, i.unique_name);
+  const price = (i: ItemSummary) => priceOf(ctx.prices, i.market_slug) ?? 0;
+  const count = (i: ItemSummary) => i.owned;
   return catalog
     .filter((i) => {
       if (!isModOrArcane(i)) return false;
@@ -487,11 +482,11 @@ export function visibleMods(
       if (f.polarity.length > 0 && !f.polarity.includes(meta?.polarity ?? "")) return false;
       if (f.traits.length > 0 && !f.traits.some((t) => (t === "exilus" ? isExilusMod(meta) : meta?.augment === true))) return false;
       if (f.ranks.length > 0) {
-        const byRank = ctx.mods[i.unique_name]?.by_rank ?? {};
+        const byRank = i.copies?.by_rank ?? {};
         if (!f.ranks.some((r) => (byRank[r === "unranked" ? "0" : String(r)] ?? 0) > 0)) return false;
       }
       if (f.owned && count(i) === 0) return false;
-      if (f.incomplete && !isIncomplete(ctx.mods[i.unique_name]?.by_rank, meta?.max_rank)) return false;
+      if (f.incomplete && !isIncomplete(i.copies?.by_rank, meta?.max_rank)) return false;
       return true;
     })
     .sort((a, b) => {
