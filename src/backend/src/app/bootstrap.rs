@@ -4,11 +4,11 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
 use super::paths;
-use super::state::{load_corrections, AppState, CatalogueSnapshot, CorrectionEntry};
+use super::state::{load_corrections, AppState, CatalogueSnapshot, CorrectionEntry, Published};
 use crate::inventory_state::migrate_player_state;
 use crate::runtime;
 use crate::wfm::Wfm;
-use crate::{catalogue, ocr, pricing, rivens, wfcd, worldstate};
+use crate::{catalogue, ocr, pricing, rivens, wfcd};
 
 struct InitialState {
     catalogue: hexdesk_catalogue::Catalogue,
@@ -174,7 +174,7 @@ pub(super) fn state() -> AppState {
         pending_relic_rewards: Mutex::new(None),
         prices: Arc::new(Mutex::new(pricing::load_store(&prices_path))),
         prices_path,
-        worldstate: worldstate::Published::new(&cache_dir),
+        worldstate: Published::new(runtime::worldstate::stored_names(&cache_dir)),
         player: std::sync::RwLock::new(Arc::new(initial.player)),
         corrections: initial.corrections,
         force_pid_check: Arc::new(AtomicBool::new(false)),

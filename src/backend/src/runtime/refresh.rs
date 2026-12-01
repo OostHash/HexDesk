@@ -54,19 +54,19 @@ const TASKS: &[Task] = &[
         name: "worldstate",
         interval: Duration::from_secs(55),
         due_at_launch: true,
-        run: crate::worldstate::refresh_worldstate,
+        run: crate::runtime::worldstate::refresh_worldstate,
     },
     Task {
         name: "worldstate-names",
         interval: Duration::from_secs(24 * 3600),
         due_at_launch: true,
-        run: crate::worldstate::refresh_worldstate_names,
+        run: crate::runtime::worldstate::refresh_worldstate_names,
     },
     Task {
         name: "news",
         interval: Duration::from_secs(30 * 60),
         due_at_launch: true,
-        run: crate::worldstate::refresh_news,
+        run: crate::runtime::worldstate::refresh_news,
     },
     Task {
         name: "bulk-prices",

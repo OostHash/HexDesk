@@ -10,7 +10,7 @@ pub(crate) mod state;
 
 use crate::{
     captures, catalogue, commands, diagnostics, image_cache, monitor, ocr, overlay_key, overlays,
-    pricing, rivens, wfm_queue, wfm_top, windows, worldstate,
+    pricing, rivens, wfm_queue, wfm_top, windows,
 };
 
 pub(crate) fn run() {
@@ -105,7 +105,7 @@ pub(crate) fn run() {
             rivens::get_weapon_dispositions,
             commands::catalogue::get_syndicate_stores,
             commands::catalogue::get_research_lab_stores,
-            worldstate::fetch_worldstate,
+            commands::worldstate::fetch_worldstate,
             windows::overlays::get_warframe_window_rect,
             overlays::reward::get_pending_relic_rewards,
             diagnostics::log_relic_fe,

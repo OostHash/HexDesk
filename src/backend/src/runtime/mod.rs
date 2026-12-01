@@ -3,3 +3,4 @@
 pub(crate) mod market;
 pub(crate) mod observation;
 pub(crate) mod refresh;
+pub(crate) mod worldstate;

@@ -29,7 +29,6 @@ mod wfm;
 mod wfm_queue;
 mod wfm_top;
 mod windows;
-mod worldstate;
 
 pub fn run() {
     app::run();

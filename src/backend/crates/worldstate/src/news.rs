@@ -1,5 +1,10 @@
 //! The official announcements on Steam.
 
+/// Whether `answer` is a Steam `GetNewsForApp` answer that lists news.
+pub fn is_news(answer: &serde_json::Value) -> bool {
+    answer["appnews"]["newsitems"].is_array()
+}
+
 /// The news items of a Steam `GetNewsForApp` answer: official announcements
 /// only, in the shape the frontend expects.
 pub fn parse_news(answer: &serde_json::Value) -> Vec<serde_json::Value> {
@@ -23,4 +28,17 @@ pub fn parse_news(answer: &serde_json::Value) -> Vec<serde_json::Value> {
             })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn only_an_answer_with_a_news_list_is_news() {
+        assert!(is_news(&json!({ "appnews": { "newsitems": [] } })));
+        assert!(!is_news(&json!({ "appnews": { "newsitems": "none" } })));
+        assert!(!is_news(&json!({})));
+    }
 }

@@ -97,7 +97,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `wfm_queue.rs` | move | Implements price-fetch queues, worker startup, caching, and commands. | Market query service in `hexdesk-market`; supervisor in `runtime/market.rs`; thin commands in `commands/market.rs`. |
 | `wfm_top.rs` | move | Implements top-item scan, progress, image backfill, disk cache, refresh, and command. | `hexdesk-market`/`hexdesk-data`; thin adapter in `commands/market.rs`. |
 | `windows/state.rs` | keep | Persists and restores Tauri window geometry using platform monitor data. | Remains the window-state integration, delegating pure placement to `hexdesk-platform`. |
-| `worldstate.rs` | move | Owns worldstate/name/news fetching, storage, cache status, publication, and command. | `hexdesk-worldstate` plus cache service; thin adapter in `commands/worldstate.rs`. |
+| ~~`worldstate.rs`~~ | move | Completed: the command lives in `commands/worldstate.rs`, refresh and names storage in `runtime/worldstate.rs`, and the in-memory published state in `app/state.rs`; the news answer check moved to `hexdesk-worldstate`. | `hexdesk-worldstate` plus cache service; thin adapter in `commands/worldstate.rs`. |
 
 ## Compatibility and duplicate state
 

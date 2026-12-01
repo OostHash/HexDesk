@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use hexdesk_catalogue::Catalogue;
 pub use hexdesk_catalogue::CorrectionEntry;
 use hexdesk_market::MarketIndex;
+use hexdesk_worldstate::Names;
 
 use crate::monitor::CraftingJob;
 use crate::wfm::Wfm;
@@ -17,6 +18,47 @@ const BUNDLED_CORRECTIONS: &str = include_str!("../../resources/corrections.json
 pub(crate) fn load_corrections(user_path: &std::path::Path) -> HashMap<String, CorrectionEntry> {
     let user = std::fs::read_to_string(user_path).ok();
     hexdesk_catalogue::merge_corrections(BUNDLED_CORRECTIONS, user.as_deref())
+}
+
+/// The worldstate, its names and the news as last fetched.
+#[derive(Default)]
+pub(crate) struct Published {
+    raw: RwLock<Option<Arc<serde_json::Value>>>,
+    names: RwLock<Arc<Names>>,
+    news: RwLock<Option<Arc<serde_json::Value>>>,
+}
+
+impl Published {
+    pub(crate) fn new(names: Names) -> Published {
+        Published {
+            names: RwLock::new(Arc::new(names)),
+            ..Published::default()
+        }
+    }
+
+    pub(crate) fn raw(&self) -> Option<Arc<serde_json::Value>> {
+        self.raw.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub(crate) fn names(&self) -> Arc<Names> {
+        Arc::clone(&self.names.read().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    pub(crate) fn news(&self) -> Option<Arc<serde_json::Value>> {
+        self.news.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    pub(crate) fn publish_raw(&self, raw: serde_json::Value) {
+        *self.raw.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(raw));
+    }
+
+    pub(crate) fn publish_news(&self, news: serde_json::Value) {
+        *self.news.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(news));
+    }
+
+    pub(crate) fn publish_names(&self, names: Names) {
+        *self.names.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(names);
+    }
 }
 
 pub struct AppState {
@@ -65,7 +107,7 @@ pub struct AppState {
     pub prices_path: PathBuf,
     pub player: RwLock<Arc<hexdesk_player::PlayerState>>,
     /// Published worldstate, names and news.
-    pub worldstate: crate::worldstate::Published,
+    pub worldstate: Published,
     pub corrections: HashMap<String, CorrectionEntry>,
     /// Wakes the game-process watcher before its scheduled check.
     pub force_pid_check: Arc<AtomicBool>,

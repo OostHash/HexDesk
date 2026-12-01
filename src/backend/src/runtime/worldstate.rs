@@ -1,49 +1,15 @@
-//! The worldstate the Timers screen, the Modular window and the fissure
-//! alerts show: fetched and published by the refresh tasks, parsed for each
-//! request at the current time. Parsing lives in `src/backend/crates/worldstate`.
+//! Fetching and refreshing the worldstate, its names and the Steam news.
 
 use std::path::Path;
-use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use hexdesk_data::{Fetched, Source};
 use hexdesk_worldstate::Names;
 use serde_json::Value;
-use tauri::{Emitter, Manager, State};
+use tauri::{Emitter, Manager};
 
 use crate::app::state::AppState;
 use crate::app::{clock, events};
-
-/// The worldstate, its names and the news as last fetched.
-#[derive(Default)]
-pub(crate) struct Published {
-    raw: RwLock<Option<Arc<Value>>>,
-    names: RwLock<Arc<Names>>,
-    news: RwLock<Option<Arc<Value>>>,
-}
-
-impl Published {
-    /// Starts with the names stored in `cache_dir`, so they are known before
-    /// the first fetch and when it fails.
-    pub(crate) fn new(cache_dir: &Path) -> Published {
-        Published {
-            names: RwLock::new(Arc::new(stored_names(cache_dir))),
-            ..Published::default()
-        }
-    }
-
-    fn raw(&self) -> Option<Arc<Value>> {
-        self.raw.read().unwrap_or_else(|e| e.into_inner()).clone()
-    }
-
-    fn names(&self) -> Arc<Names> {
-        Arc::clone(&self.names.read().unwrap_or_else(|e| e.into_inner()))
-    }
-
-    fn news(&self) -> Option<Arc<Value>> {
-        self.news.read().unwrap_or_else(|e| e.into_inner()).clone()
-    }
-}
 
 /// A stored WFCD names file: the body and the ETag it came with.
 struct NamesFile {
@@ -72,7 +38,7 @@ fn read_json(path: &Path) -> Value {
 }
 
 /// The names stored in `cache_dir`; empty for a file that is missing.
-fn stored_names(cache_dir: &Path) -> Names {
+pub(crate) fn stored_names(cache_dir: &Path) -> Names {
     Names::new(
         &read_json(&cache_dir.join(LANGUAGES.body)),
         &read_json(&cache_dir.join(SOL_NODES.body)),
@@ -122,11 +88,7 @@ pub fn refresh_worldstate(app: &tauri::AppHandle, _force: bool) -> Result<(), St
         }
         Err(e) => return failed(&state, "worldstate", had_data, e),
     };
-    *state
-        .worldstate
-        .raw
-        .write()
-        .unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(raw));
+    state.worldstate.publish_raw(raw);
     set_status(&state, "worldstate", Source::Refreshed, None);
     let _ = app.emit(events::WORLDSTATE_UPDATED, ());
     Ok(())
@@ -140,16 +102,12 @@ pub fn refresh_news(app: &tauri::AppHandle, _force: bool) -> Result<(), String> 
         &hexdesk_worldstate::api::news().url,
         Some(NEWS_TIMEOUT),
     ) {
-        Ok(answer) if answer["appnews"]["newsitems"].is_array() => answer,
+        Ok(answer) if hexdesk_worldstate::is_news(&answer) => answer,
         Ok(_) => return failed(&state, "news", had_data, "the answer lists no news".into()),
         Err(e) => return failed(&state, "news", had_data, e),
     };
     let news = Value::from(hexdesk_worldstate::parse_news(&answer));
-    *state
-        .worldstate
-        .news
-        .write()
-        .unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(news));
+    state.worldstate.publish_news(news);
     set_status(&state, "news", Source::Refreshed, None);
     let _ = app.emit(events::WORLDSTATE_UPDATED, ());
     Ok(())
@@ -219,11 +177,7 @@ pub fn refresh_worldstate_names(app: &tauri::AppHandle, force: bool) -> Result<(
     );
     let changed = matches!(languages, Ok(true)) || matches!(nodes, Ok(true));
     if changed {
-        *state
-            .worldstate
-            .names
-            .write()
-            .unwrap_or_else(|e| e.into_inner()) = Arc::new(stored_names(&dir));
+        state.worldstate.publish_names(stored_names(&dir));
         let _ = app.emit(events::WORLDSTATE_UPDATED, ());
     }
     if let Err(e) = languages.and(nodes) {
@@ -237,35 +191,6 @@ pub fn refresh_worldstate_names(app: &tauri::AppHandle, force: bool) -> Result<(
     };
     set_status(&state, "worldstate-names", source, None);
     Ok(())
-}
-
-/// The worldstate as it stands now, with the news. Fails until the first
-/// worldstate was fetched.
-#[tauri::command]
-pub(crate) async fn fetch_worldstate(state: State<'_, AppState>) -> Result<Value, String> {
-    let raw = state
-        .worldstate
-        .raw()
-        .ok_or("The worldstate has not been loaded yet")?;
-    let names = state.worldstate.names();
-    let news = state.worldstate.news();
-    let catalogue = state.catalogue();
-    tokio::task::spawn_blocking(move || {
-        let catalog: std::collections::HashMap<String, String> = catalogue
-            .items
-            .iter()
-            .map(|i| (i.unique_name.clone(), i.name.clone()))
-            .collect();
-        let now_ms = jiff::Timestamp::now().as_millisecond();
-        let mut result = hexdesk_worldstate::parse(&raw, now_ms, &names, &catalog);
-        if let Some(obj) = result.as_object_mut() {
-            let news = news.map_or_else(|| Value::Array(Vec::new()), |n| n.as_ref().clone());
-            obj.insert("news".to_string(), news);
-        }
-        result
-    })
-    .await
-    .map_err(|e| format!("task error: {e}"))
 }
 
 #[cfg(test)]
@@ -287,8 +212,7 @@ mod tests {
         )
         .unwrap();
 
-        let published = Published::new(&dir);
-        let names = published.names();
+        let names = stored_names(&dir);
         assert!(!names.is_incomplete());
         assert_eq!(names.node_name("SolNode1"), "Galatea (Neptune)");
         assert_eq!(
@@ -303,6 +227,6 @@ mod tests {
     fn missing_names_files_leave_the_names_incomplete() {
         let dir = std::env::temp_dir().join("hexdesk-worldstate-no-names");
         let _ = std::fs::remove_dir_all(&dir);
-        assert!(Published::new(&dir).names().is_incomplete());
+        assert!(stored_names(&dir).is_incomplete());
     }
 }

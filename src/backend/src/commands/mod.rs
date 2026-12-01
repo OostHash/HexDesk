@@ -9,3 +9,4 @@ pub(crate) mod settings;
 pub(crate) mod stats;
 pub(crate) mod system;
 pub(crate) mod trades;
+pub(crate) mod worldstate;
