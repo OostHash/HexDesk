@@ -6,7 +6,7 @@ use tracing::info;
 use super::{logging, paths, single_instance, state::AppState};
 use crate::image_cache::serve_image_files;
 use crate::windows::state::restore_window_state;
-use crate::{diagnostics, game_watch, overlays, refresh, reward_watcher, windows::tray};
+use crate::{diagnostics, game_watch, overlays, reward_watcher, runtime, windows::tray};
 
 pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let settings = Arc::clone(&app.state::<AppState>().settings);
@@ -69,6 +69,6 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
         });
     }
 
-    refresh::spawn(app.handle().clone());
+    runtime::refresh::spawn(app.handle().clone());
     Ok(())
 }

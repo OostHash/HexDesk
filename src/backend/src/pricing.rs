@@ -5,12 +5,13 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Mutex;
 
+use hexdesk_data::{CacheStatus, Fetched, Source};
 use hexdesk_market::PriceStore;
 use tauri::{Emitter, Manager, State};
 use tracing::{info, warn};
 
+use crate::app::clock;
 use crate::app::state::AppState;
-use crate::{cache, refresh};
 
 /// Where the bulk price files and their ETags are kept between refreshes.
 const BULK_DIR: &str = "bulk_prices";
@@ -48,7 +49,7 @@ pub(crate) fn get_item_prices(state: State<'_, AppState>) -> HashMap<String, u32
 
 /// See [`get_item_prices`].
 pub(crate) fn item_prices(state: &AppState) -> HashMap<String, u32> {
-    let now = cache::now_unix();
+    let now = clock::now_unix();
     let entries = crate::market::entries(&state.catalogue(), &state.market());
     let store = state.prices.lock().unwrap_or_else(|e| e.into_inner());
     entries
@@ -89,9 +90,9 @@ fn bulk_file(
     } else {
         etags.get(name).cloned()
     };
-    match cache::get_conditional(url, etag.as_deref())? {
-        cache::Fetched::NotModified => Ok((stored(), false)),
-        cache::Fetched::New(body, new_etag) => {
+    match crate::net::get_conditional(url, etag.as_deref())? {
+        Fetched::NotModified => Ok((stored(), false)),
+        Fetched::New(body, new_etag) => {
             if let Err(e) = hexdesk_persist::atomic_write(&path, body.as_bytes()) {
                 warn!("cannot store {name}: {e}");
             }
@@ -118,7 +119,11 @@ pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, force: bool) -> Result<(
         .and_then(|b| serde_json::from_slice(&b).ok())
         .unwrap_or_default();
 
-    let report = |source, warning: Option<String>| cache::report("bulk-prices", source, warning);
+    let report = |source, warning: Option<String>| {
+        state
+            .cache
+            .report("bulk-prices", source, warning, clock::now_unix())
+    };
     let has_bulk = |now| {
         state
             .prices
@@ -150,10 +155,10 @@ pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, force: bool) -> Result<(
     let ((items, items_new), (prices, prices_new)) = match fetched {
         Ok(files) => files,
         Err(e) => {
-            let source = if has_bulk(cache::now_unix()) {
-                cache::Source::Stale
+            let source = if has_bulk(clock::now_unix()) {
+                Source::Stale
             } else {
-                cache::Source::Fallback
+                Source::Fallback
             };
             report(
                 source,
@@ -163,16 +168,16 @@ pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, force: bool) -> Result<(
         }
     };
 
-    let now = cache::now_unix();
+    let now = clock::now_unix();
     if !items_new && !prices_new && has_bulk(now) {
-        report(cache::Source::Fresh, None);
+        report(Source::Fresh, None);
         return Ok(());
     }
     let by_slug =
         hexdesk_market::bulk::parse(&items.unwrap_or_default(), &prices.unwrap_or_default())
             .map_err(|e| {
                 let message = format!("bulk prices: {e}");
-                report(cache::Source::Stale, Some(message.clone()));
+                report(Source::Stale, Some(message.clone()));
                 message
             })?;
     info!(target: "hexdesk::market", prices = by_slug.len(), "bulk prices stored");
@@ -182,7 +187,7 @@ pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, force: bool) -> Result<(
         .unwrap_or_else(|e| e.into_inner())
         .set_bulk(by_slug, now);
     save_store(&state.prices_path, &state.prices);
-    report(cache::Source::Refreshed, None);
+    report(Source::Refreshed, None);
     let _ = app.emit(crate::app::events::BULK_PRICES_UPDATED, ());
     Ok(())
 }
@@ -190,11 +195,11 @@ pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, force: bool) -> Result<(
 // ─── Cache status commands ────────────────────────────────────────────────────
 
 #[tauri::command]
-pub(crate) fn get_cache_statuses() -> HashMap<String, cache::CacheStatus> {
-    cache::statuses()
+pub(crate) fn get_cache_statuses(state: State<'_, AppState>) -> HashMap<String, CacheStatus> {
+    state.cache.statuses()
 }
 
 #[tauri::command]
 pub(crate) fn refresh_all_caches() {
-    refresh::force_all();
+    crate::runtime::refresh::force_all();
 }

@@ -10,11 +10,11 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use tauri::{AppHandle, Emitter};
+use hexdesk_data::CacheStatus;
+use tauri::{AppHandle, Emitter, Manager};
 use tracing::warn;
 
-use crate::app::events;
-use crate::cache;
+use crate::app::{clock, events, state::AppState};
 
 /// Seconds to wait after the 1st, 2nd, 3rd and any later consecutive failure.
 const BACKOFF: [u64; 4] = [5, 30, 120, 300];
@@ -124,6 +124,7 @@ pub fn spawn(app: AppHandle) {
 
 /// Runs `task` whenever it is due or a manual refresh asks for it, forever.
 fn run_task(app: &AppHandle, task: &'static Task, mut due: Instant) {
+    let state = app.state::<AppState>();
     let mut failures = 0usize;
     let mut seen_generation = FORCE_GENERATION.load(Ordering::SeqCst);
     loop {
@@ -135,8 +136,8 @@ fn run_task(app: &AppHandle, task: &'static Task, mut due: Instant) {
             continue;
         }
 
-        let before = cache::mark_refreshing(task.name);
-        let _ = app.emit(events::CACHE_STATUS, cache::statuses());
+        let before = state.cache.mark_refreshing(task.name);
+        let _ = app.emit(events::CACHE_STATUS, state.cache.statuses());
 
         // A panic in the fetcher must not end this task's refreshes for the
         // rest of the session.
@@ -155,10 +156,13 @@ fn run_task(app: &AppHandle, task: &'static Task, mut due: Instant) {
             }
         };
         due = Instant::now() + wait;
-        let after = cache::finish(task.name, &result, cache::now_unix() + wait.as_secs());
+        let now = clock::now_unix();
+        let after = state
+            .cache
+            .finish(task.name, &result, now + wait.as_secs(), now);
         log_outcome(task.name, &result, before.as_ref(), &after, wait);
 
-        let _ = app.emit(events::CACHE_STATUS, cache::statuses());
+        let _ = app.emit(events::CACHE_STATUS, state.cache.statuses());
     }
 }
 
@@ -167,8 +171,8 @@ fn run_task(app: &AppHandle, task: &'static Task, mut due: Instant) {
 fn log_outcome(
     name: &str,
     result: &Result<(), String>,
-    before: Option<&cache::CacheStatus>,
-    after: &cache::CacheStatus,
+    before: Option<&CacheStatus>,
+    after: &CacheStatus,
     wait: Duration,
 ) {
     let state = format!("{:?}", after.state).to_lowercase();

@@ -7,7 +7,7 @@ use super::paths;
 use super::state::{load_corrections, AppState, CatalogueSnapshot, CorrectionEntry};
 use crate::inventory_state::migrate_player_state;
 use crate::wfm::Wfm;
-use crate::{cache, catalogue, market, ocr, pricing, rivens, wfcd, worldstate};
+use crate::{catalogue, market, ocr, pricing, rivens, wfcd, worldstate};
 
 struct InitialState {
     catalogue: hexdesk_catalogue::Catalogue,
@@ -24,6 +24,18 @@ struct InitialCachePaths<'a> {
     inventory: &'a Path,
     auction_ids: &'a Path,
     corrections: &'a Path,
+}
+
+/// The modification time of `path` as Unix seconds, for data stored there.
+fn stored_at(path: &Path) -> Option<u64> {
+    use std::time::UNIX_EPOCH;
+    std::fs::metadata(path)
+        .ok()?
+        .modified()
+        .ok()?
+        .duration_since(UNIX_EPOCH)
+        .ok()
+        .map(|elapsed| elapsed.as_secs())
 }
 
 fn load_initial_state(paths: InitialCachePaths<'_>) -> InitialState {
@@ -56,6 +68,7 @@ pub(super) fn state() -> AppState {
 
     hexdesk_capture::set_model_dir(cache_dir.join("ocr_models"));
     rivens::load_stored(&cache_dir);
+    let cache = hexdesk_data::CacheStatuses::new();
     for (source, file) in [
         ("catalogue", "catalogue.json"),
         ("market-items", "market_items.json"),
@@ -63,8 +76,8 @@ pub(super) fn state() -> AppState {
         ("worldstate-names", "worldstate_languages.json"),
         ("riven-db", "riven_db.json"),
     ] {
-        if let Some(stored_at) = cache::stored_at(&cache_dir.join(file)) {
-            cache::mark_cached(source, stored_at);
+        if let Some(stored_at) = stored_at(&cache_dir.join(file)) {
+            cache.mark_cached(source, stored_at);
         }
     }
 
@@ -136,6 +149,7 @@ pub(super) fn state() -> AppState {
         quantities_cache_path,
         inventory_state_cache_path,
         settings,
+        cache,
         database: Mutex::new(database),
         catalogue_snapshot: std::sync::RwLock::new(CatalogueSnapshot::new(Arc::new(
             initial.catalogue,

@@ -6,12 +6,13 @@ use std::path::Path;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
+use hexdesk_data::{Fetched, Source};
 use hexdesk_worldstate::Names;
 use serde_json::Value;
 use tauri::{Emitter, Manager, State};
 
 use crate::app::state::AppState;
-use crate::{app::events, cache};
+use crate::app::{clock, events};
 
 /// The worldstate, its names and the news as last fetched.
 #[derive(Default)]
@@ -78,18 +79,19 @@ fn stored_names(cache_dir: &Path) -> Names {
     )
 }
 
-fn set_status(name: &str, source: cache::Source, warning: Option<String>) {
-    cache::report(name, source, warning);
+fn set_status(state: &AppState, name: &str, source: Source, warning: Option<String>) {
+    state.cache.report(name, source, warning, clock::now_unix());
 }
 
 /// Reports a failed refresh: the last data stays in use when there is any.
-fn failed(name: &str, had_data: bool, error: String) -> Result<(), String> {
+fn failed(state: &AppState, name: &str, had_data: bool, error: String) -> Result<(), String> {
     let source = if had_data {
-        cache::Source::Stale
+        Source::Stale
     } else {
-        cache::Source::Fallback
+        Source::Fallback
     };
     set_status(
+        state,
         name,
         source,
         Some(format!("{name}: the refresh failed: {error}")),
@@ -112,19 +114,20 @@ pub fn refresh_worldstate(app: &tauri::AppHandle, _force: bool) -> Result<(), St
         Ok(raw) if hexdesk_worldstate::is_worldstate(&raw) => raw,
         Ok(_) => {
             return failed(
+                &state,
                 "worldstate",
                 had_data,
                 "the answer is not a worldstate".into(),
             )
         }
-        Err(e) => return failed("worldstate", had_data, e),
+        Err(e) => return failed(&state, "worldstate", had_data, e),
     };
     *state
         .worldstate
         .raw
         .write()
         .unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(raw));
-    set_status("worldstate", cache::Source::Refreshed, None);
+    set_status(&state, "worldstate", Source::Refreshed, None);
     let _ = app.emit(events::WORLDSTATE_UPDATED, ());
     Ok(())
 }
@@ -138,8 +141,8 @@ pub fn refresh_news(app: &tauri::AppHandle, _force: bool) -> Result<(), String> 
         Some(NEWS_TIMEOUT),
     ) {
         Ok(answer) if answer["appnews"]["newsitems"].is_array() => answer,
-        Ok(_) => return failed("news", had_data, "the answer lists no news".into()),
-        Err(e) => return failed("news", had_data, e),
+        Ok(_) => return failed(&state, "news", had_data, "the answer lists no news".into()),
+        Err(e) => return failed(&state, "news", had_data, e),
     };
     let news = Value::from(hexdesk_worldstate::parse_news(&answer));
     *state
@@ -147,7 +150,7 @@ pub fn refresh_news(app: &tauri::AppHandle, _force: bool) -> Result<(), String> 
         .news
         .write()
         .unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(news));
-    set_status("news", cache::Source::Refreshed, None);
+    set_status(&state, "news", Source::Refreshed, None);
     let _ = app.emit(events::WORLDSTATE_UPDATED, ());
     Ok(())
 }
@@ -169,9 +172,9 @@ fn fetch_names_file(
     } else {
         stored_etag.as_deref()
     };
-    let (body, etag) = match cache::get_conditional(url, send_etag)? {
-        cache::Fetched::NotModified => return Ok(false),
-        cache::Fetched::New(body, etag) => (body, etag),
+    let (body, etag) = match crate::net::get_conditional(url, send_etag)? {
+        Fetched::NotModified => return Ok(false),
+        Fetched::New(body, etag) => (body, etag),
     };
     let has_entries = serde_json::from_str::<Value>(&body)
         .ok()
@@ -225,14 +228,14 @@ pub fn refresh_worldstate_names(app: &tauri::AppHandle, force: bool) -> Result<(
     }
     if let Err(e) = languages.and(nodes) {
         let have_any = !state.worldstate.names().is_incomplete();
-        return failed("worldstate-names", have_any, e);
+        return failed(&state, "worldstate-names", have_any, e);
     }
     let source = if changed {
-        cache::Source::Refreshed
+        Source::Refreshed
     } else {
-        cache::Source::Fresh
+        Source::Fresh
     };
-    set_status("worldstate-names", source, None);
+    set_status(&state, "worldstate-names", source, None);
     Ok(())
 }
 

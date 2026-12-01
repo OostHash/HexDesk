@@ -20,7 +20,7 @@ pub fn stored_details() -> Index {
 
 pub use hexdesk_catalogue::{fallback_items, FetchResult, RelicReward, WfcdItem};
 
-use crate::cache::{self, Fetched};
+use hexdesk_data::Fetched;
 
 /// The relic reward names on the wiki. An unreachable page adds nothing.
 #[tracing::instrument(target = "hexdesk::catalogue", level = "debug", skip_all)]
@@ -277,7 +277,7 @@ pub fn fetch_items(
     let fetched = fetch_items_with(
         etags,
         force,
-        &|url, etag| cache::get_conditional(url, etag),
+        &|url, etag| crate::net::get_conditional(url, etag),
         &DiskStore,
     )?;
     if let Fetched::New(_, Some(etags)) = &fetched {

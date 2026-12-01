@@ -2,7 +2,6 @@ mod app;
 #[cfg(test)]
 mod baseline_tests;
 mod blob_capture;
-mod cache;
 mod captures;
 mod catalogue;
 mod commands;
@@ -20,7 +19,6 @@ mod ocr;
 mod overlay_key;
 mod overlays;
 mod pricing;
-mod refresh;
 mod relic_pick;
 mod resolver;
 mod reward_watcher;

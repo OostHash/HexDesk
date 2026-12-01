@@ -60,7 +60,7 @@ pub(crate) fn start_wfm_queue(
             if prices
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
-                .get(&slug, crate::cache::now_unix())
+                .get(&slug, crate::app::clock::now_unix())
                 .is_some()
             {
                 continue;
@@ -80,7 +80,7 @@ pub(crate) fn start_wfm_queue(
             prices.lock().unwrap_or_else(|e| e.into_inner()).set_live(
                 slug.clone(),
                 price,
-                crate::cache::now_unix(),
+                crate::app::clock::now_unix(),
             );
             crate::pricing::save_store(&prices_path, &prices);
 
@@ -108,7 +108,7 @@ pub(crate) fn wfm_queue_prices(state: State<'_, AppState>, url_names: Vec<String
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let store = state.prices.lock().unwrap_or_else(|e| e.into_inner());
-    let now = crate::cache::now_unix();
+    let now = crate::app::clock::now_unix();
     // Snapshot existing queue entries to deduplicate without holding a borrow during push_back.
     let already_queued: std::collections::HashSet<String> = q.iter().cloned().collect();
     for slug in url_names {
@@ -144,5 +144,5 @@ pub(crate) fn wfm_get_cached_prices(state: State<'_, AppState>) -> HashMap<Strin
         .prices
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .current(crate::cache::now_unix())
+        .current(crate::app::clock::now_unix())
 }

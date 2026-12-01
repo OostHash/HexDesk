@@ -26,6 +26,8 @@ pub struct AppState {
     pub quantities_cache_path: PathBuf,
     pub inventory_state_cache_path: PathBuf,
     pub settings: Arc<hexdesk_persist::Settings>,
+    /// Availability and freshness of each data source.
+    pub cache: hexdesk_data::CacheStatuses,
     /// Durable user records behind repository methods.
     pub database: Mutex<hexdesk_persist::Database>,
     /// The catalogue and player rules' view built from the same snapshot.

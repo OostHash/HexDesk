@@ -45,7 +45,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `windows/lifecycle.rs` | keep | Handles Tauri main-window persistence, tray resize, and shutdown. | Remains the window event handler. |
 | `baseline_tests.rs` | keep | Characterizes catalogue, market, worldstate, Riven, and composed item behavior. | Move each baseline with its owning crate as extractions land. |
 | `blob_capture.rs` | move | Runs inventory scans, reconciliation, persistence, and event emission; started by monitor runtime. | Observation service built from `hexdesk-blob`, `hexdesk-player`, and `hexdesk-platform`; application retains only supervision/events. |
-| `cache.rs` | move | Owns global source status, refresh metadata, conditional HTTP, and stored timestamps; used by all refresh modules. | Cache/refresh policy in `hexdesk-data` and conditional transport in `hexdesk-net`; expose status through a service. |
+| ~~`cache.rs`~~ | move | Completed: the global registry became `hexdesk_data::CacheStatuses` on `AppState`, conditional GET became `hexdesk_net::Client::get_conditional`, and `now_unix` moved to `app/clock.rs`. | Callers report through `AppState.cache`; `app/bootstrap.rs` keeps only the stored-time read. |
 | `captures.rs` | move | Owns debug capture flags, files, pruning, and capture commands; used by overlays and diagnostics. | Capture storage in `hexdesk-capture` or `hexdesk-diag`; thin adapters in `commands/testing.rs`. |
 | `catalogue.rs` | move | Mixes catalogue commands, refresh policy, snapshots, disk storage, and event publication. | Source/cache work in `hexdesk-catalogue`/`hexdesk-data`; thin reads in `commands/catalogue.rs`; refresh supervision in `runtime/refresh.rs`. |
 | ~~`credentials.rs`~~ | merge | Completed: credential commands over platform credential storage now live with the WFM login/logout adapters. | `commands/market.rs`, command names preserved. |
@@ -64,7 +64,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `mem_regions.rs` | move | Implements process-memory region access and recorded-region sources. | `hexdesk-platform` for process access and `hexdesk-blob` for scan inputs. |
 | `memory_scanner.rs` | move | Finds the game process, reads regions, stitches blobs, and reports scan failures. | Process access in `hexdesk-platform`; stitching and blob selection in `hexdesk-blob`. |
 | `monitor.rs` | move | Mixes observation commands, catalogue construction, player reconciliation, crafting conversion, and cache reset. | Service API across `hexdesk-player`/`hexdesk-blob`; thin controls in `commands/observation.rs`; supervisor in `runtime/observation.rs`. |
-| `net.rs` | delete | Pass-through helpers around the shared `hexdesk-net` client. | Call typed `hexdesk-net` APIs from owning source crates. |
+| `net.rs` | delete | Thin helpers around the shared `hexdesk-net` client; the conditional GET and timeout policy now delegate to `hexdesk-net`. | Call typed `hexdesk-net` APIs from owning source crates; only the shared client instance remains here. |
 | `ocr/mod.rs` | move | Owns OCR settings plus capture/model orchestration and a Tauri command. | `hexdesk-capture`; thin setting adapter in `commands/settings.rs`. |
 | `ocr/screen.rs` | move | Implements OCR screen capture and reading. | `hexdesk-capture`. |
 | `overlay_key.rs` | merge | Mixes key commands, testing configuration, and platform keyboard hooks. | Thin adapters in `commands/overlays.rs`; hook lifecycle behind `hexdesk-platform` and supervised in `runtime/input.rs`. |
@@ -76,7 +76,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `app/paths.rs` | keep | Selects development/production roots and application directories. | Remains the path configuration; expose resolved values rather than growing new global lookups. |
 | `commands/player.rs` | keep | Thin reward-card query over catalogue and player state. | Remains a thin adapter; query composition belongs behind `hexdesk-player`/`hexdesk-data`. |
 | `pricing.rs` | move | Owns bulk-price storage, refresh policy, cache status, and commands. | `hexdesk-market` plus cache service; thin commands in `commands/market.rs`. |
-| `refresh.rs` | move | Defines refresh schedules and invokes each provider module. | Policy behind a refresh service in `hexdesk-data`; shell retains start/stop supervision in `runtime/refresh.rs`. |
+| `runtime/refresh.rs` | move | Owns the task table, intervals and backoff, invokes each provider module, and reports through `AppState.cache`; moved from `refresh.rs`. | Schedule/backoff policy behind a refresh service in `hexdesk-data`; the shell keeps only start/stop supervision here. |
 | `relic_pick.rs` | move | Reconciles relic-pick OCR output with player state. | `hexdesk-overlays` and `hexdesk-player`. |
 | `resolver.rs` | delete | Backend-local item-name resolver duplicates catalogue identity behavior. | Use the owning `hexdesk-catalogue`/`hexdesk-items` resolver API. |
 | `reward_watcher.rs` | move | Implements reward-title watcher thread and triggers overlay reads. | `hexdesk-overlays`; supervise its service handle in `runtime/overlays.rs`. |
@@ -106,10 +106,10 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 - `AppState` currently duplicates authoritative catalogue, market, player,
   quantity, mod, crafting, price, worldstate, and auction state. Replace these
   fields with coherent service/repository handles one capability at a time.
-- The cache status registry, provider disk caches, refresh schedules, item
-  resolver, and WFM client are transitional implementations, not
-  application-shell responsibilities. The former backend-local database has
-  moved behind `hexdesk-persist::Database`.
+- The provider disk caches, refresh schedules, item resolver, and WFM client are
+  transitional implementations, not application-shell responsibilities. The
+  cache status registry now lives in `hexdesk-data`, and the former
+  backend-local database has moved behind `hexdesk-persist::Database`.
 - Global path, capture, overlay, testing, cache, and OCR state should become owned
   service state so startup can construct and supervise it explicitly.
 

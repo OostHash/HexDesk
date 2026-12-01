@@ -420,7 +420,7 @@ pub(crate) fn get_item_price(
         .prices
         .lock()
         .map_err(internal_error)?
-        .get(&slug, crate::cache::now_unix())
+        .get(&slug, crate::app::clock::now_unix())
     {
         return Ok(stored.plat);
     }
@@ -436,11 +436,11 @@ pub(crate) fn get_item_price(
         slug.strip_suffix("_blueprint")
             .and_then(|base| state.wfm.price_for_slug(base).unwrap_or(None))
     });
-    state
-        .prices
-        .lock()
-        .map_err(internal_error)?
-        .set_live(slug, price, crate::cache::now_unix());
+    state.prices.lock().map_err(internal_error)?.set_live(
+        slug,
+        price,
+        crate::app::clock::now_unix(),
+    );
     crate::pricing::save_store(&state.prices_path, &state.prices);
 
     Ok(price)

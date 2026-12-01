@@ -5,13 +5,14 @@ use std::path::Path;
 use std::sync::Arc;
 
 use hexdesk_catalogue::Catalogue;
+use hexdesk_data::{Fetched, Source};
 use hexdesk_market::{MarketIndex, MarketItem};
 use hexdesk_model::ItemId;
 use tauri::{Emitter, Manager, State};
 use tracing::{info, warn};
 
 use crate::app::state::AppState;
-use crate::{app::events, cache};
+use crate::app::{clock, events};
 
 /// Where the last `/v2/items` answer is kept, and the ETag it came with.
 const ITEMS_FILE: &str = "market_items.json";
@@ -131,19 +132,23 @@ pub fn refresh_market_items(app: &tauri::AppHandle, force: bool) -> Result<(), S
     } else {
         stored_etag.as_deref()
     };
-    let fetched = cache::get_conditional(&hexdesk_market::api::items().url, send_etag);
-    let status = |source, warning: Option<String>| cache::report("market-items", source, warning);
+    let fetched = crate::net::get_conditional(&hexdesk_market::api::items().url, send_etag);
+    let status = |source, warning: Option<String>| {
+        state
+            .cache
+            .report("market-items", source, warning, clock::now_unix())
+    };
     let (body, etag) = match fetched {
-        Ok(cache::Fetched::NotModified) => {
-            status(cache::Source::Fresh, None);
+        Ok(Fetched::NotModified) => {
+            status(Source::Fresh, None);
             return Ok(());
         }
-        Ok(cache::Fetched::New(body, etag)) => (body, etag),
+        Ok(Fetched::New(body, etag)) => (body, etag),
         Err(e) => {
             let source = if state.market().is_empty() {
-                cache::Source::Fallback
+                Source::Fallback
             } else {
-                cache::Source::Stale
+                Source::Stale
             };
             status(
                 source,
@@ -169,7 +174,7 @@ pub fn refresh_market_items(app: &tauri::AppHandle, force: bool) -> Result<(), S
     }
     info!(target: "hexdesk::market", items = index.len(), "market items refreshed");
     state.publish_market(Arc::new(index));
-    status(cache::Source::Refreshed, None);
+    status(Source::Refreshed, None);
     // The screens read slugs with the catalogue, so they refresh on this event.
     let _ = app.emit(events::CATALOGUE_UPDATED, state.catalogue().items.len());
     Ok(())

@@ -6,13 +6,15 @@ use hexdesk_diag::{debug, info, warn, DiagError, Kind, Source};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, RwLock};
-use tauri::{Emitter, State};
+use tauri::{Emitter, Manager, State};
 
+use hexdesk_data::Source as CacheSource;
 use hexdesk_overlays::read::riven;
 use hexdesk_rivens::{Database, RivenAnalysis};
 
+use crate::app::clock;
 use crate::app::state::AppState;
-use crate::{app::events, cache, ocr};
+use crate::{app::events, ocr};
 
 // ─── Riven database ───────────────────────────────────────────────────────────
 
@@ -74,20 +76,22 @@ fn fetch_tabs() -> Result<HashMap<u64, String>, String> {
 /// Fetches the whole database, and stores and publishes it only when every
 /// tab loaded and lists weapons. Otherwise the published database stays.
 fn refresh(app: &tauri::AppHandle) -> Result<usize, String> {
+    let state = app.state::<AppState>();
     let had_data = !database().is_empty();
     let fetched = fetch_tabs().and_then(|tabs| Database::from_tabs(&tabs).map(|db| (tabs, db)));
     let (tabs, fresh) = match fetched {
         Ok(fetched) => fetched,
         Err(e) => {
             let source = if had_data {
-                cache::Source::Stale
+                CacheSource::Stale
             } else {
-                cache::Source::Fallback
+                CacheSource::Fallback
             };
-            cache::report(
+            state.cache.report(
                 "riven-db",
                 source,
                 Some(format!("riven-db: the refresh failed: {e}")),
+                clock::now_unix(),
             );
             return Err(e);
         }
@@ -106,7 +110,9 @@ fn refresh(app: &tauri::AppHandle) -> Result<usize, String> {
     let count = fresh.len();
     info!(riven, weapons = count, "Riven database refreshed");
     publish(fresh);
-    cache::report("riven-db", cache::Source::Refreshed, None);
+    state
+        .cache
+        .report("riven-db", CacheSource::Refreshed, None, clock::now_unix());
     let _ = app.emit(events::RIVEN_DB_UPDATED, count);
     Ok(count)
 }

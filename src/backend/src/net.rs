@@ -50,3 +50,26 @@ pub(crate) fn get_json<T: DeserializeOwned>(
 ) -> Result<T, String> {
     serde_json::from_slice(&get(url, timeout)?).map_err(|e| e.to_string())
 }
+
+/// The catalogue sources and the other conditional downloads are large, so
+/// they get far longer than the client's default timeout.
+const CONDITIONAL_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// GET `url`, asking the server to skip the body when `etag` still matches.
+pub(crate) fn get_conditional(
+    url: &str,
+    etag: Option<&str>,
+) -> Result<hexdesk_data::Fetched<String>, String> {
+    let response = client()
+        .get_conditional(url, etag, Some(CONDITIONAL_TIMEOUT))
+        .map_err(|e| e.to_string())?;
+    let Some(response) = response else {
+        return Ok(hexdesk_data::Fetched::NotModified);
+    };
+    if !response.is_success() {
+        return Err(format!("{url}: HTTP {}", response.status));
+    }
+    let etag = response.header("etag").map(str::to_string);
+    let body = String::from_utf8(response.body).map_err(|e| format!("{url}: {e}"))?;
+    Ok(hexdesk_data::Fetched::New(body, etag))
+}

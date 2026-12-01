@@ -12,7 +12,8 @@ use tracing::{info, warn};
 
 use crate::app::events;
 use crate::app::state::AppState;
-use crate::{cache, wfcd};
+use crate::wfcd;
+use hexdesk_data::Fetched;
 
 use crate::monitor::CraftingJob;
 
@@ -143,8 +144,8 @@ pub(crate) async fn fetch_item_list(
         .map_err(|e| e.to_string())?;
     report_status(&state, &fetched);
     let (result, details) = match fetched? {
-        cache::Fetched::New(built, _) => built,
-        cache::Fetched::NotModified => return Ok(state.catalogue().items.len()),
+        Fetched::New(built, _) => built,
+        Fetched::NotModified => return Ok(state.catalogue().items.len()),
     };
 
     let count = apply_catalogue(&state, result, details);
@@ -153,24 +154,26 @@ pub(crate) async fn fetch_item_list(
 }
 
 /// Records how a catalogue refresh went, for the source status the UI shows.
-fn report_status<T>(state: &AppState, fetched: &Result<cache::Fetched<T>, String>) {
+fn report_status<T>(state: &AppState, fetched: &Result<Fetched<T>, String>) {
     let (source, warning) = match fetched {
-        Ok(cache::Fetched::New(..)) => (cache::Source::Refreshed, None),
-        Ok(cache::Fetched::NotModified) => (cache::Source::Fresh, None),
+        Ok(Fetched::New(..)) => (hexdesk_data::Source::Refreshed, None),
+        Ok(Fetched::NotModified) => (hexdesk_data::Source::Fresh, None),
         Err(e) if is_incomplete(&state.catalogue()) => (
-            cache::Source::Fallback,
+            hexdesk_data::Source::Fallback,
             Some(format!(
                 "catalogue: nothing stored and the refresh failed: {e}"
             )),
         ),
         Err(e) => (
-            cache::Source::Stale,
+            hexdesk_data::Source::Stale,
             Some(format!(
                 "catalogue: showing the stored copy, the refresh failed: {e}"
             )),
         ),
     };
-    cache::report("catalogue", source, warning);
+    state
+        .cache
+        .report("catalogue", source, warning, crate::app::clock::now_unix());
 }
 
 /// Stores and publishes a new build as one snapshot. Dispositions, wiki
@@ -320,8 +323,9 @@ pub(crate) fn load_catalogue(
 }
 
 /// Daily pass for long-running sessions. The launch probe belongs to the
-/// frontend (`fetch_item_list` at mount), so `refresh::spawn` holds this task
-/// back for one full interval instead of running it at the launch tick.
+/// frontend (`fetch_item_list` at mount), so `runtime::refresh::spawn` holds
+/// this task back for one full interval instead of running it at the launch
+/// tick.
 pub fn refresh_catalogue(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
     // A valid ETag is not enough when the stored catalogue is gone: an
@@ -330,8 +334,8 @@ pub fn refresh_catalogue(app: &tauri::AppHandle, force: bool) -> Result<(), Stri
     let fetched = wfcd::fetch_items(None, force || cache_missing);
     report_status(&state, &fetched);
     let (result, details) = match fetched? {
-        cache::Fetched::New(built, _) => built,
-        cache::Fetched::NotModified => return Ok(()),
+        Fetched::New(built, _) => built,
+        Fetched::NotModified => return Ok(()),
     };
     let count = apply_catalogue(&state, result, details);
     info!(items = count, "catalogue refreshed in background");
