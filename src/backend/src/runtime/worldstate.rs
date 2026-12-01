@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use hexdesk_data::{Fetched, Source};
 use hexdesk_worldstate::Names;
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tauri::{Emitter, Manager};
 
@@ -68,14 +69,44 @@ fn failed(state: &AppState, name: &str, had_data: bool, error: String) -> Result
 /// DE's worldstate is about 1 MB.
 const WORLDSTATE_TIMEOUT: Duration = Duration::from_secs(20);
 const NEWS_TIMEOUT: Duration = Duration::from_secs(10);
+const NAMES_TIMEOUT: Duration = Duration::from_secs(300);
+
+fn get_json<T: DeserializeOwned>(url: &str, timeout: Duration) -> Result<T, String> {
+    let options = hexdesk_net::Options {
+        timeout: Some(timeout),
+        ..hexdesk_net::Options::default()
+    };
+    let response = crate::app::net::client()
+        .send_with(&hexdesk_net::Request::get(url), &options)
+        .map_err(|error| error.to_string())?;
+    if !response.is_success() {
+        return Err(format!("{url}: HTTP {}", response.status));
+    }
+    serde_json::from_slice(&response.body).map_err(|error| error.to_string())
+}
+
+fn get_conditional(url: &str, etag: Option<&str>) -> Result<Fetched<String>, String> {
+    let response = crate::app::net::client()
+        .get_conditional(url, etag, Some(NAMES_TIMEOUT))
+        .map_err(|error| error.to_string())?;
+    let Some(response) = response else {
+        return Ok(Fetched::NotModified);
+    };
+    if !response.is_success() {
+        return Err(format!("{url}: HTTP {}", response.status));
+    }
+    let etag = response.header("etag").map(str::to_string);
+    let body = String::from_utf8(response.body).map_err(|error| format!("{url}: {error}"))?;
+    Ok(Fetched::New(body, etag))
+}
 
 /// Every 55 s: fetches the worldstate and publishes it when it is one.
 pub fn refresh_worldstate(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
     let had_data = state.worldstate.raw().is_some();
-    let raw = match crate::net::get_json::<Value>(
+    let raw = match get_json::<Value>(
         &hexdesk_worldstate::api::worldstate().url,
-        Some(WORLDSTATE_TIMEOUT),
+        WORLDSTATE_TIMEOUT,
     ) {
         Ok(raw) if hexdesk_worldstate::is_worldstate(&raw) => raw,
         Ok(_) => {
@@ -98,10 +129,7 @@ pub fn refresh_worldstate(app: &tauri::AppHandle, _force: bool) -> Result<(), St
 pub fn refresh_news(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
     let had_data = state.worldstate.news().is_some();
-    let answer = match crate::net::get_json::<Value>(
-        &hexdesk_worldstate::api::news().url,
-        Some(NEWS_TIMEOUT),
-    ) {
+    let answer = match get_json::<Value>(&hexdesk_worldstate::api::news().url, NEWS_TIMEOUT) {
         Ok(answer) if hexdesk_worldstate::is_news(&answer) => answer,
         Ok(_) => return failed(&state, "news", had_data, "the answer lists no news".into()),
         Err(e) => return failed(&state, "news", had_data, e),
@@ -130,7 +158,7 @@ fn fetch_names_file(
     } else {
         stored_etag.as_deref()
     };
-    let (body, etag) = match crate::net::get_conditional(url, send_etag)? {
+    let (body, etag) = match get_conditional(url, send_etag)? {
         Fetched::NotModified => return Ok(false),
         Fetched::New(body, etag) => (body, etag),
     };

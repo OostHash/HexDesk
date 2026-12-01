@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::Mutex;
+use std::time::Duration;
 
 use hexdesk_catalogue::sources::{wiki, BodyStore};
 use hexdesk_catalogue::{Catalogue, CorrectionEntry, FetchResult};
@@ -14,6 +15,33 @@ use tracing::{info, warn};
 
 use crate::app::events;
 use crate::app::state::AppState;
+
+const SOURCE_TIMEOUT: Duration = Duration::from_secs(300);
+
+fn get_text(url: &str) -> Result<String, String> {
+    let response = crate::app::net::client()
+        .send(&hexdesk_net::Request::get(url))
+        .map_err(|error| error.to_string())?;
+    if !response.is_success() {
+        return Err(format!("{url}: HTTP {}", response.status));
+    }
+    String::from_utf8(response.body).map_err(|error| error.to_string())
+}
+
+fn get_conditional(url: &str, etag: Option<&str>) -> Result<Fetched<String>, String> {
+    let response = crate::app::net::client()
+        .get_conditional(url, etag, Some(SOURCE_TIMEOUT))
+        .map_err(|error| error.to_string())?;
+    let Some(response) = response else {
+        return Ok(Fetched::NotModified);
+    };
+    if !response.is_success() {
+        return Err(format!("{url}: HTTP {}", response.status));
+    }
+    let etag = response.header("etag").map(str::to_string);
+    let body = String::from_utf8(response.body).map_err(|error| format!("{url}: {error}"))?;
+    Ok(Fetched::New(body, etag))
+}
 
 /// The details index of the category files the last build stored. A file
 /// not stored yet leaves its items out.
@@ -38,8 +66,8 @@ pub(crate) fn stored_details() -> Index {
 #[tracing::instrument(target = "hexdesk::catalogue", level = "debug", skip_all)]
 fn fetch_wiki_reward_names() -> HashSet<String> {
     wiki::parse_reward_names(
-        crate::net::get_text(wiki::VOID_MODULE_URL).ok().as_deref(),
-        crate::net::get_text(wiki::BY_RELIC_URL).ok().as_deref(),
+        get_text(wiki::VOID_MODULE_URL).ok().as_deref(),
+        get_text(wiki::BY_RELIC_URL).ok().as_deref(),
     )
 }
 
@@ -112,7 +140,7 @@ pub(crate) fn fetch_items(
         etags,
         force,
         fetch_wiki_reward_names(),
-        &|url, etag| crate::net::get_conditional(url, etag),
+        &get_conditional,
         &DiskStore,
     )?;
     if let Fetched::New(_, Some(etags)) = &fetched {

@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use hexdesk_data::{Fetched, Source};
 use hexdesk_market::{MarketIndex, PriceStore};
@@ -17,6 +18,22 @@ use crate::app::{clock, events};
 const ITEMS_FILE: &str = "market_items.json";
 const ETAG_FILE: &str = "market_items.etag";
 const BULK_DIR: &str = "bulk_prices";
+const SOURCE_TIMEOUT: Duration = Duration::from_secs(300);
+
+fn get_conditional(url: &str, etag: Option<&str>) -> Result<Fetched<String>, String> {
+    let response = crate::app::net::client()
+        .get_conditional(url, etag, Some(SOURCE_TIMEOUT))
+        .map_err(|error| error.to_string())?;
+    let Some(response) = response else {
+        return Ok(Fetched::NotModified);
+    };
+    if !response.is_success() {
+        return Err(format!("{url}: HTTP {}", response.status));
+    }
+    let etag = response.header("etag").map(str::to_string);
+    let body = String::from_utf8(response.body).map_err(|error| format!("{url}: {error}"))?;
+    Ok(Fetched::New(body, etag))
+}
 
 /// The price store kept at `path`; empty when there is none.
 pub(crate) fn load_price_store(path: &Path) -> PriceStore {
@@ -62,7 +79,7 @@ pub fn refresh_market_items(app: &tauri::AppHandle, force: bool) -> Result<(), S
     } else {
         stored_etag.as_deref()
     };
-    let fetched = crate::net::get_conditional(&hexdesk_market::api::items().url, send_etag);
+    let fetched = get_conditional(&hexdesk_market::api::items().url, send_etag);
     let status = |source, warning: Option<String>| {
         state
             .cache
@@ -130,7 +147,7 @@ fn bulk_file(
     } else {
         etags.get(name).cloned()
     };
-    match crate::net::get_conditional(url, etag.as_deref())? {
+    match get_conditional(url, etag.as_deref())? {
         Fetched::NotModified => Ok((stored(), false)),
         Fetched::New(body, new_etag) => {
             if let Err(error) = hexdesk_persist::atomic_write(&path, body.as_bytes()) {

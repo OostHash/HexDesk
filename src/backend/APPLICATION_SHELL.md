@@ -64,7 +64,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `mem_regions.rs` | move | Implements process-memory region access and recorded-region sources. | `hexdesk-platform` for process access and `hexdesk-blob` for scan inputs. |
 | `memory_scanner.rs` | move | Finds the game process, reads regions, stitches blobs, and reports scan failures. | Process access in `hexdesk-platform`; stitching and blob selection in `hexdesk-blob`. |
 | `monitor.rs` | move | Mixes observation commands, catalogue construction, player reconciliation, crafting conversion, and cache reset. | Service API across `hexdesk-player`/`hexdesk-blob`; thin controls in `commands/observation.rs`; supervisor in `runtime/observation.rs`. |
-| `net.rs` | delete | Thin helpers around the shared `hexdesk-net` client; the conditional GET and timeout policy now delegate to `hexdesk-net`. | Call typed `hexdesk-net` APIs from owning source crates; only the shared client instance remains here. |
+| ~~`net.rs`~~ | delete | Completed: owning adapters validate their own responses through `hexdesk-net`; only the shared client construction remains in `app/net.rs`. | Removed; source-specific transport adaptation lives with each runtime or service adapter. |
 | `ocr/mod.rs` | move | Owns OCR settings plus capture/model orchestration and a Tauri command. | `hexdesk-capture`; thin setting adapter in `commands/settings.rs`. |
 | `ocr/screen.rs` | move | Implements OCR screen capture and reading. | `hexdesk-capture`. |
 | `overlay_key.rs` | merge | Mixes key commands, testing configuration, and platform keyboard hooks. | Thin adapters in `commands/overlays.rs`; hook lifecycle behind `hexdesk-platform` and supervised in `runtime/input.rs`. |

@@ -45,7 +45,7 @@ enum HttpError {
 
 /// Sends a warframe.market request through the app's client.
 fn send(request: &Request) -> Result<Response, HttpError> {
-    finish(&request.url, crate::net::client().send(request))
+    finish(&request.url, crate::app::net::client().send(request))
 }
 
 /// [`send`] with its own timeout.
@@ -56,7 +56,7 @@ fn send_timeout(request: &Request, timeout: Duration) -> Result<Response, HttpEr
     };
     finish(
         &request.url,
-        crate::net::client().send_with(request, &options),
+        crate::app::net::client().send_with(request, &options),
     )
 }
 
@@ -302,7 +302,7 @@ impl Wfm {
         }
         let token = self.access_token()?;
 
-        let mut ws = crate::net::client()
+        let mut ws = crate::app::net::client()
             .open_socket(api::SOCKET_URL, Duration::from_secs(5))
             .map_err(fail_other(
                 "Status could not be set: WebSocket connection failed",

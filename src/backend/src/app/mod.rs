@@ -3,6 +3,7 @@ pub(crate) mod clock;
 pub(crate) mod events;
 pub(crate) mod lifecycle;
 pub(crate) mod logging;
+pub(crate) mod net;
 pub(crate) mod paths;
 pub(crate) mod setup;
 pub(crate) mod single_instance;

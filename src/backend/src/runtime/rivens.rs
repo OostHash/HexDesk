@@ -35,6 +35,16 @@ fn publish(database: Database) {
     *DATABASE.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(database));
 }
 
+fn get_text(url: &str) -> Result<String, String> {
+    let response = crate::app::net::client()
+        .send(&hexdesk_net::Request::get(url))
+        .map_err(|error| error.to_string())?;
+    if !response.is_success() {
+        return Err(format!("{url}: HTTP {}", response.status));
+    }
+    String::from_utf8(response.body).map_err(|error| error.to_string())
+}
+
 /// The tabs of a stored file, by tab id.
 fn read_stored(path: &Path) -> Option<HashMap<u64, String>> {
     let bytes = std::fs::read(path).ok()?;
@@ -62,7 +72,7 @@ fn fetch_tabs() -> Result<HashMap<u64, String>, String> {
     hexdesk_rivens::api::TABS
         .iter()
         .map(|&gid| {
-            crate::net::get_text(&hexdesk_rivens::api::tab(gid).url)
+            get_text(&hexdesk_rivens::api::tab(gid).url)
                 .map(|csv| (gid, csv))
                 .map_err(|e| format!("riven database tab {gid}: {e}"))
         })

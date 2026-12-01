@@ -32,6 +32,20 @@ const IDLE: std::time::Duration = std::time::Duration::from_secs(15);
 /// Images are small; a download that takes longer than this has stalled.
 const IMAGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
+fn fetch_image(url: &str) -> Result<Vec<u8>, String> {
+    let options = hexdesk_net::Options {
+        timeout: Some(IMAGE_TIMEOUT),
+        ..hexdesk_net::Options::default()
+    };
+    let response = crate::app::net::client()
+        .send_with(&hexdesk_net::Request::get(url), &options)
+        .map_err(|error| error.to_string())?;
+    if !response.is_success() {
+        return Err(format!("{url}: HTTP {}", response.status));
+    }
+    Ok(response.body)
+}
+
 /// Serves requests on one connection until the client closes it, asks to
 /// close, goes idle, or sends something we cannot parse.
 async fn serve_connection(mut stream: tokio::net::TcpStream, dir: Arc<PathBuf>) {
@@ -190,7 +204,7 @@ pub(crate) async fn prewarm_image_cache(state: tauri::State<'_, AppState>) -> Re
                     let name = name.clone();
                     std::thread::spawn(move || {
                         let url = format!("https://cdn.warframestat.us/img/{}", name);
-                        if let Ok(buf) = crate::net::get(&url, Some(IMAGE_TIMEOUT)) {
+                        if let Ok(buf) = fetch_image(&url) {
                             let _ = hexdesk_persist::atomic_write(&dir.join(&name), &buf);
                         }
                     })
