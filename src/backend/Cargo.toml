@@ -38,6 +38,7 @@ hexdesk-catalogue = { path = "crates/catalogue" }
 hexdesk-diag = { path = "crates/diag" }
 hexdesk-items = { path = "crates/items" }
 hexdesk-logging = { path = "crates/logging" }
+hexdesk-data = { path = "crates/data" }
 hexdesk-market = { path = "crates/market" }
 hexdesk-rivens = { path = "crates/rivens" }
 hexdesk-worldstate = { path = "crates/worldstate" }

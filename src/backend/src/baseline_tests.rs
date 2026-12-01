@@ -216,3 +216,94 @@ fn riven_database() {
     let database = hexdesk_rivens::Database::from_tabs(&tabs).expect("every tab lists weapons");
     assert_snapshot("riven-database", database.entries());
 }
+
+/// The item window's view joins the catalogue with what the player owns.
+mod item_view {
+    use std::collections::{BTreeMap, HashMap};
+
+    use hexdesk_data::{item_view, Copies, Holdings};
+
+    use super::build_catalogue;
+
+    #[test]
+    fn relics_carry_the_owned_refinements_and_owned_relics_come_first() {
+        let catalogue = build_catalogue();
+        let relics = catalogue.relics();
+        let (relic, reward) = relics
+            .iter()
+            .find_map(|r| {
+                r.refinements[0]
+                    .is_some()
+                    .then_some((r, r.rewards.first()?))
+            })
+            .expect("a relic with a reward");
+        let intact = relic.refinements[0].clone().unwrap();
+        let holdings = Holdings {
+            quantities: HashMap::from([(intact, 2)]),
+            ..Holdings::default()
+        };
+
+        let view = item_view(&catalogue, &holdings, &reward.unique_name);
+
+        let first = view.relics.first().expect("the reward drops from a relic");
+        assert_eq!(first.relic.unique_name, relic.unique_name);
+        assert_eq!(first.owned.intact, 2);
+        assert_eq!(first.owned.total, 2);
+        assert!(view.relics[1..].iter().all(|s| s.owned.total == 0));
+    }
+
+    #[test]
+    fn components_carry_their_names_and_owned_counts() {
+        let catalogue = build_catalogue();
+        let (item, crafting) = catalogue
+            .items
+            .iter()
+            .find_map(|i| {
+                let crafting = catalogue.details.get(&i.unique_name)?.crafting()?.clone();
+                Some((i.unique_name.clone(), crafting)).filter(|(_, c)| !c.components.is_empty())
+            })
+            .expect("an item with a recipe");
+        let part = crafting.components[0].unique_name.clone();
+        let holdings = Holdings {
+            quantities: HashMap::from([(part.clone(), 5)]),
+            ..Holdings::default()
+        };
+
+        let view = item_view(&catalogue, &holdings, &item);
+
+        assert_eq!(view.components.len(), crafting.components.len());
+        let first = &view.components[0];
+        assert_eq!(first.unique_name, part);
+        assert_eq!(first.owned, 5);
+        let listed = catalogue.list.iter().find(|i| i.unique_name == part);
+        assert_eq!(first.name, listed.map(|i| i.name.clone()));
+    }
+
+    #[test]
+    fn mod_copies_count_as_owned() {
+        let catalogue = build_catalogue();
+        let copies = Copies {
+            total: 3,
+            by_rank: BTreeMap::from([(0, 2), (5, 1)]),
+        };
+        let holdings = Holdings {
+            mods: HashMap::from([("/Mods/Example".to_string(), copies.clone())]),
+            ..Holdings::default()
+        };
+
+        let view = item_view(&catalogue, &holdings, "/Mods/Example");
+
+        assert_eq!(view.owned, 3);
+        assert_eq!(view.copies, Some(copies));
+    }
+
+    #[test]
+    fn an_unknown_item_has_an_empty_view() {
+        let catalogue = build_catalogue();
+        let view = item_view(&catalogue, &Holdings::default(), "/Not/In/The/Catalogue");
+        assert!(view.details.is_none());
+        assert!(view.relics.is_empty());
+        assert!(view.components.is_empty());
+        assert_eq!(view.owned, 0);
+    }
+}

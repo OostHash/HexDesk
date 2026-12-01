@@ -11,7 +11,9 @@ import { applyPriceUpdate } from "../../api/market";
  * exist are not affected.
  */
 export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>> = {
-  "catalogue-updated": [["catalog"], ["inventory"]],
+  "catalogue-updated": [["catalog"], ["inventory"], ["items"]],
+  "inventory-update": [["items"]],
+  "inventory-reward": [["items"]],
   "worldstate-updated": [["worldstate"]],
   "riven-db-updated": [
     ["rivens", "weapons"],

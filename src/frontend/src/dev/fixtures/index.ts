@@ -17,15 +17,54 @@ import {
 import { rivenFixtures } from "./rivens";
 import { statisticsFixtures } from "./statistics";
 import { tradingFixtures } from "./trading";
-import { changeLog, INVENTORY_ITEMS, INVENTORY_QUANTITIES, itemListStatus, itemPrices } from "./inventory";
+import { changeLog, INVENTORY_ITEMS, INVENTORY_QUANTITIES, itemListStatus, itemPrices, MOD_COUNTS } from "./inventory";
 import { appFixtures } from "./app";
 import { cardMeta, itemDetails } from "./items";
 import { overlayFixtures } from "./overlays";
 import { debugFixtures } from "./debug";
 import { loadSettings, saveSettings, setOcrModels } from "./settings";
 import { worldstate } from "./worldstate";
+import { relicSources } from "../../domain/relics";
+import type { ItemView } from "../../domain/items";
 
 type Fixtures = { [C in CommandName]: Fixture<CommandResult<C>, CommandArgs<C>> };
+
+const QUANTITIES: Readonly<Record<string, number>> = {
+  "/Mods/PrimedContinuity": 1,
+  "/Warframes/MagPrime": 1,
+  ...OWNED_QUANTITIES,
+  ...RELIC_QUANTITIES,
+  ...INVENTORY_QUANTITIES,
+  ...FOUNDRY_QUANTITIES,
+  ...MARKET_QUANTITIES,
+};
+
+/** The backend composes the view from the catalogue and ownership; here from the other fixtures. */
+function itemView(uniqueName: string): ItemView {
+  const details = itemDetails.default({ uniqueName });
+  const catalog = [...allItems.default(undefined), ...INVENTORY_ITEMS, ...FOUNDRY_RELICS, ...MARKET_ITEMS];
+  const copies = MOD_COUNTS[uniqueName];
+  const own = { quantities: QUANTITIES, mastery: {}, subsumed: new Set<string>() };
+  const crafting = details && "crafting" in details ? details.crafting : null;
+  return {
+    uniqueName,
+    details,
+    owned: Math.max(QUANTITIES[uniqueName] ?? 0, copies?.total ?? 0),
+    copies: copies ? { total: copies.total, by_rank: copies.by_rank } : null,
+    relics: relicSources(uniqueName, relicList.default(undefined), own),
+    components: (crafting?.components ?? []).map((c) => {
+      const item = catalog.find((i) => i.unique_name === c.unique_name);
+      return {
+        uniqueName: c.unique_name,
+        name: item?.name ?? null,
+        imageName: item?.image_name ?? null,
+        category: item?.category ?? null,
+        count: c.count,
+        owned: QUANTITIES[c.unique_name] ?? 0,
+      };
+    }),
+  };
+}
 
 /** One fixture per command in api/commands.ts; the type enforces completeness. */
 export const fixtures: Fixtures = {
@@ -34,15 +73,7 @@ export const fixtures: Fixtures = {
   save_settings: saveSettings,
   set_ocr_models: setOcrModels,
   get_current_quantities: {
-    default: () => ({
-      "/Mods/PrimedContinuity": 1,
-      "/Warframes/MagPrime": 1,
-      ...OWNED_QUANTITIES,
-      ...RELIC_QUANTITIES,
-      ...INVENTORY_QUANTITIES,
-      ...FOUNDRY_QUANTITIES,
-      ...MARKET_QUANTITIES,
-    }),
+    default: () => ({ ...QUANTITIES }),
     empty: () => ({}),
   },
   get_saved_inventory: savedInventory,
@@ -53,7 +84,10 @@ export const fixtures: Fixtures = {
   get_img_cache_dir: { default: () => "" },
   get_all_items: { default: (args) => [...allItems.default(args), ...INVENTORY_ITEMS, ...FOUNDRY_RELICS, ...MARKET_ITEMS], empty: () => [] },
   get_card_meta: cardMeta,
-  get_item_details: itemDetails,
+  get_item_view: {
+    default: ({ uniqueName }) => itemView(uniqueName),
+    empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [] }),
+  },
   get_relics: relicList,
   get_prime_sets: primeSets,
   fetch_wfm_items: { default: (args) => [...wfmItems.default(args), ...MARKET_WFM_ITEMS], empty: () => [] },

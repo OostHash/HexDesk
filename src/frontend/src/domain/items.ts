@@ -3,6 +3,8 @@
  * and the rules for showing them on a card.
  */
 
+import type { RelicSource } from "./relics";
+
 /** Card facts of one mod or arcane (get_card_meta). */
 export type CardMeta = {
   rarity: string | null;
@@ -70,6 +72,31 @@ export type ArcaneDetails = {
 };
 
 /** What crafting an item takes, from its blueprint. */
+/** One part or resource of a recipe, with how many are owned. */
+export type ComponentView = {
+  uniqueName: string;
+  /** Null for a part the catalogue lacks. */
+  name: string | null;
+  imageName: string | null;
+  category: string | null;
+  count: number;
+  owned: number;
+};
+
+/** One item as the item window shows it, composed by the backend. */
+export type ItemView = {
+  uniqueName: string;
+  details: ItemDetails | null;
+  /** Copies owned. */
+  owned: number;
+  /** Copies by rank of an owned mod, arcane or riven. */
+  copies: { total: number; by_rank: Readonly<Record<string, number>> } | null;
+  /** Relics that drop the item: owned first, then unvaulted, then by name. */
+  relics: RelicSource[];
+  /** What crafting the item takes, with how many of each are owned. */
+  components: ComponentView[];
+};
+
 export type Crafting = {
   /** Parts and resources by unique name; the catalogue names them. */
   components: Array<{ unique_name: string; count: number }>;
@@ -157,7 +184,7 @@ export type CompanionDetails = {
   wiki_url: string | null;
 };
 
-/** Details of one item (get_item_details); null for items without details. */
+/** Details of one item (in get_item_view); null for items without details. */
 export type ItemDetails = ModDetails | ArcaneDetails | WeaponDetails | FrameDetails | CompanionDetails;
 
 /** Mods and arcanes: the items with ranks, rarity and drop tables. */

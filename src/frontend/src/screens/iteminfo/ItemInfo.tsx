@@ -1,10 +1,6 @@
-import { useMemo, useState } from "react";
-import { useModCounts, useOwnership } from "../../api/inventory";
-import { useItemDetails } from "../../api/items";
-import { useDropData } from "../../api/relics";
+import { useState } from "react";
+import { useItemView } from "../../api/items";
 import { isRanked, maxRankOf, startRank, type ItemDetails } from "../../domain/items";
-import { modQty } from "../../domain/market";
-import { relicSources } from "../../domain/relics";
 import { wikiUrl } from "../../domain/wiki";
 import { cn } from "../../primitives/cn";
 import { Skeleton } from "../../primitives/display";
@@ -23,6 +19,8 @@ function kindLine(target: ItemInfoTarget, details: ItemDetails | null): string {
 }
 
 type InfoTab = InfoSection["tab"];
+
+const NONE: readonly never[] = [];
 
 /** What the item window shows of a catalogue item, split by tab. */
 export type ItemInfoData = {
@@ -48,30 +46,27 @@ export type ItemInfoData = {
  */
 export function useItemInfo(target: ItemInfoTarget, extraSections: readonly InfoSection[]): ItemInfoData {
   // A set shows the details of the item it builds; a set without one has none.
-  const detailsUnique = target.uniqueName.startsWith("set:") ? null : target.uniqueName;
-  const detailsQuery = useItemDetails(detailsUnique);
-  const details = detailsQuery.data ?? null;
-  const mods = useModCounts();
-  const { ownership } = useOwnership();
-  const copies = mods[target.uniqueName]?.by_rank;
+  const viewUnique = target.uniqueName.startsWith("set:") ? null : target.uniqueName;
+  const viewQuery = useItemView(viewUnique);
+  const view = viewQuery.data;
+  const details = view?.details ?? null;
+  const copies = view?.copies?.by_rank;
   const maxRank = maxRankOf(details);
   // Until you pick a rank it follows your highest copy, which needs the details to have loaded.
   const [picked, setRank] = useState<number | null>(null);
   const rank = picked ?? startRank(copies, maxRank);
-  const drops = useDropData();
-  const relics = useMemo(
-    () => (target.set ? [] : relicSources(target.uniqueName, drops.data ?? [], ownership)),
-    [target.set, target.uniqueName, drops.data, ownership],
-  );
-  const ctx: SectionContext = { target, details, rank, setRank, copies, relics };
+  // A set's relics and ownership are per part, which the set sections list.
+  const relics = target.set || !view ? NONE : view.relics;
+  const components = view?.components ?? NONE;
+  const ctx: SectionContext = { target, details, rank, setRank, copies, relics, components };
   const applying = [...SECTIONS, ...extraSections].filter((s) => s.appliesTo(ctx));
   return {
-    pending: detailsUnique !== null && detailsQuery.isPending,
+    pending: viewUnique !== null && viewQuery.isPending,
     ctx,
     maxRank,
     rankPicked: picked !== null,
     kind: kindLine(target, details),
-    owned: target.set ? null : modQty(ownership, mods, target.uniqueName),
+    owned: target.set ? null : (view?.owned ?? 0),
     // A prime set is traded as the bundle identified by its own market
     // entry. The catalogue details belong to the item the set builds, which
     // itself is normally not tradable and must not hide the set order book.

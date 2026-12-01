@@ -1,6 +1,4 @@
 import { useMemo } from "react";
-import { useOwnership } from "../../api/inventory";
-import { useCatalogByUniqueName } from "../../api/relics";
 import {
   dropsOf,
   formatChance,
@@ -12,6 +10,7 @@ import {
   maxRankOf,
   polarityName,
   type CompanionDetails,
+  type ComponentView,
   type Crafting,
   type Drop,
   type FrameDetails,
@@ -231,27 +230,26 @@ const abilities: InfoSection = {
 
 type ComponentRow = { uniqueName: string; name: string; count: number; owned: number; open: (() => void) | null };
 
-function CraftingTable({ crafting }: { crafting: Crafting }) {
-  const catalog = useCatalogByUniqueName();
-  const { ownership } = useOwnership();
+function CraftingTable({ crafting, components }: { crafting: Crafting; components: readonly ComponentView[] }) {
   const rows = useMemo<ComponentRow[]>(
     () =>
-      crafting.components.map((c) => {
-        const item = catalog.get(c.unique_name);
+      components.map((c) => {
+        const { name, category } = c;
         return {
-          uniqueName: c.unique_name,
+          uniqueName: c.uniqueName,
           // Without a catalogue entry the path's last part is the only name there is.
-          name: item?.name ?? c.unique_name.split("/").pop() ?? c.unique_name,
+          name: name ?? c.uniqueName.split("/").pop() ?? c.uniqueName,
           count: c.count,
-          owned: ownership.quantities[c.unique_name] ?? 0,
-          open: item
-            ? () => {
-                openItemInfo({ uniqueName: item.unique_name, name: item.name, imageName: item.image_name ?? null, category: item.category });
-              }
-            : null,
+          owned: c.owned,
+          open:
+            name !== null && category !== null
+              ? () => {
+                  openItemInfo({ uniqueName: c.uniqueName, name, imageName: c.imageName, category });
+                }
+              : null,
         };
       }),
-    [crafting, catalog, ownership],
+    [components],
   );
   const columns: Array<TableColumn<ComponentRow>> = [
     {
@@ -295,7 +293,8 @@ const crafting: InfoSection = {
   tab: "info",
   wide: true,
   appliesTo: ({ details }) => isGear(details) && details.crafting !== null,
-  render: ({ details }) => (isGear(details) && details.crafting ? <CraftingTable crafting={details.crafting} /> : null),
+  render: ({ details, components }) =>
+    isGear(details) && details.crafting ? <CraftingTable crafting={details.crafting} components={components} /> : null,
 };
 
 /** Tall lists scroll inside the table, so the window keeps its header and tabs. */
