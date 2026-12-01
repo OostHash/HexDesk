@@ -416,6 +416,58 @@ mod item_view {
     }
 
     #[test]
+    fn relics_carry_owned_refinements_and_reward_states() {
+        let catalogue = build_catalogue();
+        let relics = catalogue.relics();
+        let (relic, reward) = relics
+            .iter()
+            .find_map(|r| {
+                let reward = r.rewards.iter().find(|w| w.parent.is_some())?;
+                r.refinements[3].is_some().then_some((r, reward))
+            })
+            .expect("a relic with a prime part reward and a Radiant refinement");
+        let radiant = relic.refinements[3].clone().unwrap();
+        let parent = reward.parent.clone().unwrap();
+
+        let view = |holdings: &Holdings| {
+            hexdesk_data::relic_views(&catalogue, holdings)
+                .into_iter()
+                .find(|v| v.unique_name == relic.unique_name)
+                .unwrap()
+        };
+        let reward_of = |v: &hexdesk_data::RelicView| {
+            v.rewards
+                .iter()
+                .find(|w| w.reward.unique_name == reward.unique_name)
+                .unwrap()
+                .clone()
+        };
+
+        let none = view(&Holdings::default());
+        assert_eq!(none.owned.total, 0);
+        assert!(!reward_of(&none).owned && !reward_of(&none).parent_complete);
+
+        let owned = view(&Holdings {
+            quantities: HashMap::from([(radiant, 2), (reward.unique_name.clone(), 1)]),
+            ..Holdings::default()
+        });
+        assert_eq!(owned.owned.radiant, 2);
+        assert_eq!(owned.owned.total, 2);
+        assert!(reward_of(&owned).owned);
+
+        let mastered = view(&Holdings {
+            mastery: HashMap::from([(parent.clone(), 30)]),
+            ..Holdings::default()
+        });
+        assert!(reward_of(&mastered).parent_complete);
+        let levelling = view(&Holdings {
+            mastery: HashMap::from([(parent, 29)]),
+            ..Holdings::default()
+        });
+        assert!(!reward_of(&levelling).parent_complete);
+    }
+
+    #[test]
     fn an_unknown_item_has_an_empty_view() {
         let catalogue = build_catalogue();
         let view = item_view(&catalogue, &Holdings::default(), "/Not/In/The/Catalogue");

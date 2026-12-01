@@ -15,6 +15,8 @@ export type SyndicateItem = {
   owned: number;
   result_unique?: string;
   result_owned: number;
+  /** Whether the player has it, from the backend's counts. */
+  status: ItemStatus;
 };
 
 export type SyndicateStore = { name: string; items: SyndicateItem[] };
@@ -48,19 +50,10 @@ export const ITEM_STATUS_LABEL: Readonly<Record<ItemStatus, string>> = {
 
 /**
  * Blueprints count as complete when the crafted result is owned (or was
- * consumed by the Helminth); anything else when it is owned itself.
+ * consumed by the Helminth); anything else when it is owned itself. The
+ * backend works it out (`src/backend/crates/data/src/holdings.rs`).
  */
-export function itemStatus(item: SyndicateItem, own: Ownership): ItemStatus {
-  const qty = own.quantities[item.unique_name] ?? item.owned;
-  if (item.result_unique) {
-    if (own.subsumed.has(item.result_unique)) return "subsumed";
-    const resultQty = own.quantities[item.result_unique] ?? item.result_owned;
-    if (resultQty > 0) return "complete";
-    return qty > 0 ? "blueprint" : "none";
-  }
-  if (own.subsumed.has(item.unique_name)) return "subsumed";
-  return qty > 0 ? "complete" : "none";
-}
+export const itemStatus = (item: SyndicateItem): ItemStatus => item.status;
 
 export type SyndicateGroup = "main" | "openworld" | "other" | "lab";
 
@@ -251,14 +244,14 @@ export const syndicatePresetCodec: PresetCodec<SyndicateFilters> = {
   encode: (f) => f,
 };
 
-export function groupByTier(store: SyndicateStore, own: Ownership, filter: { search: string; missingOnly: boolean }): TierGroup[] {
+export function groupByTier(store: SyndicateStore, filter: { search: string; missingOnly: boolean }): TierGroup[] {
   const q = filter.search.trim().toLowerCase();
   const order = SYNDICATE_META[store.name]?.tierOrder ?? [];
   const aliases = SYNDICATE_META[store.name]?.tierAliases ?? {};
   const tierOf = (item: SyndicateItem) => aliases[item.tier] ?? item.tier;
   const groups = new Map<string, SyndicateItem[]>();
   for (const item of store.items) {
-    if (filter.missingOnly && itemStatus(item, own) === "complete") continue;
+    if (filter.missingOnly && itemStatus(item) === "complete") continue;
     if (q && !item.name.toLowerCase().includes(q) && !item.category.toLowerCase().includes(q)) continue;
     const tier = tierOf(item);
     const list = groups.get(tier) ?? [];
@@ -280,7 +273,7 @@ export function groupByTier(store: SyndicateStore, own: Ownership, filter: { sea
     .sort((a, b) => merchants.indexOf(a.merchant) - merchants.indexOf(b.merchant) || rankIndex(a.rank) - rankIndex(b.rank) || a.seen - b.seen);
   return tiers.map(({ tier, merchant, rank }) => {
     const items = (groups.get(tier) ?? []).sort((a, b) => a.name.localeCompare(b.name));
-    return { tier, merchant, rank, items, complete: items.filter((i) => itemStatus(i, own) === "complete").length };
+    return { tier, merchant, rank, items, complete: items.filter((i) => itemStatus(i) === "complete").length };
   });
 }
 
@@ -297,8 +290,8 @@ export function rankNumber(storeName: string, rank: string): number | null {
   return meta.tierOrder[0] === "Neutral" ? i : i + 1;
 }
 
-export function storeProgress(store: SyndicateStore, own: Ownership): { complete: number; total: number } {
-  return { complete: store.items.filter((i) => itemStatus(i, own) === "complete").length, total: store.items.length };
+export function storeProgress(store: SyndicateStore): { complete: number; total: number } {
+  return { complete: store.items.filter((i) => itemStatus(i) === "complete").length, total: store.items.length };
 }
 
 // ── Weapons ─────────────────────────────────────────────────────────────────

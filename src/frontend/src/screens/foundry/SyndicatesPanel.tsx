@@ -12,7 +12,6 @@ import {
   SYNDICATE_META,
   syndicateGroup,
   syndicatePresetCodec,
-  type Ownership,
   type SyndicateFilters,
   type SyndicateGroup,
   type SyndicateItem,
@@ -94,12 +93,11 @@ function PillGroup(props: {
 
 type Props = {
   group: SyndicateGroup;
-  ownership: Ownership;
   /** Opens the recipe of a craftable item by uniqueName. */
   onOpen: (uniqueName: string) => void;
 };
 
-export function SyndicatesPanel({ group, ownership, onOpen }: Props) {
+export function SyndicatesPanel({ group, onOpen }: Props) {
   const stores = useSyndicateStores();
   const craftable = useCraftableItems();
   const baseUrl = useImageBaseUrl();
@@ -123,15 +121,15 @@ export function SyndicatesPanel({ group, ownership, onOpen }: Props) {
   const active = inGroup.find((s) => s.name === selected) ?? inGroup[0];
   // Clearing keeps the open syndicate: only its filters go back.
   const presets = useFilterPresets(syndicatePresetCodec, filters, setFilters, { ...DEFAULT_SYNDICATE_FILTERS, syndicate: selected });
-  const allTiers = useMemo(() => (active ? groupByTier(active, ownership, { search: "", missingOnly: false }) : []), [active, ownership]);
+  const allTiers = useMemo(() => (active ? groupByTier(active, { search: "", missingOnly: false }) : []), [active]);
   const tiers = useMemo(
     () =>
       active
-        ? groupByTier(active, ownership, { search, missingOnly }).filter(
+        ? groupByTier(active, { search, missingOnly }).filter(
             (t) => (merchant === null || t.merchant === merchant) && (rank === null || t.rank === rank),
           )
         : [],
-    [active, ownership, search, missingOnly, merchant, rank],
+    [active, search, missingOnly, merchant, rank],
   );
   // One grid, no headings: lowest rank first, then merchant (store order), then name.
   const entries = useMemo(() => {
@@ -194,7 +192,7 @@ export function SyndicatesPanel({ group, ownership, onOpen }: Props) {
   }
   if (!active) return null;
 
-  const progress = storeProgress(active, ownership);
+  const progress = storeProgress(active);
   const pct = percent({ done: progress.complete, total: progress.total });
 
   return (
@@ -208,7 +206,7 @@ export function SyndicatesPanel({ group, ownership, onOpen }: Props) {
       <div className="shrink-0 border-b border-border bg-bg px-4 pt-2">
         <TabList label="Syndicate" className="flex-wrap border-b-0">
           {inGroup.map((store) => {
-            const p = storeProgress(store, ownership);
+            const p = storeProgress(store);
             return (
               <Tab key={store.name} id={store.name}>
                 <span aria-hidden="true" className="size-2 rounded-full bg-tone" style={toneOf(store.name)} />
@@ -302,7 +300,7 @@ export function SyndicatesPanel({ group, ownership, onOpen }: Props) {
                     <SyndicateCard
                       key={item.unique_name}
                       item={item}
-                      status={itemStatus(item, ownership)}
+                      status={itemStatus(item)}
                       merchant={tier.merchant}
                       rank={tier.rank}
                       rankNo={rankNumber(store.name, tier.rank)}

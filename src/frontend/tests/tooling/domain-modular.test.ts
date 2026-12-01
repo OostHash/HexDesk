@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { Ownership } from "../../src/domain/completionist";
 import type { RecipeComponent } from "../../src/domain/foundry";
 import {
   clampModularWidth,
@@ -12,7 +11,9 @@ import {
 } from "../../src/domain/modular";
 import type { WsFissure } from "../../src/domain/worldstate.types";
 
-const own = (quantities: Record<string, number>): Ownership => ({ quantities, mastery: {}, subsumed: new Set() });
+/** The recipe with what is owned of every part, as get_recipes_bulk gives it. */
+const owning = (recipe: readonly RecipeComponent[], quantities: Record<string, number>): RecipeComponent[] =>
+  recipe.map((c) => ({ ...c, owned: quantities[c.unique_name] ?? 0, components: owning(c.components, quantities) }));
 const part = (unique_name: string, name: string, count = 1, components: RecipeComponent[] = [], result_count = 1): RecipeComponent => ({
   owned: 0,
   relics: [],
@@ -49,19 +50,19 @@ describe("trackedNeeds", () => {
   const recipe = [bp, barrel, part("/ferrite", "Ferrite", 50)];
 
   it("breaks down an intermediate you own none of, and merges resources", () => {
-    expect(trackedNeeds("/braton", recipe, own({ "/ferrite": 120 }))).toEqual([
+    expect(trackedNeeds("/braton", owning(recipe, { "/ferrite": 120 }))).toEqual([
       { unique_name: "/barrelBp", name: "Barrel Blueprint", needed: 1, owned: 0, shortage: 1 },
       { unique_name: "/bp", name: "Braton Prime Blueprint", needed: 1, owned: 0, shortage: 1 },
       { unique_name: "/ferrite", name: "Ferrite", needed: 150, owned: 120, shortage: 30 },
     ]);
   });
   it("compares an owned intermediate as it is", () => {
-    const needs = trackedNeeds("/braton", recipe, own({ "/barrel": 1 }));
+    const needs = trackedNeeds("/braton", owning(recipe, { "/barrel": 1 }));
     expect(needs.map((n) => n.name)).toEqual(["Barrel", "Braton Prime Blueprint", "Ferrite"]);
   });
   it("drops the item itself and merges rows with the same name", () => {
     const quirky = [part("/braton", "Braton Prime"), part("/a/plat", "Plat", 2), part("/b/plat", "Plat", 3)];
-    expect(trackedNeeds("/braton", quirky, own({ "/b/plat": 4 }))).toEqual([
+    expect(trackedNeeds("/braton", owning(quirky, { "/b/plat": 4 }))).toEqual([
       { unique_name: "/a/plat", name: "Plat", needed: 5, owned: 4, shortage: 1 },
     ]);
   });
@@ -70,11 +71,11 @@ describe("trackedNeeds", () => {
 describe("trackedStatus", () => {
   const recipe = [part("/bp", "Blueprint"), part("/ferrite", "Ferrite", 10)];
   it("is owned, ready, covered or none", () => {
-    expect(trackedStatus("/x", recipe, [], own({ "/x": 1 }))).toBe("owned");
-    expect(trackedStatus("/x", recipe, [], own({ "/bp": 1, "/ferrite": 10 }))).toBe("ready");
+    expect(trackedStatus(1, recipe, [])).toBe("owned");
+    expect(trackedStatus(0, owning(recipe, { "/bp": 1, "/ferrite": 10 }), [])).toBe("ready");
     const covered = [{ unique_name: "/ferrite", name: "Ferrite", needed: 10, owned: 10, shortage: 0 }];
-    expect(trackedStatus("/x", recipe, covered, own({ "/ferrite": 10 }))).toBe("covered");
-    expect(trackedStatus("/x", recipe, [], own({}))).toBe("none");
+    expect(trackedStatus(0, owning(recipe, { "/ferrite": 10 }), covered)).toBe("covered");
+    expect(trackedStatus(0, recipe, [])).toBe("none");
   });
 });
 

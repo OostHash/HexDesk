@@ -1,6 +1,15 @@
 import type { CommandArgs, CommandName, CommandResult } from "../../api/commands";
 import { resolveFixture, type Fixture, type Scenario } from "./scenario";
-import { CONSUMED_SUITS, MASTERY, OWNED_QUANTITIES, researchLabStores, savedInventory, syndicateStores, weaponCatalog } from "./completionist";
+import {
+  CONSUMED_SUITS,
+  MASTERY,
+  OWNED_QUANTITIES,
+  researchLabStores,
+  savedInventory,
+  syndicateStores,
+  weaponCatalog,
+  type RawSyndicateStore,
+} from "./completionist";
 import { allItems, primeSets, RELIC_MASTERY, RELIC_QUANTITIES, relicList, wfmItems, wfmPrices } from "./relics";
 import { FOUNDRY_ITEMS, FOUNDRY_MASTERY, FOUNDRY_QUANTITIES, FOUNDRY_RECIPES, FOUNDRY_RELICS, RELIC_DROPS, type RawPart } from "./foundry";
 import {
@@ -24,7 +33,8 @@ import { overlayFixtures } from "./overlays";
 import { debugFixtures } from "./debug";
 import { loadSettings, saveSettings, setOcrModels } from "./settings";
 import { worldstate } from "./worldstate";
-import { relicSources } from "../../domain/relics";
+import { relicSources, type RelicDrop } from "../../domain/relics";
+import type { SyndicateItem, SyndicateStore } from "../../domain/completionist";
 import type { ItemView } from "../../domain/items";
 import type { ItemSummary } from "../../domain/inventory";
 import type { RecipeComponent } from "../../domain/foundry";
@@ -85,6 +95,50 @@ function summarize<T extends CatalogItem>(items: readonly T[]): Array<T & ItemSu
 
 const REFINEMENT_SUFFIXES = ["Bronze", "Silver", "Gold", "Platinum"];
 
+/** The backend adds the refinements owned and what is owned of each reward; here the other fixtures do. */
+function relicViews(): RelicDrop[] {
+  const qty = (id: string | null) => (id ? (QUANTITIES[id] ?? 0) : 0);
+  return relicList.default(undefined).map((relic) => {
+    const [intact, exceptional, flawless, radiant] = [0, 1, 2, 3].map((i) => qty(relic.refinements[i] ?? null)) as [number, number, number, number];
+    return {
+      ...relic,
+      rewards: relic.rewards.map((r) => ({
+        ...r,
+        owned: qty(r.uniqueName) > 0 || qty(r.builds) > 0,
+        parentComplete: r.parent !== null && (qty(r.parent) > 0 || (MASTERY_ALL[r.parent] ?? 0) >= 30),
+      })),
+      owned: { intact, exceptional, flawless, radiant, total: intact + exceptional + flawless + radiant },
+    };
+  });
+}
+
+/** The backend works out each store item's status; here from the fixture quantities. */
+function withStatus(stores: readonly RawSyndicateStore[]): SyndicateStore[] {
+  const qty = (id: string, fallback: number) => QUANTITIES[id] ?? fallback;
+  const subsumed = (id: string) => CONSUMED_SUITS.includes(id);
+  return stores.map((store) => ({
+    ...store,
+    items: store.items.map((item): SyndicateItem => {
+      const owned = qty(item.unique_name, item.owned);
+      const result = item.result_unique;
+      const status: SyndicateItem["status"] = result
+        ? subsumed(result)
+          ? "subsumed"
+          : qty(result, item.result_owned) > 0
+            ? "complete"
+            : owned > 0
+              ? "blueprint"
+              : "none"
+        : subsumed(item.unique_name)
+          ? "subsumed"
+          : owned > 0
+            ? "complete"
+            : "none";
+      return { ...item, status };
+    }),
+  }));
+}
+
 /** The backend adds what is owned and the relics that drop each part; here the other fixtures do. */
 function recipeNodes(parts: readonly RawPart[]): RecipeComponent[] {
   const names = new Map(
@@ -116,14 +170,13 @@ function itemView(uniqueName: string): ItemView {
   const details = itemDetails.default({ uniqueName });
   const catalog = CATALOGUE();
   const copies = MOD_COUNTS[uniqueName];
-  const own = { quantities: QUANTITIES, mastery: {}, subsumed: new Set<string>() };
   const crafting = details && "crafting" in details ? details.crafting : null;
   return {
     uniqueName,
     details,
     owned: Math.max(QUANTITIES[uniqueName] ?? 0, copies?.total ?? 0),
     copies: copies ? { total: copies.total, by_rank: copies.by_rank } : null,
-    relics: relicSources(uniqueName, relicList.default(undefined), own),
+    relics: relicSources(uniqueName, relicViews()),
     components: (crafting?.components ?? []).map((c) => {
       const item = catalog.find((i) => i.unique_name === c.unique_name);
       return {
@@ -149,8 +202,8 @@ export const fixtures: Fixtures = {
     empty: () => ({}),
   },
   get_saved_inventory: savedInventory,
-  get_syndicate_stores: syndicateStores,
-  get_research_lab_stores: researchLabStores,
+  get_syndicate_stores: { default: () => withStatus(syndicateStores.default(undefined)), empty: () => [] },
+  get_research_lab_stores: { default: () => withStatus(researchLabStores.default(undefined)), empty: () => [] },
   get_weapon_catalog: weaponCatalog,
   // No image server in mock mode: images use their fallback, so screenshots never hit the network.
   get_img_cache_dir: { default: () => "" },
@@ -161,7 +214,7 @@ export const fixtures: Fixtures = {
     default: ({ uniqueName }) => itemView(uniqueName),
     empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [] }),
   },
-  get_relics: relicList,
+  get_relics: { default: () => relicViews(), empty: () => [] },
   get_prime_sets: {
     default: () => {
       const market = marketEntries();
@@ -179,8 +232,7 @@ export const fixtures: Fixtures = {
   },
   get_relic_sources: {
     default: ({ uniqueNames }) => {
-      const own = { quantities: QUANTITIES, mastery: {}, subsumed: new Set<string>() };
-      return Object.fromEntries(uniqueNames.map((id) => [id, relicSources(id, relicList.default(undefined), own)]));
+      return Object.fromEntries(uniqueNames.map((id) => [id, relicSources(id, relicViews())]));
     },
   },
   fetch_wfm_items: { default: (args) => [...wfmItems.default(args), ...MARKET_WFM_ITEMS], empty: () => [] },

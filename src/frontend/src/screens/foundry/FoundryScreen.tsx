@@ -33,7 +33,7 @@ export function FoundryScreen() {
   const [nav, setNav] = useState<Nav>({ kind: "equipment" });
   const [filters, setFilters] = useState<FoundryFilters>(DEFAULT_FOUNDRY_FILTERS);
   const [openId, setOpenId] = useState<string | null>(null);
-  const { ownership, isError, refetch } = useOwnership();
+  const { isError, refetch } = useOwnership();
   const craftable = useCraftableItems();
   const stores = useSyndicateStores();
 
@@ -42,13 +42,13 @@ export function FoundryScreen() {
     const out: Partial<Record<SyndicateGroup, Progress>> = {};
     for (const s of stores.data ?? []) {
       const g = syndicateGroup(s.name);
-      const p = storeProgress(s, ownership);
+      const p = storeProgress(s);
       const acc = (out[g] ??= { done: 0, total: 0 });
       acc.done += p.complete;
       acc.total += p.total;
     }
     return out;
-  }, [stores.data, ownership]);
+  }, [stores.data]);
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -122,7 +122,7 @@ export function FoundryScreen() {
             }}
           />
         ) : (
-          <SyndicatesPanel group={nav.group} ownership={ownership} onOpen={setOpenId} />
+          <SyndicatesPanel group={nav.group} onOpen={setOpenId} />
         )}
       </div>
 

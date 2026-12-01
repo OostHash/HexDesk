@@ -3,10 +3,11 @@
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
-use hexdesk_catalogue::{Catalogue, Relic};
+use hexdesk_catalogue::Catalogue;
 use hexdesk_items::ItemDetails;
 use serde::Serialize;
 
+use crate::relics::{relic_views, RelicOwned, RelicView};
 use crate::{Copies, Holdings};
 
 /// One item: its details, what the player owns of it, the relics that drop
@@ -33,22 +34,12 @@ pub struct ItemView {
 /// A relic that drops an item, with how many of it the player owns.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct RelicSource {
-    pub relic: Relic,
+    pub relic: RelicView,
     /// The item's rarity in this relic.
     pub rarity: String,
     pub owned: RelicOwned,
     /// `None` when the catalogue does not know the vault status.
     pub vaulted: Option<bool>,
-}
-
-/// Relics owned per refinement.
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
-pub struct RelicOwned {
-    pub intact: i64,
-    pub exceptional: i64,
-    pub flawless: i64,
-    pub radiant: i64,
-    pub total: i64,
 }
 
 /// One part or resource of a recipe.
@@ -100,7 +91,7 @@ pub fn item_view(catalogue: &Catalogue, holdings: &Holdings, unique_name: &str) 
             .get(unique_name)
             .filter(|c| c.total > 0)
             .cloned(),
-        relics: relic_sources(catalogue.relics(), holdings, unique_name),
+        relics: relic_sources(relic_views(catalogue, holdings), unique_name),
         components,
     }
 }
@@ -112,36 +103,25 @@ pub fn relic_sources_of(
     holdings: &Holdings,
     unique_names: &[String],
 ) -> HashMap<String, Vec<RelicSource>> {
-    let relics = catalogue.relics();
+    let relics = relic_views(catalogue, holdings);
     unique_names
         .iter()
-        .map(|id| (id.clone(), relic_sources(relics.clone(), holdings, id)))
+        .map(|id| (id.clone(), relic_sources(relics.clone(), id)))
         .collect()
 }
 
-fn relic_sources(relics: Vec<Relic>, holdings: &Holdings, unique_name: &str) -> Vec<RelicSource> {
+fn relic_sources(relics: Vec<RelicView>, unique_name: &str) -> Vec<RelicSource> {
     let mut sources: Vec<RelicSource> = relics
         .into_iter()
         .filter_map(|relic| {
             let rarity = relic
                 .rewards
                 .iter()
-                .find(|r| r.unique_name == unique_name)?
+                .find(|r| r.reward.unique_name == unique_name)?
+                .reward
                 .rarity
                 .to_string();
-            let count = |i: usize| {
-                relic.refinements[i]
-                    .as_deref()
-                    .map_or(0, |path| holdings.quantity(path))
-            };
-            let (intact, exceptional, flawless, radiant) = (count(0), count(1), count(2), count(3));
-            let owned = RelicOwned {
-                intact,
-                exceptional,
-                flawless,
-                radiant,
-                total: intact + exceptional + flawless + radiant,
-            };
+            let owned: RelicOwned = relic.owned.clone();
             let vaulted = relic.vaulted;
             Some(RelicSource {
                 relic,

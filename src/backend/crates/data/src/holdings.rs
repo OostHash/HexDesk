@@ -48,3 +48,100 @@ impl Holdings {
         self.quantity(unique_name).max(copies)
     }
 }
+
+/// Whether the player has a store offer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum OfferStatus {
+    /// The item, or what its blueprint builds, is owned.
+    Complete,
+    /// Only the blueprint is owned.
+    Blueprint,
+    /// The warframe was fed to the Helminth.
+    Subsumed,
+    None,
+}
+
+/// The status of an offer of `unique_name`. A blueprint offer
+/// (`result_unique` set) is complete once what it builds is owned or
+/// subsumed; `result_owned` is a count of the result the store already
+/// knows.
+pub fn offer_status(
+    holdings: &Holdings,
+    unique_name: &str,
+    result_unique: Option<&str>,
+    result_owned: i64,
+) -> OfferStatus {
+    let owned = holdings.quantity(unique_name);
+    if let Some(result) = result_unique {
+        if holdings.subsumed.contains(result) {
+            return OfferStatus::Subsumed;
+        }
+        if holdings.quantity(result).max(result_owned) > 0 {
+            return OfferStatus::Complete;
+        }
+        return if owned > 0 {
+            OfferStatus::Blueprint
+        } else {
+            OfferStatus::None
+        };
+    }
+    if holdings.subsumed.contains(unique_name) {
+        OfferStatus::Subsumed
+    } else if owned > 0 {
+        OfferStatus::Complete
+    } else {
+        OfferStatus::None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn holdings(quantities: &[(&str, i64)], subsumed: &[&str]) -> Holdings {
+        Holdings {
+            quantities: quantities
+                .iter()
+                .map(|(k, v)| (k.to_string(), *v))
+                .collect(),
+            subsumed: subsumed.iter().map(|s| s.to_string()).collect(),
+            ..Holdings::default()
+        }
+    }
+
+    #[test]
+    fn an_item_offer_is_complete_when_owned() {
+        assert_eq!(
+            offer_status(&holdings(&[], &[]), "/x", None, 0),
+            OfferStatus::None
+        );
+        assert_eq!(
+            offer_status(&holdings(&[("/x", 1)], &[]), "/x", None, 0),
+            OfferStatus::Complete
+        );
+        assert_eq!(
+            offer_status(&holdings(&[], &["/x"]), "/x", None, 0),
+            OfferStatus::Subsumed
+        );
+    }
+
+    #[test]
+    fn a_blueprint_offer_is_complete_when_what_it_builds_is_owned() {
+        let status = |h: &Holdings| offer_status(h, "/bp", Some("/frame"), 0);
+        assert_eq!(
+            status(&holdings(&[("/frame", 1)], &[])),
+            OfferStatus::Complete
+        );
+        assert_eq!(
+            status(&holdings(&[("/bp", 1)], &[])),
+            OfferStatus::Blueprint
+        );
+        assert_eq!(status(&holdings(&[], &["/frame"])), OfferStatus::Subsumed);
+        assert_eq!(status(&holdings(&[], &[])), OfferStatus::None);
+        assert_eq!(
+            offer_status(&holdings(&[], &[]), "/bp", Some("/frame"), 1),
+            OfferStatus::Complete
+        );
+    }
+}

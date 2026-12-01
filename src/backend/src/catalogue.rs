@@ -269,10 +269,11 @@ pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_data::SetSum
     )
 }
 
-/// Every relic with its rewards. See [`hexdesk_catalogue::relic_list`].
+/// Every relic with its rewards and what the player owns of both. See
+/// [`hexdesk_catalogue::relic_list`].
 #[tauri::command]
-pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_catalogue::Relic> {
-    state.catalogue().relics()
+pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_data::RelicView> {
+    hexdesk_data::relic_views(&state.catalogue(), &crate::item_details::holdings(&state))
 }
 
 /// Bump this whenever a parsing-logic change (not an upstream data change)

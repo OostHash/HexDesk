@@ -10,12 +10,31 @@ afterEach(async () => {
   clearMocks();
 });
 
+/** What the backend owns of each item in this test. */
+const OWNED: Readonly<Record<string, number>> = { "/ferrite": 150, "/serration": 3 };
+
+/** A recipe part with what is owned of it, as get_recipes_bulk gives it. */
 const part = (unique_name: string, name: string, count = 1, components: unknown[] = []) => ({
   unique_name,
   name,
   count,
   result_count: 1,
+  owned: OWNED[unique_name] ?? 0,
+  relics: [],
+  owned_relics: [],
   components,
+});
+
+/** An item with what is owned of it, as the backend's summaries give it. */
+const summary = (unique_name: string, name: string, category: string) => ({
+  unique_name,
+  name,
+  category,
+  owned: OWNED[unique_name] ?? 0,
+  mastery: 0,
+  subsumed: false,
+  copies: null,
+  market_slug: null,
 });
 
 /** A backend whose settings file merges saves, like the real one. */
@@ -30,24 +49,14 @@ function setup(initial: Record<string, unknown>) {
         settings = { ...settings, ...(JSON.parse((args as { json: string }).json) as Record<string, unknown>) };
         return null;
       case "get_craftable_items":
-        return [
-          { unique_name: "/braton", name: "Braton Prime", category: "Primary" },
-          { unique_name: "/volt", name: "Volt", category: "Warframes" },
-        ];
+        return [summary("/braton", "Braton Prime", "Primary"), summary("/volt", "Volt", "Warframes")];
       case "get_recipes_bulk":
         return {
           "/braton": [part("/bp", "Braton Prime Blueprint"), part("/ferrite", "Ferrite", 100)],
           "/volt": [part("/voltBp", "Volt Blueprint")],
         };
-      case "get_current_quantities":
-        return { "/ferrite": 150, "/serration": 3 };
-      case "get_saved_inventory":
-        return { consumedSuits: [] };
-      case "get_all_items":
-        return [
-          { unique_name: "/serration", name: "Serration", category: "Mods" },
-          { unique_name: "/ferrite", name: "Ferrite", category: "Resources" },
-        ];
+      case "get_item_summaries":
+        return [summary("/serration", "Serration", "Mods"), summary("/ferrite", "Ferrite", "Resources")];
       case "fetch_worldstate":
         return {};
       default:

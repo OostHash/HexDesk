@@ -1,12 +1,10 @@
 import { Check, CheckCheck, Lock, Search } from "lucide-react";
 import { imageSources } from "../../api/catalog";
-import type { Ownership } from "../../domain/completionist";
 import {
   DROP_RATES,
   matchesTerms,
   REFINEMENTS,
   REFINEMENT_LABEL,
-  refinementCounts,
   relicComplete,
   rewardState,
   type DropReward,
@@ -24,7 +22,6 @@ export const RARITY_TONE: Readonly<Record<Rarity, Parameters<typeof domainTone>[
 };
 
 type Shared = {
-  own: Ownership;
   baseUrl: string | undefined;
   ignoreFormaKuva: boolean;
   /** Search terms long enough to highlight rewards. */
@@ -32,7 +29,7 @@ type Shared = {
 };
 
 function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) {
-  const state = rewardState(reward, shared.own, shared.ignoreFormaKuva);
+  const state = rewardState(reward, shared.ignoreFormaKuva);
   const highlighted = shared.highlight.length > 0 && matchesTerms(shared.highlight, reward.itemName);
   const label = reward.itemName.replace(" Blueprint", " BP");
   return (
@@ -75,9 +72,9 @@ function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) 
 
 /** Relic with owned counts per refinement and its six rewards. */
 export function RelicCard({ drop, shared }: { drop: RelicDrop; shared: Shared }) {
-  const counts = refinementCounts(drop, shared.own);
+  const counts = drop.owned;
   const vaulted = drop.vaulted === true;
-  const complete = relicComplete(drop, shared.own, shared.ignoreFormaKuva);
+  const complete = relicComplete(drop, shared.ignoreFormaKuva);
   const icon = drop.imageName ?? undefined;
   return (
     <li>

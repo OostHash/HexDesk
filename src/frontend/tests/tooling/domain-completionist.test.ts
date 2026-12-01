@@ -8,13 +8,11 @@ import {
   SYNDICATE_META,
   weaponGroup,
   weaponView,
-  type Ownership,
   type SyndicateItem,
   type WeaponItem,
 } from "../../src/domain/completionist.ts";
 import { domainColors } from "../../src/theme/domain.ts";
 
-const own = (o: Partial<Ownership> = {}): Ownership => ({ quantities: {}, mastery: {}, subsumed: new Set(), ...o });
 const item = (i: Partial<SyndicateItem>): SyndicateItem => ({
   unique_name: "/x",
   name: "X",
@@ -22,25 +20,14 @@ const item = (i: Partial<SyndicateItem>): SyndicateItem => ({
   tier: "Brave",
   owned: 0,
   result_owned: 0,
+  status: "none",
   ...i,
 });
 
 describe("itemStatus", () => {
-  it("mods and parts: complete when owned", () => {
-    expect(itemStatus(item({}), own())).toBe("none");
-    expect(itemStatus(item({}), own({ quantities: { "/x": 1 } }))).toBe("complete");
-    expect(itemStatus(item({ owned: 1 }), own())).toBe("complete");
-  });
-
-  it("blueprints: complete when the result is owned, blueprint when only the blueprint is", () => {
-    const bp = item({ unique_name: "/bp", result_unique: "/frame" });
-    expect(itemStatus(bp, own({ quantities: { "/frame": 1 } }))).toBe("complete");
-    expect(itemStatus(bp, own({ quantities: { "/bp": 1 } }))).toBe("blueprint");
-    expect(itemStatus(bp, own({ subsumed: new Set(["/frame"]) }))).toBe("subsumed");
-  });
-
-  it("live quantity overrides the backend's owned value", () => {
-    expect(itemStatus(item({ owned: 1 }), own({ quantities: { "/x": 0 } }))).toBe("none");
+  it("is the status the backend gives", () => {
+    expect(itemStatus(item({}))).toBe("none");
+    expect(itemStatus(item({ status: "blueprint" }))).toBe("blueprint");
   });
 });
 
@@ -55,15 +42,13 @@ describe("groupByTier", () => {
   };
 
   it("follows the tier order with unknown tiers last", () => {
-    expect(groupByTier(store, own(), { search: "", missingOnly: false }).map((g) => g.tier)).toEqual(["Brave", "Valiant", "Mystery"]);
+    expect(groupByTier(store, { search: "", missingOnly: false }).map((g) => g.tier)).toEqual(["Brave", "Valiant", "Mystery"]);
   });
 
   it("searches name and category and hides complete items", () => {
-    expect(groupByTier(store, own(), { search: "sigil", missingOnly: false }).map((g) => g.tier)).toEqual(["Brave"]);
-    expect(groupByTier(store, own({ quantities: { "/a": 1 } }), { search: "", missingOnly: true }).map((g) => g.tier)).toEqual([
-      "Valiant",
-      "Mystery",
-    ]);
+    expect(groupByTier(store, { search: "sigil", missingOnly: false }).map((g) => g.tier)).toEqual(["Brave"]);
+    const owned = { ...store, items: store.items.map((i) => (i.unique_name === "/a" ? { ...i, status: "complete" as const } : i)) };
+    expect(groupByTier(owned, { search: "", missingOnly: true }).map((g) => g.tier)).toEqual(["Valiant", "Mystery"]);
   });
 });
 
@@ -82,7 +67,7 @@ describe("merchant tiers", () => {
         item({ unique_name: "/3", tier: "(Hok), Neutral" }),
       ],
     };
-    const groups = groupByTier(ostron, own(), { search: "", missingOnly: false });
+    const groups = groupByTier(ostron, { search: "", missingOnly: false });
     expect(groups.map((g) => [g.merchant, g.rank])).toEqual([
       ["Hok", "Neutral"],
       ["Hok", "Trusted"],
@@ -103,7 +88,7 @@ describe("rankNumber", () => {
 
   it("files New Loka's stray Exalted item under Flawless", () => {
     const store = { name: "New Loka", items: [item({ unique_name: "/h", tier: "Exalted" })] };
-    expect(groupByTier(store, own(), { search: "", missingOnly: false }).map((g) => g.rank)).toEqual(["Flawless"]);
+    expect(groupByTier(store, { search: "", missingOnly: false }).map((g) => g.rank)).toEqual(["Flawless"]);
   });
 });
 

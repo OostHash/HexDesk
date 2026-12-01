@@ -1,7 +1,6 @@
 import { ChevronRight, Lock } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useDropData } from "../../api/relics";
-import type { Ownership } from "../../domain/completionist";
 import {
   DEFAULT_PLANNER_FILTERS,
   DROP_RATES,
@@ -86,10 +85,10 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
   );
 }
 
-type Props = { own: Ownership; prices: ReadonlyMap<string, number> };
+type Props = { prices: ReadonlyMap<string, number> };
 
 /** Expected value per refinement, for deciding what to refine and run. */
-export function PlannerTab({ own, prices }: Props) {
+export function PlannerTab({ prices }: Props) {
   const drops = useDropData();
   const [filters, setFilters] = useState<PlannerFilters>(DEFAULT_PLANNER_FILTERS);
   // The filters are the planner's options plus the table sort.
@@ -102,7 +101,7 @@ export function PlannerTab({ own, prices }: Props) {
     setFilters({ ...filters, ...patch });
   };
 
-  const rows = useMemo(() => plannerRows(drops.data ?? [], options, { own, prices }), [drops.data, options, own, prices]);
+  const rows = useMemo(() => plannerRows(drops.data ?? [], options, { prices }), [drops.data, options, prices]);
 
   const columns = useMemo<Array<TableColumn<PlannerRow>>>(
     () => [
