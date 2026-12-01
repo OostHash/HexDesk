@@ -5,10 +5,10 @@ use std::sync::{Arc, Mutex};
 
 use super::paths;
 use super::state::{load_corrections, AppState, CatalogueSnapshot, CorrectionEntry, Published};
-use crate::inventory_state::migrate_player_state;
 use crate::ocr;
 use crate::runtime;
 use crate::wfm::Wfm;
+use hexdesk_persist::migrate_player_state;
 
 struct InitialState {
     catalogue: hexdesk_catalogue::Catalogue,

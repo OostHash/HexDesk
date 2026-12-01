@@ -54,7 +54,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `app/events.rs` | keep | Defines frontend event names shared by runtime modules. | Remains the event-name registry; domain crates return values and do not know frontend event names. |
 | `game_watch.rs` | move | Polls game presence and drives overlay/window state. | Game-presence service behind `hexdesk-platform`; supervision in `runtime/game.rs`. |
 | `image_cache.rs` | move | Implements local HTTP serving, request parsing, cache prewarming, and commands. | Image storage/fetch in `hexdesk-data`; only local server lifecycle and thin commands remain. |
-| `inventory_state.rs` | move | Loads, saves, and migrates durable player inventory snapshots. | Repository/migration in `hexdesk-persist`, model ownership in `hexdesk-player`. |
+| ~~`inventory_state.rs`~~ | move | Completed: durable player-state loading, saving and migration live in `hexdesk-persist`; the serialized model remains in `hexdesk-player`. | Removed; application callers use the owning crate APIs. |
 | `commands/items.rs` | keep | Composes holdings and delegates item views to `hexdesk-data`; called only as Tauri commands/helpers. | Remains a thin adapter; move any remaining composition inputs behind a query service. |
 | `app/lifecycle.rs` | keep | Implements factory-reset and force-quit commands. | Remains the lifecycle adapter around application startup and shutdown. |
 | ~~`locale.rs`~~ | merge | Completed: thin system-locale command. | `commands/system.rs`. |

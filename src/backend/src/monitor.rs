@@ -4,9 +4,9 @@ use std::sync::atomic::Ordering;
 use tauri::State;
 
 use crate::app::state::AppState;
-use crate::inventory_state::{is_unique_path, load_player_state, modular_component_path};
 use crate::memory_scanner;
-use hexdesk_persist::QuantityChange;
+use hexdesk_persist::{load_player_state, QuantityChange};
+use hexdesk_player::{is_unique_path, modular_component_path, PlayerState};
 
 #[derive(serde::Serialize, Clone)]
 pub(crate) struct CraftingJob {
@@ -434,9 +434,7 @@ pub(crate) struct MonitorStartupState {
 
 /// Mods, arcanes and rivens of the stored state, each total the sum of its
 /// copies by rank.
-fn ranked_mods(
-    player: &crate::inventory_state::PlayerState,
-) -> HashMap<String, hexdesk_blob::ModCount> {
+fn ranked_mods(player: &PlayerState) -> HashMap<String, hexdesk_blob::ModCount> {
     player
         .items
         .iter()

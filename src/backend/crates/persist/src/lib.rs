@@ -6,10 +6,12 @@
 
 mod atomic;
 mod db;
+mod player_state;
 mod repository;
 pub mod settings;
 
 pub use atomic::atomic_write;
 pub use db::{open_database, Migration};
+pub use player_state::{load_player_state, migrate_player_state, save_player_state};
 pub use repository::{Database, QuantityChange, SavedRiven, SnapshotPoint, TrackedItem, Trade};
 pub use settings::{Changes, FeedbackFrequency, Map, Settings, Snapshot};

@@ -1,31 +1,28 @@
-//! The player state file: what the last full account blob showed the player
-//! owns, read at startup so counts are known before the game runs. The state
-//! itself lives in `src/backend/crates/player/src/state.rs`.
+//! Durable storage and migration of the player's last full inventory state.
 
 use std::path::Path;
 
-pub(crate) use hexdesk_player::{is_unique_path, modular_component_path, PlayerState};
+use hexdesk_player::PlayerState;
 
 /// The stored player state, or an empty one when the file is missing or
 /// unreadable.
-pub(crate) fn load_player_state(path: &Path) -> PlayerState {
+pub fn load_player_state(path: &Path) -> PlayerState {
     std::fs::read_to_string(path)
         .ok()
-        .and_then(|s| serde_json::from_str::<PlayerState>(&s).ok())
+        .and_then(|text| serde_json::from_str::<PlayerState>(&text).ok())
         .map(PlayerState::normalized)
         .unwrap_or_default()
 }
 
 /// Writes the player state atomically.
-pub(crate) fn save_player_state(path: &Path, state: &PlayerState) -> Result<(), String> {
-    let json = serde_json::to_string(state).map_err(|e| e.to_string())?;
-    hexdesk_persist::atomic_write(path, json.as_bytes()).map_err(|e| e.to_string())
+pub fn save_player_state(path: &Path, state: &PlayerState) -> Result<(), String> {
+    let json = serde_json::to_string(state).map_err(|error| error.to_string())?;
+    crate::atomic_write(path, json.as_bytes()).map_err(|error| error.to_string())
 }
 
-/// Rewrites a stored player state that is not in the current shape, such as
-/// one from a version that also stored catalogue facts with every item, and
-/// returns the state. A file that does not parse is left as it is.
-pub(crate) fn migrate_player_state(path: &Path) -> PlayerState {
+/// Rewrites a stored player state that is not in the current shape and returns
+/// the normalized state. A file that does not parse is left as it is.
+pub fn migrate_player_state(path: &Path) -> PlayerState {
     let Ok(text) = std::fs::read_to_string(path) else {
         return PlayerState::default();
     };
@@ -38,14 +35,16 @@ pub(crate) fn migrate_player_state(path: &Path) -> PlayerState {
     let state = state.normalized();
     if serde_json::to_value(&state).ok().as_ref() != Some(&stored) {
         match save_player_state(path, &state) {
-            Ok(()) => hexdesk_diag::info!(
-                scanner,
+            Ok(()) => tracing::info!(
+                target: "hexdesk::scanner",
                 items = state.items.len(),
-                "Player state rewritten in the current format"
+                "player state rewritten in the current format"
             ),
-            Err(error) => {
-                hexdesk_diag::warn!(scanner, error = %error, "Player state could not be rewritten")
-            }
+            Err(error) => tracing::warn!(
+                target: "hexdesk::scanner",
+                %error,
+                "player state could not be rewritten"
+            ),
         }
     }
     state
@@ -54,10 +53,7 @@ pub(crate) fn migrate_player_state(path: &Path) -> PlayerState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hexdesk_model::ItemId;
 
-    /// An entry as an earlier version stored it, with catalogue facts and
-    /// a modular part with its name.
     const LEGACY: &str = r#"{
         "items": {
             "/Lotus/Powersuits/Excalibur/Excalibur": {
@@ -131,11 +127,19 @@ mod tests {
             ["modular_parts"][0];
         assert!(parts.get("name").is_none());
 
-        let blueprint = ItemId::from_path("/Lotus/Types/Recipes/Weapons/AkboltoBlueprint");
-        assert_eq!(state.items[&blueprint].amount, 2);
-        assert!(state.items[&blueprint].is_stackable);
-        let excalibur = ItemId::from_path("/Lotus/Powersuits/Excalibur/Excalibur");
-        assert_eq!(state.items[&excalibur].mastery_rank, 30);
+        let owned = |path: &str| {
+            state
+                .items
+                .iter()
+                .find(|(id, _)| id.as_str() == path)
+                .map(|(_, item)| item)
+                .expect("stored item")
+        };
+        let blueprint = owned("/Lotus/Types/Recipes/Weapons/AkboltoBlueprint");
+        assert_eq!(blueprint.amount, 2);
+        assert!(blueprint.is_stackable);
+        let excalibur = owned("/Lotus/Powersuits/Excalibur/Excalibur");
+        assert_eq!(excalibur.mastery_rank, 30);
         assert_eq!(state.mastery_rank, Some(25));
         assert_eq!(state, load_player_state(&path));
 
