@@ -23,7 +23,7 @@ pub(crate) struct BlobCaptureDeps {
     pub shared_quantities: Arc<Mutex<HashMap<String, i64>>>,
     pub shared_unique: Arc<Mutex<HashMap<String, i64>>>,
     pub shared_mods: Arc<Mutex<HashMap<String, hexdesk_blob::ModCount>>>,
-    pub shared_crafting: Arc<Mutex<Vec<monitor::CraftingJob>>>,
+    pub shared_crafting: Arc<Mutex<Vec<hexdesk_player::CraftingJob>>>,
     /// Whether the game runs, kept by `src/backend/src/runtime/game.rs`.
     pub game_running: Arc<AtomicBool>,
     pub blob_rx: Receiver<hexdesk_blob::BlobRead>,
@@ -53,13 +53,12 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
 
     let monitor::MonitorCatalog {
         path_to_name,
+        crafting_names,
         path_to_category,
         alias_excluded,
         ignored_paths,
         stackable_paths,
         path_aliases,
-        unique_names,
-        display_names,
     } = catalog;
 
     std::thread::spawn(move || {
@@ -135,7 +134,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
 
         let mut current_mastery_rank = startup.current_mastery_rank;
         let mut current_mastery_data = startup.current_mastery_data;
-        let mut current_recipes: Vec<scanner::PendingRecipe> = Vec::new();
+        let mut current_recipes: Vec<hexdesk_blob::BlobPendingRecipe> = Vec::new();
         let mut current_consumed_suits = startup.current_consumed_suits;
         let mut current_socketed_shards = startup.current_socketed_shards;
         let mut current_forma_counts = startup.current_forma_counts;
@@ -222,14 +221,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
                 for (p, mc) in &known_mods {
                     emit_qty.entry(p.clone()).or_insert(mc.total);
                 }
-                let crafting = monitor::build_crafting_jobs(
-                    &current_recipes
-                        .iter()
-                        .map(|r| (r.unique_name.clone(), r.completion_ms))
-                        .collect::<Vec<_>>(),
-                    &display_names,
-                    &unique_names,
-                );
+                let crafting = hexdesk_player::crafting_jobs(&current_recipes, &crafting_names);
                 let _ = app.emit(
                     events::INVENTORY_UPDATE,
                     InventoryUpdate {
@@ -304,14 +296,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: monitor:
                     for (p, mc) in &known_mods {
                         emit_qty.entry(p.clone()).or_insert(mc.total);
                     }
-                    let crafting = monitor::build_crafting_jobs(
-                        &current_recipes
-                            .iter()
-                            .map(|r| (r.unique_name.clone(), r.completion_ms))
-                            .collect::<Vec<_>>(),
-                        &display_names,
-                        &unique_names,
-                    );
+                    let crafting = hexdesk_player::crafting_jobs(&current_recipes, &crafting_names);
                     // Skip mastery_data on heartbeats — it hasn't changed and spreading 17k
                     // entries into React state on every tick is expensive.
                     let send_mastery = status_changed;
@@ -367,7 +352,7 @@ fn process_blob(
     shared_quantities: &Arc<Mutex<HashMap<String, i64>>>,
     shared_mods: &Arc<Mutex<HashMap<String, hexdesk_blob::ModCount>>>,
     shared_unique: &Arc<Mutex<HashMap<String, i64>>>,
-    shared_crafting: &Arc<Mutex<Vec<monitor::CraftingJob>>>,
+    shared_crafting: &Arc<Mutex<Vec<hexdesk_player::CraftingJob>>>,
     known: &mut HashMap<String, i64>,
     prev_mods: &mut HashMap<String, hexdesk_blob::ModCount>,
     unique_stable: &mut HashMap<String, u8>,
@@ -375,7 +360,7 @@ fn process_blob(
     known_mods: &mut HashMap<String, hexdesk_blob::ModCount>,
     current_mastery_rank: &mut Option<u32>,
     current_mastery_data: &mut HashMap<String, u32>,
-    current_recipes: &mut Vec<scanner::PendingRecipe>,
+    current_recipes: &mut Vec<hexdesk_blob::BlobPendingRecipe>,
     current_consumed_suits: &mut Vec<String>,
     current_socketed_shards: &mut HashMap<String, Vec<hexdesk_blob::ArchonShard>>,
     current_forma_counts: &mut HashMap<String, u32>,
@@ -406,19 +391,19 @@ fn process_blob(
     // `blob` is the merged state of every section, so it replaces the
     // previous inventory as a whole.
     {
-        let mut inv_state = monitor::InventoryState {
+        let mut observed = hexdesk_player::ObservedState {
             known,
             unique_stable,
             confirmed_unique,
             known_mods,
-            current_socketed_shards,
-            current_forma_counts,
-            current_mastery_rank,
-            current_mastery_data,
-            current_consumed_suits,
-            current_recipes,
+            socketed_shards: current_socketed_shards,
+            forma_counts: current_forma_counts,
+            mastery_rank: current_mastery_rank,
+            mastery_data: current_mastery_data,
+            consumed_suits: current_consumed_suits,
+            pending_recipes: current_recipes,
         };
-        monitor::apply_blob_to_state(blob, &mut inv_state, path_aliases, stackable_paths);
+        hexdesk_player::apply_blob_inventory(blob, &mut observed, path_aliases, stackable_paths);
     }
 
     log_unmatched_paths(blob, path_to_name, path_to_category, ignored_paths);
@@ -463,15 +448,7 @@ fn process_blob(
     // Update prev_mods for next iteration
     *prev_mods = known_mods.clone();
 
-    let crafting = monitor::build_crafting_jobs(
-        &blob
-            .pending_recipes
-            .iter()
-            .map(|r| (r.item_type.clone(), r.completion_ms))
-            .collect::<Vec<_>>(),
-        &[], // display_names not needed here — already in path_to_name
-        &[], // unique_names not needed here
-    );
+    let crafting = hexdesk_player::crafting_jobs(&blob.pending_recipes, &HashMap::new());
     *shared_crafting.lock().unwrap_or_else(|e| e.into_inner()) = crafting.clone();
     let _ = app.emit(
         events::INVENTORY_UPDATE,

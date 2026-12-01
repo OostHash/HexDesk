@@ -4,16 +4,8 @@ use std::sync::atomic::Ordering;
 use tauri::State;
 
 use crate::app::state::AppState;
-use crate::runtime::scanner;
 use hexdesk_persist::{load_player_state, QuantityChange};
-use hexdesk_player::{is_unique_path, modular_component_path, PlayerState};
-
-#[derive(serde::Serialize, Clone)]
-pub(crate) struct CraftingJob {
-    pub unique_name: String,
-    pub item_name: String,
-    pub completion_ms: i64,
-}
+use hexdesk_player::{is_unique_path, PlayerState};
 
 #[derive(serde::Serialize, Clone)]
 pub(crate) struct BlobStatusPayload {
@@ -24,7 +16,7 @@ pub(crate) struct BlobStatusPayload {
 #[derive(serde::Serialize, Clone)]
 pub(crate) struct InventoryUpdate {
     pub quantities: HashMap<String, i64>,
-    pub crafting: Vec<CraftingJob>,
+    pub crafting: Vec<hexdesk_player::CraftingJob>,
     pub mastery_rank: Option<u32>,
     pub mastery_data: HashMap<String, u32>,
     pub changes: Vec<QuantityChange>,
@@ -152,30 +144,29 @@ pub(crate) fn clear_cache(state: State<AppState>) -> Result<(), String> {
 
 pub(crate) struct MonitorCatalog {
     pub path_to_name: HashMap<String, String>,
+    pub crafting_names: HashMap<String, String>,
     pub path_to_category: HashMap<String, String>,
     pub alias_excluded: std::collections::HashSet<String>,
     pub ignored_paths: std::collections::HashSet<String>,
     pub stackable_paths: std::collections::HashSet<String>,
     pub path_aliases: HashMap<String, String>,
-    pub unique_names: Vec<String>,
-    pub display_names: Vec<String>,
 }
 
 pub(crate) fn build_monitor_catalog(
     wfcd_items: &[hexdesk_catalogue::WfcdItem],
     corrections: &std::collections::HashMap<String, crate::app::state::CorrectionEntry>,
 ) -> MonitorCatalog {
-    let mut unique_names: Vec<String> = wfcd_items.iter().map(|i| i.unique_name.clone()).collect();
-    let mut display_names: Vec<String> = wfcd_items.iter().map(|i| i.name.clone()).collect();
-
+    let mut crafting_names: HashMap<String, String> = wfcd_items
+        .iter()
+        .map(|item| (item.unique_name.clone(), item.name.clone()))
+        .collect();
     for (path, name) in [
         ("/_currency/Endo", "Endo"),
         ("/_currency/Credits", "Credits"),
         ("/_currency/Platinum", "Platinum"),
         ("/_currency/PlatinumGift", "Platinum (Gift)"),
     ] {
-        unique_names.push(path.to_string());
-        display_names.push(name.to_string());
+        crafting_names.insert(path.to_string(), name.to_string());
     }
 
     let path_aliases: HashMap<String, String> = [
@@ -194,11 +185,7 @@ pub(crate) fn build_monitor_catalog(
     let mut alias_excluded: std::collections::HashSet<String> =
         path_aliases.keys().cloned().collect();
 
-    let mut path_to_name: HashMap<String, String> = unique_names
-        .iter()
-        .zip(display_names.iter())
-        .map(|(u, d)| (u.clone(), d.clone()))
-        .collect();
+    let mut path_to_name = crafting_names.clone();
     for (alt, primary) in &path_aliases {
         if let Some(name) = path_to_name.get(primary).cloned() {
             path_to_name.insert(alt.clone(), name);
@@ -263,160 +250,13 @@ pub(crate) fn build_monitor_catalog(
 
     MonitorCatalog {
         path_to_name,
+        crafting_names,
         path_to_category,
         alias_excluded,
         ignored_paths,
         stackable_paths,
         path_aliases,
-        unique_names,
-        display_names,
     }
-}
-
-// ── Blob-to-state application ────────────────────────────────────────────────
-
-pub(crate) struct InventoryState<'a> {
-    pub known: &'a mut HashMap<String, i64>,
-    pub unique_stable: &'a mut HashMap<String, u8>,
-    pub confirmed_unique: &'a mut std::collections::HashSet<String>,
-    pub known_mods: &'a mut HashMap<String, hexdesk_blob::ModCount>,
-    pub current_socketed_shards: &'a mut HashMap<String, Vec<hexdesk_blob::ArchonShard>>,
-    pub current_forma_counts: &'a mut HashMap<String, u32>,
-    pub current_mastery_rank: &'a mut Option<u32>,
-    pub current_mastery_data: &'a mut HashMap<String, u32>,
-    pub current_consumed_suits: &'a mut Vec<String>,
-    pub current_recipes: &'a mut Vec<scanner::PendingRecipe>,
-}
-
-pub(crate) fn apply_blob_to_state(
-    blob: &hexdesk_blob::BlobInventory,
-    state: &mut InventoryState<'_>,
-    path_aliases: &HashMap<String, String>,
-    stackable_paths: &std::collections::HashSet<String>,
-) {
-    // `blob` holds every section the scans have shown, merged per section,
-    // so it replaces the state as a whole.
-    state.known.clear();
-
-    // Currency
-    state
-        .known
-        .insert("/_currency/Credits".to_string(), blob.credits);
-    state.known.insert("/_currency/Endo".to_string(), blob.endo);
-    state.known.insert(
-        "/_currency/Platinum".to_string(),
-        blob.platinum - blob.free_platinum,
-    );
-    state
-        .known
-        .insert("/_currency/PlatinumGift".to_string(), blob.free_platinum);
-
-    // Stackable items
-    for entry in &blob.stackable_items {
-        state
-            .known
-            .insert(entry.item_type.clone(), entry.item_count);
-    }
-
-    // Unique items — full replacement
-    state.unique_stable.clear();
-    state.confirmed_unique.clear();
-    state.current_socketed_shards.clear();
-    state.current_forma_counts.clear();
-    for entry in &blob.unique_items {
-        // Modular weapons are keyed by their component path (prism/tip/barrel),
-        // exactly like `PlayerState::from_blob` keys the stored player state
-        // this state is seeded from. Keying them by the generic wrapper type here
-        // makes the first pass lose the seeded quantity, which gets reported as
-        // a drop to zero even though nothing was consumed.
-        let canonical = modular_component_path(entry)
-            .or_else(|| path_aliases.get(entry.item_type.as_str()).cloned())
-            .unwrap_or_else(|| entry.item_type.clone());
-        if blob.consumed_suits.contains(&canonical) {
-            continue;
-        }
-        if stackable_paths.contains(&canonical) {
-            *state.known.entry(canonical).or_insert(0) += 1;
-            continue;
-        }
-        state.unique_stable.insert(canonical.clone(), 4);
-        state.confirmed_unique.insert(canonical.clone());
-        if !entry.archon_shards.is_empty() {
-            state
-                .current_socketed_shards
-                .insert(canonical.clone(), entry.archon_shards.clone());
-        }
-        if entry.polarized > 0 {
-            state
-                .current_forma_counts
-                .insert(canonical, entry.polarized);
-        }
-    }
-
-    // Mods — full replacement
-    state.known_mods.clear();
-    for (path, mc) in &blob.mods {
-        state.known_mods.insert(path.clone(), mc.clone());
-    }
-    // Rivens — group by item_type so they appear in inventory like regular mods
-    for riven in &blob.rivens {
-        let mc = state.known_mods.entry(riven.item_type.clone()).or_default();
-        mc.total += riven.count as i64;
-        *mc.by_rank.entry(riven.mod_rank).or_insert(0) += riven.count as i64;
-    }
-
-    // Cosmetics (FlavourItems + WeaponSkins) — occurrence-counted, go into known
-    for (path, &count) in blob.flavour_items.iter().chain(blob.weapon_skins.iter()) {
-        state.known.insert(path.clone(), count);
-    }
-
-    // Meta
-    *state.current_mastery_rank = Some(blob.mastery_level);
-    for (path, &rank) in &blob.mastery_data {
-        state.current_mastery_data.insert(path.clone(), rank);
-    }
-    *state.current_consumed_suits = blob.consumed_suits.clone();
-    for suit in &*state.current_consumed_suits {
-        state.confirmed_unique.remove(suit);
-        state.unique_stable.remove(suit);
-    }
-    *state.current_recipes = blob
-        .pending_recipes
-        .iter()
-        .map(|r| scanner::PendingRecipe {
-            unique_name: r.item_type.clone(),
-            completion_ms: r.completion_ms,
-        })
-        .collect();
-}
-
-pub(crate) fn build_crafting_jobs(
-    recipes: &[(String, i64)],
-    display_names: &[String],
-    unique_names: &[String],
-) -> Vec<CraftingJob> {
-    recipes
-        .iter()
-        .map(|(unique_name, completion_ms)| {
-            let item_name = display_names
-                .iter()
-                .zip(unique_names.iter())
-                .find(|(_, u)| **u == *unique_name)
-                .map(|(d, _)| d.clone())
-                .unwrap_or_else(|| {
-                    unique_name
-                        .split('/')
-                        .next_back()
-                        .unwrap_or("?")
-                        .to_string()
-                });
-            CraftingJob {
-                unique_name: unique_name.clone(),
-                item_name,
-                completion_ms: *completion_ms,
-            }
-        })
-        .collect()
 }
 
 pub(crate) struct MonitorStartupState {

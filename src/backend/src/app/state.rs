@@ -8,7 +8,6 @@ pub use hexdesk_catalogue::CorrectionEntry;
 use hexdesk_market::MarketIndex;
 use hexdesk_worldstate::Names;
 
-use crate::monitor::CraftingJob;
 use crate::wfm::Wfm;
 
 /// Bundled corrections file embedded at compile time. Never absent at runtime.
@@ -83,7 +82,7 @@ pub struct AppState {
     /// Mod and arcane counts, including copies by rank.
     pub current_mods: Arc<Mutex<HashMap<String, hexdesk_blob::ModCount>>>,
     /// Last-known crafting jobs from memory scans.
-    pub current_crafting: Arc<Mutex<Vec<CraftingJob>>>,
+    pub current_crafting: Arc<Mutex<Vec<hexdesk_player::CraftingJob>>>,
     pub monitor_active: Arc<AtomicBool>,
     pub wfm: Arc<Wfm>,
     /// Normal-priority market slugs waiting for a price fetch.

@@ -2,14 +2,6 @@
 
 use hexdesk_blob::{read_cached_blob, scan_regions, BlobRead, BlobScanReport, RegionSource};
 use hexdesk_diag::{debug, info, DiagError, Kind, OptionExt, Source};
-use serde::Serialize;
-
-#[derive(Debug, Serialize, Clone)]
-pub(crate) struct PendingRecipe {
-    pub unique_name: String,
-    /// Unix timestamp in milliseconds when the craft completes.
-    pub completion_ms: i64,
-}
 
 /// Returns `true`, `false` or `unknown` for the process elevation state.
 pub(crate) fn elevated_text() -> &'static str {

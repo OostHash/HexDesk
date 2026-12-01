@@ -11,7 +11,6 @@ use hexdesk_player::{Catalogue, Inventory, Item, Millis, RecipeLine, RewardCard}
 use tauri::{Manager, State};
 
 use crate::app::state::AppState;
-use crate::monitor::CraftingJob;
 
 #[tauri::command]
 pub(crate) fn get_current_quantities(state: State<AppState>) -> HashMap<String, i64> {
@@ -47,7 +46,7 @@ pub(crate) fn get_player_name(state: State<AppState>) -> Option<String> {
 }
 
 #[tauri::command]
-pub(crate) fn get_current_crafting(state: State<AppState>) -> Vec<CraftingJob> {
+pub(crate) fn get_current_crafting(state: State<AppState>) -> Vec<hexdesk_player::CraftingJob> {
     state
         .current_crafting
         .lock()
