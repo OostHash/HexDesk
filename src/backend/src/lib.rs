@@ -17,7 +17,6 @@ mod runtime;
 mod testing;
 mod wfm;
 mod wfm_queue;
-mod wfm_top;
 mod windows;
 
 pub fn run() {

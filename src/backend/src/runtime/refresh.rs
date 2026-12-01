@@ -96,7 +96,7 @@ const TASKS: &[Task] = &[
         name: "wfm-top",
         interval: Duration::from_secs(3 * 3600),
         due_at_launch: true,
-        run: crate::wfm_top::refresh_wfm_top,
+        run: crate::runtime::market::refresh_wfm_top,
     },
 ];
 

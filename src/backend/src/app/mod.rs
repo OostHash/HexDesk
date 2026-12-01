@@ -11,7 +11,7 @@ pub(crate) mod state;
 
 use crate::{
     captures, commands, diagnostics, image_cache, monitor, overlay_key, overlays, wfm_queue,
-    wfm_top, windows,
+    windows,
 };
 
 pub(crate) fn run() {
@@ -64,7 +64,7 @@ pub(crate) fn run() {
             wfm_queue::wfm_queue_prices,
             wfm_queue::wfm_queue_price_priority,
             wfm_queue::wfm_get_cached_prices,
-            wfm_top::get_wfm_top_items,
+            commands::market::get_wfm_top_items,
             commands::market::get_item_price,
             commands::market::refresh_bulk_prices,
             commands::market::get_item_prices,

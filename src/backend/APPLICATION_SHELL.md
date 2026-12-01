@@ -95,7 +95,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `wfm.rs` | move | Implements the warframe.market client, session, parsing, transport errors, and API operations. | `hexdesk-market`; expose a typed client/service handle. |
 | `commands/market.rs` | keep | Tauri adapters over WFM plus auction-id persistence and some session orchestration. | Remains the market adapter; persistence belongs behind `hexdesk-persist` and client behavior in `hexdesk-market`. |
 | `wfm_queue.rs` | move | Implements price-fetch queues, worker startup, caching, and commands. | Market query service in `hexdesk-market`; supervisor in `runtime/market.rs`; thin commands in `commands/market.rs`. |
-| `wfm_top.rs` | move | Implements top-item scan, progress, image backfill, disk cache, refresh, and command. | `hexdesk-market`/`hexdesk-data`; thin adapter in `commands/market.rs`. |
+| ~~`wfm_top.rs`~~ | move | Completed: scan supervision, progress, image backfill, disk cache, and refresh live in `runtime/market.rs`; the command lives in `commands/market.rs`. | Market types remain in `hexdesk-market`; application I/O in `runtime/market.rs`; thin adapter in `commands/market.rs`. |
 | `windows/state.rs` | keep | Persists and restores Tauri window geometry using platform monitor data. | Remains the window-state integration, delegating pure placement to `hexdesk-platform`. |
 | ~~`worldstate.rs`~~ | move | Completed: the command lives in `commands/worldstate.rs`, refresh and names storage in `runtime/worldstate.rs`, and the in-memory published state in `app/state.rs`; the news answer check moved to `hexdesk-worldstate`. | `hexdesk-worldstate` plus cache service; thin adapter in `commands/worldstate.rs`. |
 

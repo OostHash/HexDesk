@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use tauri::State;
 
 use crate::app::state::AppState;
-use crate::wfm::{to_wfm_slug, WfmItem, WfmRivenAttribute};
+use crate::wfm::{to_wfm_slug, WfmItem, WfmRivenAttribute, WfmTopItem};
 use hexdesk_diag::{DiagError, Kind, Source};
 use hexdesk_market::{entries, entry_of, MarketEntry};
 use hexdesk_model::{ItemId, NameMatch};
@@ -43,6 +43,12 @@ pub(crate) async fn refresh_bulk_prices(app: tauri::AppHandle) -> Result<(), Str
     })
     .await
     .map_err(|error| error.to_string())?
+}
+
+/// Returns the cached top ten market items and starts a refresh when needed.
+#[tauri::command]
+pub(crate) async fn get_wfm_top_items(app: tauri::AppHandle) -> Result<Vec<WfmTopItem>, String> {
+    crate::runtime::market::top_items(app).await
 }
 
 #[tauri::command]
