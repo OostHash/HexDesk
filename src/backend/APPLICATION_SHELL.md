@@ -60,7 +60,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | ~~`locale.rs`~~ | merge | Completed: thin system-locale command. | `commands/system.rs`. |
 | `app/logging.rs` | keep | Adapts application settings to `hexdesk-logging`. | Remains the logging integration; the subscriber and files stay in `hexdesk-logging`. |
 | `log_watcher.rs` | move | Parses EE.log trades, names, relics, rewards, and WFM whispers, mutates state, and emits events. | Parsing/state machines in owning crates (`hexdesk-overlays`, `hexdesk-player`, `hexdesk-market`); runtime adapter only tails and publishes. |
-| `market.rs` | move | Resolves catalogue items to market entries, owns market snapshot loading/refresh, and exposes a command. | `hexdesk-market`; thin query/refresh adapters in `commands/market.rs`. |
+| `market.rs` | move | Started: the catalogue-to-market entry lookup now lives in `hexdesk_market::entries`/`entry_of`; the module still owns the snapshot file, refresh and its command. | `hexdesk-market`; thin query/refresh adapters in `commands/market.rs`. |
 | `mem_regions.rs` | move | Implements process-memory region access and recorded-region sources. | `hexdesk-platform` for process access and `hexdesk-blob` for scan inputs. |
 | `memory_scanner.rs` | move | Finds the game process, reads regions, stitches blobs, and reports scan failures. | Process access in `hexdesk-platform`; stitching and blob selection in `hexdesk-blob`. |
 | `monitor.rs` | move | Mixes observation commands, catalogue construction, player reconciliation, crafting conversion, and cache reset. | Service API across `hexdesk-player`/`hexdesk-blob`; thin controls in `commands/observation.rs`; supervisor in `runtime/observation.rs`. |
