@@ -15,8 +15,8 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_notification::NotificationExt;
 
+use crate::app::events;
 use crate::app::state::AppState;
-use crate::events;
 
 /// The name of the sign-in entry. Debug builds use their own, so a dev build
 /// never replaces the entry of the installed app.
@@ -176,11 +176,11 @@ fn toggle_main(app: &AppHandle) {
 fn quit(app: &AppHandle) {
     info!(app, "Quit chosen in the tray menu");
     if app.emit_to("main", events::TRAY_QUIT, ()).is_err() {
-        crate::lifecycle::force_quit();
+        crate::app::lifecycle::force_quit();
     }
     std::thread::spawn(|| {
         std::thread::sleep(QUIT_FALLBACK);
-        crate::lifecycle::force_quit();
+        crate::app::lifecycle::force_quit();
     });
 }
 

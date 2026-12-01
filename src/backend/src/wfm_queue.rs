@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 use tauri::{Emitter, State};
 
+use crate::app::events;
 use crate::app::state::AppState;
-use crate::events;
 
 // ─── WFM price queue ──────────────────────────────────────────────────────────
 // All warframe.market price fetches are routed through a single background

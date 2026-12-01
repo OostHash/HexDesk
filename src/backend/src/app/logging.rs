@@ -7,7 +7,7 @@ pub(crate) use hexdesk_logging::{clear, set_retention, shutdown};
 pub(crate) fn init(retention_days: u64) {
     // Logs live in the state folder with the rest of the app's files, not in
     // the Tauri log dir.
-    let log_dir = crate::paths::state_dir().join("logs");
+    let log_dir = crate::app::paths::state_dir().join("logs");
     let started = hexdesk_logging::init(hexdesk_logging::Options {
         dir: log_dir.clone(),
         retention_days,

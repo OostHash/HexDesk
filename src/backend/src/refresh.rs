@@ -13,8 +13,8 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 use tracing::warn;
 
+use crate::app::events;
 use crate::cache;
-use crate::events;
 
 /// Seconds to wait after the 1st, 2nd, 3rd and any later consecutive failure.
 const BACKOFF: [u64; 4] = [5, 30, 120, 300];

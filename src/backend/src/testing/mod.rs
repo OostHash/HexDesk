@@ -17,7 +17,7 @@ use hexdesk_overlays::{Feedback, Notice, Screen, VisitId};
 use hexdesk_persist::Snapshot;
 use tauri::Emitter;
 
-use crate::events;
+use crate::app::events;
 
 pub(crate) use store::{capturing, remove_all_files, save_json, save_overlay_window, save_read};
 

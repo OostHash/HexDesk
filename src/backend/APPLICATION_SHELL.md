@@ -39,7 +39,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `lib.rs` | keep | Declares backend modules and delegates application startup. | Remain a small public entrypoint; composition lives in `app`. |
 | `app/bootstrap.rs` | keep | Builds paths, settings, database connection, cached initial state, and `AppState`. | Retain composition only; move cache loading and repositories behind crate APIs. |
 | `app/mod.rs` | keep | Owns Tauri builder, plugins, command registration, and application run. | Remain the composition root. |
-| `app/runtime.rs` | merge | Starts the memory-monitor worker through a Tauri command. | Split thin command into `commands/observation.rs`; supervise the service in `runtime/observation.rs`. |
+| ~~`app/runtime.rs`~~ | merge | Completed: the thin command starts the observation service. | `commands/observation.rs`; supervision in `runtime/observation.rs`. |
 | `app/setup.rs` | keep | Connects logging, diagnostics, single-instance handling, tray, windows, and workers. | Retain lifecycle wiring; call service handles rather than worker implementations. |
 | `app/state.rs` | keep | Holds application paths, settings, a `Database` repository handle, domain snapshots, queues, and worker flags; read by most commands and workers. | Reduce the remaining domain state to service handles, configuration, and genuinely shared ephemeral application state. |
 | `windows/lifecycle.rs` | keep | Handles Tauri main-window persistence, tray resize, and shutdown. | Remains the window event handler. |
@@ -51,14 +51,14 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | ~~`credentials.rs`~~ | merge | Completed: credential commands over platform credential storage now live with the WFM login/logout adapters. | `commands/market.rs`, command names preserved. |
 | ~~`db.rs`~~ | move | Removed: it implemented SQLite schema, queries, repositories, and inventory-change rules in the application crate. | Completed: repositories and migrations are behind `hexdesk-persist::Database`; pure change detection is in `hexdesk-player`. |
 | `diagnostics.rs` | merge | Mixes Tauri commands/event forwarding with export assembly and file cleanup. | Collection/export behind `hexdesk-diag`; Tauri adapters in `commands/diagnostics.rs`; startup hooks in `app/setup.rs`. |
-| `events.rs` | merge | Defines frontend event names shared by runtime modules. | `app/events.rs`; domain crates return values and do not know frontend event names. |
+| `app/events.rs` | keep | Defines frontend event names shared by runtime modules. | Remains the event-name registry; domain crates return values and do not know frontend event names. |
 | `game_watch.rs` | move | Polls game presence and drives overlay/window state. | Game-presence service behind `hexdesk-platform`; supervision in `runtime/game.rs`. |
 | `image_cache.rs` | move | Implements local HTTP serving, request parsing, cache prewarming, and commands. | Image storage/fetch in `hexdesk-data`; only local server lifecycle and thin commands remain. |
 | `inventory_state.rs` | move | Loads, saves, and migrates durable player inventory snapshots. | Repository/migration in `hexdesk-persist`, model ownership in `hexdesk-player`. |
 | `commands/items.rs` | keep | Composes holdings and delegates item views to `hexdesk-data`; called only as Tauri commands/helpers. | Remains a thin adapter; move any remaining composition inputs behind a query service. |
-| `lifecycle.rs` | merge | Implements factory-reset and force-quit commands. | `app/lifecycle.rs` with thin command wrappers. |
+| `app/lifecycle.rs` | keep | Implements factory-reset and force-quit commands. | Remains the lifecycle adapter around application startup and shutdown. |
 | ~~`locale.rs`~~ | merge | Completed: thin system-locale command. | `commands/system.rs`. |
-| `logging.rs` | merge | Adapts application settings to `hexdesk-logging`. | `app/setup.rs` or `app/logging.rs`. |
+| `app/logging.rs` | keep | Adapts application settings to `hexdesk-logging`. | Remains the logging integration; the subscriber and files stay in `hexdesk-logging`. |
 | `log_watcher.rs` | move | Parses EE.log trades, names, relics, rewards, and WFM whispers, mutates state, and emits events. | Parsing/state machines in owning crates (`hexdesk-overlays`, `hexdesk-player`, `hexdesk-market`); runtime adapter only tails and publishes. |
 | `market.rs` | move | Resolves catalogue items to market entries, owns market snapshot loading/refresh, and exposes a command. | `hexdesk-market`; thin query/refresh adapters in `commands/market.rs`. |
 | `mem_regions.rs` | move | Implements process-memory region access and recorded-region sources. | `hexdesk-platform` for process access and `hexdesk-blob` for scan inputs. |
@@ -73,7 +73,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `overlays/reward.rs` | move | Implements reward screen capture, retries, matching, state, and publication. | `hexdesk-overlays`; retain only event publication and pending-payload command adapter. |
 | `overlays/riven.rs` | move | Implements Riven overlay capture and interpretation. | `hexdesk-overlays` using `hexdesk-rivens` and `hexdesk-capture`. |
 | `windows/overlays.rs` | keep | Owns Tauri overlay-window creation, placement, visibility, and window commands. | Remains the overlay-window integration; pure layout stays in `hexdesk-overlays`/`hexdesk-platform`. |
-| `paths.rs` | merge | Selects development/production roots and application directories. | `app/paths.rs`; expose resolved configuration rather than global lookups. |
+| `app/paths.rs` | keep | Selects development/production roots and application directories. | Remains the path configuration; expose resolved values rather than growing new global lookups. |
 | `commands/player.rs` | keep | Thin reward-card query over catalogue and player state. | Remains a thin adapter; query composition belongs behind `hexdesk-player`/`hexdesk-data`. |
 | `pricing.rs` | move | Owns bulk-price storage, refresh policy, cache status, and commands. | `hexdesk-market` plus cache service; thin commands in `commands/market.rs`. |
 | `refresh.rs` | move | Defines refresh schedules and invokes each provider module. | Policy behind a refresh service in `hexdesk-data`; shell retains start/stop supervision in `runtime/refresh.rs`. |
@@ -82,7 +82,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `reward_watcher.rs` | move | Implements reward-title watcher thread and triggers overlay reads. | `hexdesk-overlays`; supervise its service handle in `runtime/overlays.rs`. |
 | `rivens.rs` | move | Mixes Riven commands, database persistence, analysis, cache loading, and refresh. | Analysis/source work in `hexdesk-rivens`, repositories in `hexdesk-persist`, thin adapters in `commands/rivens.rs`. |
 | `commands/settings.rs` | keep | Thin settings load/save commands plus runtime side effects. | Remains a thin adapter; side effects expressed as service configuration updates. |
-| `single_instance.rs` | merge | Adapts the platform single-instance guard to Tauri window activation. | `app/single_instance.rs`. |
+| `app/single_instance.rs` | keep | Adapts the platform single-instance guard to Tauri window activation. | Remains the single-instance integration. |
 | `commands/stats.rs` | keep | Thin tracking/history commands over `hexdesk-persist` repositories. | Remains a thin adapter. |
 | `commands/catalogue.rs` | keep | Thin catalogue-derived store commands. | Remains a thin adapter; remaining rules belong in `hexdesk-catalogue`. |
 | `testing/mod.rs` | move | Owns opt-in test runtime state and report command orchestration. | Capture/report implementation in `hexdesk-capture`/`hexdesk-diag`; thin commands in `commands/testing.rs`. |
@@ -115,8 +115,8 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 
 ## Migration order
 
-1. Establish the shell (`app`, `commands`, `runtime`, `windows`) without changing
-   command names or behavior.
+1. **Completed:** establish the shell (`app`, `commands`, `runtime`, `windows`)
+   without changing command names or behavior.
 2. **Completed:** move SQLite repositories and migrations into `hexdesk-persist`
    so services receive a repository handle instead of a raw connection.
 3. Move source clients, cache policy, and refresh jobs into their owning crates.

@@ -12,7 +12,7 @@ use hexdesk_overlays::read::riven;
 use hexdesk_rivens::{Database, RivenAnalysis};
 
 use crate::app::state::AppState;
-use crate::{cache, events, ocr};
+use crate::{app::events, cache, ocr};
 
 // ─── Riven database ───────────────────────────────────────────────────────────
 
@@ -97,7 +97,7 @@ fn refresh(app: &tauri::AppHandle) -> Result<usize, String> {
     let stored = serde_json::to_vec(&by_id)
         .map_err(|e| e.to_string())
         .and_then(|json| {
-            hexdesk_persist::atomic_write(&crate::paths::cache_dir().join(STORED_FILE), &json)
+            hexdesk_persist::atomic_write(&crate::app::paths::cache_dir().join(STORED_FILE), &json)
                 .map_err(|e| e.to_string())
         });
     if let Err(e) = stored {

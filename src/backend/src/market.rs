@@ -11,7 +11,7 @@ use tauri::{Emitter, Manager, State};
 use tracing::{info, warn};
 
 use crate::app::state::AppState;
-use crate::{cache, events};
+use crate::{app::events, cache};
 
 /// Where the last `/v2/items` answer is kept, and the ETag it came with.
 const ITEMS_FILE: &str = "market_items.json";
@@ -124,7 +124,7 @@ pub(crate) fn get_market_items(state: State<AppState>) -> HashMap<String, Market
 /// publishes its index.
 pub fn refresh_market_items(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
-    let dir = crate::paths::cache_dir();
+    let dir = crate::app::paths::cache_dir();
     let stored_etag = std::fs::read_to_string(dir.join(ETAG_FILE)).ok();
     let send_etag = if force || state.market().is_empty() {
         None

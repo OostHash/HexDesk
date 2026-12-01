@@ -27,8 +27,8 @@ use hexdesk_overlays::{
 use tauri::{Emitter, Manager};
 use tracing::Span;
 
+use crate::app::events;
 use crate::app::state::AppState;
-use crate::events;
 use crate::windows::overlays as window;
 
 /// How long an overlay window has to confirm that it drew what it was sent.

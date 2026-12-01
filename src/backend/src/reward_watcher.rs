@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use tauri::Emitter;
 
-use crate::events;
+use crate::app::events;
 use crate::log_watcher;
 use crate::overlays;
 use crate::wfcd::RelicReward;

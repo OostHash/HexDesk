@@ -11,7 +11,7 @@ use serde_json::Value;
 use tauri::{Emitter, Manager, State};
 
 use crate::app::state::AppState;
-use crate::{cache, events};
+use crate::{app::events, cache};
 
 /// The worldstate, its names and the news as last fetched.
 #[derive(Default)]
@@ -198,7 +198,7 @@ fn fetch_names_file(
 /// missing names are fetched again within minutes.
 pub fn refresh_worldstate_names(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
-    let dir = crate::paths::cache_dir();
+    let dir = crate::app::paths::cache_dir();
     let have_all = !state.worldstate.names().is_incomplete();
     let languages = fetch_names_file(
         &dir,

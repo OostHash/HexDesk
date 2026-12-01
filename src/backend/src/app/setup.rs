@@ -3,14 +3,10 @@ use std::sync::Arc;
 use tauri::Manager;
 use tracing::info;
 
+use super::{logging, paths, single_instance, state::AppState};
 use crate::image_cache::serve_image_files;
 use crate::windows::state::restore_window_state;
-use crate::{
-    diagnostics, game_watch, logging, overlays, paths, refresh, reward_watcher, single_instance,
-    windows::tray,
-};
-
-use super::state::AppState;
+use crate::{diagnostics, game_watch, overlays, refresh, reward_watcher, windows::tray};
 
 pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let settings = Arc::clone(&app.state::<AppState>().settings);

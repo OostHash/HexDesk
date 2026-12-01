@@ -2,8 +2,8 @@ use std::collections::HashMap;
 use tauri::{Emitter, Manager};
 use tracing::{info, warn};
 
+use crate::app::events;
 use crate::app::state::AppState;
-use crate::events;
 
 // ── Trade dialog parser ───────────────────────────────────────────────────────
 

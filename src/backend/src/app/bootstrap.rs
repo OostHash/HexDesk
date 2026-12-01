@@ -3,10 +3,11 @@ use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
+use super::paths;
 use super::state::{load_corrections, AppState, CatalogueSnapshot, CorrectionEntry};
 use crate::inventory_state::migrate_player_state;
 use crate::wfm::Wfm;
-use crate::{cache, catalogue, market, ocr, paths, pricing, rivens, wfcd, worldstate};
+use crate::{cache, catalogue, market, ocr, pricing, rivens, wfcd, worldstate};
 
 struct InitialState {
     catalogue: hexdesk_catalogue::Catalogue,

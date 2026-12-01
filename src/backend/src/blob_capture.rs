@@ -6,9 +6,9 @@ use std::sync::{Arc, Mutex};
 use hexdesk_diag::{debug, info, DiagError, Kind, Level, Source};
 use tauri::{Emitter, Manager};
 
+use crate::app::events;
 use crate::app::state::AppState;
 use crate::catalogue;
-use crate::events;
 use crate::inventory_state::{save_player_state, PlayerState};
 use crate::memory_scanner;
 use crate::monitor::{self, BlobStatusPayload, InventoryUpdate};

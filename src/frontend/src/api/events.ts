@@ -11,7 +11,7 @@ import type { TradeCompleted } from "../domain/trading";
 
 /**
  * Backend → frontend events the frontend uses, with payload types. The names
- * match src/backend/src/events.rs. Add an entry when a screen needs a new event.
+ * match src/backend/src/app/events.rs. Add an entry when a screen needs a new event.
  */
 /** Subset of the backend InventoryUpdate (src/backend/src/monitor.rs) the frontend reads. */
 export type InventoryUpdatePayload = {

@@ -10,8 +10,8 @@ use hexdesk_model::ItemId;
 use tauri::{Emitter, Manager, State};
 use tracing::{info, warn};
 
+use crate::app::events;
 use crate::app::state::AppState;
-use crate::events;
 use crate::{cache, wfcd};
 
 use crate::monitor::CraftingJob;

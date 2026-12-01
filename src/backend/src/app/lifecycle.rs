@@ -3,8 +3,8 @@
 
 use tauri::State;
 
+use crate::app::paths;
 use crate::app::state::AppState;
-use crate::paths;
 
 /// Wipes all user data and restarts the app into a clean state.
 ///
@@ -31,7 +31,7 @@ pub(crate) async fn factory_reset(
     // recreate old data during the reset.
     crate::captures::remove_all()?;
     crate::overlays::remove_testing_data()?;
-    crate::logging::clear()?;
+    crate::app::logging::clear()?;
 
     // Delete user-editable config files.
     for name in &["settings.json", "corrections.json"] {
@@ -54,6 +54,6 @@ pub(crate) async fn factory_reset(
 #[tauri::command]
 pub(crate) fn force_quit() {
     // `exit` skips destructors, so write the log out first.
-    crate::logging::shutdown();
+    crate::app::logging::shutdown();
     std::process::exit(0);
 }

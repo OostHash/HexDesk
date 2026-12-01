@@ -92,7 +92,7 @@ pub(crate) fn set_enabled(on: bool) {
 }
 
 fn dir() -> PathBuf {
-    crate::paths::state_dir().join("captures")
+    crate::app::paths::state_dir().join("captures")
 }
 
 /// Removes every OCR capture and its saved read. The folder is recreated by

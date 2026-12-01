@@ -44,7 +44,7 @@ struct DiskStore;
 
 impl DiskStore {
     fn dir() -> std::path::PathBuf {
-        let dir = crate::paths::cache_dir().join("catalogue");
+        let dir = crate::app::paths::cache_dir().join("catalogue");
         let _ = std::fs::create_dir_all(&dir);
         dir
     }

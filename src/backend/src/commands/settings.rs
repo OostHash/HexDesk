@@ -3,8 +3,8 @@
 
 use tauri::{Emitter, State};
 
+use crate::app::events;
 use crate::app::state::AppState;
-use crate::events;
 
 #[tauri::command]
 pub(crate) fn load_settings(state: State<AppState>) -> String {

@@ -55,7 +55,7 @@ fn skip_reason(last: Option<&Thumbnail>, capture: Option<&Thumbnail>) -> Option<
 }
 
 fn root() -> PathBuf {
-    crate::paths::state_dir().join("testing")
+    crate::app::paths::state_dir().join("testing")
 }
 
 fn visit_dir(visit: VisitId) -> PathBuf {

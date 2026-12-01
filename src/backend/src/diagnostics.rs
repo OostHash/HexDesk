@@ -41,7 +41,7 @@ pub(crate) fn get_recent_logs(limit: Option<usize>) -> Vec<Entry> {
 pub(crate) fn remove_logs() -> Result<(), String> {
     crate::captures::remove_all()?;
     crate::overlays::remove_testing_data()?;
-    let files = crate::logging::clear()?;
+    let files = crate::app::logging::clear()?;
     info!(app, files, "Diagnostic logs and captures removed");
     Ok(())
 }
@@ -62,7 +62,7 @@ pub(crate) fn forward_entries_to(app: tauri::AppHandle) {
             return;
         }
         // No window yet, or it closed: nothing to show the entry in.
-        let _ = app.emit_to("main", crate::events::DIAG_ENTRY, entry);
+        let _ = app.emit_to("main", crate::app::events::DIAG_ENTRY, entry);
         FORWARDING.with(|f| f.set(false));
     });
 }
@@ -212,7 +212,7 @@ pub(crate) async fn export_diagnostics(
     }
     let mut skipped = 0usize;
     let logs = if parts.logs {
-        log_files(&crate::paths::state_dir().join("logs"))
+        log_files(&crate::app::paths::state_dir().join("logs"))
     } else {
         Vec::new()
     };
@@ -289,7 +289,7 @@ pub(crate) fn show_diagnostics_export(path: String) -> Result<(), DiagError> {
 /// The Downloads folder, or the app's own diagnostics folder when Windows
 /// reports none.
 fn export_dir() -> PathBuf {
-    dirs::download_dir().unwrap_or_else(|| crate::paths::state_dir().join("diagnostics"))
+    dirs::download_dir().unwrap_or_else(|| crate::app::paths::state_dir().join("diagnostics"))
 }
 
 /// The HexDesk log files in `dir`, oldest first.

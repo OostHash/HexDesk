@@ -1,15 +1,12 @@
+//! Supervises the memory-monitor worker.
+
 use std::sync::atomic::Ordering;
 
-use tauri::State;
-
-use super::state::AppState;
+use crate::app::state::AppState;
 use crate::{blob_capture, monitor};
 
-#[tauri::command]
-pub(crate) async fn start_monitor(
-    app: tauri::AppHandle,
-    state: State<'_, AppState>,
-) -> Result<(), String> {
+/// Starts the inventory scan loop unless it is already running.
+pub(crate) fn start(app: &tauri::AppHandle, state: &AppState) -> Result<(), String> {
     if state.monitor_active.swap(true, Ordering::SeqCst) {
         return Ok(());
     }

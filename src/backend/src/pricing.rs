@@ -110,7 +110,7 @@ fn bulk_file(
 /// slugs.
 pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
-    let dir = crate::paths::cache_dir().join(BULK_DIR);
+    let dir = crate::app::paths::cache_dir().join(BULK_DIR);
     let _ = std::fs::create_dir_all(&dir);
     let etags_path = dir.join("etags.json");
     let mut etags: HashMap<String, String> = std::fs::read(&etags_path)
@@ -183,7 +183,7 @@ pub fn refresh_bulk_prices_task(app: &tauri::AppHandle, force: bool) -> Result<(
         .set_bulk(by_slug, now);
     save_store(&state.prices_path, &state.prices);
     report(cache::Source::Refreshed, None);
-    let _ = app.emit(crate::events::BULK_PRICES_UPDATED, ());
+    let _ = app.emit(crate::app::events::BULK_PRICES_UPDATED, ());
     Ok(())
 }
 

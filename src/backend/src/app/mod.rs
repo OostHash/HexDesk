@@ -1,12 +1,15 @@
 mod bootstrap;
-pub(crate) mod runtime;
+pub(crate) mod events;
+pub(crate) mod lifecycle;
+pub(crate) mod logging;
+pub(crate) mod paths;
 pub(crate) mod setup;
+pub(crate) mod single_instance;
 pub(crate) mod state;
 
 use crate::{
-    captures, catalogue, commands, diagnostics, image_cache, lifecycle, market, monitor, ocr,
-    overlay_key, overlays, paths, pricing, rivens, single_instance, wfm_queue, wfm_top, windows,
-    worldstate,
+    captures, catalogue, commands, diagnostics, image_cache, market, monitor, ocr, overlay_key,
+    overlays, pricing, rivens, wfm_queue, wfm_top, windows, worldstate,
 };
 
 pub(crate) fn run() {
@@ -120,7 +123,7 @@ pub(crate) fn run() {
             diagnostics::show_diagnostics_export,
             diagnostics::get_recent_logs,
             diagnostics::remove_logs,
-            runtime::start_monitor,
+            commands::observation::start_monitor,
             monitor::stop_monitor,
             monitor::poke_scan,
             monitor::set_relic_pick_enabled,
