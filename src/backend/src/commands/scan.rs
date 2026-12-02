@@ -1,4 +1,5 @@
-//! Observation command adapters.
+//! Inventory scan commands: starting and stopping the scan loop, the rivens
+//! from the stored player state, and forgetting what scans recorded.
 
 use std::sync::atomic::Ordering;
 
@@ -14,7 +15,7 @@ pub(crate) async fn start_monitor(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    runtime::observation::start(&app, state.inner())
+    runtime::scan::start(&app, state.inner())
 }
 
 /// Stops the inventory scan loop.
@@ -46,7 +47,7 @@ pub(crate) async fn get_rivens(
         .map_err(|error| error.to_string())
 }
 
-/// Forgets durable and in-memory observation state.
+/// Forgets durable and in-memory scan state.
 #[tauri::command]
 pub(crate) fn clear_cache(state: State<AppState>) -> Result<(), String> {
     let database = state.database.lock().map_err(|error| error.to_string())?;
@@ -76,7 +77,7 @@ pub(crate) fn clear_cache(state: State<AppState>) -> Result<(), String> {
 
     let _ = std::fs::remove_file(&state.inventory.quantities_path);
     let _ = std::fs::remove_file(&state.inventory.state_path);
-    let _ = std::fs::remove_file(crate::runtime::observation::scan_state_path(
+    let _ = std::fs::remove_file(crate::runtime::scan::scan_state_path(
         &state.inventory.state_path,
     ));
 

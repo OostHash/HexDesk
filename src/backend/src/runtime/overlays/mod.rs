@@ -195,7 +195,7 @@ pub(crate) fn start(app: tauri::AppHandle) {
                 )));
             }
         });
-    crate::runtime::input::ensure_hook(app.clone());
+    crate::runtime::keys::ensure_hook(app.clone());
     std::thread::spawn(move || {
         let mut runtime = Runtime::new(app);
         for input in inputs {

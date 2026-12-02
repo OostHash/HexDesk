@@ -13,7 +13,7 @@ use hexdesk_player::PlayerState;
 
 use super::scan_state::{load_scan_state, save_scan_state, scan_state_path, STALE_CACHE_FILES};
 use super::unmatched::log_unmatched_paths;
-use super::{self as observation, memory, BlobStatusPayload, InventoryUpdate, ScanCatalog};
+use super::{self as scan, memory, BlobStatusPayload, InventoryUpdate, ScanCatalog};
 
 /// The shared state the scan thread works on, taken from the app state.
 pub(crate) struct Deps {
@@ -84,7 +84,7 @@ pub(crate) fn spawn(deps: Deps, catalog: ScanCatalog) {
         let mut scan_state = load_scan_state(&scan_state_path);
         let mut last_unread_keys: Vec<String> = Vec::new();
 
-        let startup = observation::scan_start(
+        let startup = scan::scan_start(
             &shared_quantities,
             &shared_mods,
             &inventory_state_cache_path,

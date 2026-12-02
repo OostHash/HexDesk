@@ -5,7 +5,7 @@ use crate::runtime;
 /// Sets the keys that answer the testing prompt.
 #[tauri::command]
 pub(crate) fn set_testing_keys(correct: u32, wrong: u32) -> Result<(), String> {
-    runtime::input::set_testing_keys(correct, wrong)
+    runtime::keys::set_testing_keys(correct, wrong)
 }
 
 /// How many reported testing flows wait for an export.

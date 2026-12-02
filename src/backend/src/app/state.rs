@@ -8,8 +8,8 @@ use hexdesk_worldstate::Names;
 use crate::runtime::catalogue::Catalogues;
 use crate::runtime::game::Presence;
 use crate::runtime::market::Market;
-use crate::runtime::observation::Inventory;
 use crate::runtime::overlays::Switches;
+use crate::runtime::scan::Inventory;
 
 /// The worldstate, its names and the news as last fetched.
 #[derive(Default)]

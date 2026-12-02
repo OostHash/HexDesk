@@ -1,4 +1,4 @@
-//! Global keyboard input for overlays and testing feedback.
+//! Global keys: the overlay key and the keys that answer the testing prompt.
 //!
 //! The overlay key hides whatever overlay is on screen, or, with none on
 //! screen, reads the game's screen title and opens the overlay for that

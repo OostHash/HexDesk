@@ -42,7 +42,7 @@ pub(crate) fn set_riven_enabled(state: State<AppState>, enabled: bool) {
 /// Sets the overlay key and starts the global keyboard hook when needed.
 #[tauri::command]
 pub(crate) fn set_overlay_key(app: tauri::AppHandle, vk: u32) {
-    runtime::input::set_overlay_key(app, vk);
+    runtime::keys::set_overlay_key(app, vk);
 }
 
 /// Reports that the player closed an overlay with its close button.

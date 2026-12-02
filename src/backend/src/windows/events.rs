@@ -4,7 +4,7 @@
 use tauri::Manager;
 
 use crate::app::state::AppState;
-use crate::windows::state::save_window_state;
+use crate::windows::geometry;
 use crate::windows::tray;
 
 pub(crate) fn handle(window: &tauri::Window, event: &tauri::WindowEvent) {
@@ -26,7 +26,7 @@ pub(crate) fn handle(window: &tauri::Window, event: &tauri::WindowEvent) {
             }
             if let Some(webview) = app.get_webview_window(&label) {
                 let state = app.state::<AppState>();
-                save_window_state(&webview, &state.settings, prefix);
+                geometry::save(&webview, &state.settings, prefix);
             }
         }
         tauri::WindowEvent::CloseRequested { .. } => {

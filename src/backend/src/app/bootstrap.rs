@@ -6,7 +6,7 @@ use super::state::{AppState, Images, Published};
 use crate::runtime;
 use crate::runtime::catalogue::Catalogues;
 use crate::runtime::market::Market;
-use crate::runtime::observation::Inventory;
+use crate::runtime::scan::Inventory;
 
 /// The modification time of `path` as Unix seconds, for data stored there.
 fn stored_at(path: &Path) -> Option<u64> {

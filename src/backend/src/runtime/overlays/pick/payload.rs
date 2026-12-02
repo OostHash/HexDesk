@@ -1,5 +1,6 @@
-//! Relic Pick: gathers the player state the overlay needs and hands it to
-//! `hexdesk_overlays::relic_pick`, which decides which relics to list.
+//! The Relic Pick payload: gathers the player state the overlay needs and
+//! hands it to `hexdesk_overlays::relic_pick`, which decides which relics to
+//! list.
 
 use std::collections::HashMap;
 use tauri::Manager;

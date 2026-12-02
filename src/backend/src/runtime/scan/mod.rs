@@ -1,4 +1,5 @@
-//! Composes and supervises inventory observation.
+//! The inventory scan: composes the catalogue facts a scan needs and
+//! supervises the scan thread that reads the game's memory.
 
 pub(crate) mod memory;
 mod scan_state;
@@ -240,7 +241,7 @@ pub(crate) fn start(app: &tauri::AppHandle, state: &AppState) -> Result<(), Stri
     );
 
     // The log tailer is application-lived; only its reward trigger follows
-    // the observation service's enabled state.
+    // the scan loop's enabled state.
     Ok(())
 }
 

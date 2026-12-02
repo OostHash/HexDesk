@@ -4,7 +4,7 @@ use tauri::Manager;
 use tracing::info;
 
 use super::{logging, paths, single_instance, state::AppState};
-use crate::windows::state::restore_window_state;
+use crate::windows::geometry;
 use crate::{commands, runtime, windows::tray};
 
 pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
@@ -47,7 +47,7 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
         window.set_icon(icon).map_err(|e| e.to_string())?;
 
         let state = app.state::<AppState>();
-        restore_window_state(app.handle(), &window, &state.settings, "window", 400, 300);
+        geometry::restore(app.handle(), &window, &state.settings, "window", 400, 300);
         if tray::start_hidden(&state.settings) {
             info!("main window starts hidden in the tray");
         } else {

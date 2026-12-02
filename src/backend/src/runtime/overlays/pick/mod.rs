@@ -3,7 +3,7 @@
 //! the catalogue, corrected by what the tiles show, and how the runtime shows
 //! and closes the overlay.
 
-mod inputs;
+mod payload;
 
 use std::time::{Duration, Instant};
 
@@ -92,7 +92,7 @@ pub(super) fn read(app: tauri::AppHandle, visit: VisitId, wait_for_render: bool,
             );
         }
         let pick = latest.map(|(era, tiles, screen)| {
-            let (payload, changes) = inputs::build_relic_pick_payload(era, &app, Some(&tiles));
+            let (payload, changes) = payload::build_relic_pick_payload(era, &app, Some(&tiles));
             for change in &changes {
                 hexdesk_diag::info!(
                     relic_pick,
@@ -181,8 +181,8 @@ fn read_once(visit: VisitId, attempt: u32) -> Option<(&'static str, ScreenRead, 
 
 /// The relic tiles on the list, logged one line for the whole list.
 fn read_tiles(visit: VisitId, era: &str, list: &ScreenRead, app: &tauri::AppHandle) -> RelicList {
-    let all = inputs::era_relic_names(era, app);
-    let owned = inputs::owned_relic_names(era, app);
+    let all = payload::era_relic_names(era, app);
+    let owned = payload::owned_relic_names(era, app);
     let names = Names {
         owned: &owned,
         all: &all,

@@ -1,4 +1,4 @@
-//! Supervises game presence for inventory observation and overlay windows.
+//! Supervises game presence for the inventory scan and overlay windows.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -53,7 +53,7 @@ pub(crate) fn spawn(app: tauri::AppHandle) {
                             hexdesk_elevated = elevated_text(),
                             "Warframe process found"
                         );
-                        super::observation::memory::reset_last_blob_region();
+                        super::scan::memory::reset_last_blob_region();
                     }
                     Some((before, None)) => {
                         info!(scanner, previous_pid = ?before, "Warframe process no longer running");

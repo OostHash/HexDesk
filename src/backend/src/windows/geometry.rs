@@ -21,7 +21,7 @@ fn native_handle(window: &tauri::WebviewWindow) -> Option<isize> {
 
 /// Stores the geometry of `window` under keys starting with `prefix`: its
 /// normal rectangle and whether it is maximized.
-pub(crate) fn save_window_state(window: &tauri::WebviewWindow, settings: &Settings, prefix: &str) {
+pub(crate) fn save(window: &tauri::WebviewWindow, settings: &Settings, prefix: &str) {
     let Some(hwnd) = native_handle(window) else {
         return;
     };
@@ -66,10 +66,10 @@ fn monitors(app: &tauri::AppHandle) -> Vec<Monitor> {
         .collect()
 }
 
-/// Restores the geometry saved by [`save_window_state`]: the normal rectangle,
+/// Restores the geometry saved by [`save`]: the normal rectangle,
 /// kept fully on a connected monitor and at least `min_w` by `min_h`
 /// physical pixels, then maximized when it was.
-pub(crate) fn restore_window_state(
+pub(crate) fn restore(
     app: &tauri::AppHandle,
     window: &tauri::WebviewWindow,
     settings: &Settings,
