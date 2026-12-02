@@ -5,7 +5,17 @@ import { closeActionFrom, minimizeActionFrom, type CloseAction, type MinimizeAct
 import { clockFormatFrom, type ClockFormat } from "../../domain/statistics";
 import { RadioGroup } from "../../primitives/forms";
 import { availableChoices, CONTRAST_LABEL, setPreferences, usePreferences } from "../../state/preferences";
-import { AccentRow, DensityRow, MemoryScannerBadge, MemoryScannerRow, OcrModelsRow, TestingRows, TextSizeRow, ThemeRow } from "./controls";
+import {
+  AccentRow,
+  DensityRow,
+  MemoryScannerBadge,
+  MemoryScannerRow,
+  OcrModelFilesRow,
+  OcrModelsRow,
+  TestingRows,
+  TextSizeRow,
+  ThemeRow,
+} from "./controls";
 import { NotificationsGroup } from "./NotificationsGroup";
 import { ResultText, SettingRow, SettingsGroup, SwitchRow, useSettingsFile } from "./parts";
 
@@ -90,6 +100,7 @@ function ScreenReadingGroup() {
   return (
     <SettingsGroup title="Screen reading">
       <OcrModelsRow />
+      <OcrModelFilesRow />
     </SettingsGroup>
   );
 }

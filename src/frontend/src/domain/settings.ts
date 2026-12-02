@@ -22,6 +22,12 @@ export const minimizeActionFrom = (v: unknown): MinimizeAction => (v === "tray" 
 export const autoInvisibleMinutes = (v: unknown): number =>
   typeof v === "number" && Number.isFinite(v) ? clampMinutes(String(v)) : AUTO_INVISIBLE_RANGE.fallback;
 
+/** How much of the OCR models is downloaded, in bytes. */
+export type OcrModelProgress = { received: number; total: number };
+
+/** One OCR model as the backend knows it; `bytes` is the size of the pinned model. */
+export type OcrModelStatus = { name: string; bytes: number; state: "missing" | "invalid" | "verified" | "candidate" };
+
 /**
  * Whether the ocrs models are allowed, as the backend reads it: an older settings file that chose ocrs as an
  * engine (`ocrEngine`, `ocrEngines`) has them on disk already.

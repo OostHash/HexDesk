@@ -102,6 +102,39 @@ bash .github/scripts/dependency-exceptions.sh list cargo
 bash .github/scripts/dependency-exceptions.sh list ghsa
 ```
 
+## Trust in downloaded data
+
+Every source is reached over HTTPS from an approved origin, with a size limit
+(`SourcePolicy` in `src/backend/crates/model/src/http.rs`). HTTPS proves which
+server answered, not that the content is what its author published. What can
+be proven differs per class of source:
+
+| Class               | Sources                                                                                              | Authenticity                                                                                                          |
+| ------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Application updates | GitHub releases                                                                                      | Signed. Tauri verifies each update with the public key in `src/backend/tauri.conf.json`.                              |
+| OCR models          | ocrs model files                                                                                     | Pinned. Size and SHA-256 are in `src/backend/crates/capture/src/engine/ocrs.rs`.                                      |
+| Structured data     | WFCD, Public Export Plus, HexDeskPricing, worldstate, Steam news, the Riven sheet, the Warframe Wiki | HTTPS origin only. The main datasets are checked for form and plausible size before they replace the last valid copy. |
+| Media               | WarframeStat item images                                                                             | HTTPS origin only. Images are decoded and checked before they are stored.                                             |
+| Authenticated API   | warframe.market, over HTTP and WebSocket                                                             | HTTPS or WSS origin only. Credentials go to that origin only.                                                         |
+
+Rules for new downloads:
+
+- An executable, a model or any other immutable active content needs a pinned
+  hash in the source code or a signature from a key HexDesk already trusts. A
+  download without either is not added.
+- A checksum delivered by the same response or the same server is not proof of
+  authenticity. It only finds damaged downloads.
+- A new pinned hash is committed only after the file was tried, for example as
+  a candidate model in a development build.
+
+Signed manifest for HexDeskPricing: not used. The prices and ducat exceptions
+change daily and are only data, so wrong values cannot run code. A manifest
+signed by the same automation that publishes the files would protect little
+beyond what HTTPS does, and a key kept elsewhere would need a person for every
+daily update. The form and size checks and the last valid copy limit the harm.
+This is reviewed when the files move to another host or come to hold active
+content.
+
 ## Tool limitations
 
 - Dependency review only inspects dependencies changed by the pull request and

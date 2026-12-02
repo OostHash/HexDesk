@@ -5,6 +5,7 @@ import { isTauri } from "../../api/env";
 import { onEvent, type EventName } from "../../api/events";
 import { applyInventoryUpdate, quantitiesKeys } from "../../api/inventory";
 import { applyPriceUpdate, marketKeys, settlePrices } from "../../api/market";
+import { setOcrModelProgress } from "../../api/settings";
 
 /**
  * Which cached queries a backend event makes stale. Queries that do not
@@ -69,6 +70,12 @@ export function TauriEventBridge() {
     });
     void onEvent("wfm-price-skipped", ({ url_name }) => {
       settlePrices(queryClient, [url_name]);
+    }).then((unlisten) => {
+      if (disposed) unlisten();
+      else unlisteners.push(unlisten);
+    });
+    void onEvent("ocr-model-progress", (progress) => {
+      setOcrModelProgress(queryClient, progress);
     }).then((unlisten) => {
       if (disposed) unlisten();
       else unlisteners.push(unlisten);

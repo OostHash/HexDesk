@@ -51,6 +51,8 @@ pub const TEST_REPORT_FLOWS: &str = "test-report-flows";
 /// A short in-game confirmation of an opt-in testing answer or report
 /// (`text`, `tone`: "success" or "danger"), shown in the status window.
 pub const TESTING_NOTICE: &str = "testing-notice";
+/// How much of the OCR models is downloaded (`received`, `total`).
+pub const OCR_MODEL_PROGRESS: &str = "ocr-model-progress";
 pub const PLAYER_NAME: &str = "player-name";
 
 pub const WFM_WHISPER: &str = "wfm-whisper";

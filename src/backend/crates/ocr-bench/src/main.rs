@@ -11,6 +11,11 @@
 //! and after a second `+` a fallback engine for the names and count badges
 //! the first could not read: `windows+windows+ocrs`.
 //!
+//! A debug build of the bench or the app uses candidate models from the folder
+//! `HEXDESK_OCR_CANDIDATE_DIR` names, so a newer model can be measured before
+//! it is pinned in `src/backend/crates/capture/src/engine/ocrs.rs`. The app logs
+//! the size and SHA-256 to pin.
+//!
 //! Screens and labels live in `.hexdesk-dev/ocr-bench/`, outside the
 //! repository: recorded screens show player names. Timings only mean
 //! something in a release build.
