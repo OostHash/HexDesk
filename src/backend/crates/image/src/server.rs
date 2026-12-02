@@ -1,7 +1,10 @@
 //! The local HTTP server that hands cached images to the frontend.
 //!
 //! It is a minimal HTTP/1.1 file server: `GET /{filename}` from the cache
-//! folder, with keep-alive so one browser connection serves many images.
+//! folder, with keep-alive so one browser connection serves many images. It
+//! serves only plain image names whose file is a PNG, JPEG or WebP, with the
+//! type the file's own bytes give, and lets only the app's own origin read
+//! the pixels.
 
 use std::sync::Arc;
 
@@ -9,6 +12,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 use crate::cache::ImageCache;
+use crate::check::image_type;
+use crate::source::is_plain_name;
 
 /// Longest request head we accept; image requests are well under 2 KB.
 const MAX_HEAD: usize = 16 * 1024;
@@ -16,26 +21,33 @@ const MAX_HEAD: usize = 16 * 1024;
 const IDLE: std::time::Duration = std::time::Duration::from_secs(15);
 
 /// Serves cached images on `listener` until it fails: `GET /{filename}` from
-/// the cache folder, one connection at a time, forever.
+/// the cache folder, one connection at a time, forever. A request whose
+/// `Origin` is `app_origin` may read the image's pixels.
 ///
 /// It reads each request up to the blank line after the headers. Reading only
 /// a fixed number of bytes and closing the socket after one response does not
 /// work: Chromium's image requests are often longer, and closing a socket with
 /// unread data makes Windows send a reset (ERR_CONNECTION_RESET).
-pub async fn serve(listener: TcpListener, cache: ImageCache) {
+pub async fn serve(listener: TcpListener, cache: ImageCache, app_origin: Option<String>) {
     let cache = Arc::new(cache);
+    let app_origin = Arc::new(app_origin);
     loop {
         let Ok((stream, _)) = listener.accept().await else {
             continue;
         };
         let cache = Arc::clone(&cache);
-        tokio::spawn(serve_connection(stream, cache));
+        let app_origin = Arc::clone(&app_origin);
+        tokio::spawn(serve_connection(stream, cache, app_origin));
     }
 }
 
 /// Serves requests on one connection until the client closes it, asks to
 /// close, goes idle, or sends something we cannot parse.
-async fn serve_connection(mut stream: TcpStream, cache: Arc<ImageCache>) {
+async fn serve_connection(
+    mut stream: TcpStream,
+    cache: Arc<ImageCache>,
+    app_origin: Arc<Option<String>>,
+) {
     let mut pending: Vec<u8> = Vec::with_capacity(2048);
     loop {
         let head = match tokio::time::timeout(IDLE, read_head(&mut stream, &mut pending)).await {
@@ -44,17 +56,26 @@ async fn serve_connection(mut stream: TcpStream, cache: Arc<ImageCache>) {
         };
         let request = parse_head(&head);
         let keep_alive = request.as_ref().is_some_and(|r| r.keep_alive);
+        let origin = request.as_ref().and_then(|r| r.origin.clone());
         let (status, mime, body) = match request.and_then(|r| r.filename) {
-            Some(name) => match tokio::fs::read(cache.dir().join(&name)).await {
-                Ok(data) => ("200 OK", mime_for(&name), data),
-                Err(_) => ("404 Not Found", "text/plain", Vec::new()),
+            Some(name) => match read_image(&cache, &name).await {
+                Some((mime, data)) => ("200 OK", mime, data),
+                None => ("404 Not Found", "text/plain", Vec::new()),
             },
             None => ("400 Bad Request", "text/plain", Vec::new()),
         };
         // Access-Control-Allow-Origin lets the app read the pixels of these
-        // images in a canvas (the icon check); without it the canvas is tainted.
+        // images in a canvas (the icon check); without it the canvas is
+        // tainted. Only the app's own origin gets it, so a web page in a
+        // browser cannot read what HexDesk has cached.
+        let allow_origin = match (origin, app_origin.as_deref()) {
+            (Some(origin), Some(app)) if origin == app => {
+                format!("Access-Control-Allow-Origin: {origin}\r\n")
+            }
+            _ => String::new(),
+        };
         let header = format!(
-            "HTTP/1.1 {status}\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nCache-Control: public, max-age=86400\r\nAccess-Control-Allow-Origin: *\r\nConnection: {}\r\n\r\n",
+            "HTTP/1.1 {status}\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nCache-Control: public, max-age=86400\r\nX-Content-Type-Options: nosniff\r\n{allow_origin}Vary: Origin\r\nConnection: {}\r\n\r\n",
             body.len(),
             if keep_alive { "keep-alive" } else { "close" },
         );
@@ -103,10 +124,19 @@ async fn read_head<R: tokio::io::AsyncRead + Unpin>(
     }
 }
 
+/// A cached image and its type by its own bytes, or `None` when the file is
+/// missing or is not a PNG, JPEG or WebP.
+async fn read_image(cache: &ImageCache, name: &str) -> Option<(&'static str, Vec<u8>)> {
+    let data = tokio::fs::read(cache.path_of(name)?).await.ok()?;
+    Some((image_type(&data)?, data))
+}
+
 struct ImageRequest {
-    /// The requested file, or None when the path is not a plain file name.
+    /// The requested file, or None when the path is not a plain image name.
     filename: Option<String>,
     keep_alive: bool,
+    /// The page that asked, from the `Origin` header.
+    origin: Option<String>,
 }
 
 /// Parses "GET /name HTTP/1.x" plus a Connection header. HTTP/1.1 keeps the
@@ -116,37 +146,29 @@ fn parse_head(head: &[u8]) -> Option<ImageRequest> {
     let mut lines = text.split("\r\n");
     let mut parts = lines.next()?.split_whitespace();
     let (method, path, version) = (parts.next()?, parts.next()?, parts.next()?);
-    let connection = lines
+    let headers: Vec<(&str, &str)> = lines
         .filter_map(|l| l.split_once(':'))
-        .find(|(k, _)| k.trim().eq_ignore_ascii_case("connection"))
-        .map(|(_, v)| v.trim().to_ascii_lowercase());
+        .map(|(k, v)| (k.trim(), v.trim()))
+        .collect();
+    let header = |name: &str| {
+        headers
+            .iter()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+            .map(|(_, v)| *v)
+    };
+    let connection = header("connection").map(str::to_ascii_lowercase);
     let keep_alive = match connection.as_deref() {
         Some(v) if v.contains("close") => false,
         Some(v) if v.contains("keep-alive") => true,
         _ => version == "HTTP/1.1",
     };
     let name = path.strip_prefix('/').unwrap_or("");
-    let safe = method == "GET"
-        && !name.is_empty()
-        && !name.contains("..")
-        && !name.contains('/')
-        && !name.contains('\\');
+    let safe = method == "GET" && is_plain_name(name);
     Some(ImageRequest {
         filename: safe.then(|| name.to_string()),
         keep_alive,
+        origin: header("origin").map(str::to_string),
     })
-}
-
-fn mime_for(name: &str) -> &'static str {
-    if name.ends_with(".png") {
-        "image/png"
-    } else if name.ends_with(".jpg") || name.ends_with(".jpeg") {
-        "image/jpeg"
-    } else if name.ends_with(".webp") {
-        "image/webp"
-    } else {
-        "application/octet-stream"
-    }
 }
 
 #[cfg(test)]
@@ -161,12 +183,27 @@ mod tests {
             .unwrap()
     }
 
+    /// The origin the app's pages load from in these tests.
+    const APP: &str = "http://tauri.localhost";
+
     /// A request head the size Chromium sends for an image (well over 512 bytes).
     fn browser_request(name: &str, connection: &str) -> String {
+        request_from(name, connection, APP)
+    }
+
+    fn request_from(name: &str, connection: &str, origin: &str) -> String {
         let filler = "x".repeat(600);
         format!(
-            "GET /{name} HTTP/1.1\r\nHost: 127.0.0.1\r\nUser-Agent: Mozilla/5.0 {filler}\r\nAccept: image/avif,image/webp,*/*\r\nConnection: {connection}\r\n\r\n"
+            "GET /{name} HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: {origin}\r\nUser-Agent: Mozilla/5.0 {filler}\r\nAccept: image/avif,image/webp,*/*\r\nConnection: {connection}\r\n\r\n"
         )
+    }
+
+    fn encoded(format: image::ImageFormat) -> Vec<u8> {
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::RgbImage::new(3, 2)
+            .write_to(&mut bytes, format)
+            .unwrap();
+        bytes.into_inner()
     }
 
     /// Reads one response: the head, then exactly Content-Length body bytes.
@@ -193,7 +230,7 @@ mod tests {
     async fn start_server(dir: &std::path::Path) -> std::net::SocketAddr {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        tokio::spawn(serve(listener, ImageCache::new(dir)));
+        tokio::spawn(serve(listener, ImageCache::new(dir), Some(APP.to_string())));
         addr
     }
 
@@ -219,14 +256,16 @@ mod tests {
 
     #[test]
     fn serves_several_long_requests_on_one_connection() {
-        let dir = temp_dir_with(&[("a.png", b"AAAA"), ("b.webp", b"BBBBBB")]);
+        let png = encoded(image::ImageFormat::Png);
+        let jpeg = encoded(image::ImageFormat::Jpeg);
+        let dir = temp_dir_with(&[("a.png", &png), ("b.jpg", &jpeg)]);
         runtime().block_on(async {
             let addr = start_server(&dir).await;
             let mut stream = TcpStream::connect(addr).await.unwrap();
             for (name, body, mime) in [
-                ("a.png", &b"AAAA"[..], "image/png"),
-                ("b.webp", &b"BBBBBB"[..], "image/webp"),
-                ("a.png", &b"AAAA"[..], "image/png"),
+                ("a.png", &png[..], "image/png"),
+                ("b.jpg", &jpeg[..], "image/jpeg"),
+                ("a.png", &png[..], "image/png"),
             ] {
                 stream
                     .write_all(browser_request(name, "keep-alive").as_bytes())
@@ -236,8 +275,12 @@ mod tests {
                 assert!(head.starts_with("HTTP/1.1 200 OK"), "{head}");
                 assert!(head.contains(&format!("Content-Type: {mime}")), "{head}");
                 assert!(head.contains("Connection: keep-alive"), "{head}");
+                assert!(head.contains("X-Content-Type-Options: nosniff"), "{head}");
                 // The icon check reads pixels of these images in a canvas.
-                assert!(head.contains("Access-Control-Allow-Origin: *"), "{head}");
+                assert!(
+                    head.contains(&format!("Access-Control-Allow-Origin: {APP}")),
+                    "{head}"
+                );
                 assert_eq!(got, body);
             }
         });
@@ -246,7 +289,9 @@ mod tests {
 
     #[test]
     fn answers_pipelined_requests_in_order() {
-        let dir = temp_dir_with(&[("a.png", b"A"), ("b.png", b"BB")]);
+        let a = encoded(image::ImageFormat::Png);
+        let b = encoded(image::ImageFormat::Jpeg);
+        let dir = temp_dir_with(&[("a.png", &a), ("b.png", &b)]);
         runtime().block_on(async {
             let addr = start_server(&dir).await;
             let mut stream = TcpStream::connect(addr).await.unwrap();
@@ -256,8 +301,11 @@ mod tests {
                 browser_request("b.png", "keep-alive")
             );
             stream.write_all(both.as_bytes()).await.unwrap();
-            assert_eq!(read_response(&mut stream).await.1, b"A");
-            assert_eq!(read_response(&mut stream).await.1, b"BB");
+            assert_eq!(read_response(&mut stream).await.1, a);
+            // The type comes from the file's bytes, not from its name.
+            let (head, body) = read_response(&mut stream).await;
+            assert!(head.contains("Content-Type: image/jpeg"), "{head}");
+            assert_eq!(body, b);
         });
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -279,6 +327,43 @@ mod tests {
             // A graceful close: the next read sees end of stream, not a reset.
             let mut rest = [0u8; 16];
             assert_eq!(stream.read(&mut rest).await.unwrap(), 0);
+        });
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn another_origin_cannot_read_the_pixels() {
+        let png = encoded(image::ImageFormat::Png);
+        let dir = temp_dir_with(&[("a.png", &png)]);
+        runtime().block_on(async {
+            let addr = start_server(&dir).await;
+            let mut stream = TcpStream::connect(addr).await.unwrap();
+            stream
+                .write_all(request_from("a.png", "close", "https://evil.example").as_bytes())
+                .await
+                .unwrap();
+            let (head, body) = read_response(&mut stream).await;
+            assert!(head.starts_with("HTTP/1.1 200 OK"), "{head}");
+            assert!(!head.contains("Access-Control-Allow-Origin"), "{head}");
+            assert!(head.contains("Vary: Origin"), "{head}");
+            assert_eq!(body, png);
+        });
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_cached_file_that_is_not_an_image_is_not_served() {
+        let dir = temp_dir_with(&[("page.png", b"<!DOCTYPE html><script>x</script>")]);
+        runtime().block_on(async {
+            let addr = start_server(&dir).await;
+            let mut stream = TcpStream::connect(addr).await.unwrap();
+            stream
+                .write_all(browser_request("page.png", "close").as_bytes())
+                .await
+                .unwrap();
+            let (head, body) = read_response(&mut stream).await;
+            assert!(head.starts_with("HTTP/1.1 404 Not Found"), "{head}");
+            assert!(body.is_empty());
         });
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -309,6 +394,9 @@ mod tests {
             b"GET /a\\b HTTP/1.1\r\n\r\n",
             b"POST /a.png HTTP/1.1\r\n\r\n",
             b"GET / HTTP/1.1\r\n\r\n",
+            b"GET /CON.png HTTP/1.1\r\n\r\n",
+            b"GET /a.png:stream HTTP/1.1\r\n\r\n",
+            b"GET /secret.txt HTTP/1.1\r\n\r\n",
         ] {
             assert!(
                 parse_head(bad).unwrap().filename.is_none(),

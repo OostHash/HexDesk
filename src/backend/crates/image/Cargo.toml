@@ -1,7 +1,7 @@
 [package]
 name = "hexdesk-image"
 version.workspace = true
-description = "HexDesk images: item-image sources, download and the local on-disk cache"
+description = "HexDesk images: item-image sources, download, image checks and the local on-disk cache"
 authors = ["HexDesk contributors"]
 edition = "2021"
 license = "GPL-3.0-only"
@@ -11,10 +11,12 @@ publish = false
 [lib]
 name = "hexdesk_image"
 
-# Same versions and features as the backend crate, so the lock file gains no
-# new packages.
+# Same versions as the backend crate. `image` is the version Tauri already
+# uses; its JPEG and WebP decoders are the only packages it adds, to check
+# downloaded images before they are cached.
 [dependencies]
 hexdesk-net = { path = "../net" }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 hexdesk-persist = { path = "../persist" }
 tokio = { version = "1", features = ["rt", "time", "net", "fs", "io-util"] }
 tracing = "0.1"

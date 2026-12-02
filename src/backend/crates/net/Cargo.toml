@@ -18,3 +18,8 @@ hexdesk-model = { path = "../model" }
 tracing = "0.1"
 tungstenite = { version = "0.30", features = ["native-tls"] }
 ureq = "3"
+
+# A gzip body for the test that the size limit counts decompressed bytes;
+# the same version ureq already uses.
+[dev-dependencies]
+flate2 = "1"
