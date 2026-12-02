@@ -25,11 +25,11 @@ fn refresh_of(task: Task) -> Refresh {
         Task::Worldstate => crate::runtime::worldstate::refresh_worldstate,
         Task::WorldstateNames => crate::runtime::worldstate::refresh_worldstate_names,
         Task::News => crate::runtime::worldstate::refresh_news,
-        Task::BulkPrices => crate::runtime::market::refresh_bulk_prices,
+        Task::BulkPrices => crate::runtime::market::bulk::refresh,
         Task::Catalogue => crate::runtime::catalogue::refresh_catalogue,
-        Task::MarketItems => crate::runtime::market::refresh_market_items,
+        Task::MarketItems => crate::runtime::market::items::refresh,
         Task::RivenDb => crate::runtime::rivens::refresh_riven_db_task,
-        Task::MarketTop => crate::runtime::market::refresh_wfm_top,
+        Task::MarketTop => crate::runtime::market::top::refresh,
     }
 }
 

@@ -18,7 +18,7 @@ pub(crate) fn start_wfm_queue(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    crate::runtime::market::start_price_queue(app, state.inner())
+    crate::runtime::market::queue::start(app, state.inner())
 }
 
 /// Queues uncached slugs for normal-priority price lookup.
@@ -81,17 +81,15 @@ pub(crate) fn get_item_prices(state: State<'_, AppState>) -> HashMap<String, u32
 /// Fetches the bulk prices again, whether or not they changed.
 #[tauri::command]
 pub(crate) async fn refresh_bulk_prices(app: tauri::AppHandle) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        crate::runtime::market::refresh_bulk_prices(&app, true)
-    })
-    .await
-    .map_err(|error| error.to_string())?
+    tauri::async_runtime::spawn_blocking(move || crate::runtime::market::bulk::refresh(&app, true))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 /// Returns the cached top ten market items and starts a refresh when needed.
 #[tauri::command]
 pub(crate) async fn get_wfm_top_items(app: tauri::AppHandle) -> Result<Vec<WfmTopItem>, String> {
-    crate::runtime::market::top_items(app).await
+    crate::runtime::market::top::list(app).await
 }
 
 #[tauri::command]
