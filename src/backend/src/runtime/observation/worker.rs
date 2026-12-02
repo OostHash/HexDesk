@@ -414,7 +414,9 @@ fn process_blob(
     if let Ok(mut q) = shared_quantities.lock() {
         *q = known.clone();
     }
-    crate::commands::player::scan_applied();
+    app.state::<AppState>()
+        .inventory
+        .scan_applied(crate::runtime::overlays::now());
     if let Ok(mut sm) = shared_mods.lock() {
         *sm = known_mods.clone();
     }

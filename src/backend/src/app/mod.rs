@@ -10,6 +10,13 @@ pub(crate) mod state;
 
 use crate::{commands, runtime, windows};
 
+/// Ends the process at once. `exit` skips destructors, so the log is written
+/// out first.
+pub(crate) fn exit() -> ! {
+    logging::shutdown();
+    std::process::exit(0);
+}
+
 pub(crate) fn run() {
     // A second process must not touch files or windows owned by the active app.
     if !single_instance::claim() {

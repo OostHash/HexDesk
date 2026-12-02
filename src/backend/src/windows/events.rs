@@ -5,7 +5,7 @@ use tauri::Manager;
 
 use crate::app::state::AppState;
 use crate::windows::state::save_window_state;
-use crate::{app::logging, windows::tray};
+use crate::windows::tray;
 
 pub(crate) fn handle(window: &tauri::Window, event: &tauri::WindowEvent) {
     let label = window.label().to_string();
@@ -33,8 +33,7 @@ pub(crate) fn handle(window: &tauri::Window, event: &tauri::WindowEvent) {
             // State is saved on every move and resize event.
         }
         tauri::WindowEvent::Destroyed if label == "main" => {
-            logging::shutdown();
-            std::process::exit(0);
+            crate::app::exit();
         }
         _ => {}
     }

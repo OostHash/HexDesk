@@ -49,7 +49,7 @@ pub(crate) fn build_relic_pick_payload(
     let catalogue = state.catalogue.current();
     // Reward name (lower-cased) → its current market price.
     let plat_prices: HashMap<String, u32> = {
-        let item_prices = crate::commands::market::item_prices(&state);
+        let item_prices = state.market.item_prices(&catalogue);
         catalogue
             .items
             .iter()
@@ -64,8 +64,8 @@ pub(crate) fn build_relic_pick_payload(
 
     // A reward counts as owned when the player has it or an item built with
     // it; the rules live in src/backend/crates/player.
-    let player_catalogue = crate::commands::player::catalogue(app);
-    let inventory = crate::commands::player::inventory(app);
+    let player_catalogue = state.catalogue.for_player();
+    let inventory = state.inventory.for_player();
     let is_owned = |item_name: &str| -> bool {
         hexdesk_player::sets::has_item_or_build(&player_catalogue, &inventory, item_name)
     };

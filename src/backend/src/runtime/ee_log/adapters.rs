@@ -192,7 +192,9 @@ pub(crate) fn apply_reward_inventory_update(app: &tauri::AppHandle, store_path: 
         quantities.insert(inv_path.clone(), new);
         (old, new)
     };
-    crate::commands::player::reward_applied(&inv_path, 1);
+    state
+        .inventory
+        .reward_applied(&inv_path, 1, crate::runtime::overlays::now());
     let _ = app.emit(
         events::INVENTORY_REWARD,
         serde_json::json!({ "path": inv_path, "qty": new_qty }),

@@ -39,13 +39,45 @@ struct Snapshot {
 
 impl Snapshot {
     fn new(catalogue: Arc<Catalogue>) -> Snapshot {
-        let player = Arc::new(crate::commands::player::catalogue_of(&catalogue));
+        let player = Arc::new(player_catalogue(&catalogue));
         Snapshot { catalogue, player }
     }
 
     fn read(lock: &RwLock<Snapshot>) -> std::sync::RwLockReadGuard<'_, Snapshot> {
         lock.read().unwrap_or_else(|error| error.into_inner())
     }
+}
+
+/// The player rules' view of a catalogue snapshot: every item, and the first
+/// level of each recipe.
+fn player_catalogue(snapshot: &Catalogue) -> hexdesk_player::Catalogue {
+    let items = snapshot
+        .items
+        .iter()
+        .map(|i| hexdesk_player::Item {
+            path: i.unique_name.clone(),
+            name: i.name.clone(),
+            category: i.category.clone(),
+            vaulted: i.vaulted,
+            ducats: i.ducats,
+        })
+        .collect();
+    let recipes = snapshot
+        .recipes
+        .iter()
+        .map(|(built, lines)| {
+            let lines = lines
+                .iter()
+                .map(|l| hexdesk_player::RecipeLine {
+                    path: l.unique_name.clone(),
+                    name: l.name.clone(),
+                    count: l.count,
+                })
+                .collect();
+            (built.clone(), lines)
+        })
+        .collect();
+    hexdesk_player::Catalogue::new(items, recipes)
 }
 
 impl Catalogues {

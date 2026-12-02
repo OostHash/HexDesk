@@ -75,24 +75,7 @@ pub(crate) fn wfm_get_cached_prices(state: State<'_, AppState>) -> HashMap<Strin
 /// name. Items without a current price are left out.
 #[tauri::command]
 pub(crate) fn get_item_prices(state: State<'_, AppState>) -> HashMap<String, u32> {
-    item_prices(&state)
-}
-
-pub(crate) fn item_prices(state: &AppState) -> HashMap<String, u32> {
-    let now = crate::app::clock::now_unix();
-    let entries = entries(&state.catalogue.current(), &state.market.index());
-    let store = state
-        .market
-        .prices
-        .lock()
-        .unwrap_or_else(|error| error.into_inner());
-    entries
-        .into_iter()
-        .filter_map(|(unique, entry)| {
-            let plat = store.get(&entry.item?.slug, now)?.plat?;
-            Some((unique, plat))
-        })
-        .collect()
+    state.market.item_prices(&state.catalogue.current())
 }
 
 /// Fetches the bulk prices again, whether or not they changed.

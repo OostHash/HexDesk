@@ -72,6 +72,26 @@ impl Market {
     pub(crate) fn publish_index(&self, index: Arc<MarketIndex>) {
         *self.index.write().unwrap_or_else(|e| e.into_inner()) = index;
     }
+
+    /// The known price of every catalogue item that has one, by game path.
+    pub(crate) fn item_prices(
+        &self,
+        catalogue: &hexdesk_catalogue::Catalogue,
+    ) -> HashMap<String, u32> {
+        let now = clock::now_unix();
+        let entries = hexdesk_market::entries(catalogue, &self.index());
+        let store = self
+            .prices
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        entries
+            .into_iter()
+            .filter_map(|(unique, entry)| {
+                let plat = store.get(&entry.item?.slug, now)?.plat?;
+                Some((unique, plat))
+            })
+            .collect()
+    }
 }
 
 /// Where the last `/v2/items` answer is kept, and the ETag it came with.

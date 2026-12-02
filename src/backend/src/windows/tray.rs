@@ -176,11 +176,11 @@ fn toggle_main(app: &AppHandle) {
 fn quit(app: &AppHandle) {
     info!(app, "Quit chosen in the tray menu");
     if app.emit_to("main", events::TRAY_QUIT, ()).is_err() {
-        crate::commands::system::force_quit();
+        crate::app::exit();
     }
     std::thread::spawn(|| {
         std::thread::sleep(QUIT_FALLBACK);
-        crate::commands::system::force_quit();
+        crate::app::exit();
     });
 }
 

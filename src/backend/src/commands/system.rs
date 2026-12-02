@@ -86,7 +86,5 @@ pub(crate) async fn install_update(app: tauri::AppHandle) -> Result<(), DiagErro
 /// is unreliable (e.g. after a Promise.race timeout on a hanging WFM API call).
 #[tauri::command]
 pub(crate) fn force_quit() {
-    // `exit` skips destructors, so write the log out first.
-    crate::app::logging::shutdown();
-    std::process::exit(0);
+    crate::app::exit();
 }

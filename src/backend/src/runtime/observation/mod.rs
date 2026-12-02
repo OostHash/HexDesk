@@ -10,8 +10,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
+use hexdesk_model::ItemId;
 use hexdesk_persist::{load_player_state, migrate_player_state, QuantityChange};
-use hexdesk_player::{is_unique_path, PlayerState};
+use hexdesk_player::{is_unique_path, Millis, PlayerState};
 
 use crate::app::state::AppState;
 use hexdesk_catalogue::CorrectionEntry;
@@ -37,6 +38,11 @@ pub(crate) struct Inventory {
     pub state_path: PathBuf,
     /// Account name observed in EE.log.
     pub account_name: Arc<Mutex<Option<String>>>,
+    /// When the last inventory scan was applied; None while the counts come
+    /// from the saved scan.
+    scan_at: Mutex<Option<Millis>>,
+    /// Rewards EE.log reported since the last scan: when, which item, how many.
+    rewards: Mutex<Vec<(Millis, String, i64)>>,
 }
 
 impl Inventory {
@@ -54,6 +60,8 @@ impl Inventory {
             quantities_path: cache_dir.join("quantities_cache.json"),
             state_path,
             account_name: Arc::default(),
+            scan_at: Mutex::new(None),
+            rewards: Mutex::default(),
         }
     }
 
@@ -64,6 +72,83 @@ impl Inventory {
 
     pub(crate) fn publish_player(&self, player: PlayerState) {
         *self.player.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(player);
+    }
+
+    /// Records that an inventory scan at `at` replaced the counts; it holds
+    /// every reward before it.
+    pub(crate) fn scan_applied(&self, at: Millis) {
+        *self.scan_at.lock().unwrap_or_else(|e| e.into_inner()) = Some(at);
+        self.rewards
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
+    }
+
+    /// Records a reward EE.log reported at `at`, added to the counts.
+    pub(crate) fn reward_applied(&self, path: &str, count: i64, at: Millis) {
+        self.rewards
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push((at, path.to_string(), count));
+    }
+
+    /// Every count by game path: stackable items first, then unique items
+    /// and mods where no stackable count exists.
+    pub(crate) fn counts(&self) -> HashMap<String, i64> {
+        let mut counts = self
+            .quantities
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        for (path, &count) in self.unique.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+            counts.entry(path.clone()).or_insert(count);
+        }
+        for (path, copies) in self.mods.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+            counts.entry(path.clone()).or_insert(copies.total);
+        }
+        counts
+    }
+
+    /// The player rules' view: counts of stackable and unique items by item
+    /// id, the rewards since the last scan and Foundry jobs.
+    pub(crate) fn for_player(&self) -> hexdesk_player::Inventory {
+        let mut counts: HashMap<String, i64> = HashMap::new();
+        for (path, &n) in self
+            .quantities
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+        {
+            *counts
+                .entry(ItemId::from_path(path).to_string())
+                .or_insert(0) += n;
+        }
+        for (path, &n) in self.unique.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+            counts
+                .entry(ItemId::from_path(path).to_string())
+                .or_insert(n);
+        }
+        let mut crafting: HashMap<String, i64> = HashMap::new();
+        for job in self
+            .crafting
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+        {
+            *crafting
+                .entry(ItemId::from_path(&job.unique_name).to_string())
+                .or_insert(0) += 1;
+        }
+        hexdesk_player::Inventory {
+            scan_at: *self.scan_at.lock().unwrap_or_else(|e| e.into_inner()),
+            counts,
+            rewards: self
+                .rewards
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone(),
+            crafting,
+        }
     }
 }
 
