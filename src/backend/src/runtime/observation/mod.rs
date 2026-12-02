@@ -1,6 +1,8 @@
 //! Composes and supervises inventory observation.
 
 pub(crate) mod memory;
+mod scan_state;
+mod unmatched;
 mod worker;
 
 use std::collections::{HashMap, HashSet};
@@ -14,7 +16,7 @@ use hexdesk_player::{is_unique_path, PlayerState};
 use crate::app::state::AppState;
 use hexdesk_catalogue::CorrectionEntry;
 
-pub(crate) use worker::scan_state_path;
+pub(crate) use scan_state::scan_state_path;
 
 /// What the scans know of the player's inventory, shared by the scan worker,
 /// the commands and the overlays.

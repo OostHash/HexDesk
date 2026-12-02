@@ -1,6 +1,7 @@
 //! Reading a relic list for the Relic Pick overlay: its era and its relic
 //! tiles from the screen, then the relics of that era from the inventory and
-//! the catalogue, corrected by what the tiles show.
+//! the catalogue, corrected by what the tiles show, and how the runtime shows
+//! and closes the overlay.
 
 mod inputs;
 
@@ -12,10 +13,14 @@ use hexdesk_overlays::read::relic_list::{
     read_relic_list_with, Names, ReadLines, ReadText, RelicList,
 };
 use hexdesk_overlays::title::relic_list_screen_from_title;
-use hexdesk_overlays::{Screen, VisitId};
+use hexdesk_overlays::tracker::CloseReason;
+use hexdesk_overlays::{Overlay, Screen, VisitId};
+use tauri::Emitter;
 use tracing::Span;
 
-use super::{is_current, send, status, Input};
+use super::{close_reason, is_current, send, status, Input, Runtime};
+use crate::app::events;
+use crate::windows::overlays as window;
 
 /// How often the list is read before giving up, and the pause in between.
 /// Inside a mission the relic list follows the extract vote about two
@@ -235,4 +240,95 @@ fn read_tiles(visit: VisitId, era: &str, list: &ScreenRead, app: &tauri::AppHand
         tiles.summary()
     );
     tiles
+}
+
+impl Runtime {
+    pub(super) fn pick_ready(&mut self, visit: VisitId, pick: Option<PickView>) {
+        if let Some(screen) = pick.as_ref().and_then(|pick| pick.screen) {
+            self.testing.reclassify(visit, screen);
+            hexdesk_diag::debug!(
+                overlay,
+                visit,
+                screen = screen.name(),
+                "Relic-list flow classified from OCR title"
+            );
+        }
+        let span = self.op(visit);
+        let _guard = span.enter();
+        let current = self.tracker.current().copied();
+        let showing = current.is_some_and(|v| v.id == visit && v.hidden_at.is_none())
+            && self.tracker.overlay_on(Overlay::RelicPick);
+        if !showing {
+            hexdesk_diag::info!(
+                relic_pick,
+                visit,
+                "Relic Pick result dropped: the visit ended or its overlay was hidden"
+            );
+            return;
+        }
+        let Some(pick) = pick else {
+            let _ = hexdesk_diag::DiagError::new(
+                hexdesk_diag::Source::RelicPick,
+                hexdesk_diag::Kind::NotFound,
+                "Relic Pick overlay not shown: no fissure era read from the screen",
+            )
+            .with("visit", visit)
+            .log();
+            status(&self.app, "Could not read the relic list");
+            return;
+        };
+        if let Err(reason) = window::show_relic_pick(&self.app) {
+            let _ = hexdesk_diag::DiagError::new(
+                hexdesk_diag::Source::RelicPick,
+                hexdesk_diag::Kind::Internal,
+                "Relic Pick overlay could not be shown",
+            )
+            .with("visit", visit)
+            .with("reason", reason)
+            .log();
+            status(&self.app, "Could not show the Relic Pick overlay");
+            return;
+        }
+        let PickView {
+            era,
+            screen: _,
+            relics,
+            mut payload,
+        } = pick;
+        let view = self.track_view(Overlay::RelicPick, visit);
+        payload["view"] = serde_json::json!(view);
+        let _ = self.app.emit(events::RELIC_PICK_OPEN, payload);
+        hexdesk_diag::info!(
+            relic_pick,
+            visit,
+            view,
+            era,
+            relics,
+            "Relic Pick overlay ready"
+        );
+        status(&self.app, "Relic Pick overlay ready");
+    }
+
+    pub(super) fn close_pick(&mut self, visit: VisitId, reason: CloseReason) {
+        let _guard = self.op(visit).entered();
+        let reason = close_reason(reason);
+        self.shown.remove(&Overlay::RelicPick);
+        let _ = self.app.emit(events::RELIC_PICK_CLOSE, ());
+        match window::park_relic_pick(&self.app) {
+            Ok(()) => {
+                hexdesk_diag::info!(relic_pick, visit, reason, "Relic Pick overlay hidden");
+                status(&self.app, "Relic Pick overlay hidden");
+            }
+            Err(why) => {
+                let _ = hexdesk_diag::DiagError::new(
+                    hexdesk_diag::Source::RelicPick,
+                    hexdesk_diag::Kind::Internal,
+                    "Relic Pick overlay could not be hidden",
+                )
+                .with("visit", visit)
+                .with("reason", why)
+                .log();
+            }
+        }
+    }
 }

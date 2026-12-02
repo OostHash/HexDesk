@@ -1,5 +1,6 @@
 //! Reading the fissure reward screen for the Relic Reward overlay: the
-//! reward cards, read again until the read can be trusted.
+//! reward cards, read again until the read can be trusted, and how the
+//! runtime shows the result.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -16,7 +17,7 @@ use hexdesk_overlays::{Signal, VisitId};
 use tauri::{Emitter, Manager};
 use tracing::{Instrument, Span};
 
-use super::{is_current, now, send, Input};
+use super::{is_current, now, send, status, Input, Runtime, REWARD_SHOWN};
 use crate::app::events;
 use crate::app::state::AppState;
 
@@ -602,6 +603,47 @@ pub(crate) fn get_pending_relic_rewards(
     state: tauri::State<'_, AppState>,
 ) -> Option<serde_json::Value> {
     state.overlays.pending_rewards.lock().ok()?.take()
+}
+
+impl Runtime {
+    pub(super) fn reward_ready(&mut self, visit: VisitId, result: RewardResult) {
+        let _guard = self.op(visit).entered();
+        let showing = self
+            .tracker
+            .current()
+            .is_some_and(|v| v.id == visit && v.hidden_at.is_none());
+        if !showing {
+            hexdesk_diag::info!(
+                relic_reward,
+                visit,
+                "Reward cards dropped: the visit ended or its overlay was hidden"
+            );
+            return;
+        }
+        let Some(payload) = result.payload else {
+            hexdesk_diag::info!(
+                relic_reward,
+                visit,
+                attempts = result.attempts,
+                reason = result.reason,
+                "Relic Reward overlay not shown: no card was read"
+            );
+            status(&self.app, "Could not read the reward cards");
+            return;
+        };
+        hexdesk_diag::info!(
+            relic_reward,
+            visit,
+            attempts = result.attempts,
+            cards = result.cards,
+            reason = result.reason,
+            "Relic Reward overlay shown"
+        );
+        REWARD_SHOWN.store(true, Ordering::SeqCst);
+        publish_relic_rewards(&self.app, Some(&payload));
+        watch_title(visit, self.op(visit));
+        status(&self.app, "Relic Reward overlay shown");
+    }
 }
 
 #[cfg(test)]

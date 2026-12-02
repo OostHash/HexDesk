@@ -158,7 +158,7 @@ pub(crate) struct RivenAuctionParams {
 // ─── Warframe.market ──────────────────────────────────────────────────────────
 
 // ─── Warframe.market trading ──────────────────────────────────────────────────
-// The WFM client lives in `src/backend/src/runtime/market/client.rs`; the
+// The WFM client lives in `src/backend/src/runtime/market/client/`; the
 // command handlers below are thin adapters over `state.market.client`. Session
 // acquisition (this login webview) and keyring persistence stay here at the
 // Tauri boundary.

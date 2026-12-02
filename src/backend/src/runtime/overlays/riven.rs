@@ -1,13 +1,17 @@
 //! The riven check: reading the riven card on screen and rating the roll
-//! for the riven overlay.
+//! for the riven overlay, and how the runtime shows, rechecks and closes it.
 
 use hexdesk_diag::{debug, info, DiagError, Kind, Source};
 use hexdesk_overlays::read::riven;
-use hexdesk_overlays::VisitId;
+use hexdesk_overlays::tracker::CloseReason;
+use hexdesk_overlays::{Overlay, Screen, Signal, VisitId};
 use serde_json::{json, Value};
+use tauri::Emitter;
 use tracing::{Instrument, Span};
 
-use super::{send, Input};
+use super::{close_reason, now, send, status, Input, Runtime};
+use crate::app::events;
+use crate::windows::overlays as window;
 use hexdesk_capture as ocr;
 
 /// Reads the riven card on screen: the weapon, the rolled stats and, on the
@@ -301,6 +305,103 @@ pub(super) fn describe(view: &Value) -> String {
         (_, Some(raw)) if raw.starts_with("OCR ERROR") => raw.to_string(),
         (Some(weapon), _) => format!("{weapon}, {stats} stats"),
         (None, _) => format!("no weapon, {stats} stats"),
+    }
+}
+
+impl Runtime {
+    /// Whether the riven overlay of `visit` is on screen.
+    pub(super) fn riven_showing(&self, visit: VisitId) -> bool {
+        self.tracker
+            .current()
+            .is_some_and(|v| v.id == visit && v.hidden_at.is_none())
+            && self.tracker.overlay_on(Overlay::Riven)
+    }
+
+    /// Shows the riven window with "scanning" and starts the next check.
+    pub(super) fn check_riven(&mut self, visit: VisitId) {
+        let span = self.op(visit);
+        let _guard = span.enter();
+        if let Err(reason) = window::show_riven(&self.app) {
+            let _ = hexdesk_diag::DiagError::new(
+                hexdesk_diag::Source::Riven,
+                hexdesk_diag::Kind::Internal,
+                "Riven overlay could not be shown",
+            )
+            .with("visit", visit)
+            .with("reason", reason)
+            .log();
+            return;
+        }
+        self.riven_rolls += 1;
+        let roll = self.riven_rolls;
+        self.send_riven_view(visit, scanning(roll));
+        hexdesk_diag::info!(riven, visit, roll, "Riven check started");
+        status(&self.app, "Reading riven…");
+        check(visit, roll, span.clone());
+    }
+
+    pub(super) fn send_riven_view(&mut self, visit: VisitId, mut view: serde_json::Value) {
+        view["view"] = serde_json::json!(self.track_view(Overlay::Riven, visit));
+        let _ = self.app.emit(events::RIVEN_VIEW, view);
+    }
+
+    pub(super) fn riven_ready(&mut self, visit: VisitId, view: serde_json::Value) {
+        let _guard = self.op(visit).entered();
+        if !self.riven_showing(visit) {
+            hexdesk_diag::info!(
+                riven,
+                visit,
+                "Riven check dropped: the visit ended or its overlay was hidden"
+            );
+            return;
+        }
+        let read = describe(&view);
+        self.send_riven_view(visit, view);
+        hexdesk_diag::info!(riven, visit, read = %read, "Riven overlay shown");
+        status(&self.app, "Riven overlay shown");
+    }
+
+    /// A check the player asked for: a new roll on the riven screen that is
+    /// up, or the riven screen entered as if the overlay key read its title.
+    pub(super) fn riven_check(&mut self) {
+        match self.tracker.current().copied() {
+            Some(visit) if visit.screen == Screen::Riven && self.riven_showing(visit.id) => {
+                self.check_riven(visit.id);
+            }
+            _ if !self.tracker.overlay_on(Overlay::Riven) => {
+                hexdesk_diag::info!(
+                    riven,
+                    "Riven check not run: the riven overlay is turned off"
+                );
+            }
+            _ => self.handle(Input::Signals(vec![Signal::title(
+                now(),
+                Some(Screen::Riven),
+            )])),
+        }
+    }
+
+    pub(super) fn close_riven(&mut self, visit: VisitId, reason: CloseReason) {
+        let _guard = self.op(visit).entered();
+        let reason = close_reason(reason);
+        self.shown.remove(&Overlay::Riven);
+        let _ = self.app.emit(events::RIVEN_VIEW, serde_json::Value::Null);
+        match window::release(&self.app, window::RIVEN) {
+            Ok(()) => {
+                hexdesk_diag::info!(riven, visit, reason, "Riven overlay hidden");
+                status(&self.app, "Riven overlay hidden");
+            }
+            Err(why) => {
+                let _ = hexdesk_diag::DiagError::new(
+                    hexdesk_diag::Source::Riven,
+                    hexdesk_diag::Kind::Internal,
+                    "Riven overlay could not be hidden",
+                )
+                .with("visit", visit)
+                .with("reason", why)
+                .log();
+            }
+        }
     }
 }
 

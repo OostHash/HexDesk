@@ -7,11 +7,36 @@
 //! signal that started it, what was read from the screen, what the overlay
 //! was given, whether the window drew it, and the signal that ended it.
 //!
-//! The Relic Pick, Relic Reward and riven overlays run here.
+//! Each overlay's reading and window handling live in its own module; the
+//! log of visits is in `log` and window screenshots in `screenshot`.
 
+/// Logs at info level under the source of `overlay`.
+macro_rules! info_for {
+    ($overlay:expr, $($rest:tt)*) => {
+        match $overlay {
+            Overlay::RelicPick => hexdesk_diag::info!(relic_pick, $($rest)*),
+            Overlay::RelicReward => hexdesk_diag::info!(relic_reward, $($rest)*),
+            Overlay::Riven => hexdesk_diag::info!(riven, $($rest)*),
+        }
+    };
+}
+
+/// Logs at debug level under the source of `overlay`.
+macro_rules! debug_for {
+    ($overlay:expr, $($rest:tt)*) => {
+        match $overlay {
+            Overlay::RelicPick => hexdesk_diag::debug!(relic_pick, $($rest)*),
+            Overlay::RelicReward => hexdesk_diag::debug!(relic_reward, $($rest)*),
+            Overlay::Riven => hexdesk_diag::debug!(riven, $($rest)*),
+        }
+    };
+}
+
+mod log;
 mod pick;
 pub(crate) mod reward;
 mod riven;
+mod screenshot;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -22,9 +47,7 @@ use std::time::Duration;
 
 use hexdesk_overlays::ee_log::LogEvent;
 use hexdesk_overlays::tracker::CloseReason;
-use hexdesk_overlays::{
-    Action, Decision, HideBy, Millis, Overlay, Screen, Signal, SignalKind, Tracker, Visit, VisitId,
-};
+use hexdesk_overlays::{Action, HideBy, Millis, Overlay, Signal, SignalKind, Tracker, VisitId};
 use tauri::{Emitter, Manager};
 use tracing::Span;
 
@@ -50,28 +73,6 @@ pub(crate) struct Switches {
 /// How long an overlay window has to confirm that it drew what it was sent.
 /// A window that was just shown again can take over a second to draw.
 const RENDER_WAIT: Duration = Duration::from_secs(5);
-
-/// Logs at info level under the source of `overlay`.
-macro_rules! info_for {
-    ($overlay:expr, $($rest:tt)*) => {
-        match $overlay {
-            Overlay::RelicPick => hexdesk_diag::info!(relic_pick, $($rest)*),
-            Overlay::RelicReward => hexdesk_diag::info!(relic_reward, $($rest)*),
-            Overlay::Riven => hexdesk_diag::info!(riven, $($rest)*),
-        }
-    };
-}
-
-/// Logs at debug level under the source of `overlay`.
-macro_rules! debug_for {
-    ($overlay:expr, $($rest:tt)*) => {
-        match $overlay {
-            Overlay::RelicPick => hexdesk_diag::debug!(relic_pick, $($rest)*),
-            Overlay::RelicReward => hexdesk_diag::debug!(relic_reward, $($rest)*),
-            Overlay::Riven => hexdesk_diag::debug!(riven, $($rest)*),
-        }
-    };
-}
 
 /// Something for the runtime thread.
 pub(crate) enum Input {
@@ -321,117 +322,6 @@ impl Runtime {
         }
     }
 
-    /// The log operation of a visit; a detached span when it has none.
-    fn op(&self, visit: VisitId) -> Span {
-        self.ops.get(&visit).cloned().unwrap_or_else(Span::none)
-    }
-
-    fn begin_op(&mut self, visit: &Visit) -> Span {
-        if let Some(op) = self.key_op.take() {
-            self.ops.insert(visit.id, op.clone());
-            return op;
-        }
-        let span = match visit.screen {
-            Screen::RelicSelection => hexdesk_diag::op!(relic_pick, "Relic selection"),
-            Screen::RelicRefinement => hexdesk_diag::op!(relic_pick, "Relic refinement"),
-            Screen::RewardChoice => hexdesk_diag::op!(relic_reward, "Fissure rewards"),
-            Screen::Riven => hexdesk_diag::op!(riven, "Riven screen"),
-        };
-        self.ops.insert(visit.id, span.clone());
-        span
-    }
-
-    fn drop_ended_ops(&mut self) {
-        let current = self.tracker.current().map(|v| v.id);
-        self.ops.retain(|id, _| Some(*id) == current);
-    }
-
-    fn log_decision(&mut self, signal: &Signal, decision: &Decision) {
-        let by = signal.source();
-        let late_ms = now() - signal.at;
-        match decision {
-            Decision::Entered { visit, overlay_on } => {
-                self.log_entered(visit, *overlay_on, &by, late_ms);
-                self.testing.enter(visit.id, visit.screen);
-            }
-            Decision::Left {
-                visit,
-                reason,
-                next,
-                next_overlay_on,
-            } => {
-                let overlay = visit.screen.overlay();
-                self.op(visit.id).in_scope(|| {
-                    info_for!(
-                        overlay,
-                        visit = visit.id,
-                        screen = visit.screen.name(),
-                        reason = reason.name(),
-                        by = %by,
-                        late_ms,
-                        "Screen left"
-                    )
-                });
-                self.testing.leave(visit.id, visit.screen);
-                if let Some(next) = next {
-                    self.log_entered(next, *next_overlay_on, &by, late_ms);
-                    self.testing.enter(next.id, next.screen);
-                }
-            }
-            Decision::Hidden { visit } | Decision::ShownAgain { visit } => {
-                let overlay = self
-                    .tracker
-                    .current()
-                    .map_or(Overlay::RelicPick, |v| v.screen.overlay());
-                let message = if matches!(decision, Decision::Hidden { .. }) {
-                    "Overlay hidden by the player; the screen is still up"
-                } else {
-                    "Overlay shown again by the overlay key"
-                };
-                self.op(*visit)
-                    .in_scope(|| info_for!(overlay, visit = *visit, "{message}"));
-            }
-            Decision::Ignored(why) => {
-                let overlay = match signal.kind {
-                    SignalKind::Title(Some(screen)) => Some(screen.overlay()),
-                    _ => self.tracker.current().map(|v| v.screen.overlay()),
-                };
-                let reason = why.describe();
-                match overlay {
-                    Some(overlay) => {
-                        debug_for!(overlay, by = %by, reason = %reason, late_ms, "Signal ignored")
-                    }
-                    None => {
-                        hexdesk_diag::debug!(overlay, by = %by, reason = %reason, late_ms, "Signal ignored")
-                    }
-                }
-            }
-        }
-    }
-
-    fn log_entered(&mut self, visit: &Visit, overlay_on: bool, by: &str, late_ms: Millis) {
-        let overlay = visit.screen.overlay();
-        self.begin_op(visit).in_scope(|| {
-            info_for!(
-                overlay,
-                visit = visit.id,
-                screen = visit.screen.name(),
-                by = %by,
-                late_ms,
-                overlay_on,
-                "Screen entered"
-            )
-        });
-        if !overlay_on {
-            let text = match overlay {
-                Overlay::RelicPick => "Relic Pick overlay is turned off",
-                Overlay::RelicReward => "Relic Reward overlay is turned off",
-                Overlay::Riven => "Riven overlay is turned off",
-            };
-            status(&self.app, text);
-        }
-    }
-
     fn act(&mut self, action: Action) {
         match action {
             Action::Open {
@@ -502,72 +392,6 @@ impl Runtime {
         }
     }
 
-    fn pick_ready(&mut self, visit: VisitId, pick: Option<pick::PickView>) {
-        if let Some(screen) = pick.as_ref().and_then(|pick| pick.screen) {
-            self.testing.reclassify(visit, screen);
-            hexdesk_diag::debug!(
-                overlay,
-                visit,
-                screen = screen.name(),
-                "Relic-list flow classified from OCR title"
-            );
-        }
-        let span = self.op(visit);
-        let _guard = span.enter();
-        let current = self.tracker.current().copied();
-        let showing = current.is_some_and(|v| v.id == visit && v.hidden_at.is_none())
-            && self.tracker.overlay_on(Overlay::RelicPick);
-        if !showing {
-            hexdesk_diag::info!(
-                relic_pick,
-                visit,
-                "Relic Pick result dropped: the visit ended or its overlay was hidden"
-            );
-            return;
-        }
-        let Some(pick) = pick else {
-            let _ = hexdesk_diag::DiagError::new(
-                hexdesk_diag::Source::RelicPick,
-                hexdesk_diag::Kind::NotFound,
-                "Relic Pick overlay not shown: no fissure era read from the screen",
-            )
-            .with("visit", visit)
-            .log();
-            status(&self.app, "Could not read the relic list");
-            return;
-        };
-        if let Err(reason) = window::show_relic_pick(&self.app) {
-            let _ = hexdesk_diag::DiagError::new(
-                hexdesk_diag::Source::RelicPick,
-                hexdesk_diag::Kind::Internal,
-                "Relic Pick overlay could not be shown",
-            )
-            .with("visit", visit)
-            .with("reason", reason)
-            .log();
-            status(&self.app, "Could not show the Relic Pick overlay");
-            return;
-        }
-        let pick::PickView {
-            era,
-            screen: _,
-            relics,
-            mut payload,
-        } = pick;
-        let view = self.track_view(Overlay::RelicPick, visit);
-        payload["view"] = serde_json::json!(view);
-        let _ = self.app.emit(events::RELIC_PICK_OPEN, payload);
-        hexdesk_diag::info!(
-            relic_pick,
-            visit,
-            view,
-            era,
-            relics,
-            "Relic Pick overlay ready"
-        );
-        status(&self.app, "Relic Pick overlay ready");
-    }
-
     /// Numbers a view sent to an overlay window and checks that the window
     /// confirms it within [`RENDER_WAIT`].
     fn track_view(&mut self, overlay: Overlay, visit: VisitId) -> u64 {
@@ -587,163 +411,6 @@ impl Runtime {
             send(Input::RenderCheck { overlay, view });
         });
         view
-    }
-
-    /// Whether the riven overlay of `visit` is on screen.
-    fn riven_showing(&self, visit: VisitId) -> bool {
-        self.tracker
-            .current()
-            .is_some_and(|v| v.id == visit && v.hidden_at.is_none())
-            && self.tracker.overlay_on(Overlay::Riven)
-    }
-
-    /// Shows the riven window with "scanning" and starts the next check.
-    fn check_riven(&mut self, visit: VisitId) {
-        let span = self.op(visit);
-        let _guard = span.enter();
-        if let Err(reason) = window::show_riven(&self.app) {
-            let _ = hexdesk_diag::DiagError::new(
-                hexdesk_diag::Source::Riven,
-                hexdesk_diag::Kind::Internal,
-                "Riven overlay could not be shown",
-            )
-            .with("visit", visit)
-            .with("reason", reason)
-            .log();
-            return;
-        }
-        self.riven_rolls += 1;
-        let roll = self.riven_rolls;
-        self.send_riven_view(visit, riven::scanning(roll));
-        hexdesk_diag::info!(riven, visit, roll, "Riven check started");
-        status(&self.app, "Reading riven…");
-        riven::check(visit, roll, span.clone());
-    }
-
-    fn send_riven_view(&mut self, visit: VisitId, mut view: serde_json::Value) {
-        view["view"] = serde_json::json!(self.track_view(Overlay::Riven, visit));
-        let _ = self.app.emit(events::RIVEN_VIEW, view);
-    }
-
-    fn riven_ready(&mut self, visit: VisitId, view: serde_json::Value) {
-        let _guard = self.op(visit).entered();
-        if !self.riven_showing(visit) {
-            hexdesk_diag::info!(
-                riven,
-                visit,
-                "Riven check dropped: the visit ended or its overlay was hidden"
-            );
-            return;
-        }
-        let read = riven::describe(&view);
-        self.send_riven_view(visit, view);
-        hexdesk_diag::info!(riven, visit, read = %read, "Riven overlay shown");
-        status(&self.app, "Riven overlay shown");
-    }
-
-    /// A check the player asked for: a new roll on the riven screen that is
-    /// up, or the riven screen entered as if the overlay key read its title.
-    fn riven_check(&mut self) {
-        match self.tracker.current().copied() {
-            Some(visit) if visit.screen == Screen::Riven && self.riven_showing(visit.id) => {
-                self.check_riven(visit.id);
-            }
-            _ if !self.tracker.overlay_on(Overlay::Riven) => {
-                hexdesk_diag::info!(
-                    riven,
-                    "Riven check not run: the riven overlay is turned off"
-                );
-            }
-            _ => self.handle(Input::Signals(vec![Signal::title(
-                now(),
-                Some(Screen::Riven),
-            )])),
-        }
-    }
-
-    fn close_riven(&mut self, visit: VisitId, reason: CloseReason) {
-        let _guard = self.op(visit).entered();
-        let reason = close_reason(reason);
-        self.shown.remove(&Overlay::Riven);
-        let _ = self.app.emit(events::RIVEN_VIEW, serde_json::Value::Null);
-        match window::release(&self.app, window::RIVEN) {
-            Ok(()) => {
-                hexdesk_diag::info!(riven, visit, reason, "Riven overlay hidden");
-                status(&self.app, "Riven overlay hidden");
-            }
-            Err(why) => {
-                let _ = hexdesk_diag::DiagError::new(
-                    hexdesk_diag::Source::Riven,
-                    hexdesk_diag::Kind::Internal,
-                    "Riven overlay could not be hidden",
-                )
-                .with("visit", visit)
-                .with("reason", why)
-                .log();
-            }
-        }
-    }
-
-    fn reward_ready(&mut self, visit: VisitId, result: reward::RewardResult) {
-        let _guard = self.op(visit).entered();
-        let showing = self
-            .tracker
-            .current()
-            .is_some_and(|v| v.id == visit && v.hidden_at.is_none());
-        if !showing {
-            hexdesk_diag::info!(
-                relic_reward,
-                visit,
-                "Reward cards dropped: the visit ended or its overlay was hidden"
-            );
-            return;
-        }
-        let Some(payload) = result.payload else {
-            hexdesk_diag::info!(
-                relic_reward,
-                visit,
-                attempts = result.attempts,
-                reason = result.reason,
-                "Relic Reward overlay not shown: no card was read"
-            );
-            status(&self.app, "Could not read the reward cards");
-            return;
-        };
-        hexdesk_diag::info!(
-            relic_reward,
-            visit,
-            attempts = result.attempts,
-            cards = result.cards,
-            reason = result.reason,
-            "Relic Reward overlay shown"
-        );
-        REWARD_SHOWN.store(true, Ordering::SeqCst);
-        reward::publish_relic_rewards(&self.app, Some(&payload));
-        reward::watch_title(visit, self.op(visit));
-        status(&self.app, "Relic Reward overlay shown");
-    }
-
-    fn close_pick(&mut self, visit: VisitId, reason: CloseReason) {
-        let _guard = self.op(visit).entered();
-        let reason = close_reason(reason);
-        self.shown.remove(&Overlay::RelicPick);
-        let _ = self.app.emit(events::RELIC_PICK_CLOSE, ());
-        match window::park_relic_pick(&self.app) {
-            Ok(()) => {
-                hexdesk_diag::info!(relic_pick, visit, reason, "Relic Pick overlay hidden");
-                status(&self.app, "Relic Pick overlay hidden");
-            }
-            Err(why) => {
-                let _ = hexdesk_diag::DiagError::new(
-                    hexdesk_diag::Source::RelicPick,
-                    hexdesk_diag::Kind::Internal,
-                    "Relic Pick overlay could not be hidden",
-                )
-                .with("visit", visit)
-                .with("reason", why)
-                .log();
-            }
-        }
     }
 
     fn rendered(&mut self, overlay: Overlay, view: u64, summary: &str) {
@@ -790,49 +457,8 @@ impl Runtime {
             }
         };
         if crate::runtime::captures::screenshots() || crate::runtime::testing::capturing(visit) {
-            screenshot(&self.app, overlay, visit, self.op(visit));
+            screenshot::save(&self.app, overlay, visit, self.op(visit));
         }
-    }
-}
-
-/// Saves only the overlay window after its WebView confirmed that it drew.
-/// This stays on the runtime thread so a closing flow cannot remove its visit
-/// before the image is written.
-fn screenshot(app: &tauri::AppHandle, overlay: Overlay, visit: VisitId, op: Span) {
-    let _guard = op.enter();
-    let started = std::time::Instant::now();
-    let shot = capture_overlay_window(app, overlay);
-    let capture_ms = started.elapsed().as_millis() as u64;
-    match shot {
-        Ok(frame) => {
-            let prefix = format!("screenshot-{}", overlay.name().replace('_', "-"));
-            let bmp = frame.to_bmp();
-            crate::runtime::testing::save_overlay_window(visit, overlay, &bmp);
-            if crate::runtime::captures::screenshots() {
-                if let Some(capture) = crate::runtime::captures::save(&prefix, &bmp) {
-                    info_for!(overlay, capture_ms, capture = %capture, "Overlay screenshot saved");
-                }
-            }
-        }
-        Err(reason) => {
-            info_for!(overlay, capture_ms, reason = %reason, "Overlay screenshot not saved")
-        }
-    }
-}
-
-fn capture_overlay_window(
-    app: &tauri::AppHandle,
-    overlay: Overlay,
-) -> Result<hexdesk_capture::Frame, String> {
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-
-    let window = app
-        .get_webview_window(window_label(overlay))
-        .ok_or_else(|| format!("{} window not found", overlay.name()))?;
-    let handle = window.window_handle().map_err(|error| error.to_string())?;
-    match handle.as_raw() {
-        RawWindowHandle::Win32(win32) => hexdesk_capture::capture_window(win32.hwnd.get()),
-        _ => Err("Overlay window capture is only available on Windows".to_string()),
     }
 }
 
