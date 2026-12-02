@@ -2,11 +2,12 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use super::paths;
-use super::state::{AppState, Images, Published};
+use super::state::{AppState, Images};
 use crate::runtime;
 use crate::runtime::catalogue::Catalogues;
 use crate::runtime::market::Market;
 use crate::runtime::scan::Inventory;
+use crate::runtime::worldstate::Worldstate;
 
 /// The modification time of `path` as Unix seconds, for data stored there.
 fn stored_at(path: &Path) -> Option<u64> {
@@ -97,7 +98,7 @@ pub(super) fn state() -> AppState {
         catalogue: Catalogues::load(&cache_dir, &config_dir),
         inventory: Inventory::load(&cache_dir),
         market: Market::load(&cache_dir, &data_dir),
-        worldstate: Published::new(runtime::worldstate::stored_names(&cache_dir)),
+        worldstate: Worldstate::load(&cache_dir),
         game: Default::default(),
         overlays: Default::default(),
         images: Images {

@@ -1,56 +1,14 @@
 //! The state the application shares between its commands, workers and windows.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, RwLock};
-
-use hexdesk_worldstate::Names;
+use std::sync::{Arc, Mutex};
 
 use crate::runtime::catalogue::Catalogues;
 use crate::runtime::game::Presence;
 use crate::runtime::market::Market;
 use crate::runtime::overlays::Switches;
 use crate::runtime::scan::Inventory;
-
-/// The worldstate, its names and the news as last fetched.
-#[derive(Default)]
-pub(crate) struct Published {
-    raw: RwLock<Option<Arc<serde_json::Value>>>,
-    names: RwLock<Arc<Names>>,
-    news: RwLock<Option<Arc<serde_json::Value>>>,
-}
-
-impl Published {
-    pub(crate) fn new(names: Names) -> Published {
-        Published {
-            names: RwLock::new(Arc::new(names)),
-            ..Published::default()
-        }
-    }
-
-    pub(crate) fn raw(&self) -> Option<Arc<serde_json::Value>> {
-        self.raw.read().unwrap_or_else(|e| e.into_inner()).clone()
-    }
-
-    pub(crate) fn names(&self) -> Arc<Names> {
-        Arc::clone(&self.names.read().unwrap_or_else(|e| e.into_inner()))
-    }
-
-    pub(crate) fn news(&self) -> Option<Arc<serde_json::Value>> {
-        self.news.read().unwrap_or_else(|e| e.into_inner()).clone()
-    }
-
-    pub(crate) fn publish_raw(&self, raw: serde_json::Value) {
-        *self.raw.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(raw));
-    }
-
-    pub(crate) fn publish_news(&self, news: serde_json::Value) {
-        *self.news.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(news));
-    }
-
-    pub(crate) fn publish_names(&self, names: Names) {
-        *self.names.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(names);
-    }
-}
+use crate::runtime::worldstate::Worldstate;
 
 /// What the application shares between its commands, workers and windows:
 /// configuration, repositories and one handle per capability.
@@ -64,8 +22,7 @@ pub struct AppState {
     pub catalogue: Catalogues,
     pub inventory: Inventory,
     pub market: Market,
-    /// Published worldstate, names and news.
-    pub worldstate: Published,
+    pub worldstate: Worldstate,
     pub game: Presence,
     pub overlays: Switches,
     pub images: Images,
