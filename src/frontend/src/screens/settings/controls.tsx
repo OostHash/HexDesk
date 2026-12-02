@@ -1,13 +1,23 @@
+import { useIsMutating } from "@tanstack/react-query";
 import { useState } from "react";
 import { overlayPrefsFrom } from "../../api/overlays";
-import { useOcrModels } from "../../api/settings";
+import {
+  ocrModelsMutationKey,
+  useRedownloadOcrModels,
+  useOcrModelProgress,
+  useOcrModels,
+  useOcrModelStatus,
+  useRemoveOcrModels,
+} from "../../api/settings";
 import { keyFromCode, keyLabel, NO_KEY, testingKeysSet, type OverlayKey } from "../../domain/overlayKey";
-import { ocrModelsFrom } from "../../domain/settings";
+import { ocrModelsFrom, type OcrModelStatus } from "../../domain/settings";
 import { FEEDBACK_FREQUENCIES, feedbackFrequencyFrom, LOG_RETENTION_DAYS, logRetentionDaysFrom, retentionLabel } from "../../domain/testing";
 import { Check, Palette } from "lucide-react";
+import { Button } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
-import { Badge, Icon } from "../../primitives/display";
+import { Badge, Icon, ProgressBar } from "../../primitives/display";
 import { ColorPicker, FormField, KeyInput, RadioGroup, Select, Slider } from "../../primitives/forms";
+import { ConfirmDialog } from "../../primitives/overlay";
 import {
   ACCENT_CHOICES,
   ACCENT_LABEL,
@@ -181,6 +191,28 @@ export function TextSizeRow() {
   );
 }
 
+const megabytes = (bytes: number) => `${(bytes / 1_000_000).toFixed(1)} MB`;
+
+/** How far the running OCR model download is; shown while a model action runs. */
+function OcrDownloadProgress() {
+  const progress = useOcrModelProgress();
+  if (!progress || progress.received >= progress.total) {
+    return (
+      <p role="status" className="text-xs text-muted">
+        {progress ? "Verifying and preparing the OCR models…" : "Preparing the OCR models…"}
+      </p>
+    );
+  }
+  return (
+    <ProgressBar
+      name="OCR model download"
+      value={progress.received}
+      max={progress.total}
+      label={`${(progress.received / 1_000_000).toFixed(1)} of ${megabytes(progress.total)}`}
+    />
+  );
+}
+
 /**
  * HexDesk reads the screen with Windows OCR. The ocrs models, downloaded once, read what Windows OCR misses; the
  * player decides whether they may be downloaded.
@@ -205,15 +237,94 @@ export function OcrModelsRow({
         }}
       />
       {pending ? (
-        <p role="status" className="text-xs text-muted">
-          Downloading and preparing the OCR models…
-        </p>
+        <OcrDownloadProgress />
       ) : ocr.isError ? (
         <ResultText tone="danger">Could not change the OCR models: {String(ocr.error)}</ResultText>
       ) : ocr.isSuccess && ocr.variables ? (
         <ResultText tone="success">The OCR models are downloaded and in use.</ResultText>
       ) : null}
     </div>
+  );
+}
+
+const MODEL_STATE: Readonly<Record<OcrModelStatus["state"], string>> = {
+  missing: "not downloaded",
+  invalid: "not verified",
+  verified: "verified",
+  candidate: "local candidate",
+};
+
+/** The ocrs models on disk, with a way to remove them or download and verify them again. */
+export function OcrModelFilesRow() {
+  const { data } = useOcrModelStatus();
+  const models = data ?? [];
+  const remove = useRemoveOcrModels();
+  const redownload = useRedownloadOcrModels();
+  const busy = useIsMutating({ mutationKey: ocrModelsMutationKey }) > 0;
+  const [confirming, setConfirming] = useState(false);
+  const present = models.some((m) => m.state === "verified" || m.state === "invalid");
+  return (
+    <>
+      <SettingRow
+        label="OCR model files"
+        description={
+          models.length > 0 ? models.map((m) => `${m.name} (${megabytes(m.bytes)}): ${MODEL_STATE[m.state]}`).join(" · ") : "Status unknown."
+        }
+        result={
+          redownload.isPending ? (
+            <OcrDownloadProgress />
+          ) : redownload.isError ? (
+            <ResultText tone="danger">Could not download the OCR models: {String(redownload.error)}</ResultText>
+          ) : remove.isError ? (
+            <ResultText tone="danger">Could not remove the OCR models: {String(remove.error)}</ResultText>
+          ) : redownload.isSuccess ? (
+            <ResultText tone="success">The OCR models are downloaded and verified.</ResultText>
+          ) : remove.isSuccess ? (
+            <ResultText tone="success">The OCR models are removed and no longer used.</ResultText>
+          ) : null
+        }
+      >
+        <Button
+          size="sm"
+          disabled={busy}
+          onClick={() => {
+            remove.reset();
+            redownload.mutate();
+          }}
+        >
+          {present ? "Download again" : "Download"}
+        </Button>
+        <Button
+          size="sm"
+          variant="danger"
+          disabled={busy || !present}
+          onClick={() => {
+            setConfirming(true);
+          }}
+        >
+          Remove
+        </Button>
+      </SettingRow>
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => {
+          setConfirming(false);
+        }}
+        title="Remove the OCR models?"
+        description="The model files are deleted and HexDesk stops using them. You can download them again at any time."
+        confirmLabel="Remove models"
+        destructive
+        busy={remove.isPending}
+        onConfirm={() => {
+          redownload.reset();
+          remove.mutate(undefined, {
+            onSettled: () => {
+              setConfirming(false);
+            },
+          });
+        }}
+      />
+    </>
   );
 }
 

@@ -1,3 +1,4 @@
+import type { OcrModelStatus } from "../../domain/settings";
 import type { Fixture } from "./scenario";
 
 /**
@@ -46,6 +47,32 @@ export const saveSettings: Fixture<null, { json: string }> = {
   default: ({ json }) => {
     const patch = JSON.parse(json) as Record<string, unknown>;
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...read(), ...patch }));
+    return null;
+  },
+};
+
+export const ocrModelStatus: Fixture<OcrModelStatus[]> = {
+  default: () => {
+    const state = read().mockOcrInstalled === true || read().ocrModels === true ? "verified" : "missing";
+    return [
+      { name: "text-detection.onnx", bytes: 2_499_479, state },
+      { name: "text-recognition.onnx", bytes: 9_713_177, state },
+    ];
+  },
+};
+
+export const redownloadOcrModels: Fixture<null> = {
+  alwaysDefault: true,
+  default: () => {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...read(), mockOcrInstalled: true }));
+    return null;
+  },
+};
+
+export const removeOcrModels: Fixture<null> = {
+  alwaysDefault: true,
+  default: () => {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ ...read(), ocrModels: false, mockOcrInstalled: false }));
     return null;
   },
 };

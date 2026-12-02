@@ -9,6 +9,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use hexdesk_model::TextRead;
 
+pub use ocrs::{DownloadProgress, ModelState, ModelStatus};
+
 static OCRS_FALLBACK_ALLOWED: AtomicBool = AtomicBool::new(false);
 
 /// An OCR engine.
@@ -58,7 +60,7 @@ pub fn prepare_provider(provider: Provider) -> Result<(), String> {
             #[cfg(windows)]
             Ok(())
         }
-        Provider::Ocrs => ocrs::prepare(),
+        Provider::Ocrs => prepare_models(&(std::sync::Arc::new(|_, _| {}) as DownloadProgress)),
     }
 }
 
@@ -85,6 +87,27 @@ pub fn set_ocrs_fallback_allowed(allowed: bool) {
 /// Whether ocrs may be used as a fallback without starting a download.
 pub fn ocrs_fallback_ready() -> bool {
     OCRS_FALLBACK_ALLOWED.load(Ordering::Acquire) && provider_ready(Provider::Ocrs)
+}
+
+/// Downloads, validates and loads the ocrs models once.
+pub fn prepare_models(progress: &DownloadProgress) -> Result<(), String> {
+    ocrs::prepare(progress)
+}
+
+/// Each ocrs model with whether it is present and verified.
+pub fn model_status() -> Vec<ModelStatus> {
+    ocrs::status()
+}
+
+/// Unloads the ocrs engine and deletes its models, after a read in progress.
+pub fn remove_models() -> Result<(), String> {
+    ocrs::remove()
+}
+
+/// Removes the ocrs models, downloads and verifies the pinned ones again and
+/// loads them.
+pub fn redownload_models(progress: &DownloadProgress) -> Result<(), String> {
+    ocrs::redownload(progress)
 }
 
 /// Why an engine read nothing.

@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Settings shows whether the OCR models are downloaded and verified. They can
+  be downloaded again or removed there, and a bar shows how far a download is.
+
 ### Changed
 
 - HexDesk only downloads from the sources it knows, and only over HTTPS. A

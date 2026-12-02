@@ -64,6 +64,21 @@ it("takes a price off the waiting list when its lookup answers or fails", async 
   expect(client.getQueryData(marketKeys.prices)).toEqual(new Map([["b", { sell_median: 5, tradeable: true }]]));
 });
 
+it("keeps how far an OCR model download is", async () => {
+  mockWindows("main");
+  mockIPC(() => undefined, { shouldMockEvents: true });
+  const client = new QueryClient();
+  await render(
+    <QueryClientProvider client={client}>
+      <TauriEventBridge />
+    </QueryClientProvider>,
+  );
+  await vi.waitFor(async () => {
+    await emit("ocr-model-progress", { received: 5, total: 10 });
+    expect(client.getQueryData(["ocr-models", "progress"])).toEqual({ received: 5, total: 10 });
+  });
+});
+
 it("writes inventory-update quantities into the cache", async () => {
   mockWindows("main");
   mockIPC(() => undefined, { shouldMockEvents: true });

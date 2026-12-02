@@ -24,6 +24,7 @@ mod limit;
 mod policy;
 mod socket;
 
+use std::io::Read;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -79,6 +80,24 @@ pub struct Options {
     /// The ETag of the stored copy. The request then asks the server to
     /// answer 304 when nothing changed.
     pub etag: Option<String>,
+    /// Hears how much of a successful body has arrived.
+    pub progress: Option<Progress>,
+}
+
+/// Called with the bytes of the body read so far, starting over on a retry.
+#[derive(Clone)]
+pub struct Progress(Arc<dyn Fn(u64) + Send + Sync>);
+
+impl Progress {
+    pub fn new(report: impl Fn(u64) + Send + Sync + 'static) -> Progress {
+        Progress(Arc::new(report))
+    }
+}
+
+impl std::fmt::Debug for Progress {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Progress")
+    }
 }
 
 /// The longest a 429 answer's `Retry-After` is honoured. A longer wait is
@@ -160,13 +179,14 @@ impl Client {
         }
         let timeout = options.timeout.unwrap_or(self.inner.config.timeout);
         let policy = self.policy_for(&request.url, "https")?;
+        let progress = options.progress.as_ref();
 
         if request.method == Method::Get && request.body.is_none() {
             self.inner.flights.share(&request, || {
-                self.send_with_retries(&request, timeout, policy.as_ref())
+                self.send_with_retries(&request, timeout, policy.as_ref(), progress)
             })
         } else {
-            self.send_once(&request, timeout, policy.as_ref())
+            self.send_once(&request, timeout, policy.as_ref(), progress)
         }
     }
 
@@ -203,6 +223,7 @@ impl Client {
         let options = Options {
             timeout,
             etag: etag.map(str::to_string),
+            ..Options::default()
         };
         let response = self.send_with(&Request::get(url), &options)?;
         Ok((response.status != 304).then_some(response))
@@ -213,10 +234,11 @@ impl Client {
         request: &Request,
         timeout: Duration,
         policy: Option<&SourcePolicy>,
+        progress: Option<&Progress>,
     ) -> Result<Response, NetError> {
         let mut delays = self.inner.config.retry_delays.iter();
         loop {
-            let outcome = self.send_once(request, timeout, policy);
+            let outcome = self.send_once(request, timeout, policy, progress);
             let Some(&delay) = delays.next() else {
                 return outcome;
             };
@@ -246,6 +268,7 @@ impl Client {
         request: &Request,
         timeout: Duration,
         policy: Option<&SourcePolicy>,
+        progress: Option<&Progress>,
     ) -> Result<Response, NetError> {
         let wait = self.inner.limits.reserve(&request.url, Instant::now());
         if !wait.is_zero() {
@@ -253,7 +276,7 @@ impl Client {
         }
 
         let started = Instant::now();
-        let outcome = self.follow(request, timeout, policy);
+        let outcome = self.follow(request, timeout, policy, progress);
         let url = strip_query(&request.url);
         let elapsed_ms = started.elapsed().as_millis() as u64;
         match &outcome {
@@ -290,13 +313,14 @@ impl Client {
         request: &Request,
         timeout: Duration,
         policy: Option<&SourcePolicy>,
+        progress: Option<&Progress>,
     ) -> Result<Response, NetError> {
         let config = &self.inner.config;
         let limit = self.body_limit(policy);
         let mut current = request.clone();
         let mut redirects = 0;
         loop {
-            let response = self.call(&current, timeout, limit)?;
+            let response = self.call(&current, timeout, limit, progress)?;
             let is_redirect = matches!(response.status, 301 | 302 | 303 | 307 | 308);
             if current.method != Method::Get || !is_redirect {
                 return Ok(response);
@@ -331,7 +355,13 @@ impl Client {
         }
     }
 
-    fn call(&self, request: &Request, timeout: Duration, limit: u64) -> Result<Response, NetError> {
+    fn call(
+        &self,
+        request: &Request,
+        timeout: Duration,
+        limit: u64,
+        progress: Option<&Progress>,
+    ) -> Result<Response, NetError> {
         let agent = &self.inner.agent;
         let url = request.url.as_str();
         let fail = |e| NetError::from_ureq(url, e);
@@ -378,19 +408,35 @@ impl Client {
                 Some((name.as_str().to_string(), value.to_str().ok()?.to_string()))
             })
             .collect();
-        let body = response
-            .body_mut()
-            .with_config()
-            // ureq counts the limit after decompression, so a small
-            // compressed body cannot expand past it.
-            .limit(limit)
-            .read_to_vec()
-            .map_err(fail)?;
+        // ureq counts the limit after decompression, so a small compressed
+        // body cannot expand past it.
+        let body = response.body_mut().with_config().limit(limit);
+        let progress = progress.filter(|_| (200..300).contains(&status));
+        let body = match progress {
+            None => body.read_to_vec().map_err(fail)?,
+            Some(progress) => read_reporting(body.reader(), progress)
+                .map_err(|error| fail(ureq::Error::from(error)))?,
+        };
         Ok(Response {
             status,
             headers,
             body,
         })
+    }
+}
+
+/// Reads all of `reader`, telling `progress` after each part.
+fn read_reporting(mut reader: impl Read, progress: &Progress) -> std::io::Result<Vec<u8>> {
+    let mut body = Vec::new();
+    let mut part = [0u8; 16 * 1024];
+    loop {
+        match reader.read(&mut part)? {
+            0 => return Ok(body),
+            count => {
+                body.extend_from_slice(&part[..count]);
+                (progress.0)(body.len() as u64);
+            }
+        }
     }
 }
 

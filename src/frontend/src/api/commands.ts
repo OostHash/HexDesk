@@ -11,6 +11,7 @@ import type { CatalogItem, RelicDrop, RelicSource } from "../domain/relics";
 import type { BackendCard } from "../domain/relicReward";
 import type { SnapshotPoint, TopItem, TrackedItem, Trade } from "../domain/statistics";
 import type { OwnedRiven, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
+import type { OcrModelStatus } from "../domain/settings";
 import type { WfmAuction, WfmManagedOrder } from "../domain/trading";
 import type { WorldState } from "../domain/worldstate.types";
 
@@ -29,6 +30,12 @@ export interface CommandMap {
   save_settings: { args: { json: string }; result: null };
   /** Allows the ocrs models, downloading them first, or stops using them. */
   set_ocr_models: { args: { enabled: boolean }; result: null };
+  /** Each OCR model with whether it is present and verified. */
+  get_ocr_model_status: { args: undefined; result: OcrModelStatus[] };
+  /** Stops using the ocrs models and deletes them. */
+  remove_ocr_models: { args: undefined; result: null };
+  /** Removes the ocrs models, then downloads, verifies and loads the pinned ones; emits ocr-model-progress. */
+  redownload_ocr_models: { args: undefined; result: null };
   /** Owned quantity per uniqueName. */
   get_current_quantities: { args: undefined; result: Record<string, number> };
   /** Cached companion-API inventory; only consumedSuits (Helminth) is used so far. */

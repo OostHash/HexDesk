@@ -4,6 +4,8 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
+import { setOcrModelProgress } from "../../api/settings";
+import type { OcrModelStatus } from "../../domain/settings";
 import { customAccentStart } from "../../state/preferences";
 import { SettingsScreen, type SettingsTab } from "./SettingsScreen";
 
@@ -19,7 +21,18 @@ afterEach(async () => {
 });
 
 /** A backend whose settings file merges saves, like the real one. */
-function setup(initial: { settings?: Record<string, unknown>; session?: [string, string] | null; update?: string | null } = {}) {
+function setup(
+  initial: {
+    settings?: Record<string, unknown>;
+    session?: [string, string] | null;
+    update?: string | null;
+    models?: OcrModelStatus["state"];
+    downloadError?: string;
+    /** Resolves when the download is done; at once when left out. */
+    download?: Promise<void>;
+  } = {},
+) {
+  let models = initial.models ?? "missing";
   const calls: Call[] = [];
   let settings: Record<string, unknown> = { ...initial.settings };
   mockWindows("main");
@@ -34,6 +47,19 @@ function setup(initial: { settings?: Record<string, unknown>; session?: [string,
       case "set_ocr_models":
         settings = { ...settings, ocrModels: (args as { enabled: boolean }).enabled };
         return null;
+      case "get_ocr_model_status":
+        return [{ name: "text-detection.onnx", bytes: 2_499_479, state: models }] satisfies OcrModelStatus[];
+      case "remove_ocr_models":
+        models = "missing";
+        settings = { ...settings, ocrModels: false };
+        return null;
+      case "redownload_ocr_models":
+        models = "missing";
+        if (initial.downloadError) throw new Error(initial.downloadError);
+        return (initial.download ?? Promise.resolve()).then(() => {
+          models = "verified";
+          return null;
+        });
       case "wfm_get_session":
         return initial.session ?? null;
       case "get_item_list_status":
@@ -118,6 +144,58 @@ it("downloads the OCR models when the player allows them", async () => {
   expect(calls.find((call) => call.cmd === "set_ocr_models")?.args).toEqual({ enabled: true });
   await expect.element(page.getByText("The OCR models are downloaded and in use.")).toBeVisible();
   await expect.element(toggle).toBeChecked();
+});
+
+it("downloads the OCR models and shows how far it is", async () => {
+  let finish = () => {};
+  const download = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const { client, calls } = setup({ download });
+  await mount(client);
+  const button = page.getByRole("button", { name: "Download", exact: true });
+  await button.click();
+  await expect.element(page.getByText("Preparing the OCR models…")).toBeVisible();
+  await expect.element(button).toBeDisabled();
+
+  setOcrModelProgress(client, { received: 4_200_000, total: 12_200_000 });
+  await expect.element(page.getByText("4.2 of 12.2 MB")).toBeVisible();
+  await expect.element(page.getByRole("progressbar", { name: "OCR model download" })).toHaveAttribute("value", "4200000");
+  setOcrModelProgress(client, { received: 12_200_000, total: 12_200_000 });
+  await expect.element(page.getByText("Verifying and preparing the OCR models…")).toBeVisible();
+
+  finish();
+  await expect.element(page.getByText("The OCR models are downloaded and verified.")).toBeVisible();
+  await expect.element(page.getByText("text-detection.onnx (2.5 MB): verified")).toBeVisible();
+  expect(calls.map((c) => c.cmd)).toContain("redownload_ocr_models");
+});
+
+it("downloads OCR models that are not verified again", async () => {
+  const { client } = setup({ models: "invalid" });
+  await mount(client);
+  await expect.element(page.getByText("text-detection.onnx (2.5 MB): not verified")).toBeVisible();
+  await page.getByRole("button", { name: "Download again" }).click();
+  await expect.element(page.getByText("text-detection.onnx (2.5 MB): verified")).toBeVisible();
+});
+
+it("says why an OCR model download was refused", async () => {
+  const { client } = setup({ models: "verified", downloadError: "did not match the expected size and SHA-256 checksum" });
+  await mount(client);
+  await page.getByRole("button", { name: "Download again" }).click();
+  await expect.element(page.getByText("did not match the expected size and SHA-256 checksum", { exact: false })).toBeVisible();
+  await expect.element(page.getByText("text-detection.onnx (2.5 MB): not downloaded")).toBeVisible();
+});
+
+it("removes the OCR models after a confirmation and stops using them", async () => {
+  const { client, calls, saved } = setup({ settings: { ocrModels: true }, models: "verified" });
+  await mount(client);
+  await page.getByRole("button", { name: "Remove", exact: true }).click();
+  expect(calls.map((c) => c.cmd)).not.toContain("remove_ocr_models");
+  await page.getByRole("button", { name: "Remove models" }).click();
+  await expect.element(page.getByText("The OCR models are removed and no longer used.")).toBeVisible();
+  expect(saved().ocrModels).toBe(false);
+  await expect.element(page.getByRole("switch", { name: "Read small text more accurately" })).not.toBeChecked();
+  await expect.element(page.getByRole("button", { name: "Remove", exact: true })).toBeDisabled();
 });
 
 it("stores testing choices and can start the welcome flow again", async () => {

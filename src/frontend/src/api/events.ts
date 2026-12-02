@@ -6,6 +6,7 @@ import type { LogEntry } from "../domain/console";
 import type { ChangeEntry } from "../domain/inventory";
 import type { RelicPick } from "../domain/relicPick";
 import type { RivenView } from "../domain/rivenOverlay";
+import type { OcrModelProgress } from "../domain/settings";
 import type { FlowKind } from "../domain/testing";
 import type { TradeCompleted } from "../domain/trading";
 
@@ -67,6 +68,8 @@ export interface EventMap {
   "diag-entry": LogEntry;
   /** All data cache statuses, after any cache changed. */
   "cache-status": CacheStatuses;
+  /** How much of the OCR models is downloaded, at most once per percent. */
+  "ocr-model-progress": OcrModelProgress;
   "bulk-prices-updated": unknown;
   "trades-updated": unknown;
   /** One price from the backend queue (wfm_queue_prices). */

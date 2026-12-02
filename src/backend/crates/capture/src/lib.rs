@@ -18,8 +18,9 @@ mod test_samples;
 mod thumbnail;
 
 pub use engine::{
-    languages, ocrs_fallback_ready, prepare_provider, provider_ready, recognize_bmp,
-    recognize_bmp_with, set_model_dir, set_ocrs_fallback_allowed, Provider,
+    languages, model_status, ocrs_fallback_ready, prepare_models, prepare_provider, provider_ready,
+    recognize_bmp, recognize_bmp_with, redownload_models, remove_models, set_model_dir,
+    set_ocrs_fallback_allowed, DownloadProgress, ModelState, ModelStatus, Provider,
 };
 pub use hexdesk_model::{bgra_to_bmp, Frame, Line, Rect, TextRead, Word};
 pub use read::*;

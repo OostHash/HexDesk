@@ -277,6 +277,46 @@ fn a_refused_connection_is_a_temporary_transport_error() {
 }
 
 #[test]
+fn progress_reports_the_bytes_of_a_successful_body_only() {
+    let big = "x".repeat(100_000);
+    let (url, _) = serve(vec![answer(200, &big), answer(404, "missing")]);
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let log = Arc::clone(&seen);
+    let options = Options {
+        progress: Some(Progress::new(move |bytes| log.lock().unwrap().push(bytes))),
+        ..Options::default()
+    };
+    let client = policed(local_policy(MIB));
+    let response = client.send_with(&Request::get(&url), &options).unwrap();
+    assert_eq!(response.body.len(), 100_000);
+    {
+        let seen = seen.lock().unwrap();
+        assert_eq!(seen.last(), Some(&100_000));
+        assert!(seen.windows(2).all(|w| w[0] < w[1]));
+    }
+    seen.lock().unwrap().clear();
+    let response = client.send_with(&Request::get(&url), &options).unwrap();
+    assert_eq!(response.status, 404);
+    assert!(seen.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_body_over_the_limit_is_refused_while_reporting_progress() {
+    let (url, _) = serve(vec![answer(200, "too large")]);
+    let options = Options {
+        progress: Some(Progress::new(|_| {})),
+        ..Options::default()
+    };
+    let error = policed(local_policy(4))
+        .send_with(&Request::get(&url), &options)
+        .unwrap_err();
+    assert!(
+        matches!(error, NetError::BodyTooLarge { limit: 4, .. }),
+        "{error:?}"
+    );
+}
+
+#[test]
 fn a_limited_host_spaces_its_requests() {
     let (url, _) = serve(vec![answer(200, ""), answer(200, "")]);
     let client = client();

@@ -30,7 +30,7 @@ import { appFixtures } from "./app";
 import { cardMeta, itemDetails } from "./items";
 import { overlayFixtures } from "./overlays";
 import { debugFixtures } from "./debug";
-import { loadSettings, saveSettings, setOcrModels } from "./settings";
+import { loadSettings, ocrModelStatus, redownloadOcrModels, removeOcrModels, saveSettings, setOcrModels } from "./settings";
 import { worldstate } from "./worldstate";
 import { relicSources, type RelicDrop } from "../../domain/relics";
 import type { SyndicateItem, SyndicateStore } from "../../domain/completionist";
@@ -196,6 +196,9 @@ export const fixtures: Fixtures = {
   load_settings: loadSettings,
   save_settings: saveSettings,
   set_ocr_models: setOcrModels,
+  get_ocr_model_status: ocrModelStatus,
+  remove_ocr_models: removeOcrModels,
+  redownload_ocr_models: redownloadOcrModels,
   get_current_quantities: {
     default: () => ({ ...QUANTITIES }),
     empty: () => ({}),
