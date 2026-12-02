@@ -82,7 +82,7 @@ export const worldstate: Fixture<WorldState> = {
     news: [
       {
         message: "Prime Access: Mag Prime is here",
-        link: "https://www.warframe.com/news",
+        link: "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1",
         date: "2026-11-10T16:00:00Z",
         stream: false,
         primeAccess: true,
@@ -90,7 +90,7 @@ export const worldstate: Fixture<WorldState> = {
       },
       {
         message: "Devstream 200 this Friday",
-        link: "https://www.warframe.com/news",
+        link: "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1",
         date: "2026-11-08T16:00:00Z",
         stream: true,
         primeAccess: false,

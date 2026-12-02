@@ -262,6 +262,8 @@ export interface CommandMap {
   overlay_dropped: { args: { fromX: number; fromY: number }; result: null };
   /** Appends "[FE] msg" to the overlay session log (Settings → Debugging → Overlay log). */
   log_relic_fe: { args: { msg: string }; result: null };
+  /** Logs a link that was not opened and why. */
+  log_refused_link: { args: { link: string; reason: string }; result: null };
   // ── Diagnostics (Settings → Debugging, Settings → Console) ──
   /** The most recent log entries, oldest first (activity console); new ones follow as diag-entry events. */
   get_recent_logs: { args: { limit?: number }; result: LogEntry[] };

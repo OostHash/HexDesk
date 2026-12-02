@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { clearMocks } from "@tauri-apps/api/mocks";
+import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
@@ -43,6 +43,33 @@ describe("TimersScreen", () => {
       await expect.element(screen.getByRole("heading", { name: title, exact: true })).toBeVisible();
     }
     await expect.element(screen.getByText("Cetus", { exact: true })).toBeVisible();
+  });
+
+  it("shows hostile news as text and does not open its link", async () => {
+    const message = '<img src="x" onerror="alert(1)"><b>News</b>';
+    const calls: string[] = [];
+    mockWindows("main");
+    mockIPC(
+      (cmd) => {
+        calls.push(cmd);
+        if (cmd === "fetch_worldstate") {
+          return { news: [{ message, link: "javascript:alert(1)", date: 0, stream: false, primeAccess: false, update: false }] };
+        }
+        return cmd === "load_settings" ? "{}" : null;
+      },
+      { shouldMockEvents: true },
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const screen = await render(
+      <QueryClientProvider client={client}>
+        <TimersScreen />
+      </QueryClientProvider>,
+    );
+    await expect.element(screen.getByText(message, { exact: true })).toBeVisible();
+    expect(screen.container.querySelector("img[src='x']")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Open", exact: true }));
+    await expect.poll(() => calls).toContain("log_refused_link");
+    expect(calls).not.toContain("plugin:opener|open_url");
   });
 
   it("shows the saved duviri-cycle favourite as pinned (old id migrated)", async () => {

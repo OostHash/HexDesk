@@ -1,37 +1,58 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window and overlay",
+  "description": "The main window and its pop-outs",
   "windows": [
     "main",
-    "relic-overlay",
-    "relic-overlay-solid",
     "modular-popout",
-    "changelog-popout",
-    "riven-overlay",
-    "relic-pick-overlay",
-    "overlay-status"
+    "changelog-popout"
   ],
   "permissions": [
-    "core:default",
-    "opener:default",
-    "notification:default",
-    "snap-layout:default",
-    "core:webview:allow-create-webview-window",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:event:allow-emit",
     "core:webview:allow-set-webview-zoom",
-    "core:window:allow-set-ignore-cursor-events",
+    "core:window:allow-outer-position",
+    "core:window:allow-outer-size",
+    "core:window:allow-current-monitor",
+    "core:window:allow-start-dragging",
+    "snap-layout:default",
+    "core:app:allow-version",
+    "core:webview:allow-create-webview-window",
+    "core:window:allow-get-all-windows",
+    "core:window:allow-available-monitors",
     "core:window:allow-close",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",
-    "core:window:allow-start-dragging",
-    "core:window:allow-hide",
-    "core:window:allow-show",
-    "core:window:allow-set-position",
-    "core:window:allow-set-size",
+    "core:window:allow-internal-toggle-maximize",
     "core:window:allow-set-min-size",
-    "core:window:allow-set-always-on-top",
     "core:window:allow-set-focus",
     "core:window:allow-unminimize",
-    "updater:default"
+    "notification:allow-is-permission-granted",
+    "notification:allow-request-permission",
+    "notification:allow-notify",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://wiki.warframe.com/*"
+        },
+        {
+          "url": "https://warframe.market/*"
+        },
+        {
+          "url": "https://docs.google.com/*"
+        },
+        {
+          "url": "https://steamstore-a.akamaihd.net/*"
+        },
+        {
+          "url": "https://github.com/*"
+        },
+        {
+          "url": "https://discord.gg/*"
+        }
+      ]
+    }
   ]
 }

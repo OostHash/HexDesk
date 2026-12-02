@@ -17,6 +17,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   WebP images of a sensible size are kept, under names that cannot reach
   outside the image folder. A broken or wrong download never replaces an
   image you already have, and only HexDesk itself can read the saved images.
+- The app window only runs HexDesk's own scripts and styles and only connects
+  to HexDesk itself, so downloaded data can only ever be shown as text.
+- Links only open over HTTPS and on the sites HexDesk links to. A link to
+  anything else is not opened, and the activity console says why.
 - Relics, the planner, Prime Sets and the item window take their relic
   rewards from the item catalogue instead of a separate download, and match
   each reward to its item directly instead of by name. The Data panel shows

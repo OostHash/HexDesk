@@ -29,7 +29,12 @@ pub(crate) fn run() {
     paths::init_root();
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
+        .plugin(
+            // Links open only through the frontend's checked `openExternal`.
+            tauri_plugin_opener::Builder::new()
+                .open_js_links_on_click(false)
+                .build(),
+        )
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
@@ -116,6 +121,7 @@ pub(crate) fn run() {
             commands::windows::get_warframe_window_rect,
             commands::overlays::get_pending_relic_rewards,
             commands::diagnostics::log_relic_fe,
+            commands::diagnostics::log_refused_link,
             commands::windows::show_overlay_window,
             commands::windows::move_overlay_offscreen,
             commands::windows::overlay_window_ready,
