@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use tauri::State;
 
 use crate::app::state::AppState;
-use crate::runtime::wfm::{to_wfm_slug, WfmItem, WfmRivenAttribute, WfmTopItem};
+use crate::runtime::market::client::{to_wfm_slug, WfmItem, WfmRivenAttribute, WfmTopItem};
 use hexdesk_diag::{DiagError, Kind, Source};
 use hexdesk_market::{entries, entry_of, MarketEntry};
 use hexdesk_model::{ItemId, NameMatch};
@@ -152,9 +152,10 @@ pub(crate) struct RivenAuctionParams {
 // ─── Warframe.market ──────────────────────────────────────────────────────────
 
 // ─── Warframe.market trading ──────────────────────────────────────────────────
-// The WFM client lives in `wfm.rs`; the command handlers below are thin adapters
-// over `state.wfm`. Session acquisition (this login webview) and keyring
-// persistence stay here at the Tauri boundary.
+// The WFM client lives in `src/backend/src/runtime/market/client.rs`; the
+// command handlers below are thin adapters over `state.wfm`. Session
+// acquisition (this login webview) and keyring persistence stay here at the
+// Tauri boundary.
 
 /// Use the stored refresh token to silently get a new access token.
 #[tauri::command]

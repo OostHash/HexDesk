@@ -2,6 +2,8 @@
 //! tiles from the screen, then the relics of that era from the inventory and
 //! the catalogue, corrected by what the tiles show.
 
+mod inputs;
+
 use std::time::{Duration, Instant};
 
 use hexdesk_capture::{Provider, Reader, ScreenRead};
@@ -85,8 +87,7 @@ pub(super) fn read(app: tauri::AppHandle, visit: VisitId, wait_for_render: bool,
             );
         }
         let pick = latest.map(|(era, tiles, screen)| {
-            let (payload, changes) =
-                crate::runtime::relic_pick::build_relic_pick_payload(era, &app, Some(&tiles));
+            let (payload, changes) = inputs::build_relic_pick_payload(era, &app, Some(&tiles));
             for change in &changes {
                 hexdesk_diag::info!(
                     relic_pick,
@@ -175,8 +176,8 @@ fn read_once(visit: VisitId, attempt: u32) -> Option<(&'static str, ScreenRead, 
 
 /// The relic tiles on the list, logged one line for the whole list.
 fn read_tiles(visit: VisitId, era: &str, list: &ScreenRead, app: &tauri::AppHandle) -> RelicList {
-    let all = crate::runtime::relic_pick::era_relic_names(era, app);
-    let owned = crate::runtime::relic_pick::owned_relic_names(era, app);
+    let all = inputs::era_relic_names(era, app);
+    let owned = inputs::owned_relic_names(era, app);
     let names = Names {
         owned: &owned,
         all: &all,

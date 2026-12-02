@@ -8,11 +8,10 @@ use tauri::{Emitter, Manager};
 
 use crate::app::events;
 use crate::app::state::AppState;
-use crate::runtime::scanner;
 use hexdesk_persist::{atomic_write, save_player_state, Database, QuantityChange};
 use hexdesk_player::PlayerState;
 
-use super::{self as observation, BlobStatusPayload, InventoryUpdate, MonitorCatalog};
+use super::{self as observation, memory, BlobStatusPayload, InventoryUpdate, MonitorCatalog};
 
 /// Shared state needed by the blob capture thread, extracted from AppState
 /// to keep the clone list at the spawn site manageable.
@@ -99,7 +98,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: MonitorC
         // Emit an immediate status before the first scan so the UI shows cached
         // inventory data without waiting for the scan to finish.
         {
-            let game_found = scanner::find_warframe_pid().is_some();
+            let game_found = memory::find_warframe_pid().is_some();
             let now_pre = jiff::Timestamp::now().as_second();
             let mut initial_qty = known.clone();
             for k in unique_stable.keys() {
@@ -275,7 +274,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: MonitorC
                         }
                         let _guard = ClearOnDrop(active);
                         let _op = hexdesk_diag::op!(scanner, "Inventory scan").entered();
-                        if let Err(e) = scanner::capture_all_blobs(tx) {
+                        if let Err(e) = memory::capture_all_blobs(tx) {
                             let _ = e.log();
                         }
                     });

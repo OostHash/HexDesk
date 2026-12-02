@@ -1,5 +1,7 @@
 //! Supervises EE.log input and feeds the overlay runtime and related adapters.
 
+mod adapters;
+
 use std::collections::HashMap;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
@@ -7,7 +9,6 @@ use std::sync::{Arc, Mutex};
 use tauri::Emitter;
 
 use crate::app::events;
-use crate::runtime::log_watcher;
 use crate::runtime::overlays;
 use hexdesk_catalogue::RelicReward;
 
@@ -86,7 +87,7 @@ pub(crate) fn spawn(deps: Deps) {
             const MAX_LINE_CARRY_BYTES: usize = 64 * 1024;
             use std::io::{Read, Seek, SeekFrom};
 
-            log_watcher::seed_ee_log_names(&log_path, &shared_squad_names2, &ee_ocr_app);
+            adapters::seed_ee_log_names(&log_path, &shared_squad_names2, &ee_ocr_app);
             // EE.log line times are seconds since this start time.
             let mut ee_log_start = read_ee_log_start(&log_path);
 
@@ -103,7 +104,7 @@ pub(crate) fn spawn(deps: Deps) {
             // started (e.g. HexDesk launched mid-mission) — otherwise the
             // live tailer below, which only reads forward from file_pos, would
             // never see those earlier "Resource load completed" lines.
-            log_watcher::seed_session_relics(&log_path, &mut session_relics);
+            adapters::seed_session_relics(&log_path, &mut session_relics);
             overlays::reward::set_session_relics(&session_relics);
 
             // Wake the instant EE.log is written to disk instead of sleeping
@@ -212,18 +213,18 @@ pub(crate) fn spawn(deps: Deps) {
                 overlays::reward::set_session_relics(&session_relics);
 
                 // AddSquadMember, avatar changes and local login all feed the OCR filter.
-                log_watcher::collect_ee_log_names(&buf, &shared_squad_names2, &ee_ocr_app);
+                adapters::collect_ee_log_names(&buf, &shared_squad_names2, &ee_ocr_app);
 
                 // ── WFM trade whisper detection ──────────────────────────────────
                 if lower.contains("(warframe.market)") {
-                    log_watcher::parse_and_emit_wfm_whisper(&ee_ocr_app, &buf);
+                    adapters::parse_and_emit_wfm_whisper(&ee_ocr_app, &buf);
                 }
 
                 if let Some(start) = hexdesk_overlays::ee_log::log_start(&buf) {
                     ee_log_start = Some(start);
                 }
                 send_screen_signals(&buf, ee_log_start);
-                log_watcher::handle_trade_completion(&ee_ocr_app, &buf, &mut trade_buffer);
+                adapters::handle_trade_completion(&ee_ocr_app, &buf, &mut trade_buffer);
 
                 // Unveil: riven challenge completion
                 if lower.contains("modreveal")
@@ -242,7 +243,7 @@ pub(crate) fn spawn(deps: Deps) {
                     || lower.contains("matchingservice::endsession");
                 if closed {
                     if let Some(store_path) = vp_state.take_own_item() {
-                        log_watcher::apply_reward_inventory_update(&ee_ocr_app, store_path);
+                        adapters::apply_reward_inventory_update(&ee_ocr_app, store_path);
                     }
                     if lower.contains("matchingservice::endsession") {
                         session_relics.clear();

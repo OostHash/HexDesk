@@ -1,6 +1,8 @@
 //! Market snapshots: stored prices, the warframe.market item list and daily
 //! bulk-price refreshes.
 
+pub(crate) mod client;
+
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::Ordering;
@@ -16,7 +18,7 @@ use tracing::{info, warn};
 
 use crate::app::state::AppState;
 use crate::app::{clock, events};
-use crate::runtime::wfm::sanitize_display_name;
+use client::sanitize_display_name;
 
 /// Where the last `/v2/items` answer is kept, and the ETag it came with.
 const ITEMS_FILE: &str = "market_items.json";

@@ -1,3 +1,6 @@
+//! Events of the main window and the Modular pop-out: keeps their geometry
+//! saved and exits the app when the main window is destroyed.
+
 use tauri::Manager;
 
 use crate::app::state::AppState;

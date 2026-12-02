@@ -1,4 +1,4 @@
-//! System commands: the user's locale and the Tauri updater.
+//! System commands: the user's locale, the Tauri updater and the hard exit.
 
 use hexdesk_diag::{info, DiagError, Kind, Source};
 use hexdesk_platform::{LocaleProvider, Platform};
@@ -80,4 +80,13 @@ pub(crate) async fn install_update(app: tauri::AppHandle) -> Result<(), DiagErro
     hexdesk_diag::flush();
     crate::app::single_instance::release();
     app.restart();
+}
+
+/// Hard-exit the process. Called from the frontend close handler when destroy()
+/// is unreliable (e.g. after a Promise.race timeout on a hanging WFM API call).
+#[tauri::command]
+pub(crate) fn force_quit() {
+    // `exit` skips destructors, so write the log out first.
+    crate::app::logging::shutdown();
+    std::process::exit(0);
 }

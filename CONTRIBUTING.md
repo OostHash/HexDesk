@@ -230,7 +230,7 @@ code as it is, in this repository.
 - Describe the present. History such as "used to", "the old version" or
   "replaces X" belongs in the commit message and the changelog.
 - Only reference what a reader can open: paths in this repository, written
-  from the root (`src/backend/src/wfm.rs`), or public external sources that
+  from the root (`src/backend/src/runtime/market/client.rs`), or public external sources that
   explain a rule. No private notes or documents.
 - Issue numbers only for HexDesk issues (`#12`), and only when the comment
   needs the issue to make sense.

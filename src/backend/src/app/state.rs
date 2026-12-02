@@ -8,7 +8,7 @@ pub use hexdesk_catalogue::CorrectionEntry;
 use hexdesk_market::MarketIndex;
 use hexdesk_worldstate::Names;
 
-use crate::runtime::wfm::Wfm;
+use crate::runtime::market::client::Wfm;
 
 /// Bundled corrections file embedded at compile time. Never absent at runtime.
 const BUNDLED_CORRECTIONS: &str = include_str!("../../resources/corrections.json");

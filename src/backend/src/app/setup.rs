@@ -65,7 +65,7 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
         let relic_rewards_map = state.catalogue().relic_rewards.clone();
         runtime::overlays::start(app.handle().clone());
         runtime::game::spawn(app.handle().clone());
-        runtime::overlays::watch::spawn(runtime::overlays::watch::Deps {
+        runtime::ee_log::spawn(runtime::ee_log::Deps {
             app: app.handle().clone(),
             flag: state.monitor_active.clone(),
             relic_rewards: relic_rewards_map,

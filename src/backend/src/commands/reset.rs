@@ -1,5 +1,4 @@
-//! Leaving the app: factory reset and the hard exit used by the close
-//! handler.
+//! Factory reset: removes all user data and restarts into a clean state.
 
 use tauri::State;
 
@@ -47,13 +46,4 @@ pub(crate) async fn factory_reset(
     hexdesk_persist::atomic_write(&marker, b"").map_err(|e| e.to_string())?;
 
     app.restart();
-}
-
-/// Hard-exit the process. Called from the frontend close handler when destroy()
-/// is unreliable (e.g. after a Promise.race timeout on a hanging WFM API call).
-#[tauri::command]
-pub(crate) fn force_quit() {
-    // `exit` skips destructors, so write the log out first.
-    crate::app::logging::shutdown();
-    std::process::exit(0);
 }

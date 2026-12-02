@@ -9,6 +9,7 @@ pub(crate) mod market;
 pub(crate) mod observation;
 pub(crate) mod overlays;
 pub(crate) mod player;
+pub(crate) mod reset;
 pub(crate) mod rivens;
 pub(crate) mod settings;
 pub(crate) mod stats;

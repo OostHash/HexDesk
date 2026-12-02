@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use super::paths;
 use super::state::{load_corrections, AppState, CatalogueSnapshot, CorrectionEntry, Published};
 use crate::runtime;
-use crate::runtime::wfm::Wfm;
+use crate::runtime::market::client::Wfm;
 use hexdesk_persist::migrate_player_state;
 
 struct InitialState {

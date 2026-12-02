@@ -1,5 +1,6 @@
 //! Composes and supervises inventory observation.
 
+pub(crate) mod memory;
 mod worker;
 
 use std::collections::{HashMap, HashSet};

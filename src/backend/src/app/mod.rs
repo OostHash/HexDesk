@@ -1,7 +1,6 @@
 mod bootstrap;
 pub(crate) mod clock;
 pub(crate) mod events;
-pub(crate) mod lifecycle;
 pub(crate) mod logging;
 pub(crate) mod net;
 pub(crate) mod paths;
@@ -52,7 +51,7 @@ pub(crate) fn run() {
             commands::settings::load_settings,
             commands::settings::save_settings,
             commands::settings::set_ocr_models,
-            lifecycle::force_quit,
+            commands::system::force_quit,
             commands::items::get_weapon_catalog,
             commands::items::get_craftable_items,
             commands::items::get_recipes_bulk,
@@ -67,7 +66,7 @@ pub(crate) fn run() {
             commands::market::get_item_prices,
             commands::system::check_for_update,
             commands::system::install_update,
-            lifecycle::factory_reset,
+            commands::reset::factory_reset,
             commands::market::wfm_set_status,
             commands::rivens::save_riven_roll,
             commands::rivens::get_saved_riven_rolls,
@@ -154,7 +153,7 @@ pub(crate) fn run() {
             commands::cache::refresh_all_caches,
             windows::tray::hide_main_window,
         ])
-        .on_window_event(windows::lifecycle::handle)
+        .on_window_event(windows::events::handle)
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
