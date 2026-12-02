@@ -156,7 +156,7 @@ fn system_facts(app: &tauri::AppHandle, ocr_languages: Vec<String>) -> serde_jso
         "build": if cfg!(debug_assertions) { "debug" } else { "release" },
         "os": std::env::consts::OS,
         "arch": std::env::consts::ARCH,
-        "hexdesk_elevated": crate::runtime::scan::memory::elevated_text(),
+        "hexdesk_elevated": crate::runtime::game::elevated_text(),
         "locale": crate::commands::system::get_system_locale(),
         "webview2": tauri::webview_version().ok(),
         "warframe_running": crate::runtime::scan::memory::find_warframe_pid().is_some(),

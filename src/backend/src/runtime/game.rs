@@ -25,7 +25,9 @@ pub(crate) struct Presence {
     pub look_now: Arc<AtomicBool>,
 }
 
-fn elevated_text() -> &'static str {
+/// Whether HexDesk runs elevated, as `true`, `false` or `unknown`, for the
+/// log: reading the game's memory can need the same rights as the game.
+pub(crate) fn elevated_text() -> &'static str {
     match Platform::is_elevated() {
         Some(true) => "true",
         Some(false) => "false",

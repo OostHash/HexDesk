@@ -46,11 +46,7 @@ pub(crate) fn handle_trade(app: &tauri::AppHandle, buf: &str, trade_buffer: &mut
 /// Adds the name to shared_squad_names (for OCR filtering) and
 /// `AppState.inventory.account_name` (for UI display). Safe to call with a single line
 /// or the full log contents.
-fn parse_logged_in_name(
-    text: &str,
-    squad_names: &Arc<Mutex<Vec<String>>>,
-    app: &tauri::AppHandle,
-) {
+fn parse_logged_in_name(text: &str, squad_names: &Arc<Mutex<Vec<String>>>, app: &tauri::AppHandle) {
     let Some(name) = ee_log::logged_in_name(text) else {
         return;
     };

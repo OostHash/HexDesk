@@ -3,16 +3,6 @@
 use hexdesk_blob::{read_cached_blob, scan_regions, BlobRead, BlobScanReport, RegionSource};
 use hexdesk_diag::{debug, info, DiagError, Kind, OptionExt, Source};
 
-/// Returns `true`, `false` or `unknown` for the process elevation state.
-pub(crate) fn elevated_text() -> &'static str {
-    use hexdesk_platform::{Platform, ProcessAccess};
-    match Platform::is_elevated() {
-        Some(true) => "true",
-        Some(false) => "false",
-        None => "unknown",
-    }
-}
-
 pub(crate) fn find_warframe_pid() -> Option<u32> {
     use hexdesk_platform::{Platform, ProcessAccess};
     Platform::find_warframe_pid()
@@ -95,7 +85,7 @@ pub(crate) fn capture_all_blobs(
             "Warframe memory could not be opened",
         )
         .with("pid", pid)
-        .with("hexdesk_elevated", elevated_text())
+        .with("hexdesk_elevated", crate::runtime::game::elevated_text())
         .caused_by_text(error)
     })?;
 
