@@ -1714,6 +1714,7 @@ version = "1.3.0"
 dependencies = [
  "hexdesk-model",
  "hexdesk-net",
+ "jiff 1.0.2",
  "ocrs",
  "rten",
  "serde",

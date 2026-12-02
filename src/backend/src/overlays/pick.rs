@@ -140,7 +140,7 @@ fn read_once(visit: VisitId, attempt: u32) -> Option<(&'static str, ScreenRead, 
         .collect::<Vec<_>>()
         .join(" ");
     let screen = relic_list_screen_from_title(&head);
-    crate::testing::save_read(
+    crate::runtime::testing::save_read(
         visit,
         hexdesk_overlays::Overlay::RelicPick,
         &list.image,

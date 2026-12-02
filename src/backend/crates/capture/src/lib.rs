@@ -14,6 +14,8 @@ mod engine;
 mod read;
 mod screen;
 mod store;
+mod test_samples;
+mod thumbnail;
 
 pub use engine::{
     languages, ocrs_fallback_ready, prepare_provider, provider_ready, recognize_bmp,
@@ -23,6 +25,7 @@ pub use hexdesk_model::{bgra_to_bmp, Frame, Line, Rect, TextRead, Word};
 pub use read::*;
 pub use screen::{capture_game, capture_window, Capture, Method};
 pub use store::{valid_capture_name, CaptureStore};
+pub use test_samples::{TestReport, TestSamples};
 
 /// Reads the text in a frame.
 pub fn recognize(frame: &Frame) -> Result<TextRead, String> {

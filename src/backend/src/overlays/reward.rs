@@ -623,7 +623,12 @@ pub(crate) async fn capture_reward_items(
         );
         let ocr_ms = started.elapsed().as_millis() as u64 - capture_ms;
         if let Ok(read) = &read {
-            crate::testing::save_read(visit, hexdesk_overlays::Overlay::RelicReward, &bmp, read);
+            crate::runtime::testing::save_read(
+                visit,
+                hexdesk_overlays::Overlay::RelicReward,
+                &bmp,
+                read,
+            );
         }
         let saved = match &read {
             Ok(read) if crate::runtime::captures::enabled() => {

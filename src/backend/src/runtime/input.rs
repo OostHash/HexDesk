@@ -56,7 +56,7 @@ fn feedback_answer(vk: u32, correct: u32, wrong: u32) -> Option<bool> {
 
 /// Sets the keys that answer the testing prompt (Windows virtual-key codes,
 /// 0 for none). The prompt is shown with the frontend's names for the same
-/// keys; without both keys, testing asks nothing (`src/backend/src/testing/mod.rs`).
+/// keys; without both keys, testing asks nothing (`src/backend/src/runtime/testing/mod.rs`).
 pub(crate) fn set_testing_keys(correct: u32, wrong: u32) -> Result<(), String> {
     if correct != 0 && correct == wrong {
         return Err("the testing keys must be two different keys".to_string());
@@ -123,7 +123,7 @@ fn on_hook_key(key: Key) -> Verdict {
         CORRECT_KEY.load(Ordering::Relaxed),
         WRONG_KEY.load(Ordering::Relaxed),
     );
-    if crate::testing::prompt_visible() && feedback.is_some() {
+    if crate::runtime::testing::prompt_visible() && feedback.is_some() {
         if key.down {
             if let (Some(sender), Some(correct)) = (PRESSED.get(), feedback) {
                 let _ = sender.send(Press::TestingFeedback { correct });
@@ -152,7 +152,7 @@ fn on_key(app: &tauri::AppHandle, press: &str) {
         );
         return;
     }
-    if crate::testing::prompt_visible() {
+    if crate::runtime::testing::prompt_visible() {
         overlays::send(overlays::Input::DismissTestingFeedback);
         hexdesk_diag::info!(
             overlay_key,

@@ -7,7 +7,6 @@
 //! functions.
 
 mod store;
-mod thumbnail;
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;

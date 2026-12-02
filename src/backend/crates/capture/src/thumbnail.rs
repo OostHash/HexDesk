@@ -25,8 +25,8 @@ pub(crate) struct Thumbnail {
 }
 
 impl Thumbnail {
-    /// The grid of a 24-bit .bmp as written by `hexdesk_capture::bgra_to_bmp`,
-    /// or `None` for anything else.
+    /// The grid of a 24-bit .bmp as written by [`crate::bgra_to_bmp`], or
+    /// `None` for anything else.
     pub(crate) fn from_bmp(bmp: &[u8]) -> Option<Thumbnail> {
         let header = bmp.get(..54)?;
         let read_u32 = |at: usize| u32::from_le_bytes(header[at..at + 4].try_into().unwrap());
@@ -97,7 +97,7 @@ mod tests {
                 bgra.extend_from_slice(&[value, value, value, 255]);
             }
         }
-        hexdesk_capture::bgra_to_bmp(&bgra, width, height)
+        crate::bgra_to_bmp(&bgra, width, height)
     }
 
     fn thumbnail(pixel: impl Fn(u32, u32) -> u8) -> Thumbnail {

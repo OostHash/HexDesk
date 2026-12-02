@@ -8,7 +8,6 @@ mod log_watcher;
 mod overlays;
 mod relic_pick;
 mod runtime;
-mod testing;
 mod wfm;
 mod windows;
 

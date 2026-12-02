@@ -1,8 +1,9 @@
-//! Test samples on disk, under `testing/` in the state folder.
+//! Diagnostic test samples on disk, under `testing/` in the state folder.
 //!
 //! `pending/visit-<id>/` holds what screen reads saved for one tracker visit.
 //! A reported flow moves its visit folders to `runs/run-<id>/flow-<id>-<kind>/`.
-//! An export writes all of `runs/` as one flat zip in Downloads and removes it.
+//! A report collects all of `runs/` flat, with `flows.json` and the sample
+//! files, and removes it once the archive is written.
 //!
 //! Every sample file is named after the overlay that read it (`pick-`,
 //! `reward-`, `riven-`), then its time, so a report sorts by overlay and,
@@ -22,15 +23,12 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
-use hexdesk_overlays::feedback::RunId;
-use hexdesk_overlays::{Flow, Overlay, SampleStore, VisitId};
-
-use super::thumbnail::Thumbnail;
+use crate::thumbnail::Thumbnail;
 
 /// A visit whose screen reads are saved, with the last capture saved under
 /// each file name prefix.
 struct Saving {
-    visit: VisitId,
+    visit: u64,
     last: Vec<(String, Thumbnail)>,
 }
 
@@ -54,129 +52,226 @@ fn skip_reason(last: Option<&Thumbnail>, capture: Option<&Thumbnail>) -> Option<
     }
 }
 
-fn root() -> PathBuf {
-    crate::app::paths::state_dir().join("testing")
+/// Test samples and reported flows below one `testing` folder.
+pub struct TestSamples {
+    root: PathBuf,
 }
 
-fn visit_dir(visit: VisitId) -> PathBuf {
-    root().join("pending").join(format!("visit-{visit}"))
-}
-
-fn runs_dir() -> PathBuf {
-    root().join("runs")
-}
-
-fn run_dir(run: RunId) -> PathBuf {
-    runs_dir().join(format!("run-{run}"))
-}
-
-/// Whether screen reads of `visit` are saved.
-pub(crate) fn capturing(visit: VisitId) -> bool {
-    saving().iter().any(|saving| saving.visit == visit)
-}
-
-/// The start of the file names of samples `overlay` saved.
-fn label(overlay: Overlay) -> &'static str {
-    match overlay {
-        Overlay::RelicPick => "pick",
-        Overlay::RelicReward => "reward",
-        Overlay::Riven => "riven",
+impl TestSamples {
+    pub fn new(root: PathBuf) -> TestSamples {
+        TestSamples { root }
     }
-}
 
-/// Saves pixels and their structured OCR result for `visit`.
-pub(crate) fn save_read(
-    visit: VisitId,
-    overlay: Overlay,
-    bmp: &[u8],
-    read: &hexdesk_capture::TextRead,
-) {
-    save(visit, label(overlay), bmp, Some(read.to_json().as_bytes()));
-}
-
-/// Saves pixels and a caller-provided JSON OCR result for `visit`.
-pub(crate) fn save_json(visit: VisitId, overlay: Overlay, bmp: &[u8], json: &[u8]) {
-    save(visit, label(overlay), bmp, Some(json));
-}
-
-/// Saves the overlay window separately from the game capture.
-pub(crate) fn save_overlay_window(visit: VisitId, overlay: Overlay, bmp: &[u8]) {
-    save(visit, &format!("{}-screenshot", label(overlay)), bmp, None);
-}
-
-fn save(visit: VisitId, prefix: &str, bmp: &[u8], json: Option<&[u8]>) {
-    let mut saving = saving();
-    let Some(entry) = saving.iter_mut().find(|saving| saving.visit == visit) else {
-        return;
-    };
-    let capture = Thumbnail::from_bmp(bmp);
-    let last = entry
-        .last
-        .iter()
-        .find(|(name, _)| name == prefix)
-        .map(|(_, thumbnail)| thumbnail);
-    if let Some(reason) = skip_reason(last, capture.as_ref()) {
-        drop(saving);
-        hexdesk_diag::debug!(overlay, visit, prefix, reason, "Test sample not saved");
-        return;
+    fn pending_dir(&self) -> PathBuf {
+        self.root.join("pending")
     }
-    if let Some(capture) = capture {
-        entry.last.retain(|(name, _)| name != prefix);
-        entry.last.push((prefix.to_string(), capture));
-    }
-    let mut files = vec![("bmp", bmp)];
-    files.extend(json.map(|json| ("json", json)));
-    let dir = visit_dir(visit);
-    let sequence = FILE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let stem = format!(
-        "{prefix}-{}-{sequence}",
-        jiff::ZonedDateTime::now().strftime("%Y%m%d-%H%M%S-%3f")
-    );
-    let result = std::fs::create_dir_all(&dir).and_then(|()| {
-        files.iter().try_for_each(|(extension, bytes)| {
-            std::fs::write(dir.join(format!("{stem}.{extension}")), bytes)
-        })
-    });
-    drop(saving);
-    if let Err(error) = result {
-        hexdesk_diag::debug!(
-            overlay,
-            visit,
-            reason = %error,
-            "Pending test sample could not be saved"
-        );
-    }
-}
 
-/// Stops every save and removes all test data. Used directly when the
-/// overlay runtime is not running.
-pub(crate) fn remove_all_files() -> Result<(), String> {
-    let mut saving = saving();
-    saving.clear();
-    let root = root();
-    if root.exists() {
-        std::fs::remove_dir_all(&root).map_err(|error| error.to_string())?;
+    fn runs_dir(&self) -> PathBuf {
+        self.root.join("runs")
     }
-    Ok(())
-}
 
-/// The [`SampleStore`] of the overlay runtime.
-pub(crate) struct FsStore;
+    fn run_dir(&self, run: u64) -> PathBuf {
+        self.runs_dir().join(format!("run-{run}"))
+    }
 
-impl FsStore {
-    /// Pending means unanswered, so a restart counts as ignoring it.
-    /// Reported flows stay until they are exported or discarded.
-    pub(crate) fn new() -> FsStore {
-        let pending = root().join("pending");
+    fn visit_dir(&self, visit: u64) -> PathBuf {
+        self.pending_dir().join(format!("visit-{visit}"))
+    }
+
+    /// Where reports go when Downloads is unavailable.
+    pub fn reports_dir(&self) -> PathBuf {
+        self.root.join("reports")
+    }
+
+    /// Removes pending samples left unanswered by an earlier session.
+    pub fn start_session(&self) {
+        let pending = self.pending_dir();
         if pending.exists() {
             let _ = std::fs::remove_dir_all(pending);
         }
-        FsStore
+    }
+
+    /// Whether screen reads of `visit` are saved.
+    pub fn capturing(&self, visit: u64) -> bool {
+        saving().iter().any(|saving| saving.visit == visit)
+    }
+
+    /// Starts saving screen reads for `visit`.
+    pub fn begin(&self, visit: u64) {
+        let mut saving = saving();
+        if !saving.iter().any(|saving| saving.visit == visit) {
+            saving.push(Saving {
+                visit,
+                last: Vec::new(),
+            });
+        }
+    }
+
+    /// Stops saving screen reads for `visits`; what was saved stays.
+    pub fn stop(&self, visits: &[u64]) {
+        saving().retain(|saving| !visits.contains(&saving.visit));
+    }
+
+    /// Whether anything was saved for `visits`.
+    pub fn has_samples(&self, visits: &[u64]) -> bool {
+        visits.iter().any(|visit| {
+            std::fs::read_dir(self.visit_dir(*visit))
+                .ok()
+                .is_some_and(|mut entries| entries.next().is_some())
+        })
+    }
+
+    /// Removes the samples of `visits`.
+    pub fn discard(&self, visits: &[u64]) {
+        self.stop(visits);
+        for visit in visits {
+            let path = self.visit_dir(*visit);
+            if path.exists() {
+                let _ = std::fs::remove_dir_all(path);
+            }
+        }
+    }
+
+    /// Moves the samples of one flow to the reported flows of `run`.
+    pub fn keep(&self, run: u64, flow_id: u64, kind: &str, visits: &[u64]) -> Result<(), String> {
+        self.stop(visits);
+        let destination = self.run_dir(run).join(format!("flow-{flow_id}-{kind}"));
+        std::fs::create_dir_all(&destination).map_err(|error| error.to_string())?;
+        let description = serde_json::to_vec_pretty(&serde_json::json!({
+            "flow": flow_id,
+            "kind": kind,
+            "visits": visits,
+        }))
+        .map_err(|error| error.to_string())?;
+        std::fs::write(destination.join("flow.json"), description)
+            .map_err(|error| error.to_string())?;
+        for visit in visits {
+            let source = self.visit_dir(*visit);
+            if source.exists() {
+                std::fs::rename(&source, destination.join(format!("visit-{visit}")))
+                    .map_err(|error| error.to_string())?;
+            }
+        }
+        Ok(())
+    }
+
+    /// How many reported flows wait for a report, including those an earlier
+    /// session left.
+    pub fn kept(&self) -> usize {
+        kept_in(&self.runs_dir())
+    }
+
+    /// Collects every reported flow for a report, without removing it.
+    pub fn take_report(&self) -> Result<TestReport, String> {
+        let report = flat_report(&self.runs_dir())?;
+        let files = report
+            .files
+            .into_iter()
+            .map(|(name, path)| {
+                std::fs::read(&path)
+                    .map(|bytes| (name, bytes))
+                    .map_err(|error| error.to_string())
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(TestReport {
+            flows: report.flows,
+            files,
+        })
+    }
+
+    /// Removes every reported flow; pending samples stay.
+    pub fn discard_reports(&self) -> Result<(), String> {
+        let runs = self.runs_dir();
+        if runs.exists() {
+            std::fs::remove_dir_all(runs).map_err(|error| error.to_string())?;
+        }
+        Ok(())
+    }
+
+    /// Removes every pending sample and every reported flow.
+    pub fn remove_all(&self) -> Result<(), String> {
+        saving().clear();
+        if self.root.exists() {
+            std::fs::remove_dir_all(&self.root).map_err(|error| error.to_string())?;
+        }
+        Ok(())
+    }
+
+    /// Saves pixels and their structured OCR result for `visit`.
+    pub fn save_read(&self, visit: u64, prefix: &str, bmp: &[u8], read: &crate::TextRead) {
+        self.save(visit, prefix, bmp, Some(read.to_json().as_bytes()));
+    }
+
+    /// Saves pixels and a caller-provided JSON OCR result for `visit`.
+    pub fn save_json(&self, visit: u64, prefix: &str, bmp: &[u8], json: &[u8]) {
+        self.save(visit, prefix, bmp, Some(json));
+    }
+
+    /// Saves the overlay window separately from the game capture.
+    pub fn save_overlay_window(&self, visit: u64, prefix: &str, bmp: &[u8]) {
+        self.save(visit, &format!("{prefix}-screenshot"), bmp, None);
+    }
+
+    fn save(&self, visit: u64, prefix: &str, bmp: &[u8], json: Option<&[u8]>) {
+        let mut saving = saving();
+        let Some(entry) = saving.iter_mut().find(|saving| saving.visit == visit) else {
+            return;
+        };
+        let capture = Thumbnail::from_bmp(bmp);
+        let last = entry
+            .last
+            .iter()
+            .find(|(name, _)| name == prefix)
+            .map(|(_, thumbnail)| thumbnail);
+        if let Some(reason) = skip_reason(last, capture.as_ref()) {
+            drop(saving);
+            tracing::debug!(target: "hexdesk::overlay", visit, prefix, reason, "Test sample not saved");
+            return;
+        }
+        if let Some(capture) = capture {
+            entry.last.retain(|(name, _)| name != prefix);
+            entry.last.push((prefix.to_string(), capture));
+        }
+        let mut files = vec![("bmp", bmp)];
+        files.extend(json.map(|json| ("json", json)));
+        let dir = self.visit_dir(visit);
+        let sequence = FILE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+        let stem = format!(
+            "{prefix}-{}-{sequence}",
+            jiff::ZonedDateTime::now().strftime("%Y%m%d-%H%M%S-%3f")
+        );
+        let result = std::fs::create_dir_all(&dir).and_then(|()| {
+            files.iter().try_for_each(|(extension, bytes)| {
+                std::fs::write(dir.join(format!("{stem}.{extension}")), bytes)
+            })
+        });
+        drop(saving);
+        if let Err(error) = result {
+            tracing::debug!(
+                target: "hexdesk::overlay",
+                visit,
+                reason = %error,
+                "Pending test sample could not be saved"
+            );
+        }
     }
 }
 
-/// Counts the reported flows in the run folders under `runs` and removes
-/// run folders without any.
+/// The collected files of one test report, ready to be written as a zip.
+pub struct TestReport {
+    /// One entry per reported flow, with its run and files.
+    pub flows: Vec<serde_json::Value>,
+    /// Name in the report and bytes of every sample file.
+    pub files: Vec<(String, Vec<u8>)>,
+}
+
+impl TestReport {
+    /// Text that explains the report to whoever reviews it.
+    pub const README: &'static str = "HexDesk opt-in screen-reading test report. This archive contains only screens marked wrong. Game captures and HexDesk overlay windows are separate files. Each file starts with the overlay that read it (pick, reward, riven); flows.json lists which files were answered together. It is not uploaded automatically.\n";
+}
+
+/// Counts the reported flows in the run folders under `runs` and removes run
+/// folders without any.
 fn kept_in(runs: &Path) -> usize {
     let Ok(entries) = std::fs::read_dir(runs) else {
         return 0;
@@ -188,7 +283,7 @@ fn kept_in(runs: &Path) -> usize {
             .file_name()
             .and_then(|name| name.to_str())
             .and_then(|name| name.strip_prefix("run-"))
-            .is_some_and(|id| id.parse::<RunId>().is_ok());
+            .is_some_and(|id| id.parse::<u64>().is_ok());
         if !is_run {
             continue;
         }
@@ -201,106 +296,6 @@ fn kept_in(runs: &Path) -> usize {
         kept += flows;
     }
     kept
-}
-
-impl SampleStore for FsStore {
-    fn begin(&mut self, visit: VisitId) {
-        let mut saving = saving();
-        if !saving.iter().any(|saving| saving.visit == visit) {
-            saving.push(Saving {
-                visit,
-                last: Vec::new(),
-            });
-        }
-    }
-
-    fn stop(&mut self, flow: &Flow) {
-        saving().retain(|saving| !flow.visits.contains(&saving.visit));
-    }
-
-    fn has_samples(&self, flow: &Flow) -> bool {
-        flow.visits.iter().any(|visit| {
-            std::fs::read_dir(visit_dir(*visit))
-                .ok()
-                .is_some_and(|mut entries| entries.next().is_some())
-        })
-    }
-
-    fn discard(&mut self, flow: &Flow) {
-        self.stop(flow);
-        for visit in &flow.visits {
-            let path = visit_dir(*visit);
-            if path.exists() {
-                let _ = std::fs::remove_dir_all(path);
-            }
-        }
-    }
-
-    fn keep(&mut self, run: RunId, flow: &Flow) -> Result<(), String> {
-        self.stop(flow);
-        let destination = run_dir(run).join(format!("flow-{}-{}", flow.id, flow.kind.name()));
-        std::fs::create_dir_all(&destination).map_err(|error| error.to_string())?;
-        let description = serde_json::to_vec_pretty(&serde_json::json!({
-            "flow": flow.id,
-            "kind": flow.kind.name(),
-            "visits": flow.visits,
-        }))
-        .map_err(|error| error.to_string())?;
-        std::fs::write(destination.join("flow.json"), description)
-            .map_err(|error| error.to_string())?;
-        for visit in &flow.visits {
-            let source = visit_dir(*visit);
-            if source.exists() {
-                std::fs::rename(&source, destination.join(format!("visit-{visit}")))
-                    .map_err(|error| error.to_string())?;
-            }
-        }
-        Ok(())
-    }
-
-    fn kept(&self) -> usize {
-        kept_in(&runs_dir())
-    }
-
-    fn export(&mut self) -> Result<PathBuf, String> {
-        let source = runs_dir();
-        let output_dir = dirs::download_dir().unwrap_or_else(|| root().join("reports"));
-        std::fs::create_dir_all(&output_dir).map_err(|error| error.to_string())?;
-        let output = output_dir.join(format!(
-            "hexdesk-test-report-{}.zip",
-            jiff::ZonedDateTime::now().strftime("%Y-%m-%d-%H%M%S")
-        ));
-        let mut bundle = hexdesk_diag::Bundle::new();
-        bundle.add_text(
-            "README.txt",
-            "HexDesk opt-in screen-reading test report. This archive contains only screens marked wrong. Game captures and HexDesk overlay windows are separate files. Each file starts with the overlay that read it (pick, reward, riven); flows.json lists which files were answered together. It is not uploaded automatically.
-",
-        );
-        let report = flat_report(&source)?;
-        let flows = serde_json::to_vec_pretty(&report.flows).map_err(|error| error.to_string())?;
-        bundle.add_bytes("flows.json", flows);
-        for (name, path) in report.files {
-            let bytes = std::fs::read(&path).map_err(|error| error.to_string())?;
-            bundle.add_bytes(&name, bytes);
-        }
-        bundle
-            .write_to(&output)
-            .map_err(|error| error.to_string())?;
-        let _ = std::fs::remove_dir_all(source);
-        Ok(output)
-    }
-
-    fn discard_reports(&mut self) -> Result<(), String> {
-        let runs = runs_dir();
-        if runs.exists() {
-            std::fs::remove_dir_all(runs).map_err(|error| error.to_string())?;
-        }
-        Ok(())
-    }
-
-    fn remove_all(&mut self) -> Result<(), String> {
-        remove_all_files()
-    }
 }
 
 /// The reported flows under `runs`, laid out for a zip without folders.
@@ -322,7 +317,7 @@ fn flat_report(runs: &Path) -> Result<FlatReport, String> {
             .file_name()
             .and_then(|name| name.to_str())
             .and_then(|name| name.strip_prefix("run-"))
-            .and_then(|id| id.parse::<RunId>().ok());
+            .and_then(|id| id.parse::<u64>().ok());
         let Some(run_id) = run_id else {
             continue;
         };
@@ -377,11 +372,11 @@ fn sorted_entries(dir: &Path, dirs: bool) -> Result<Vec<PathBuf>, String> {
 #[cfg(test)]
 mod tests {
     use super::{flat_report, kept_in, skip_reason};
-    use crate::testing::thumbnail::Thumbnail;
+    use crate::thumbnail::Thumbnail;
 
     fn thumbnail(value: u8) -> Thumbnail {
         let bgra = vec![value; 64 * 36 * 4];
-        Thumbnail::from_bmp(&hexdesk_capture::bgra_to_bmp(&bgra, 64, 36)).expect("a capture bmp")
+        Thumbnail::from_bmp(&crate::bgra_to_bmp(&bgra, 64, 36)).expect("a capture bmp")
     }
 
     #[test]

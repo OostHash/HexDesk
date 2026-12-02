@@ -85,9 +85,9 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `app/single_instance.rs` | keep | Adapts the platform single-instance guard to Tauri window activation. | Remains the single-instance integration. |
 | `commands/stats.rs` | keep | Thin tracking/history commands over `hexdesk-persist` repositories. | Remains a thin adapter. |
 | `commands/catalogue.rs` | keep | Thin catalogue-derived store commands. | Remains a thin adapter; remaining rules belong in `hexdesk-catalogue`. |
-| `testing/mod.rs` | move | Owns opt-in test runtime state and report command orchestration. | Capture/report implementation in `hexdesk-capture`/`hexdesk-diag`; thin commands in `commands/testing.rs`. |
-| `testing/store.rs` | move | Implements test-run filesystem storage, pruning, and report assembly. | `hexdesk-diag` or `hexdesk-capture`. |
-| `testing/thumbnail.rs` | move | Implements image thumbnails and visual similarity. | `hexdesk-capture`. |
+| ~~`testing/mod.rs`~~ | merge | Completed: the `Testing` service lives in `runtime/testing.rs` and owns prompt state, notices, events, and window publication; sample storage and report assembly are in `hexdesk-capture`. | Removed; thin commands remain in `commands/testing.rs`. |
+| ~~`testing/store.rs`~~ | move | Completed: test-sample files, pruning, and report assembly live in `hexdesk_capture::TestSamples`; the `SampleStore` adapter and zip write remain in `runtime/testing/store.rs`. | Removed implementation; the thin adapter keeps the feedback store on the capture API. |
+| ~~`testing/thumbnail.rs`~~ | move | Completed: the brightness grid and same-screen check live in `hexdesk-capture`. | Removed; sample saving uses the capture thumbnail. |
 | `commands/trades.rs` | keep | Thin trade-history commands over `hexdesk-persist` repositories. | Remains a thin adapter. |
 | `windows/tray.rs` | keep | Owns Tauri tray, main-window visibility, quit, and autostart integration. | Remains the tray integration; platform autostart stays behind `hexdesk-platform`. |
 | ~~`updater.rs`~~ | merge | Completed: thin Tauri updater commands and error translation. | `commands/system.rs`. |

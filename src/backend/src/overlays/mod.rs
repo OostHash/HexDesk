@@ -172,8 +172,10 @@ pub(crate) fn start(app: tauri::AppHandle) {
     app.state::<AppState>()
         .settings
         .on_change(|changes, written| {
-            if crate::testing::config_changed(changes) {
-                send(Input::TestingConfig(crate::testing::config(written)));
+            if crate::runtime::testing::config_changed(changes) {
+                send(Input::TestingConfig(crate::runtime::testing::config(
+                    written,
+                )));
             }
         });
     crate::runtime::input::ensure_hook(app.clone());
@@ -197,7 +199,7 @@ struct Shown {
 struct Runtime {
     app: tauri::AppHandle,
     tracker: Tracker,
-    testing: crate::testing::Testing,
+    testing: crate::runtime::testing::Testing,
     /// The log operation of each visit that has not ended.
     ops: HashMap<VisitId, Span>,
     shown: HashMap<Overlay, Shown>,
@@ -210,9 +212,10 @@ struct Runtime {
 
 impl Runtime {
     fn new(app: tauri::AppHandle) -> Runtime {
-        let testing_config = crate::testing::config(&app.state::<AppState>().settings.snapshot());
+        let testing_config =
+            crate::runtime::testing::config(&app.state::<AppState>().settings.snapshot());
         Runtime {
-            testing: crate::testing::Testing::new(app.clone(), testing_config),
+            testing: crate::runtime::testing::Testing::new(app.clone(), testing_config),
             app,
             tracker: Tracker::new(),
             ops: HashMap::new(),
@@ -770,7 +773,7 @@ impl Runtime {
                 visit
             }
         };
-        if crate::runtime::captures::screenshots() || crate::testing::capturing(visit) {
+        if crate::runtime::captures::screenshots() || crate::runtime::testing::capturing(visit) {
             screenshot(&self.app, overlay, visit, self.op(visit));
         }
     }
@@ -788,7 +791,7 @@ fn screenshot(app: &tauri::AppHandle, overlay: Overlay, visit: VisitId, op: Span
         Ok(frame) => {
             let prefix = format!("screenshot-{}", overlay.name().replace('_', "-"));
             let bmp = frame.to_bmp();
-            crate::testing::save_overlay_window(visit, overlay, &bmp);
+            crate::runtime::testing::save_overlay_window(visit, overlay, &bmp);
             if crate::runtime::captures::screenshots() {
                 if let Some(capture) = crate::runtime::captures::save(&prefix, &bmp) {
                     info_for!(overlay, capture_ms, capture = %capture, "Overlay screenshot saved");
@@ -856,7 +859,7 @@ pub(crate) fn overlay_closed() {
 /// flow move is in progress while the folders go.
 pub(crate) fn remove_testing_data() -> Result<(), String> {
     if INPUT.get().is_none() {
-        return crate::testing::remove_all_files();
+        return crate::runtime::testing::remove_all_files();
     }
     ask(Input::RemoveTestingData)
 }
@@ -878,7 +881,7 @@ fn ask<T>(input: impl FnOnce(Sender<Result<T, String>>) -> Input) -> Result<T, S
 /// How many reported testing flows wait for an export.
 #[tauri::command]
 pub(crate) fn test_report_flows() -> usize {
-    crate::testing::kept()
+    crate::runtime::testing::kept()
 }
 
 /// Writes every reported testing flow into one zip in Downloads and returns

@@ -71,7 +71,7 @@ async fn read_riven_card(visit: VisitId) -> Result<serde_json::Value, DiagError>
                 "card": &card_text,
                 "weaponPanel": &panel_text,
             });
-            crate::testing::save_json(
+            crate::runtime::testing::save_json(
                 visit,
                 hexdesk_overlays::Overlay::Riven,
                 &frame.to_bmp(),
