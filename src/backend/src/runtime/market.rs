@@ -16,7 +16,7 @@ use tracing::{info, warn};
 
 use crate::app::state::AppState;
 use crate::app::{clock, events};
-use crate::wfm::sanitize_display_name;
+use crate::runtime::wfm::sanitize_display_name;
 
 /// Where the last `/v2/items` answer is kept, and the ETag it came with.
 const ITEMS_FILE: &str = "market_items.json";

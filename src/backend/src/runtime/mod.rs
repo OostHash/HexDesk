@@ -13,4 +13,5 @@ pub(crate) mod relic_pick;
 pub(crate) mod rivens;
 pub(crate) mod scanner;
 pub(crate) mod testing;
+pub(crate) mod wfm;
 pub(crate) mod worldstate;

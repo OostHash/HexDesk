@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use tauri::State;
 
 use crate::app::state::AppState;
-use crate::wfm::{to_wfm_slug, WfmItem, WfmRivenAttribute, WfmTopItem};
+use crate::runtime::wfm::{to_wfm_slug, WfmItem, WfmRivenAttribute, WfmTopItem};
 use hexdesk_diag::{DiagError, Kind, Source};
 use hexdesk_market::{entries, entry_of, MarketEntry};
 use hexdesk_model::{ItemId, NameMatch};
