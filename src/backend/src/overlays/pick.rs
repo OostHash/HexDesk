@@ -86,7 +86,7 @@ pub(super) fn read(app: tauri::AppHandle, visit: VisitId, wait_for_render: bool,
         }
         let pick = latest.map(|(era, tiles, screen)| {
             let (payload, changes) =
-                crate::relic_pick::build_relic_pick_payload(era, &app, Some(&tiles));
+                crate::runtime::relic_pick::build_relic_pick_payload(era, &app, Some(&tiles));
             for change in &changes {
                 hexdesk_diag::info!(
                     relic_pick,
@@ -175,8 +175,8 @@ fn read_once(visit: VisitId, attempt: u32) -> Option<(&'static str, ScreenRead, 
 
 /// The relic tiles on the list, logged one line for the whole list.
 fn read_tiles(visit: VisitId, era: &str, list: &ScreenRead, app: &tauri::AppHandle) -> RelicList {
-    let all = crate::relic_pick::era_relic_names(era, app);
-    let owned = crate::relic_pick::owned_relic_names(era, app);
+    let all = crate::runtime::relic_pick::era_relic_names(era, app);
+    let owned = crate::runtime::relic_pick::owned_relic_names(era, app);
     let names = Names {
         owned: &owned,
         all: &all,

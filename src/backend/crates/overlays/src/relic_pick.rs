@@ -1,35 +1,77 @@
-use std::collections::HashMap;
-use tauri::Manager;
-use tracing::info;
+//! What the Relic Pick overlay lists: every relic of the era the player has,
+//! reconciled with the relic list on screen and scored by its rewards.
+//!
+//! The app hands in the catalogue, what the player owns, market prices and the
+//! tiles OCR read; the crate decides which relics and counts the list shows.
+//! Nothing here reads a file, the screen or the network.
 
-use crate::app::state::AppState;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
-#[derive(serde::Serialize, Clone)]
-struct RelicPickReward {
-    name: String,
-    rarity: String, // "Bronze" | "Silver" | "Gold"
-    drop_rate: f64, // relic_drop_rate(rarity, refinement) for this relic
-    ducats: u32,
-    plat: u32,
-    vaulted: bool,
-    owned: bool,
+use hexdesk_catalogue::{RelicReward, WfcdItem};
+use serde::Serialize;
+
+use crate::read::relic_list::RelicList;
+
+/// One reward a relic can drop, with what it is worth to the player.
+#[derive(Serialize, Clone)]
+pub struct Reward {
+    pub name: String,
+    pub rarity: String, // "Bronze" | "Silver" | "Gold"
+    pub drop_rate: f64, // relic_drop_rate(rarity, refinement) for this relic
+    pub ducats: u32,
+    pub plat: u32,
+    pub vaulted: bool,
+    pub owned: bool,
 }
 
-#[derive(serde::Serialize, Clone)]
-struct RelicPickRelic {
-    name: String,       // "Lith A1 Intact"
-    base_name: String,  // "Lith A1"
-    refinement: String, // "intact" | "exceptional" | "flawless" | "radiant"
-    count: i64,
+/// One relic the overlay lists, with its rewards.
+#[derive(Serialize, Clone)]
+pub struct Relic {
+    pub name: String,       // "Lith A1 Intact"
+    pub base_name: String,  // "Lith A1"
+    pub refinement: String, // "intact" | "exceptional" | "flawless" | "radiant"
+    pub count: i64,
     /// Whether the relic list on screen showed it; None when that is not
     /// known.
-    on_screen: Option<bool>,
-    unowned_score: f64,
-    ducat_score: f64,
-    plat_score: f64,
-    rewards: Vec<RelicPickReward>,
+    pub on_screen: Option<bool>,
+    pub unowned_score: f64,
+    pub ducat_score: f64,
+    pub plat_score: f64,
+    pub rewards: Vec<Reward>,
 }
 
+/// How the relic list on screen changed a relic against the inventory, for
+/// the log.
+pub struct ScreenChange {
+    pub relic: String,
+    pub change: String,
+}
+
+/// Everything the payload is built from.
+pub struct PickInput<'a> {
+    /// The era on screen: "LITH", "MESO", "NEO", "AXI" or "ALL".
+    pub era: &'a str,
+    /// Every catalogue item.
+    pub items: &'a [WfcdItem],
+    /// Relic rewards keyed by display name ("Lith A1 Intact").
+    pub relic_rewards: &'a HashMap<String, Vec<RelicReward>>,
+    /// What the player owns, keyed by unique name.
+    pub quantities: &'a HashMap<String, i64>,
+    /// Market prices keyed by lower-cased reward name.
+    pub plat_prices: &'a HashMap<String, u32>,
+    /// What the relic list OCR read, when it read one.
+    pub screen: Option<&'a RelicList>,
+}
+
+/// The Relic Pick view and the changes the screen made to the inventory.
+pub struct Pick {
+    /// The `relic-pick-open` payload.
+    pub payload: serde_json::Value,
+    pub changes: Vec<ScreenChange>,
+    pub relics: usize,
+}
+
+/// Drop rate of a rarity at a refinement.
 fn relic_drop_rate(rarity: &str, refinement: &str) -> f64 {
     match (rarity, refinement) {
         ("Bronze", "intact") => 0.2533,
@@ -50,37 +92,30 @@ fn relic_drop_rate(rarity: &str, refinement: &str) -> f64 {
 
 /// The names of every relic of an era as the relic list shows them, such as
 /// "Meso V13"; every era for "ALL".
-pub(crate) fn era_relic_names(era: &str, app: &tauri::AppHandle) -> Vec<String> {
+pub fn era_relic_names(era: &str, items: &[WfcdItem]) -> Vec<String> {
     let prefix = era_prefix(era).unwrap_or("");
-    let items = app
-        .state::<AppState>()
-        .catalogue()
-        .items
+    let names: BTreeSet<String> = items
         .iter()
-        .filter(|i| i.category == "Relics" && i.name.starts_with(prefix))
-        .filter_map(|i| i.name.rsplit_once(' ').map(|(base, _)| base.to_string()))
-        .collect::<std::collections::BTreeSet<_>>();
-    items.into_iter().collect()
+        .filter(|item| item.category == "Relics" && item.name.starts_with(prefix))
+        .filter_map(|item| item.name.rsplit_once(' ').map(|(base, _)| base.to_string()))
+        .collect();
+    names.into_iter().collect()
 }
 
-/// The relics of an era the inventory says the player has, as the relic
-/// list names them ("Meso V13").
-pub(crate) fn owned_relic_names(era: &str, app: &tauri::AppHandle) -> Vec<String> {
+/// The relics of an era the inventory says the player has, as the relic list
+/// names them ("Meso V13").
+pub fn owned_relic_names(
+    era: &str,
+    items: &[WfcdItem],
+    quantities: &HashMap<String, i64>,
+) -> Vec<String> {
     let prefix = era_prefix(era).unwrap_or("");
-    let state = app.state::<AppState>();
-    let quantities = state
-        .current_quantities
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone();
-    let names = state
-        .catalogue()
-        .items
+    let names: BTreeSet<String> = items
         .iter()
-        .filter(|i| i.category == "Relics" && i.name.starts_with(prefix))
-        .filter(|i| quantities.get(&i.unique_name).is_some_and(|&q| q > 0))
-        .filter_map(|i| i.name.rsplit_once(' ').map(|(base, _)| base.to_string()))
-        .collect::<std::collections::BTreeSet<_>>();
+        .filter(|item| item.category == "Relics" && item.name.starts_with(prefix))
+        .filter(|item| quantities.get(&item.unique_name).is_some_and(|&q| q > 0))
+        .filter_map(|item| item.name.rsplit_once(' ').map(|(base, _)| base.to_string()))
+        .collect();
     names.into_iter().collect()
 }
 
@@ -97,17 +132,10 @@ fn era_prefix(era: &str) -> Option<&'static str> {
     }
 }
 
-/// How the relic list on screen changed a relic against the inventory, for
-/// the log.
-pub(crate) struct ScreenChange {
-    pub relic: String,
-    pub change: String,
-}
-
 /// Owned tiles that OCR did not identify. The collected counter is more
 /// reliable than the number of tile names OCR found, so it also accounts for
 /// tiles that OCR missed entirely.
-fn unread_owned_tiles(list: &hexdesk_overlays::read::relic_list::RelicList) -> usize {
+fn unread_owned_tiles(list: &RelicList) -> usize {
     let named_owned = list
         .tiles
         .iter()
@@ -131,62 +159,35 @@ fn unread_owned_tiles(list: &hexdesk_overlays::read::relic_list::RelicList) -> u
 /// relic that is not shown is left out too, or, while some tiles could not
 /// be named, kept and marked as not on screen. A tile never adds a relic the
 /// inventory does not list: OCR misreads one relic as another.
-pub(crate) fn build_relic_pick_payload(
-    era: &str,
-    app: &tauri::AppHandle,
-    screen: Option<&hexdesk_overlays::read::relic_list::RelicList>,
-) -> (serde_json::Value, Vec<ScreenChange>) {
-    let state = app.state::<AppState>();
+pub fn build(input: PickInput<'_>, is_owned: impl Fn(&str) -> bool) -> Pick {
+    let PickInput {
+        era,
+        items,
+        relic_rewards,
+        quantities,
+        plat_prices,
+        screen,
+    } = input;
     let Some(era_prefix) = era_prefix(era) else {
-        return (serde_json::json!({ "era": era, "relics": [] }), Vec::new());
+        return Pick {
+            payload: serde_json::json!({ "era": era, "relics": [] }),
+            changes: Vec::new(),
+            relics: 0,
+        };
     };
     let mut changes = Vec::new();
 
-    let quantities = state
-        .current_quantities
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone();
-    // Relic rewards are keyed by display name ("Lith A1 Intact") and by path.
-    let catalogue = state.catalogue();
-    let relic_rewards = catalogue.relic_rewards.clone();
-    let wfcd_items = catalogue.items.clone();
-    // Reward name (lower-cased) → its current market price.
-    let plat_prices: HashMap<String, u32> = {
-        let item_prices = crate::commands::market::item_prices(&state);
-        wfcd_items
-            .iter()
-            .filter_map(|i| Some((i.name.to_lowercase(), *item_prices.get(&i.unique_name)?)))
-            .collect()
-    };
-
-    info!(
-        "relic-pick payload: quantities={} relic_rewards={} wfcd_items={} plat_prices={}",
-        quantities.len(),
-        relic_rewards.len(),
-        wfcd_items.len(),
-        plat_prices.len()
-    );
-
-    let ducat_map: HashMap<String, u32> = wfcd_items
+    let ducat_map: HashMap<String, u32> = items
         .iter()
         .filter_map(|item| item.ducats.map(|d| (item.name.to_lowercase(), d)))
         .collect();
 
-    let vaulted_map: HashMap<String, bool> = wfcd_items
+    let vaulted_map: HashMap<String, bool> = items
         .iter()
         .filter_map(|item| item.vaulted.map(|v| (item.name.to_lowercase(), v)))
         .collect();
 
-    // A reward counts as owned when the player has it or an item built with
-    // it; the rules live in src/backend/crates/player.
-    let catalogue = crate::commands::player::catalogue(app);
-    let inventory = crate::commands::player::inventory(app);
-    let is_owned = |item_name: &str| -> bool {
-        hexdesk_player::sets::has_item_or_build(&catalogue, &inventory, item_name)
-    };
-
-    // Refinement suffixes as they appear in display names (capitalised).
+    // Refinements as they appear in display names (capitalised).
     const REFINEMENTS: &[(&str, &str)] = &[
         ("Intact", "intact"),
         ("Exceptional", "exceptional"),
@@ -194,17 +195,15 @@ pub(crate) fn build_relic_pick_payload(
         ("Radiant", "radiant"),
     ];
 
-    // Iterate wfcd_items for the relic catalog.
-    // unique_name ("/Lotus/Upgrades/Relics/...") matches current_quantities keys from the blob.
     // Relics the inventory has at any refinement, as "Lith A1".
-    let owned_bases: std::collections::HashSet<String> = wfcd_items
+    let owned_bases: HashSet<String> = items
         .iter()
         .filter(|item| item.category == "Relics")
         .filter(|item| quantities.get(&item.unique_name).is_some_and(|&q| q > 0))
         .filter_map(|item| item.name.rsplit_once(' ').map(|(base, _)| base.to_string()))
         .collect();
 
-    let mut relics: Vec<RelicPickRelic> = wfcd_items
+    let relics: Vec<Relic> = items
         .iter()
         .filter(|item| item.category == "Relics")
         .filter(|item| era_prefix.is_empty() || item.name.starts_with(era_prefix))
@@ -284,21 +283,21 @@ pub(crate) fn build_relic_pick_payload(
             }
 
             // Relic rewards are keyed by display name, not unique-name path.
-            let reward_list: Vec<RelicPickReward> = relic_rewards
+            let reward_list: Vec<Reward> = relic_rewards
                 .get(&item.name)
                 .map(|rewards| {
                     rewards
                         .iter()
-                        .map(|r| {
-                            let key = r.name.to_lowercase();
-                            let drop_rate = relic_drop_rate(&r.rarity, &refinement);
+                        .map(|reward| {
+                            let key = reward.name.to_lowercase();
+                            let drop_rate = relic_drop_rate(&reward.rarity, &refinement);
                             let ducats = ducat_map.get(&key).copied().unwrap_or(0);
                             let plat = plat_prices.get(&key).copied().unwrap_or(0);
                             let vaulted = vaulted_map.get(&key).copied().unwrap_or(false);
-                            let owned = is_owned(&r.name);
-                            RelicPickReward {
-                                name: r.name.clone(),
-                                rarity: r.rarity.clone(),
+                            let owned = is_owned(&reward.name);
+                            Reward {
+                                name: reward.name.clone(),
+                                rarity: reward.rarity.clone(),
                                 drop_rate,
                                 ducats,
                                 plat,
@@ -312,19 +311,19 @@ pub(crate) fn build_relic_pick_payload(
 
             let unowned_score: f64 = reward_list
                 .iter()
-                .filter(|r| !r.owned)
-                .map(|r| r.drop_rate)
+                .filter(|reward| !reward.owned)
+                .map(|reward| reward.drop_rate)
                 .sum();
             let ducat_score: f64 = reward_list
                 .iter()
-                .map(|r| r.drop_rate * r.ducats as f64)
+                .map(|reward| reward.drop_rate * reward.ducats as f64)
                 .sum();
             let plat_score: f64 = reward_list
                 .iter()
-                .map(|r| r.drop_rate * r.plat as f64)
+                .map(|reward| reward.drop_rate * reward.plat as f64)
                 .sum();
 
-            Some(RelicPickRelic {
+            Some(Relic {
                 name: item.name.clone(),
                 base_name,
                 refinement,
@@ -338,23 +337,24 @@ pub(crate) fn build_relic_pick_payload(
         })
         .collect();
 
+    let mut relics = relics;
     relics.sort_by(|a, b| {
         b.ducat_score
             .partial_cmp(&a.ducat_score)
             .unwrap_or(std::cmp::Ordering::Equal)
     });
-    info!(
-        "relic-pick payload: {} relics built for era={}",
-        relics.len(),
-        era
-    );
-    (serde_json::json!({ "era": era, "relics": relics }), changes)
+    let relics_count = relics.len();
+    Pick {
+        payload: serde_json::json!({ "era": era, "relics": relics }),
+        changes,
+        relics: relics_count,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hexdesk_overlays::read::relic_list::{RelicList, RelicTile};
+    use crate::read::relic_list::RelicTile;
 
     fn tile(relic: Option<&str>) -> RelicTile {
         RelicTile {
@@ -383,5 +383,24 @@ mod tests {
         };
 
         assert_eq!(unread_owned_tiles(&list), 2);
+    }
+
+    #[test]
+    fn an_unknown_era_lists_no_relics() {
+        let pick = build(
+            PickInput {
+                era: "SOMEWHERE",
+                items: &[],
+                relic_rewards: &HashMap::new(),
+                quantities: &HashMap::new(),
+                plat_prices: &HashMap::new(),
+                screen: None,
+            },
+            |_| false,
+        );
+        assert_eq!(pick.relics, 0);
+        assert_eq!(pick.payload["era"], "SOMEWHERE");
+        assert_eq!(pick.payload["relics"], serde_json::json!([]));
+        assert!(pick.changes.is_empty());
     }
 }

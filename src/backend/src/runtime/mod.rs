@@ -8,6 +8,7 @@ pub(crate) mod market;
 pub(crate) mod observation;
 pub(crate) mod overlays;
 pub(crate) mod refresh;
+pub(crate) mod relic_pick;
 pub(crate) mod rivens;
 pub(crate) mod scanner;
 pub(crate) mod testing;

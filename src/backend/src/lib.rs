@@ -4,7 +4,6 @@ mod baseline_tests;
 mod commands;
 mod log_watcher;
 mod overlays;
-mod relic_pick;
 mod runtime;
 mod wfm;
 mod windows;

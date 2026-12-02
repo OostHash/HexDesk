@@ -1833,7 +1833,10 @@ dependencies = [
 name = "hexdesk-overlays"
 version = "1.3.0"
 dependencies = [
+ "hexdesk-catalogue",
  "hexdesk-model",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
