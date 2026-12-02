@@ -5,10 +5,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+use hexdesk_catalogue::Catalogue;
 use hexdesk_diag::{debug, info};
-use hexdesk_overlays::read::reward::{Confirm, RewardCard, RewardScreen, ShownCard, Verdict};
-use hexdesk_overlays::title::screen_from_title;
-use hexdesk_overlays::{Screen, Signal, VisitId};
+use hexdesk_overlays::read::reward::{
+    cards_payload, Confirm, RewardCard, RewardScreen, ShownCard, Verdict,
+};
+use hexdesk_overlays::relic_reward::{candidates, fallback_catalog, Candidates, CatalogueView};
+use hexdesk_overlays::title::{screen_from_title, title_watch_decision, TitleWatchDecision};
+use hexdesk_overlays::{Signal, VisitId};
 use tauri::{Emitter, Manager};
 use tracing::{Instrument, Span};
 
@@ -52,32 +56,6 @@ const READ_LIMIT: Duration = Duration::from_secs(45);
 
 /// How often title OCR checks that a shown reward screen is still present.
 const TITLE_WATCH_INTERVAL: Duration = Duration::from_millis(750);
-/// One missed title may be an OCR slip; three in a row means the screen left.
-const TITLE_MISSES_TO_CLOSE: u8 = 3;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum TitleWatchDecision {
-    Continue,
-    Report(Option<Screen>),
-}
-
-fn title_watch_decision(screen: Option<Screen>, misses: &mut u8) -> TitleWatchDecision {
-    match screen {
-        Some(Screen::RewardChoice) => {
-            *misses = 0;
-            TitleWatchDecision::Continue
-        }
-        Some(other) => TitleWatchDecision::Report(Some(other)),
-        None => {
-            *misses = misses.saturating_add(1);
-            if *misses >= TITLE_MISSES_TO_CLOSE {
-                TitleWatchDecision::Report(None)
-            } else {
-                TitleWatchDecision::Continue
-            }
-        }
-    }
-}
 
 /// While a drawn reward overlay is visible, use the existing title OCR as a
 /// fallback for delayed or missing EE.log close lines.
@@ -189,13 +167,18 @@ pub(super) fn read(app: tauri::AppHandle, visit: VisitId, by_key: bool, op: Span
         &session_relics,
     );
     let candidates = if by_key {
-        RewardCandidates {
+        Candidates {
             catalog: Arc::clone(&context.catalog),
             from: "every reward: opened with the overlay key, ahead of EE.log",
             relics: Vec::new(),
         }
     } else {
-        build_relic_reward_catalog(&app, &session_relics, &context.catalog)
+        let catalogue = app.state::<AppState>().catalogue();
+        candidates(
+            catalogue_view(&catalogue),
+            &session_relics,
+            &context.catalog,
+        )
     };
     let catalog = candidates.catalog;
     info!(
@@ -230,27 +213,11 @@ impl RewardResult {
     fn of(cards: Option<Vec<ShownCard>>, attempts: u32, reason: &'static str) -> RewardResult {
         RewardResult {
             cards: cards.iter().flatten().filter(|c| c.item.is_some()).count(),
-            payload: cards.map(|cards| payload(&cards)),
+            payload: cards.map(|cards| cards_payload(&cards)),
             attempts,
             reason,
         }
     }
-}
-
-/// The overlay's view of the cards: the reward path per card, or "?:" and
-/// the text OCR read for a card that matched nothing; the card's centre;
-/// and whether the match is uncertain.
-fn payload(cards: &[ShownCard]) -> serde_json::Value {
-    let items: Vec<String> = cards
-        .iter()
-        .map(|c| match &c.item {
-            Some(item) => item.clone(),
-            None => format!("?:{}", c.text),
-        })
-        .collect();
-    let positions: Vec<f32> = cards.iter().map(|c| c.x).collect();
-    let uncertain: Vec<bool> = cards.iter().map(|c| c.item.is_some() && !c.sure).collect();
-    serde_json::json!({ "items": items, "positions": positions, "uncertain": uncertain })
 }
 
 async fn read_until_trusted(
@@ -284,7 +251,8 @@ async fn read_until_trusted(
         }
         // The catalogue is empty when the read started before it loaded.
         if catalog.is_empty() {
-            if let Some(fallback) = build_fallback_reward_catalog(&app) {
+            let catalogue = app.state::<AppState>().catalogue();
+            if let Some(fallback) = fallback_catalog(catalogue_view(&catalogue)) {
                 catalog = fallback;
             }
         }
@@ -435,117 +403,13 @@ fn log_attempt(attempt: u32, since_trigger_ms: u64, captured: Option<&RewardCapt
     }
 }
 
-/// The rewards a reward card can be, and why.
-pub(crate) struct RewardCandidates {
-    /// (path, name) of every candidate reward.
-    pub catalog: std::sync::Arc<Vec<(String, String)>>,
-    /// Where the candidates come from.
-    pub from: &'static str,
-    /// The relics the candidates were narrowed to, by name ("Neo R5
-    /// Radiant"); empty when every reward is a candidate.
-    pub relics: Vec<String>,
-}
-
-/// Narrows the rewards a card can be to those of the relics EE.log named
-/// this mission; every reward when it named none or none of them is known.
-pub(crate) fn build_relic_reward_catalog(
-    app: &tauri::AppHandle,
-    session_relics: &[String],
-    full_catalog: &std::sync::Arc<Vec<(String, String)>>,
-) -> RewardCandidates {
-    let every = |from| RewardCandidates {
-        catalog: std::sync::Arc::clone(full_catalog),
-        from,
-        relics: Vec::new(),
-    };
-    if session_relics.is_empty() {
-        return every("every reward: EE.log named no relic this mission");
+/// The catalogue data the reward candidates are built from.
+fn catalogue_view(catalogue: &Catalogue) -> CatalogueView<'_> {
+    CatalogueView {
+        items: &catalogue.items,
+        relic_rewards: &catalogue.relic_rewards,
+        blueprint_names: &catalogue.blueprint_names,
     }
-    let state = app.state::<AppState>();
-    let catalogue = state.catalogue();
-    let mut rewards: Vec<(String, String)> = {
-        let reward_map = &catalogue.relic_rewards;
-        session_relics
-            .iter()
-            .filter_map(|path| reward_map.get(path.as_str()))
-            .flat_map(|rewards| {
-                rewards
-                    .iter()
-                    .map(|reward| (reward.unique_name.clone(), reward.name.clone()))
-            })
-            .filter(|(_, name)| !name.is_empty())
-            .collect()
-    };
-    if rewards.is_empty() {
-        return every("every reward: no known rewards for the relics EE.log named");
-    }
-    rewards.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
-    rewards.dedup_by(|a, b| !a.0.is_empty() && a.0 == b.0);
-    let relics = {
-        let items = &catalogue.items;
-        session_relics
-            .iter()
-            .map(|path| {
-                items
-                    .iter()
-                    .find(|item| item.unique_name == *path)
-                    .map_or_else(|| path.clone(), |item| item.name.clone())
-            })
-            .collect()
-    };
-    RewardCandidates {
-        catalog: std::sync::Arc::new(rewards),
-        from: "the relics EE.log named this mission",
-        relics,
-    }
-}
-
-/// Build a fallback OCR catalog when the initial cache was empty at monitor startup.
-pub(crate) fn build_fallback_reward_catalog(
-    app: &tauri::AppHandle,
-) -> Option<std::sync::Arc<Vec<(String, String)>>> {
-    let state = app.state::<AppState>();
-    let catalogue = state.catalogue();
-    let items = &catalogue.items;
-    if items.is_empty() {
-        return None;
-    }
-    let blueprints = &catalogue.blueprint_names;
-    let excluded = [
-        "Warframes",
-        "Primary",
-        "Secondary",
-        "Melee",
-        "Companion",
-        "Sentinels",
-        "Archwing",
-        "Arch-Gun",
-        "Arch-Melee",
-        "Pets",
-        "Robotic",
-    ];
-    let mut catalog: Vec<(String, String)> = items
-        .iter()
-        .filter(|item| {
-            let name = item.name.to_lowercase();
-            !excluded.contains(&item.category.as_str())
-                && !name.ends_with("intact")
-                && !name.ends_with("exceptional")
-                && !name.ends_with("flawless")
-                && !name.ends_with("radiant")
-                && (name.contains("prime") || name.starts_with("forma"))
-        })
-        .map(|item| (item.unique_name.clone(), item.name.clone()))
-        .collect();
-    for (path, (name, _)) in blueprints.iter() {
-        let lower = name.to_lowercase();
-        if lower.contains("prime") || lower.starts_with("forma") {
-            catalog.push((path.clone(), name.clone()));
-        }
-    }
-    catalog.sort_by(|a, b| a.0.cmp(&b.0));
-    catalog.dedup_by(|a, b| a.0 == b.0);
-    (!catalog.is_empty()).then(|| std::sync::Arc::new(catalog))
 }
 
 /// Prepare OCR hints immediately when a relic reward screen is triggered.
@@ -746,48 +610,6 @@ mod tests {
     use std::sync::Arc;
     use tracing_subscriber::layer::SubscriberExt;
 
-    #[test]
-    fn reward_title_watcher_needs_three_consecutive_misses() {
-        let mut misses = 0;
-        assert_eq!(
-            title_watch_decision(None, &mut misses),
-            TitleWatchDecision::Continue
-        );
-        assert_eq!(
-            title_watch_decision(None, &mut misses),
-            TitleWatchDecision::Continue
-        );
-        assert_eq!(misses, 2);
-
-        assert_eq!(
-            title_watch_decision(Some(Screen::RewardChoice), &mut misses),
-            TitleWatchDecision::Continue
-        );
-        assert_eq!(misses, 0, "seeing the reward title resets the streak");
-
-        assert_eq!(
-            title_watch_decision(None, &mut misses),
-            TitleWatchDecision::Continue
-        );
-        assert_eq!(
-            title_watch_decision(None, &mut misses),
-            TitleWatchDecision::Continue
-        );
-        assert_eq!(
-            title_watch_decision(None, &mut misses),
-            TitleWatchDecision::Report(None)
-        );
-    }
-
-    #[test]
-    fn reward_title_watcher_reports_another_screen_immediately() {
-        let mut misses = 0;
-        assert_eq!(
-            title_watch_decision(Some(Screen::RelicSelection), &mut misses),
-            TitleWatchDecision::Report(Some(Screen::RelicSelection))
-        );
-    }
-
     fn logged(f: impl FnOnce()) -> Vec<hexdesk_diag::Entry> {
         let collector = Arc::new(hexdesk_diag::Collector::new(hexdesk_diag::Config::default()));
         let subscriber =
@@ -871,31 +693,5 @@ mod tests {
         );
         assert_eq!(field("Reward card", 1, "item").as_deref(), Some("none"));
         assert_eq!(field("Reward card", 1, "text").as_deref(), Some("smudge"));
-    }
-
-    #[test]
-    fn an_uncertain_card_is_marked_for_the_overlay() {
-        let cards = [
-            ShownCard {
-                item: Some("/Lotus/Lex".into()),
-                text: "Lex Prime".into(),
-                x: 0.4,
-                sure: false,
-            },
-            ShownCard {
-                item: None,
-                text: "smudge".into(),
-                x: 0.6,
-                sure: false,
-            },
-        ];
-        assert_eq!(
-            payload(&cards),
-            serde_json::json!({
-                "items": ["/Lotus/Lex", "?:smudge"],
-                "positions": [0.4f32, 0.6f32],
-                "uncertain": [true, false],
-            })
-        );
     }
 }

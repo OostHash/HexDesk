@@ -5,7 +5,7 @@ use tracing::info;
 
 use super::{logging, paths, single_instance, state::AppState};
 use crate::windows::state::restore_window_state;
-use crate::{commands, overlays, runtime, windows::tray};
+use crate::{commands, runtime, windows::tray};
 
 pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let settings = Arc::clone(&app.state::<AppState>().settings);
@@ -63,9 +63,9 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
     {
         let state = app.state::<AppState>();
         let relic_rewards_map = state.catalogue().relic_rewards.clone();
-        overlays::start(app.handle().clone());
+        runtime::overlays::start(app.handle().clone());
         runtime::game::spawn(app.handle().clone());
-        runtime::overlays::spawn(runtime::overlays::Deps {
+        runtime::overlays::watch::spawn(runtime::overlays::watch::Deps {
             app: app.handle().clone(),
             flag: state.monitor_active.clone(),
             relic_rewards: relic_rewards_map,

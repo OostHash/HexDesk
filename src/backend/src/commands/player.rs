@@ -64,14 +64,14 @@ static REWARDS: Mutex<Vec<(Millis, String, i64)>> = Mutex::new(Vec::new());
 /// Records that an inventory scan replaced the counts; it holds every reward
 /// before it.
 pub(crate) fn scan_applied() {
-    *SCAN_AT.lock().unwrap_or_else(|e| e.into_inner()) = Some(crate::overlays::now());
+    *SCAN_AT.lock().unwrap_or_else(|e| e.into_inner()) = Some(crate::runtime::overlays::now());
     REWARDS.lock().unwrap_or_else(|e| e.into_inner()).clear();
 }
 
 /// Records a reward EE.log reported, added to the counts.
 pub(crate) fn reward_applied(path: &str, count: i64) {
     REWARDS.lock().unwrap_or_else(|e| e.into_inner()).push((
-        crate::overlays::now(),
+        crate::runtime::overlays::now(),
         path.to_string(),
         count,
     ));

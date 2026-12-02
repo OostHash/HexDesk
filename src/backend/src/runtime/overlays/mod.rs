@@ -12,6 +12,7 @@
 mod pick;
 pub(crate) mod reward;
 mod riven;
+pub(crate) mod watch;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};

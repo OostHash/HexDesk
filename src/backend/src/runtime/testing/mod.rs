@@ -220,7 +220,9 @@ impl Testing {
                 }
                 std::thread::spawn(move || {
                     std::thread::sleep(PROMPT_TIMEOUT);
-                    crate::overlays::send(crate::overlays::Input::TestingPromptTimeout(flow));
+                    crate::runtime::overlays::send(
+                        crate::runtime::overlays::Input::TestingPromptTimeout(flow),
+                    );
                 });
             }
             Notice::PromptHidden => {

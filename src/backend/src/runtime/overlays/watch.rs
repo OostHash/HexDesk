@@ -8,7 +8,7 @@ use tauri::Emitter;
 
 use crate::app::events;
 use crate::log_watcher;
-use crate::overlays;
+use crate::runtime::overlays;
 use hexdesk_catalogue::RelicReward;
 
 /// Shared state for the EE.log supervisor thread.

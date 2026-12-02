@@ -30,7 +30,7 @@ pub(crate) async fn factory_reset(
     // them through their owners so no in-flight capture or open log file can
     // recreate old data during the reset.
     crate::runtime::captures::remove_all()?;
-    crate::overlays::remove_testing_data()?;
+    crate::runtime::overlays::remove_testing_data()?;
     crate::app::logging::clear()?;
 
     // Delete user-editable config files.

@@ -14,7 +14,7 @@ use hexdesk_platform::keyboard_hook::{self, Key, Verdict};
 use tauri::Manager;
 
 use crate::app::state::AppState;
-use crate::overlays;
+use crate::runtime::overlays;
 use crate::windows::overlays as window;
 
 /// Virtual-key code of the key; 0 means no key.

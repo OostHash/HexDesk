@@ -9,7 +9,7 @@ pub(crate) mod setup;
 pub(crate) mod single_instance;
 pub(crate) mod state;
 
-use crate::{commands, overlays, windows};
+use crate::{commands, runtime, windows};
 
 pub(crate) fn run() {
     // A second process must not touch files or windows owned by the active app.
@@ -105,7 +105,7 @@ pub(crate) fn run() {
             commands::catalogue::get_research_lab_stores,
             commands::worldstate::fetch_worldstate,
             windows::overlays::get_warframe_window_rect,
-            overlays::reward::get_pending_relic_rewards,
+            runtime::overlays::reward::get_pending_relic_rewards,
             commands::diagnostics::log_relic_fe,
             windows::overlays::show_overlay_window,
             windows::overlays::move_overlay_offscreen,
@@ -116,9 +116,9 @@ pub(crate) fn run() {
             commands::images::get_img_cache_dir,
             commands::images::prewarm_image_cache,
             commands::diagnostics::export_diagnostics,
-            overlays::test_report_flows,
-            overlays::export_test_report,
-            overlays::discard_test_report,
+            runtime::overlays::test_report_flows,
+            runtime::overlays::export_test_report,
+            runtime::overlays::discard_test_report,
             commands::diagnostics::show_diagnostics_export,
             commands::diagnostics::get_recent_logs,
             commands::diagnostics::remove_logs,
@@ -140,10 +140,10 @@ pub(crate) fn run() {
             commands::overlays::set_overlay_key,
             commands::testing::set_overlay_key_capture,
             commands::overlays::set_testing_keys,
-            overlays::overlay_rendered,
-            overlays::overlay_closed,
-            overlays::check_riven,
-            overlays::show_riven_window,
+            runtime::overlays::overlay_rendered,
+            runtime::overlays::overlay_closed,
+            runtime::overlays::check_riven,
+            runtime::overlays::show_riven_window,
             commands::player::get_reward_cards,
             commands::testing::get_capture,
             commands::testing::set_overlay_screenshot,

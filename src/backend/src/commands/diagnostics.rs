@@ -22,7 +22,7 @@ pub(crate) fn get_recent_logs(limit: Option<usize>) -> Vec<Entry> {
 #[tauri::command]
 pub(crate) fn remove_logs() -> Result<(), String> {
     crate::runtime::captures::remove_all()?;
-    crate::overlays::remove_testing_data()?;
+    crate::runtime::overlays::remove_testing_data()?;
     let files = crate::app::logging::clear()?;
     info!(app, files, "Diagnostic logs and captures removed");
     Ok(())
