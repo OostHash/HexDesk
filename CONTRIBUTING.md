@@ -147,21 +147,23 @@ Types in use: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `ci`,
 
 ## Pull requests
 
-For a feature or fix pull request targeting `release/x.y`, link its issue in
-GitHub's Development sidebar instead of using a closing keyword. This keeps the
-issue open while the change is tested as part of the release and lets the
-project workflows move linked work to In progress. Confirm that the issue has
+A feature or fix pull request targeting `release/x.y` names its issues with
+`Closes #…` in the description and links them in GitHub's Development sidebar,
+so the project workflows move linked work to In progress. The Close issues
+workflow closes the named issues when the pull request merges. Reopen an issue
+when testing the release shows that it is not done. Confirm that the issue has
 the correct `Target Version`.
 
-The final `release/x.y` pull request targeting `master` lists every delivered
-issue with `Closes #…`. GitHub then closes those issues when the release reaches
-`master`, not when an individual change first reaches the release branch.
+The final `release/x.y` pull request targeting `master` lists the delivered
+issues without closing keywords (`Delivered: #165, #166`). They are closed
+already, and a closing keyword would link them again and move them back to In
+progress. A hotfix pull request targeting `master` uses `Closes #…`.
 
 Before opening a pull request:
 
-- [ ] It is linked to the relevant issue and targets the right branch. A
-      release pull request to `master` contains the required `Closes #…`
-      references.
+- [ ] It names the relevant issue with `Closes #…` and targets the right branch.
+      A release pull request to `master` lists the delivered issues without
+      closing keywords.
 - [ ] For code changes, `pnpm check` passes locally (format, lint, typecheck,
       all tests, `cargo fmt --check`, `cargo check`, `cargo clippy`).
       Documentation-only pull requests retain the required CI checks but skip
@@ -257,8 +259,9 @@ Releases are made by the maintainer.
    frontend reads it from the running app.
 3. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD`
    and add a fresh empty `## [Unreleased]` above it.
-4. Open the release (or hotfix) pull request to `master`, include `Closes #…`
-   for every delivered issue, and merge it.
+4. Open the release (or hotfix) pull request to `master` and merge it. A release
+   lists every delivered issue without closing keywords, a hotfix closes its
+   issues with `Closes #…`.
 5. Tag the merge commit `vx.y.z` and push the tag. The release workflow checks
    that the tag matches the app version, runs `pnpm check`, and builds a signed
    draft release.
