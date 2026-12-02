@@ -2,6 +2,7 @@
 
 pub(crate) mod cache;
 pub(crate) mod catalogue;
+pub(crate) mod diagnostics;
 pub(crate) mod items;
 pub(crate) mod market;
 pub(crate) mod observation;

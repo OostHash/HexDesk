@@ -6,7 +6,7 @@ use tracing::info;
 use super::{logging, paths, single_instance, state::AppState};
 use crate::image_cache::serve_image_files;
 use crate::windows::state::restore_window_state;
-use crate::{diagnostics, overlays, runtime, windows::tray};
+use crate::{commands, overlays, runtime, windows::tray};
 
 pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let settings = Arc::clone(&app.state::<AppState>().settings);
@@ -18,9 +18,9 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
             }
         }
     });
-    diagnostics::forward_entries_to(app.handle().clone());
+    commands::diagnostics::forward_entries_to(app.handle().clone());
     single_instance::listen(app.handle());
-    diagnostics::remove_old_debug_files(&paths::cache_dir(), &std::env::temp_dir());
+    hexdesk_diag::diagnostics::remove_old_debug_files(&paths::cache_dir(), &std::env::temp_dir());
 
     match paths::root() {
         Some(root) => info!("app root: {} (dev)", root.display()),

@@ -2,7 +2,6 @@ mod app;
 #[cfg(test)]
 mod baseline_tests;
 mod commands;
-mod diagnostics;
 mod image_cache;
 mod log_watcher;
 mod overlays;

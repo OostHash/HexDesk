@@ -9,7 +9,7 @@ pub(crate) mod setup;
 pub(crate) mod single_instance;
 pub(crate) mod state;
 
-use crate::{commands, diagnostics, image_cache, overlays, windows};
+use crate::{commands, image_cache, overlays, windows};
 
 pub(crate) fn run() {
     // A second process must not touch files or windows owned by the active app.
@@ -106,7 +106,7 @@ pub(crate) fn run() {
             commands::worldstate::fetch_worldstate,
             windows::overlays::get_warframe_window_rect,
             overlays::reward::get_pending_relic_rewards,
-            diagnostics::log_relic_fe,
+            commands::diagnostics::log_relic_fe,
             windows::overlays::show_overlay_window,
             windows::overlays::move_overlay_offscreen,
             windows::overlays::overlay_window_ready,
@@ -115,13 +115,13 @@ pub(crate) fn run() {
             windows::overlays::overlay_dropped,
             image_cache::get_img_cache_dir,
             image_cache::prewarm_image_cache,
-            diagnostics::export_diagnostics,
+            commands::diagnostics::export_diagnostics,
             overlays::test_report_flows,
             overlays::export_test_report,
             overlays::discard_test_report,
-            diagnostics::show_diagnostics_export,
-            diagnostics::get_recent_logs,
-            diagnostics::remove_logs,
+            commands::diagnostics::show_diagnostics_export,
+            commands::diagnostics::get_recent_logs,
+            commands::diagnostics::remove_logs,
             commands::observation::start_monitor,
             commands::observation::stop_monitor,
             commands::observation::poke_scan,
