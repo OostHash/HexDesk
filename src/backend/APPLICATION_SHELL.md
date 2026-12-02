@@ -84,7 +84,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `commands/settings.rs` | keep | Thin settings load/save commands plus runtime side effects. | Remains a thin adapter; side effects expressed as service configuration updates. |
 | `app/single_instance.rs` | keep | Adapts the platform single-instance guard to Tauri window activation. | Remains the single-instance integration. |
 | `commands/stats.rs` | keep | Thin tracking/history commands over `hexdesk-persist` repositories. | Remains a thin adapter. |
-| `commands/catalogue.rs` | keep | Thin catalogue-derived store commands. | Remains a thin adapter; remaining rules belong in `hexdesk-catalogue`. |
+| `commands/catalogue.rs` | keep | Completed: only the catalogue rebuild command remains; the syndicate and research-lab stores are built by `hexdesk_data::{syndicate_stores, research_lab_stores}` behind `commands/stores.rs`. | Remains a thin adapter. |
 | ~~`testing/mod.rs`~~ | merge | Completed: the `Testing` service lives in `runtime/testing/mod.rs` and owns prompt state, notices, events, and window publication; sample storage and report assembly are in `hexdesk-capture`. | Removed; thin commands remain in `commands/testing.rs`. |
 | ~~`testing/store.rs`~~ | move | Completed: test-sample files, pruning, and report assembly live in `hexdesk_capture::TestSamples`; the `SampleStore` adapter and zip write remain in `runtime/testing/store.rs`. | Removed implementation; the thin adapter keeps the feedback store on the capture API. |
 | ~~`testing/thumbnail.rs`~~ | move | Completed: the brightness grid and same-screen check live in `hexdesk-capture`. | Removed; sample saving uses the capture thumbnail. |

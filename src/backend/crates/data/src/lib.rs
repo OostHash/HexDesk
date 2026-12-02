@@ -12,6 +12,8 @@
 //!   owned of every part and the relics that drop it.
 //! - [`RelicView`]: every relic with the refinements owned and what is
 //!   owned of each reward.
+//! - [`Store`]: the syndicate stores and dojo research labs with what is
+//!   owned of each offer.
 //! - [`CacheStatuses`]: the availability and freshness of each data source.
 //! - [`Schedule`]: when each [`Task`] is refreshed, with backoff after
 //!   failures.
@@ -21,6 +23,7 @@ mod holdings;
 mod refresh;
 mod relics;
 mod status;
+mod stores;
 mod summary;
 mod view;
 
@@ -31,5 +34,6 @@ pub use holdings::{offer_status, Copies, Holdings, OfferStatus};
 pub use refresh::{Schedule, Task};
 pub use relics::{relic_views, RelicOwned, RelicView, RewardView};
 pub use status::{Availability, CacheStatus, CacheStatuses, Source};
+pub use stores::{research_lab_stores, syndicate_stores, Store, StoreItem};
 pub use summary::{item_summaries, ItemSummary};
 pub use view::{item_view, relic_sources_of, ComponentView, ItemView, RelicSource};

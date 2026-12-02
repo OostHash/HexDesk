@@ -14,6 +14,7 @@ pub(crate) mod reset;
 pub(crate) mod rivens;
 pub(crate) mod settings;
 pub(crate) mod stats;
+pub(crate) mod stores;
 pub(crate) mod system;
 pub(crate) mod testing;
 pub(crate) mod trades;
