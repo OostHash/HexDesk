@@ -141,7 +141,12 @@ export type SetContext = {
   sellFrom: SellFrom;
   required: ReadonlyMap<string, number>;
   prices: PriceMap;
+  /** Slugs whose price lookup has not answered yet. */
+  queued: ReadonlySet<string>;
 };
+
+/** Whether a price is still on its way: its lookup is queued and no price is known. */
+const priceLoading = (ctx: SetContext, slug: string | null): boolean => slug !== null && ctx.queued.has(slug) && !ctx.prices.has(slug);
 
 const need = (ctx: SetContext, id: string) => ctx.required.get(id) ?? 1;
 
@@ -220,6 +225,15 @@ export function setValue(set: PrimeSet, summary: SetSummary, ctx: SetContext): S
   const best = summary.complete && whole !== null && parts !== null ? (whole >= parts ? "set" : "parts") : null;
   const top = summary.complete ? (best === "set" ? whole : best === "parts" ? parts : (whole ?? parts)) : parts;
   return { set: whole, parts, ducats, best, top };
+}
+
+/** Which of a set's values wait for a price. The parts wait only when every owned part without a price is still loading. */
+export function setValueLoading(set: PrimeSet, summary: SetSummary, ctx: SetContext): { set: boolean; parts: boolean } {
+  const unpriced = set.parts.filter((p) => Math.min(p.owned, need(ctx, p.unique_name)) > 0 && priceOf(ctx.prices, p.market_slug) === null);
+  return {
+    set: priceLoading(ctx, summary.slug),
+    parts: unpriced.length > 0 && unpriced.every((p) => priceLoading(ctx, p.market_slug)),
+  };
 }
 
 export type SetRow = {
@@ -351,6 +365,8 @@ export function setParts(set: PrimeSet, ctx: SetContext) {
         required: need(ctx, item.unique_name),
         slug,
         price,
+        /** The price is still on its way. */
+        priceLoading: priceLoading(ctx, slug),
         /** Price from which this part is better sold; null without ducats. */
         sellFrom,
         /** The better way to get rid of a copy; null when the price or ducats are unknown. */

@@ -55,5 +55,7 @@ pub const PLAYER_NAME: &str = "player-name";
 
 pub const WFM_WHISPER: &str = "wfm-whisper";
 pub const WFM_PRICE_UPDATE: &str = "wfm-price-update";
+/// A queued price lookup failed; carries its slug (`url_name`).
+pub const WFM_PRICE_SKIPPED: &str = "wfm-price-skipped";
 pub const WFM_TOP_PROGRESS: &str = "wfm-top-progress";
 pub const WFM_TOP_UPDATED: &str = "wfm-top-updated";

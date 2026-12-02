@@ -9,6 +9,7 @@ import { relicKeys } from "./relics";
 export const marketKeys = {
   items: ["market", "wfm-items"] as const,
   prices: ["market", "prices"] as const,
+  queued: ["market", "queued-prices"] as const,
   session: ["market", "session"] as const,
   item: (slug: string) => ["market", "item", slug] as const,
   info: (slug: string) => ["market", "item", slug, "info"] as const,
@@ -49,15 +50,35 @@ const EMPTY_PRICES: PriceMap = new Map();
  * by wfm-price-update events (TauriEventBridge → applyPriceUpdate).
  */
 export function useLivePrices(): { prices: PriceMap; fetched: boolean } {
+  const queryClient = useQueryClient();
   const { data } = useQuery({
     queryKey: marketKeys.prices,
     queryFn: async (): Promise<PriceMap> => {
       const cached = await invoke("wfm_get_cached_prices");
-      return new Map(Object.entries(cached).map(([slug, price]) => [slug, { sell_median: price }]));
+      // A live price that arrived during this read is not in it yet, so known prices stay.
+      const known = queryClient.getQueryData<PriceMap>(marketKeys.prices) ?? EMPTY_PRICES;
+      return new Map([...known, ...Object.entries(cached).map(([slug, price]) => [slug, { sell_median: price }] as const)]);
     },
     staleTime: Infinity,
   });
   return { prices: data ?? EMPTY_PRICES, fetched: (data?.size ?? 0) > 0 };
+}
+
+const NO_SLUGS: ReadonlySet<string> = new Set();
+
+/** The slugs whose price lookup has not answered yet. */
+export function useQueuedPrices(): ReadonlySet<string> {
+  return useQuery({ queryKey: marketKeys.queued, queryFn: () => NO_SLUGS, initialData: NO_SLUGS, staleTime: Infinity }).data;
+}
+
+function awaitPrices(queryClient: QueryClient, slugs: readonly string[]) {
+  queryClient.setQueryData<ReadonlySet<string>>(marketKeys.queued, (previous) => new Set([...(previous ?? []), ...slugs]));
+}
+
+/** Takes slugs off the waiting list: their lookup answered or failed. */
+export function settlePrices(queryClient: QueryClient, slugs: Iterable<string>) {
+  const done = new Set(slugs);
+  queryClient.setQueryData<ReadonlySet<string>>(marketKeys.queued, (previous) => new Set([...(previous ?? [])].filter((s) => !done.has(s))));
 }
 
 let pending = new Map<string, LivePrice>();
@@ -73,19 +94,25 @@ export function applyPriceUpdate(queryClient: QueryClient, payload: EventMap["wf
     pending = new Map();
     flushScheduled = false;
     queryClient.setQueryData<PriceMap>(marketKeys.prices, (previous) => new Map([...(previous ?? []), ...batch]));
+    settlePrices(queryClient, batch.keys());
   });
 }
 
 /** Starts the backend queue once, then queues these slugs (the backend skips duplicates). */
 export function useQueuePrices(slugs: readonly string[]) {
+  const queryClient = useQueryClient();
   useEffect(() => {
     void invoke("start_wfm_queue").catch(() => undefined);
   }, []);
   const key = slugs.join("|");
   useEffect(() => {
     if (key === "") return;
-    void invoke("wfm_queue_prices", { urlNames: key.split("|") }).catch(() => undefined);
-  }, [key]);
+    const urlNames = key.split("|");
+    awaitPrices(queryClient, urlNames);
+    void invoke("wfm_queue_prices", { urlNames }).catch(() => {
+      settlePrices(queryClient, urlNames);
+    });
+  }, [key, queryClient]);
 }
 
 /** Moves one slug to the front of the queue (opening its window). */

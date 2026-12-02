@@ -18,6 +18,11 @@ struct WfmPriceUpdate {
     tradeable: bool,
 }
 
+#[derive(serde::Serialize, Clone)]
+struct WfmPriceSkipped {
+    url_name: String,
+}
+
 /// Starts the rate-limited live-price worker unless it is already running.
 pub(crate) fn start(app: tauri::AppHandle, state: &AppState) -> Result<(), String> {
     if state.market.queue_started.swap(true, Ordering::SeqCst) {
@@ -60,6 +65,10 @@ pub(crate) fn start(app: tauri::AppHandle, state: &AppState) -> Result<(), Strin
             Err(error) => {
                 // Request diagnostics are recorded by the client at their source.
                 debug!(market, slug = %slug, error = %error, "Price lookup skipped");
+                let _ = app.emit(
+                    events::WFM_PRICE_SKIPPED,
+                    WfmPriceSkipped { url_name: slug },
+                );
                 continue;
             }
         };

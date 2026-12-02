@@ -4,7 +4,7 @@ import { applyGameState, setCacheStatuses, setPlayerName } from "../../api/app";
 import { isTauri } from "../../api/env";
 import { onEvent, type EventName } from "../../api/events";
 import { applyInventoryUpdate, quantitiesKeys } from "../../api/inventory";
-import { applyPriceUpdate } from "../../api/market";
+import { applyPriceUpdate, marketKeys, settlePrices } from "../../api/market";
 
 /**
  * Which cached queries a backend event makes stale. Queries that do not
@@ -19,7 +19,7 @@ export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>
     ["rivens", "weapons"],
     ["rivens", "analysis"],
   ],
-  "bulk-prices-updated": [["prices"]],
+  "bulk-prices-updated": [["prices"], marketKeys.prices],
   "trades-updated": [["trades"]],
   "settings-updated": [["settings"]],
   "riven-roll-saved": [["rivens", "saved"]],
@@ -63,6 +63,12 @@ export function TauriEventBridge() {
     });
     void onEvent("wfm-price-update", (payload) => {
       applyPriceUpdate(queryClient, payload);
+    }).then((unlisten) => {
+      if (disposed) unlisten();
+      else unlisteners.push(unlisten);
+    });
+    void onEvent("wfm-price-skipped", ({ url_name }) => {
+      settlePrices(queryClient, [url_name]);
     }).then((unlisten) => {
       if (disposed) unlisten();
       else unlisteners.push(unlisten);
