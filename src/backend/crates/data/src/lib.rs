@@ -13,9 +13,12 @@
 //! - [`RelicView`]: every relic with the refinements owned and what is
 //!   owned of each reward.
 //! - [`CacheStatuses`]: the availability and freshness of each data source.
+//! - [`Schedule`]: when each [`Task`] is refreshed, with backoff after
+//!   failures.
 
 mod crafting;
 mod holdings;
+mod refresh;
 mod relics;
 mod status;
 mod summary;
@@ -25,6 +28,7 @@ pub use crafting::{recipe, set_summaries, RecipeNode, Relics, SetPart, SetSummar
 
 pub use hexdesk_model::Fetched;
 pub use holdings::{offer_status, Copies, Holdings, OfferStatus};
+pub use refresh::{Schedule, Task};
 pub use relics::{relic_views, RelicOwned, RelicView, RewardView};
 pub use status::{Availability, CacheStatus, CacheStatuses, Source};
 pub use summary::{item_summaries, ItemSummary};

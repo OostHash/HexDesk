@@ -1,7 +1,7 @@
 [package]
 name = "hexdesk-data"
 version.workspace = true
-description = "HexDesk data: item views composed from the catalogue and what the player owns, without any I/O"
+description = "HexDesk data: item views composed from the catalogue and what the player owns, source status and refresh schedules, without any I/O"
 authors = ["HexDesk contributors"]
 edition = "2021"
 license = "GPL-3.0-only"
