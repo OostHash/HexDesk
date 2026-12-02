@@ -4,6 +4,7 @@ pub(crate) mod captures;
 pub(crate) mod catalogue;
 pub(crate) mod game;
 pub(crate) mod input;
+pub(crate) mod log_watcher;
 pub(crate) mod market;
 pub(crate) mod observation;
 pub(crate) mod overlays;

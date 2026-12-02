@@ -13,6 +13,7 @@
 
 pub mod catalogue;
 mod changes;
+pub mod ee_log;
 pub mod inventory;
 mod observed;
 pub mod scan;

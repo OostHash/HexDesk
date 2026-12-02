@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use tauri::Emitter;
 
 use crate::app::events;
-use crate::log_watcher;
+use crate::runtime::log_watcher;
 use crate::runtime::overlays;
 use hexdesk_catalogue::RelicReward;
 
@@ -93,7 +93,7 @@ pub(crate) fn spawn(deps: Deps) {
             // ── VoidProjections reward sequence state ─────────────────────────
             // The game logs squad reward info BEFORE the screen trigger fires.
             // We accumulate it across poll iterations so it's ready when OCR starts.
-            let mut vp_state = log_watcher::VoidProjectionState::default();
+            let mut vp_state = hexdesk_overlays::ee_log::VoidProjectionState::default();
             // ── Relic prefilter ───────────────────────────────────────────────────
             // Projection paths collected from "Resource load completed" EE.log lines
             // while squad loadouts download. Used at trigger time to narrow the OCR
@@ -178,14 +178,37 @@ pub(crate) fn spawn(deps: Deps) {
 
                 let lower = buf.to_lowercase();
 
-                log_watcher::collect_void_projection_state(
-                    &buf,
-                    &mut vp_state,
-                    &shared_squad_size2,
-                );
+                if let Some(update) = vp_state.push(&buf) {
+                    match update {
+                        hexdesk_overlays::ee_log::SquadUpdate::Reset => {
+                            if let Ok(mut size) = shared_squad_size2.lock() {
+                                *size = None;
+                            }
+                        }
+                        hexdesk_overlays::ee_log::SquadUpdate::Known {
+                            expected_cards,
+                            squad_total,
+                            others,
+                            null_rewards,
+                        } => {
+                            if let Ok(mut size) = shared_squad_size2.lock() {
+                                *size = Some(expected_cards);
+                            }
+                            hexdesk_diag::debug!(
+                                relic_reward,
+                                own_item = %vp_state.own_item(),
+                                others_in_squad = others,
+                                null_rewards,
+                                squad_total,
+                                expected_cards,
+                                "Squad size read from EE.log"
+                            );
+                        }
+                    }
+                }
 
                 // Relics are announced before the reward screen opens, narrowing OCR candidates.
-                log_watcher::collect_session_relics(&buf, &mut session_relics);
+                hexdesk_overlays::ee_log::collect_session_relics(&buf, &mut session_relics);
                 overlays::reward::set_session_relics(&session_relics);
 
                 // AddSquadMember, avatar changes and local login all feed the OCR filter.
