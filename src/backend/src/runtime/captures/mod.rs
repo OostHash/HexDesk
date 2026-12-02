@@ -1,5 +1,9 @@
-//! Screen captures saved for the activity console, so a user can see what OCR
-//! was given. Only the newest few are kept.
+//! Screen captures: what the activity console keeps so a user can see what
+//! OCR was given (only the newest few), the samples saved for screen-reading
+//! tests in `samples`, and capturing an overlay window in `window`.
+
+pub(crate) mod samples;
+pub(crate) mod window;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 

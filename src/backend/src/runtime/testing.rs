@@ -3,10 +3,8 @@
 //! prompt window, notifications and the log.
 //!
 //! [`Testing`] lives on the overlay runtime thread. Screen reads on other
-//! threads save their samples through [`capturing`] and the `save_*`
-//! functions.
-
-mod store;
+//! threads save their samples through
+//! `src/backend/src/runtime/captures/samples.rs`.
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
@@ -18,7 +16,7 @@ use tauri::Emitter;
 
 use crate::app::events;
 
-pub(crate) use store::{capturing, remove_all_files, save_json, save_overlay_window, save_read};
+use crate::runtime::captures::samples;
 
 /// How long an unanswered prompt stays up.
 const PROMPT_TIMEOUT: Duration = Duration::from_secs(15);
@@ -67,7 +65,7 @@ pub(crate) fn config_changed(changes: &hexdesk_persist::Changes) -> bool {
 
 pub(crate) struct Testing {
     app: tauri::AppHandle,
-    feedback: Feedback<store::FsStore>,
+    feedback: Feedback<samples::FsStore>,
 }
 
 impl Testing {
@@ -77,7 +75,7 @@ impl Testing {
         let first_run = jiff::Timestamp::now().as_millisecond().max(1) as u64;
         let testing = Testing {
             app,
-            feedback: Feedback::new(store::FsStore::new(), config, first_run),
+            feedback: Feedback::new(samples::FsStore::new(), config, first_run),
         };
         testing.publish_kept();
         testing

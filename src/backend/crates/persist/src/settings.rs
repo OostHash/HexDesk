@@ -29,6 +29,7 @@ pub mod keys {
     pub const START_WITH_WINDOWS: &str = "startWithWindows";
     pub const START_MINIMIZED: &str = "startMinimized";
     pub const TRAY_NOTICE_SHOWN: &str = "trayNoticeShown";
+    pub const OCR_MODELS: &str = "ocrModels";
 }
 
 pub const DEFAULT_LOG_RETENTION_DAYS: u64 = 1;
@@ -145,6 +146,20 @@ impl Snapshot {
 
     fn flag(&self, key: &str) -> bool {
         self.get(key).and_then(Value::as_bool).unwrap_or(false)
+    }
+
+    /// Whether the ocrs OCR models may be used. An older settings file
+    /// without the setting allows them when it chose ocrs as an OCR engine.
+    pub fn ocr_models_allowed(&self) -> bool {
+        if let Some(allowed) = self.get(keys::OCR_MODELS).and_then(Value::as_bool) {
+            return allowed;
+        }
+        let ocrs = |value: &Value| value.as_str() == Some("ocrs");
+        self.get("ocrEngine").is_some_and(ocrs)
+            || self
+                .get("ocrEngines")
+                .and_then(Value::as_object)
+                .is_some_and(|engines| engines.values().any(ocrs))
     }
 
     /// Whether minimizing the main window hides it in the tray instead of
@@ -674,5 +689,33 @@ mod tests {
             .collect();
         let expected: Vec<u64> = (DEFAULT_LOG_RETENTION_DAYS..=MAX_LOG_RETENTION_DAYS).collect();
         assert_eq!(days, expected);
+    }
+
+    fn models_allowed(value: serde_json::Value) -> bool {
+        Snapshot::from(value.as_object().unwrap().clone()).ocr_models_allowed()
+    }
+
+    #[test]
+    fn the_ocr_models_are_off_without_a_setting() {
+        assert!(!models_allowed(serde_json::json!({})));
+    }
+
+    #[test]
+    fn the_ocr_models_setting_wins() {
+        assert!(models_allowed(serde_json::json!({ "ocrModels": true })));
+        assert!(!models_allowed(
+            serde_json::json!({ "ocrModels": false, "ocrEngine": "ocrs" })
+        ));
+    }
+
+    #[test]
+    fn an_earlier_choice_of_ocrs_allows_the_ocr_models() {
+        assert!(models_allowed(serde_json::json!({ "ocrEngine": "ocrs" })));
+        assert!(models_allowed(
+            serde_json::json!({ "ocrEngines": { "title": "windows", "riven": "ocrs" } })
+        ));
+        assert!(!models_allowed(
+            serde_json::json!({ "ocrEngine": "windows" })
+        ));
     }
 }

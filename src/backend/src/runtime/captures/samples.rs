@@ -1,5 +1,5 @@
-//! Thin adapter between the overlay feedback store and the capture
-//! test-sample storage.
+//! Samples saved for screen-reading tests: the reads of each visit and the
+//! overlay windows, kept per flow until the test report is exported.
 
 use std::path::PathBuf;
 

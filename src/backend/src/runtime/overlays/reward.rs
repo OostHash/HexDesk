@@ -488,7 +488,7 @@ pub(crate) async fn capture_reward_items(
         );
         let ocr_ms = started.elapsed().as_millis() as u64 - capture_ms;
         if let Ok(read) = &read {
-            crate::runtime::testing::save_read(
+            crate::runtime::captures::samples::save_read(
                 visit,
                 hexdesk_overlays::Overlay::RelicReward,
                 &bmp,

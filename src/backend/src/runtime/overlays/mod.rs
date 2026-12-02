@@ -456,7 +456,9 @@ impl Runtime {
                 visit
             }
         };
-        if crate::runtime::captures::screenshots() || crate::runtime::testing::capturing(visit) {
+        if crate::runtime::captures::screenshots()
+            || crate::runtime::captures::samples::capturing(visit)
+        {
             screenshot::save(&self.app, overlay, visit, self.op(visit));
         }
     }
@@ -500,7 +502,7 @@ pub(crate) fn closed_by_player() {
 /// flow move is in progress while the folders go.
 pub(crate) fn remove_testing_data() -> Result<(), String> {
     if INPUT.get().is_none() {
-        return crate::runtime::testing::remove_all_files();
+        return crate::runtime::captures::samples::remove_all_files();
     }
     ask(Input::RemoveTestingData)
 }

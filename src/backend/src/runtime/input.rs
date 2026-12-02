@@ -56,7 +56,8 @@ fn feedback_answer(vk: u32, correct: u32, wrong: u32) -> Option<bool> {
 
 /// Sets the keys that answer the testing prompt (Windows virtual-key codes,
 /// 0 for none). The prompt is shown with the frontend's names for the same
-/// keys; without both keys, testing asks nothing (`src/backend/src/runtime/testing/mod.rs`).
+/// keys; without both keys, testing asks nothing
+/// (`src/backend/src/runtime/testing.rs`).
 pub(crate) fn set_testing_keys(correct: u32, wrong: u32) -> Result<(), String> {
     if correct != 0 && correct == wrong {
         return Err("the testing keys must be two different keys".to_string());

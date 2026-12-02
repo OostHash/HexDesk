@@ -60,7 +60,7 @@ pub(super) fn state() -> AppState {
     settings
         .initialize_installation(fresh_install)
         .expect("settings directory was just created");
-    crate::commands::settings::load_ocr_models_setting(settings.snapshot().map());
+    hexdesk_capture::set_ocrs_fallback_allowed(settings.snapshot().ocr_models_allowed());
 
     let database =
         hexdesk_persist::Database::open(&db_path).expect("Failed to initialize database");
