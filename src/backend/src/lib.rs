@@ -12,7 +12,6 @@ mod relic_pick;
 mod runtime;
 mod testing;
 mod wfm;
-mod wfm_queue;
 mod windows;
 
 pub fn run() {

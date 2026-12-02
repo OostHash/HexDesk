@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::collections::HashSet;
 
 use tauri::State;
 
@@ -11,6 +12,59 @@ use hexdesk_persist::atomic_write;
 use hexdesk_platform::{CredentialStore, Platform};
 
 const WFM_TARGET: &str = "HexDesk_WFM";
+
+#[tauri::command]
+pub(crate) fn start_wfm_queue(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    crate::runtime::market::start_price_queue(app, state.inner())
+}
+
+/// Queues uncached slugs for normal-priority price lookup.
+#[tauri::command]
+pub(crate) fn wfm_queue_prices(state: State<'_, AppState>, url_names: Vec<String>) {
+    let mut queue = state
+        .wfm_price_queue
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let store = state
+        .prices
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let now = crate::app::clock::now_unix();
+    let already_queued: HashSet<String> = queue.iter().cloned().collect();
+    for slug in url_names {
+        if store.get(&slug, now).is_none() && !already_queued.contains(&slug) {
+            queue.push_back(slug);
+        }
+    }
+}
+
+/// Forces a fresh lookup for one foreground item.
+#[tauri::command]
+pub(crate) fn wfm_queue_price_priority(state: State<'_, AppState>, url_name: String) {
+    state
+        .prices
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .forget(&url_name);
+    state
+        .wfm_priority_queue
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .push_front(url_name);
+}
+
+/// Returns every current live or bulk price by market slug.
+#[tauri::command]
+pub(crate) fn wfm_get_cached_prices(state: State<'_, AppState>) -> HashMap<String, Option<u32>> {
+    state
+        .prices
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .current(crate::app::clock::now_unix())
+}
 
 /// The current price of every catalogue item warframe.market lists, by unique
 /// name. Items without a current price are left out.

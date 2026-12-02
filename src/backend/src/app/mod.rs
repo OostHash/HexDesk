@@ -9,9 +9,7 @@ pub(crate) mod setup;
 pub(crate) mod single_instance;
 pub(crate) mod state;
 
-use crate::{
-    captures, commands, diagnostics, image_cache, overlay_key, overlays, wfm_queue, windows,
-};
+use crate::{captures, commands, diagnostics, image_cache, overlay_key, overlays, windows};
 
 pub(crate) fn run() {
     // A second process must not touch files or windows owned by the active app.
@@ -59,10 +57,10 @@ pub(crate) fn run() {
             commands::items::get_craftable_items,
             commands::items::get_recipes_bulk,
             commands::market::fetch_wfm_items,
-            wfm_queue::start_wfm_queue,
-            wfm_queue::wfm_queue_prices,
-            wfm_queue::wfm_queue_price_priority,
-            wfm_queue::wfm_get_cached_prices,
+            commands::market::start_wfm_queue,
+            commands::market::wfm_queue_prices,
+            commands::market::wfm_queue_price_priority,
+            commands::market::wfm_get_cached_prices,
             commands::market::get_wfm_top_items,
             commands::market::get_item_price,
             commands::market::refresh_bulk_prices,

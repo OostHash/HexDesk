@@ -3,12 +3,13 @@
 
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use hexdesk_catalogue::WfcdItem;
 use hexdesk_data::{Fetched, Source};
-use hexdesk_diag::{info as diag_info, DiagError, Kind, Source as DiagSource};
+use hexdesk_diag::{debug, info as diag_info, DiagError, Kind, Source as DiagSource};
 use hexdesk_market::{entry_of, MarketIndex, PriceStore, WfmTopItem};
 use tauri::{Emitter, Manager};
 use tracing::{info, warn};
@@ -38,6 +39,13 @@ struct TopProgress {
 }
 
 static TOP_SCAN_RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[derive(serde::Serialize, Clone)]
+struct WfmPriceUpdate {
+    url_name: String,
+    sell_median: Option<u32>,
+    tradeable: bool,
+}
 
 type ArcaneCandidate = (String, String, Option<String>);
 
@@ -78,6 +86,70 @@ pub(crate) fn save_price_store(path: &Path, store: &Mutex<PriceStore>) {
         }
         Err(error) => warn!("cannot serialize the prices: {error}"),
     }
+}
+
+/// Starts the rate-limited live-price worker unless it is already running.
+pub(crate) fn start_price_queue(app: tauri::AppHandle, state: &AppState) -> Result<(), String> {
+    if state.wfm_queue_started.swap(true, Ordering::SeqCst) {
+        return Ok(());
+    }
+
+    let queue = state.wfm_price_queue.clone();
+    let priority_queue = state.wfm_priority_queue.clone();
+    let wfm = state.wfm.clone();
+    let prices = state.prices.clone();
+    let prices_path = state.prices_path.clone();
+
+    std::thread::spawn(move || loop {
+        let slug = priority_queue
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .pop_front()
+            .or_else(|| {
+                queue
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner())
+                    .pop_front()
+            });
+        let Some(slug) = slug else {
+            std::thread::sleep(Duration::from_millis(200));
+            continue;
+        };
+
+        if prices
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .get(&slug, clock::now_unix())
+            .is_some()
+        {
+            continue;
+        }
+
+        let price = match wfm.price_with_fallback(&slug) {
+            Ok(price) => price,
+            Err(error) => {
+                // Request diagnostics are recorded by the client at their source.
+                debug!(market, slug = %slug, error = %error, "Price lookup skipped");
+                continue;
+            }
+        };
+        let tradeable = price.is_some();
+        prices
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .set_live(slug.clone(), price, clock::now_unix());
+        save_price_store(&prices_path, &prices);
+        let _ = app.emit(
+            events::WFM_PRICE_UPDATE,
+            WfmPriceUpdate {
+                url_name: slug,
+                sell_median: price,
+                tradeable,
+            },
+        );
+    });
+
+    Ok(())
 }
 
 /// The index of the stored `/v2/items` answer; empty when none is stored.
