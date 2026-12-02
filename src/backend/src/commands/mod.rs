@@ -1,6 +1,7 @@
 //! Thin Tauri command adapters, grouped by the capability they serve.
 
 pub(crate) mod cache;
+pub(crate) mod captures;
 pub(crate) mod catalogue;
 pub(crate) mod diagnostics;
 pub(crate) mod images;
@@ -16,4 +17,5 @@ pub(crate) mod stats;
 pub(crate) mod system;
 pub(crate) mod testing;
 pub(crate) mod trades;
+pub(crate) mod windows;
 pub(crate) mod worldstate;

@@ -11,6 +11,7 @@ use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use hexdesk_overlays::layout;
+use hexdesk_platform::{Platform, WindowManager};
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 use crate::app::events;
@@ -91,7 +92,7 @@ fn game_is_running(app: &tauri::AppHandle) -> bool {
         .is_some_and(|state| state.game.running.load(Ordering::SeqCst))
 }
 
-fn mark_ready(label: &str, ready: bool) {
+pub(crate) fn mark_ready(label: &str, ready: bool) {
     let mut set = READY.lock().unwrap_or_else(|e| e.into_inner());
     let set = set.get_or_insert_with(HashSet::new);
     if ready {
@@ -199,12 +200,6 @@ fn load_deferred(app: &tauri::AppHandle, win: &tauri::WebviewWindow, page: &str)
     }
 }
 
-/// Reports that the page in `window` listens for events.
-#[tauri::command]
-pub(crate) fn overlay_window_ready(window: tauri::WebviewWindow) {
-    mark_ready(window.label(), true);
-}
-
 /// Creates every overlay window when the game starts and closes them all
 /// when it stops.
 pub(crate) fn game_running(app: &tauri::AppHandle, running: bool) {
@@ -262,10 +257,9 @@ fn offset_prefix(label: &str) -> Option<&'static str> {
 /// window, inside the game window, and saves how far it moved as its offset,
 /// so it comes back there. The Relic Reward overlay only moves up or down:
 /// its cards line up with the game's reward cards.
-#[tauri::command]
-pub(crate) fn overlay_dropped(
-    app: tauri::AppHandle,
-    window: tauri::WebviewWindow,
+pub(crate) fn dropped(
+    app: &tauri::AppHandle,
+    window: &tauri::WebviewWindow,
     from_x: i32,
     from_y: i32,
 ) -> Result<(), String> {
@@ -275,7 +269,7 @@ pub(crate) fn overlay_dropped(
     let position = window.outer_position().map_err(|e| e.to_string())?;
     let size = window.outer_size().map_err(|e| e.to_string())?;
     let scale = window.scale_factor().unwrap_or(1.0);
-    let (game, _) = game_area(&window)?;
+    let (game, _) = game_area(window)?;
     let keep_x = (label == RELIC_REWARD).then_some(from_x);
     let (x, y) = layout::snap(
         [
@@ -412,7 +406,7 @@ pub(crate) fn riven_place(game: [i32; 4], scale: f64, offset: (f64, f64)) -> (f6
 /// The game client area and its monitor scale, or the primary monitor when
 /// the game is not running.
 fn game_area(win: &tauri::WebviewWindow) -> Result<([i32; 4], f64), String> {
-    let game = get_warframe_window_rect().or_else(|why| {
+    let game = Platform::get_warframe_window_rect().or_else(|why| {
         let monitor = win
             .primary_monitor()
             .ok()
@@ -461,18 +455,6 @@ fn status_bounds(game: [i32; 4], scale: f64, offset: (f64, f64)) -> (i32, i32, u
     (x, y, width, height)
 }
 
-/// Places the click-through status line at the top centre of the game window.
-#[tauri::command]
-pub(crate) async fn show_overlay_status_window(app: tauri::AppHandle) -> Result<(), String> {
-    off_main(move || show_status(&app, STATUS_WIDTH, STATUS_HEIGHT)).await
-}
-
-/// Takes the status line off screen once it has nothing to show.
-#[tauri::command]
-pub(crate) fn park_overlay_status_window(app: tauri::AppHandle) -> Result<(), String> {
-    release(&app, STATUS)
-}
-
 /// Runs `job` on a blocking thread, off the main thread, so it may call
 /// [`ensure`].
 pub(crate) async fn off_main<T: Send + 'static>(
@@ -507,38 +489,15 @@ fn show_status(app: &tauri::AppHandle, width: f64, height: f64) -> Result<(), St
     win.show().map_err(|e| e.to_string())
 }
 
-/// Returns the Warframe game CLIENT AREA as [x, y, width, height] in screen pixels.
-/// Uses GetClientRect + ClientToScreen so the rect matches what the OCR captures —
-/// both exclude the window title bar and borders in windowed mode.
-#[tauri::command]
-pub(crate) fn get_warframe_window_rect() -> Result<[i32; 4], String> {
-    use hexdesk_platform::{Platform, WindowManager};
-    Platform::get_warframe_window_rect()
-}
-
-/// Position and show the pick window without emitting a payload — used by the
-/// outline toggle and by live offset changes, which only need the placement.
-#[tauri::command]
-pub(crate) async fn show_relic_pick_window(app: tauri::AppHandle) {
-    if let Err(reason) = off_main(move || show_relic_pick(&app)).await {
-        hexdesk_diag::debug!(relic_pick, reason = %reason, "Relic Pick preview not shown");
-    }
-}
-
 /// Places the Relic Reward window over the game and brings it on screen.
 /// The caller passes physical pixels.
-#[tauri::command]
-pub(crate) async fn show_overlay_window(
-    app: tauri::AppHandle,
+pub(crate) fn show_reward(
+    app: &tauri::AppHandle,
     x: i32,
     y: i32,
     w: u32,
     h: u32,
 ) -> Result<(), String> {
-    off_main(move || show_reward(&app, x, y, w, h)).await
-}
-
-fn show_reward(app: &tauri::AppHandle, x: i32, y: i32, w: u32, h: u32) -> Result<(), String> {
     let win = ensure(app, RELIC_REWARD)?;
     let _ = win.set_size(tauri::Size::Physical(tauri::PhysicalSize {
         width: w,
@@ -558,12 +517,6 @@ fn show_reward(app: &tauri::AppHandle, x: i32, y: i32, w: u32, h: u32) -> Result
 }
 
 /// Takes the Relic Reward window off screen.
-#[tauri::command]
-pub(crate) fn move_overlay_offscreen(app: tauri::AppHandle) -> Result<(), String> {
-    release(&app, RELIC_REWARD)
-}
-
-/// Takes the Relic Reward window off screen.
 pub(crate) fn park_reward(app: &tauri::AppHandle) {
     let _ = release(app, RELIC_REWARD);
 }
@@ -571,19 +524,6 @@ pub(crate) fn park_reward(app: &tauri::AppHandle) {
 /// Takes the Relic Pick window off screen.
 pub(crate) fn park_relic_pick(app: &tauri::AppHandle) -> Result<(), String> {
     release(app, RELIC_PICK)
-}
-
-/// Takes the Relic Pick window off screen when its Settings preview ends.
-#[tauri::command]
-pub(crate) fn park_relic_pick_window(app: tauri::AppHandle) -> Result<(), String> {
-    park_relic_pick(&app)
-}
-
-/// Takes the riven window off screen: its close button and the end of its
-/// Settings preview.
-#[tauri::command]
-pub(crate) fn hide_riven_window(app: tauri::AppHandle) -> Result<(), String> {
-    release(&app, RIVEN)
 }
 
 /// Whether an overlay window is on screen.

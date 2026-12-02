@@ -488,8 +488,7 @@ fn overlay_source(overlay: Overlay) -> hexdesk_diag::Source {
 }
 
 /// Reports that the player closed an overlay with its close button.
-#[tauri::command]
-pub(crate) fn overlay_closed() {
+pub(crate) fn closed_by_player() {
     send(Input::DismissTestingFeedback);
     send(Input::Signals(vec![Signal::hide(
         now(),
@@ -520,48 +519,29 @@ fn ask<T>(input: impl FnOnce(Sender<Result<T, String>>) -> Input) -> Result<T, S
         .map_err(|_| "the overlay runtime did not answer".to_string())?
 }
 
-/// How many reported testing flows wait for an export.
-#[tauri::command]
-pub(crate) fn test_report_flows() -> usize {
-    crate::runtime::testing::kept()
-}
-
 /// Writes every reported testing flow into one zip in Downloads and returns
-/// its path. Runs off the main thread, since writing the zip takes a moment.
-#[tauri::command]
-pub(crate) async fn export_test_report() -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(|| ask(Input::ExportTestReport))
-        .await
-        .map_err(|error| error.to_string())?
+/// its path. Blocks until the runtime thread has written it.
+pub(crate) fn export_test_report() -> Result<String, String> {
+    ask(Input::ExportTestReport)
 }
 
-/// Removes every reported testing flow without writing a report.
-#[tauri::command]
-pub(crate) async fn discard_test_report() -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(|| ask(Input::DiscardTestReport))
-        .await
-        .map_err(|error| error.to_string())?
+/// Removes every reported testing flow without writing a report. Blocks
+/// until the runtime thread has removed them.
+pub(crate) fn discard_test_report() -> Result<(), String> {
+    ask(Input::DiscardTestReport)
 }
 
 /// Runs a riven check: "Check Riven" in the app and "New roll" in the
 /// overlay.
-#[tauri::command]
 pub(crate) fn check_riven() {
     send(Input::RivenCheck);
-}
-
-/// Places and shows the riven window for the Settings preview.
-#[tauri::command]
-pub(crate) async fn show_riven_window(app: tauri::AppHandle) -> Result<(), String> {
-    window::off_main(move || window::show_riven(&app)).await
 }
 
 /// Reports that an overlay window drew a view: its overlay name
 /// ("relic_pick"), the view number it was sent and a one-line summary of
 /// what it shows.
-#[tauri::command]
-pub(crate) fn overlay_rendered(overlay: String, view: u64, summary: String) {
-    let overlay = match overlay.as_str() {
+pub(crate) fn rendered(overlay: &str, view: u64, summary: String) {
+    let overlay = match overlay {
         "relic_pick" => Overlay::RelicPick,
         "relic_reward" => Overlay::RelicReward,
         "riven" => Overlay::Riven,

@@ -595,16 +595,6 @@ pub(super) fn hide(app: &tauri::AppHandle) {
     let _ = app.emit(events::RELIC_REWARDS, serde_json::Value::Null);
 }
 
-/// Takes the last reward cards sent to the overlay. The overlay asks on
-/// mount, so cards sent before it listened are not lost
-/// (`src/frontend/src/screens/overlays/RelicRewardOverlay.tsx`).
-#[tauri::command]
-pub(crate) fn get_pending_relic_rewards(
-    state: tauri::State<'_, AppState>,
-) -> Option<serde_json::Value> {
-    state.overlays.pending_rewards.lock().ok()?.take()
-}
-
 impl Runtime {
     pub(super) fn reward_ready(&mut self, visit: VisitId, result: RewardResult) {
         let _guard = self.op(visit).entered();

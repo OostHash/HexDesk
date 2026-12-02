@@ -27,36 +27,6 @@ pub(crate) fn poke_scan(state: State<AppState>) {
 }
 
 #[tauri::command]
-pub(crate) fn set_relic_pick_enabled(state: State<AppState>, enabled: bool) {
-    state.overlays.relic_pick.store(enabled, Ordering::SeqCst);
-    crate::runtime::overlays::sync_switches(&state);
-}
-
-#[tauri::command]
-pub(crate) fn set_relic_reward_enabled(state: State<AppState>, enabled: bool) {
-    state.overlays.relic_reward.store(enabled, Ordering::SeqCst);
-    crate::runtime::overlays::sync_switches(&state);
-}
-
-#[tauri::command]
-pub(crate) fn set_overlay_manual(state: State<AppState>, enabled: bool) {
-    state.overlays.manual.store(enabled, Ordering::SeqCst);
-    crate::runtime::overlays::sync_switches(&state);
-}
-
-#[tauri::command]
-pub(crate) fn set_riven_enabled(state: State<AppState>, enabled: bool) {
-    state.overlays.riven.store(enabled, Ordering::SeqCst);
-    crate::runtime::overlays::sync_switches(&state);
-}
-
-#[tauri::command]
-pub(crate) fn set_overlays_enabled(state: State<AppState>, enabled: bool) {
-    state.overlays.enabled.store(enabled, Ordering::SeqCst);
-    crate::runtime::overlays::sync_switches(&state);
-}
-
-#[tauri::command]
 pub(crate) fn get_monitor_status(state: State<AppState>) -> bool {
     state.inventory.active.load(Ordering::SeqCst)
 }

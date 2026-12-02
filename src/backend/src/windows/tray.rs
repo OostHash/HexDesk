@@ -184,12 +184,6 @@ fn quit(app: &AppHandle) {
     });
 }
 
-/// Hides the main window in the tray; for "On close" set to Minimize to tray.
-#[tauri::command]
-pub(crate) fn hide_main_window(app: AppHandle) {
-    hide_main(&app);
-}
-
 /// Hides the main window in the tray when it was minimized and "On minimize"
 /// is set to Tray.
 pub(crate) fn on_main_resized(app: &AppHandle) {

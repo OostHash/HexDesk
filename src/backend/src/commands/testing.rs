@@ -1,41 +1,32 @@
-//! Diagnostic capture command adapters.
-
-use hexdesk_diag::{DiagError, Kind, Source};
+//! Screen-reading test commands: the answer keys and the test report.
 
 use crate::runtime;
 
-/// Turns saving the read areas on or off.
+/// Sets the keys that answer the testing prompt.
 #[tauri::command]
-pub(crate) fn set_overlay_areas(enabled: bool) {
-    runtime::captures::set_areas(enabled);
+pub(crate) fn set_testing_keys(correct: u32, wrong: u32) -> Result<(), String> {
+    runtime::input::set_testing_keys(correct, wrong)
 }
 
-/// Turns saving overlay-window screenshots on or off.
+/// How many reported testing flows wait for an export.
 #[tauri::command]
-pub(crate) fn set_overlay_screenshot(enabled: bool) {
-    runtime::captures::set_screenshots(enabled);
+pub(crate) fn test_report_flows() -> usize {
+    runtime::testing::kept()
 }
 
-/// Turns saving what overlay-key OCR reads on screen on or off.
+/// Writes every reported testing flow into one zip in Downloads and returns
+/// its path. Runs off the main thread, since writing the zip takes a moment.
 #[tauri::command]
-pub(crate) fn set_overlay_key_capture(enabled: bool) {
-    runtime::captures::set_enabled(enabled);
+pub(crate) async fn export_test_report() -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(runtime::overlays::export_test_report)
+        .await
+        .map_err(|error| error.to_string())?
 }
 
-/// Returns a saved capture as raw BMP bytes for the activity console.
+/// Removes every reported testing flow without writing a report.
 #[tauri::command]
-pub(crate) fn get_capture(name: String) -> Result<tauri::ipc::Response, DiagError> {
-    if !hexdesk_capture::valid_capture_name(&name) {
-        return Err(
-            DiagError::new(Source::Overlay, Kind::Invalid, "Not a capture file name")
-                .with("file", &name),
-        );
-    }
-    runtime::captures::read(&name)
-        .map(tauri::ipc::Response::new)
-        .map_err(|error| {
-            DiagError::new(Source::Overlay, Kind::NotFound, "Screen capture not found")
-                .with("file", &name)
-                .caused_by(&error)
-        })
+pub(crate) async fn discard_test_report() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(runtime::overlays::discard_test_report)
+        .await
+        .map_err(|error| error.to_string())?
 }
