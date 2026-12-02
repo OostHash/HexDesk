@@ -13,11 +13,10 @@ use hexdesk_player::PlayerState;
 
 use super::scan_state::{load_scan_state, save_scan_state, scan_state_path, STALE_CACHE_FILES};
 use super::unmatched::log_unmatched_paths;
-use super::{self as observation, memory, BlobStatusPayload, InventoryUpdate, MonitorCatalog};
+use super::{self as observation, memory, BlobStatusPayload, InventoryUpdate, ScanCatalog};
 
-/// Shared state needed by the blob capture thread, extracted from AppState
-/// to keep the clone list at the spawn site manageable.
-pub(crate) struct BlobCaptureDeps {
+/// The shared state the scan thread works on, taken from the app state.
+pub(crate) struct Deps {
     pub app: tauri::AppHandle,
     pub flag: Arc<AtomicBool>,
     pub db_path: std::path::PathBuf,
@@ -32,14 +31,14 @@ pub(crate) struct BlobCaptureDeps {
     pub blob_tx: Sender<hexdesk_blob::BlobRead>,
 }
 
-/// Spawn the blob-capture thread.
+/// Starts the scan thread.
 ///
 /// This thread is responsible for:
 /// - Capturing memory blobs every 10s when the game is active
 /// - Processing incoming blobs via the channel and updating shared state
 /// - Emitting inventory-update events to the UI
-pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: MonitorCatalog) {
-    let BlobCaptureDeps {
+pub(crate) fn spawn(deps: Deps, catalog: ScanCatalog) {
+    let Deps {
         app,
         flag,
         db_path,
@@ -53,7 +52,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: MonitorC
         blob_tx,
     } = deps;
 
-    let MonitorCatalog {
+    let ScanCatalog {
         path_to_name,
         crafting_names,
         path_to_category,
@@ -85,7 +84,7 @@ pub(crate) fn spawn_blob_capture_thread(deps: BlobCaptureDeps, catalog: MonitorC
         let mut scan_state = load_scan_state(&scan_state_path);
         let mut last_unread_keys: Vec<String> = Vec::new();
 
-        let startup = observation::init_monitor_startup_state(
+        let startup = observation::scan_start(
             &shared_quantities,
             &shared_mods,
             &inventory_state_cache_path,

@@ -181,7 +181,9 @@ pub(crate) struct InventoryUpdate {
     pub player_name: Option<String>,
 }
 
-pub(crate) struct MonitorCatalog {
+/// The catalogue facts a scan needs to name, group and alias the game paths
+/// it reads.
+pub(crate) struct ScanCatalog {
     pub path_to_name: HashMap<String, String>,
     pub crafting_names: HashMap<String, String>,
     pub path_to_category: HashMap<String, String>,
@@ -191,7 +193,9 @@ pub(crate) struct MonitorCatalog {
     pub path_aliases: HashMap<String, String>,
 }
 
-pub(crate) struct MonitorStartupState {
+/// What the scan loop starts from: the counts and player details of the
+/// last run.
+pub(crate) struct ScanStart {
     pub known: HashMap<String, i64>,
     pub prev_mods: HashMap<String, hexdesk_blob::ModCount>,
     pub unique_stable: HashMap<String, u8>,
@@ -212,14 +216,14 @@ pub(crate) fn start(app: &tauri::AppHandle, state: &AppState) -> Result<(), Stri
 
     let catalog = {
         let catalogue = state.catalogue.current();
-        build_monitor_catalog(&catalogue.items, &state.catalogue.corrections)
+        scan_catalog(&catalogue.items, &state.catalogue.corrections)
     };
 
     let flag = state.inventory.active.clone();
     let (blob_tx, blob_rx) = std::sync::mpsc::channel::<hexdesk_blob::BlobRead>();
 
-    worker::spawn_blob_capture_thread(
-        worker::BlobCaptureDeps {
+    worker::spawn(
+        worker::Deps {
             app: app.clone(),
             flag: flag.clone(),
             db_path: state.db_path.clone(),
@@ -240,10 +244,11 @@ pub(crate) fn start(app: &tauri::AppHandle, state: &AppState) -> Result<(), Stri
     Ok(())
 }
 
-pub(crate) fn build_monitor_catalog(
+/// The [`ScanCatalog`] of `wfcd_items` with the user's `corrections`.
+pub(crate) fn scan_catalog(
     wfcd_items: &[hexdesk_catalogue::WfcdItem],
     corrections: &HashMap<String, CorrectionEntry>,
-) -> MonitorCatalog {
+) -> ScanCatalog {
     let mut crafting_names: HashMap<String, String> = wfcd_items
         .iter()
         .map(|item| (item.unique_name.clone(), item.name.clone()))
@@ -332,7 +337,7 @@ pub(crate) fn build_monitor_catalog(
     }
     alias_excluded.extend(ignored_paths.iter().cloned());
 
-    MonitorCatalog {
+    ScanCatalog {
         path_to_name,
         crafting_names,
         path_to_category,
@@ -356,11 +361,12 @@ fn ranked_mods(player: &PlayerState) -> HashMap<String, hexdesk_blob::ModCount> 
         .collect()
 }
 
-pub(crate) fn init_monitor_startup_state(
+/// The [`ScanStart`] from the shared counts and the stored player state.
+pub(crate) fn scan_start(
     shared_quantities: &std::sync::Arc<std::sync::Mutex<HashMap<String, i64>>>,
     shared_mods: &std::sync::Arc<std::sync::Mutex<HashMap<String, hexdesk_blob::ModCount>>>,
     inventory_state_cache_path: &std::path::Path,
-) -> MonitorStartupState {
+) -> ScanStart {
     let mut known = shared_quantities
         .lock()
         .unwrap_or_else(|error| error.into_inner())
@@ -436,7 +442,7 @@ pub(crate) fn init_monitor_startup_state(
         unique_stable.remove(suit);
     }
 
-    MonitorStartupState {
+    ScanStart {
         known,
         prev_mods,
         unique_stable,

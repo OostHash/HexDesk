@@ -8,6 +8,7 @@ use tauri::State;
 use crate::app::state::AppState;
 use crate::runtime;
 
+/// Starts the inventory scan loop.
 #[tauri::command]
 pub(crate) async fn start_monitor(
     app: tauri::AppHandle,
@@ -16,16 +17,19 @@ pub(crate) async fn start_monitor(
     runtime::observation::start(&app, state.inner())
 }
 
+/// Stops the inventory scan loop.
 #[tauri::command]
 pub(crate) fn stop_monitor(state: State<AppState>) {
     state.inventory.active.store(false, Ordering::SeqCst);
 }
 
+/// Asks the game-presence supervisor to look for the game now.
 #[tauri::command]
 pub(crate) fn poke_scan(state: State<AppState>) {
     state.game.look_now.store(true, Ordering::SeqCst);
 }
 
+/// Whether the inventory scan loop runs.
 #[tauri::command]
 pub(crate) fn get_monitor_status(state: State<AppState>) -> bool {
     state.inventory.active.load(Ordering::SeqCst)
