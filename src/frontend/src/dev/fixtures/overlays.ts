@@ -142,6 +142,7 @@ export const overlayFixtures = {
   check_riven: noResult(),
   show_riven_window: noResult(),
   log_relic_fe: noResult<{ msg: string }>(),
+  log_refused_link: noResult<{ link: string; reason: string }>(),
   show_relic_pick_window: noResult(),
   park_relic_pick_window: noResult(),
   show_overlay_status_window: noResult(),

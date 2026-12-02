@@ -56,6 +56,17 @@ pub(crate) fn log_relic_fe(msg: String) {
     hexdesk_diag::debug!(overlay, window_message = %msg, "Overlay window reported");
 }
 
+/// The most characters of a refused link that reach the log.
+const REFUSED_LINK_CHARS: usize = 200;
+
+/// A link the frontend did not open, and why. The link can come from
+/// downloaded data, so only its start is logged.
+#[tauri::command]
+pub(crate) fn log_refused_link(link: String, reason: String) {
+    let link: String = link.chars().take(REFUSED_LINK_CHARS).collect();
+    hexdesk_diag::warn!(app, link = %link, reason = %reason, "Link not opened");
+}
+
 /// Creates the diagnostics zip with the chosen parts (all when `parts` is
 /// absent) and returns its full path.
 #[tauri::command]
