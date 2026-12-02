@@ -22,13 +22,13 @@ type Refresh = fn(&AppHandle, bool) -> Result<(), String>;
 /// The function that refreshes `task`; `force` asks it to ignore its ETag.
 fn refresh_of(task: Task) -> Refresh {
     match task {
-        Task::Worldstate => crate::runtime::worldstate::refresh_worldstate,
-        Task::WorldstateNames => crate::runtime::worldstate::refresh_worldstate_names,
+        Task::Worldstate => crate::runtime::worldstate::refresh,
+        Task::WorldstateNames => crate::runtime::worldstate::refresh_names,
         Task::News => crate::runtime::worldstate::refresh_news,
         Task::BulkPrices => crate::runtime::market::bulk::refresh,
-        Task::Catalogue => crate::runtime::catalogue::refresh_catalogue,
+        Task::Catalogue => crate::runtime::catalogue::refresh,
         Task::MarketItems => crate::runtime::market::items::refresh,
-        Task::RivenDb => crate::runtime::rivens::refresh_riven_db_task,
+        Task::RivenDb => crate::runtime::rivens::refresh,
         Task::MarketTop => crate::runtime::market::top::refresh,
     }
 }

@@ -10,7 +10,7 @@ pub(crate) async fn fetch_item_list(
     force: Option<bool>,
 ) -> Result<usize, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        catalogue_runtime::refresh_for_command(&app, force.unwrap_or(false))
+        catalogue_runtime::refresh_now(&app, force.unwrap_or(false))
     })
     .await
     .map_err(|error| error.to_string())?

@@ -81,7 +81,7 @@ fn fetch_tabs() -> Result<HashMap<u64, String>, String> {
 
 /// Fetches the whole database, and stores and publishes it only when every
 /// tab loaded and lists weapons. Otherwise the published database stays.
-pub(crate) fn refresh(app: &tauri::AppHandle) -> Result<usize, String> {
+pub(crate) fn refresh_now(app: &tauri::AppHandle) -> Result<usize, String> {
     let state = app.state::<AppState>();
     let had_data = !database().is_empty();
     let fetched = fetch_tabs().and_then(|tabs| Database::from_tabs(&tabs).map(|db| (tabs, db)));
@@ -125,8 +125,8 @@ pub(crate) fn refresh(app: &tauri::AppHandle) -> Result<usize, String> {
 
 /// Daily: fetches the database. A failure is retried through the task's
 /// backoff.
-pub fn refresh_riven_db_task(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
-    refresh(app).map(|_| ())
+pub(crate) fn refresh(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
+    refresh_now(app).map(|_| ())
 }
 
 /// The roll rated against the weapon's recommendations; None when the weapon

@@ -361,7 +361,8 @@ struct RefreshOutcome {
     changed: bool,
 }
 
-fn refresh(app: &tauri::AppHandle, force: bool) -> Result<RefreshOutcome, String> {
+/// Fetches the sources and publishes a new catalogue when they changed.
+fn rebuild(app: &tauri::AppHandle, force: bool) -> Result<RefreshOutcome, String> {
     let state = app.state::<AppState>();
     let fetched = fetch_items(None, force);
     report_status(&state, &fetched);
@@ -382,22 +383,24 @@ fn refresh(app: &tauri::AppHandle, force: bool) -> Result<RefreshOutcome, String
     })
 }
 
-pub(crate) fn refresh_for_command(app: &tauri::AppHandle, force: bool) -> Result<usize, String> {
+/// Rebuilds the catalogue now, for the command. An incomplete catalogue is
+/// rebuilt whatever its ETags say. Returns the number of items.
+pub(crate) fn refresh_now(app: &tauri::AppHandle, force: bool) -> Result<usize, String> {
     let force = {
         let state = app.state::<AppState>();
         force || is_incomplete(&state.catalogue.current())
     };
-    refresh(app, force).map(|outcome| outcome.count)
+    rebuild(app, force).map(|outcome| outcome.count)
 }
 
 /// Daily pass for long-running sessions. The launch probe belongs to the
 /// frontend, so the refresh supervisor holds this task back for one interval.
-pub(crate) fn refresh_catalogue(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
+pub(crate) fn refresh(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
     let force = {
         let state = app.state::<AppState>();
         force || !state.catalogue.path.exists()
     };
-    let outcome = refresh(app, force)?;
+    let outcome = rebuild(app, force)?;
     if outcome.changed {
         info!(items = outcome.count, "catalogue refreshed in background");
     }

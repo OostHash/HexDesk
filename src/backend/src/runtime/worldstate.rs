@@ -101,7 +101,7 @@ fn get_conditional(url: &str, etag: Option<&str>) -> Result<Fetched<String>, Str
 }
 
 /// Every 55 s: fetches the worldstate and publishes it when it is one.
-pub fn refresh_worldstate(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
+pub(crate) fn refresh(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
     let had_data = state.worldstate.raw().is_some();
     let raw = match get_json::<Value>(
@@ -126,7 +126,7 @@ pub fn refresh_worldstate(app: &tauri::AppHandle, _force: bool) -> Result<(), St
 }
 
 /// Every 30 minutes: fetches the Steam news and publishes it.
-pub fn refresh_news(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
+pub(crate) fn refresh_news(app: &tauri::AppHandle, _force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
     let had_data = state.worldstate.news().is_some();
     let answer = match get_json::<Value>(&hexdesk_worldstate::api::news().url, NEWS_TIMEOUT) {
@@ -185,7 +185,7 @@ fn fetch_names_file(
 /// Daily: fetches the language and node names when they changed, stores them
 /// and publishes them. A failure is retried through the task's backoff, so
 /// missing names are fetched again within minutes.
-pub fn refresh_worldstate_names(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
+pub(crate) fn refresh_names(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
     let dir = crate::app::paths::cache_dir();
     let have_all = !state.worldstate.names().is_incomplete();

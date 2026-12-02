@@ -83,7 +83,7 @@ pub(crate) fn get_riven_weapons() -> Vec<String> {
 /// misses a tab keeps the current database and fails.
 #[tauri::command]
 pub(crate) async fn reload_riven_database(app: tauri::AppHandle) -> Result<usize, String> {
-    tauri::async_runtime::spawn_blocking(move || crate::runtime::rivens::refresh(&app))
+    tauri::async_runtime::spawn_blocking(move || crate::runtime::rivens::refresh_now(&app))
         .await
         .map_err(|e| e.to_string())?
 }
