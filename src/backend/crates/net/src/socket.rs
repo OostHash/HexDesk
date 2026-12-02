@@ -4,6 +4,7 @@ use std::net::{TcpStream, ToSocketAddrs};
 use std::time::Duration;
 
 use tungstenite::client::IntoClientRequest;
+use tungstenite::protocol::WebSocketConfig;
 use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Message, WebSocket};
 
@@ -20,8 +21,14 @@ pub struct Socket {
 impl Socket {
     /// Opens a connection to a `ws://` or `wss://` URL with the given user
     /// agent. Some servers refuse the upgrade without one, and the
-    /// WebSocket library sends none by default.
-    pub(crate) fn open(url: &str, user_agent: &str, timeout: Duration) -> Result<Socket, NetError> {
+    /// WebSocket library sends none by default. Messages and frames larger
+    /// than `max_message_bytes` are refused.
+    pub(crate) fn open(
+        url: &str,
+        user_agent: &str,
+        timeout: Duration,
+        max_message_bytes: u64,
+    ) -> Result<Socket, NetError> {
         let fail = |step: &str, e: &dyn std::fmt::Display| NetError::Transport {
             url: strip_query(url).to_string(),
             message: format!("{step}: {e}"),
@@ -63,8 +70,12 @@ impl Socket {
         tcp.set_read_timeout(Some(timeout)).ok();
         tcp.set_write_timeout(Some(timeout)).ok();
 
-        let (ws, _) =
-            tungstenite::client_tls(request, tcp).map_err(|e| fail("handshake failed", &e))?;
+        let max = usize::try_from(max_message_bytes).unwrap_or(usize::MAX);
+        let config = WebSocketConfig::default()
+            .max_message_size(Some(max))
+            .max_frame_size(Some(max));
+        let (ws, _) = tungstenite::client_tls_with_config(request, tcp, Some(config), None)
+            .map_err(|e| fail("handshake failed", &e))?;
         Ok(Socket {
             url: strip_query(url).to_string(),
             ws,

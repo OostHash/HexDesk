@@ -1,6 +1,30 @@
 //! The requests the worldstate is built from.
 
-use hexdesk_model::Request;
+use hexdesk_model::{Request, SourcePolicy, MIB};
+
+/// Where the worldstate requests may go and how much each may send.
+pub fn source_policies() -> Vec<SourcePolicy> {
+    vec![
+        SourcePolicy::new(
+            "worldstate",
+            "api.warframe.com",
+            Some("/cdn/worldState.php"),
+            8 * MIB,
+        ),
+        SourcePolicy::new(
+            "WFCD worldstate data",
+            "raw.githubusercontent.com",
+            Some("/WFCD/warframe-worldstate-data/"),
+            8 * MIB,
+        ),
+        SourcePolicy::new(
+            "Steam news",
+            "api.steampowered.com",
+            Some("/ISteamNews/"),
+            MIB,
+        ),
+    ]
+}
 
 /// The worldstate DE publishes for the game.
 pub fn worldstate() -> Request {
@@ -26,4 +50,21 @@ pub fn news() -> Request {
     Request::get(
         "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=230410&count=10&maxlength=500&format=json",
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_worldstate_url_has_a_source_policy() {
+        let policies = source_policies();
+        for request in [worldstate(), languages(), sol_nodes(), news()] {
+            assert!(
+                policies.iter().any(|p| p.covers(&request.url)),
+                "{}",
+                request.url
+            );
+        }
+    }
 }

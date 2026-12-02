@@ -66,6 +66,45 @@ const DUCAT_EXCEPTIONS_URL: &str =
     "https://raw.githubusercontent.com/OostHash/HexDeskPricing/main/ducat_exceptions.json";
 
 /// Names of the sources that are not a WFCD item category.
+/// Where the catalogue sources may come from and how much each may send. The
+/// largest file, the WFCD `Mods.json`, is about 6 MB.
+pub fn source_policies() -> Vec<hexdesk_model::SourcePolicy> {
+    use hexdesk_model::{SourcePolicy, MIB};
+    const RAW: &str = "raw.githubusercontent.com";
+    vec![
+        SourcePolicy::new(
+            "WFCD warframe-items",
+            RAW,
+            Some("/WFCD/warframe-items/"),
+            32 * MIB,
+        ),
+        SourcePolicy::new(
+            "WFCD drop data",
+            RAW,
+            Some("/WFCD/warframe-drop-data/"),
+            8 * MIB,
+        ),
+        SourcePolicy::new(
+            "Public Export Plus",
+            RAW,
+            Some("/calamity-inc/warframe-public-export-plus/"),
+            32 * MIB,
+        ),
+        SourcePolicy::new(
+            "HexDeskPricing ducat exceptions",
+            RAW,
+            Some("/OostHash/HexDeskPricing/main/ducat_exceptions.json"),
+            MIB,
+        ),
+        SourcePolicy::new(
+            "Warframe Wiki",
+            "wiki.warframe.com",
+            Some("/api.php"),
+            16 * MIB,
+        ),
+    ]
+}
+
 pub const EXPORT_RECIPES: &str = "ExportRecipes";
 pub const EXPORT_RESOURCES: &str = "ExportResources";
 pub const DICT_EN: &str = "dict_en";
@@ -109,4 +148,28 @@ pub fn sources() -> Vec<Source> {
     specs.push(extra(SYNDICATES, &[SYNDICATES_URL]));
     specs.push(extra(DUCAT_EXCEPTIONS, &[DUCAT_EXCEPTIONS_URL]));
     specs
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_catalogue_url_has_a_source_policy() {
+        let policies = source_policies();
+        let mut urls: Vec<String> = CATEGORIES
+            .iter()
+            .map(|name| format!("{CATEGORY_BASE}{name}.json"))
+            .collect();
+        urls.extend(RECIPES_URLS.iter().map(|url| url.to_string()));
+        urls.extend(RESOURCES_URLS.iter().map(|url| url.to_string()));
+        urls.extend(DICT_EN_URLS.iter().map(|url| url.to_string()));
+        urls.push(SYNDICATES_URL.to_string());
+        urls.push(DUCAT_EXCEPTIONS_URL.to_string());
+        urls.push(wiki::VOID_MODULE_URL.to_string());
+        urls.push(wiki::BY_RELIC_URL.to_string());
+        for url in urls {
+            assert!(policies.iter().any(|p| p.covers(&url)), "{url}");
+        }
+    }
 }

@@ -158,19 +158,19 @@ pub(super) fn market_error(what: &str, e: HttpError) -> DiagError {
         }
         HttpError::Transport { url, error } => {
             let text = error.to_string();
-            let kind = if matches!(error, hexdesk_net::NetError::Timeout { .. }) {
-                Kind::Timeout
-            } else {
-                Kind::Network
+            let (kind, reason) = match error {
+                hexdesk_net::NetError::Timeout { .. } => {
+                    (Kind::Timeout, "no answer from warframe.market")
+                }
+                hexdesk_net::NetError::Refused { .. } => {
+                    (Kind::Blocked, "refused by its source policy")
+                }
+                _ => (Kind::Network, "no answer from warframe.market"),
             };
-            DiagError::new(
-                Source::Market,
-                kind,
-                format!("{what}: no answer from warframe.market"),
-            )
-            .with("transport", transport_kind(&error))
-            .with("url", url)
-            .caused_by_text(text)
+            DiagError::new(Source::Market, kind, format!("{what}: {reason}"))
+                .with("transport", transport_kind(&error))
+                .with("url", url)
+                .caused_by_text(text)
         }
     }
 }
@@ -182,6 +182,7 @@ pub(super) fn transport_kind(error: &hexdesk_net::NetError) -> &'static str {
         hexdesk_net::NetError::Transport { .. } => "Connection",
         hexdesk_net::NetError::BodyTooLarge { .. } => "BodyTooLarge",
         hexdesk_net::NetError::Invalid { .. } => "Invalid",
+        hexdesk_net::NetError::Refused { .. } => "Refused",
     }
 }
 

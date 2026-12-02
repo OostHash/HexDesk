@@ -21,6 +21,6 @@ mod text;
 
 pub use fetch::Fetched;
 pub use frame::{bgra_to_bmp, bmp_to_rgb, Frame, Rect};
-pub use http::{Method, RateLimit, Request, Response};
+pub use http::{host_and_path, Method, RateLimit, Request, Response, SourcePolicy, MIB};
 pub use item::{ItemId, ItemIndex, MarketSlug, NameMatch, PathMatch};
 pub use text::{Line, TextRead, Word};

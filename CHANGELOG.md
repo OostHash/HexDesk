@@ -9,6 +9,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- HexDesk only downloads from the sources it knows, and only over HTTPS. A
+  redirect to an unknown site or away from HTTPS is refused, and each source
+  has its own size limit, so a broken or hostile answer cannot fill memory
+  or come from somewhere else.
 - Relics, the planner, Prime Sets and the item window take their relic
   rewards from the item catalogue instead of a separate download, and match
   each reward to its item directly instead of by name. The Data panel shows

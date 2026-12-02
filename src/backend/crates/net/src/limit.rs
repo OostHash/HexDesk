@@ -92,15 +92,7 @@ impl Limits {
     }
 }
 
-/// The host (without port or credentials) and the path of an absolute URL.
-pub(crate) fn split_url(url: &str) -> (&str, &str) {
-    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
-    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-    let (authority, tail) = rest.split_at(end);
-    let path = tail.split(['?', '#']).next().unwrap_or("");
-    let host = authority.rsplit_once('@').map_or(authority, |(_, h)| h);
-    (host.split(':').next().unwrap_or(host), path)
-}
+pub(crate) use hexdesk_model::host_and_path as split_url;
 
 #[cfg(test)]
 mod tests {
