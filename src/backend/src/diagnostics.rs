@@ -39,7 +39,7 @@ pub(crate) fn get_recent_logs(limit: Option<usize>) -> Vec<Entry> {
 /// a report, while keeping logging active and leaving every setting unchanged.
 #[tauri::command]
 pub(crate) fn remove_logs() -> Result<(), String> {
-    crate::captures::remove_all()?;
+    crate::runtime::captures::remove_all()?;
     crate::overlays::remove_testing_data()?;
     let files = crate::app::logging::clear()?;
     info!(app, files, "Diagnostic logs and captures removed");

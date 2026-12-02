@@ -117,7 +117,7 @@ pub(super) fn read(app: tauri::AppHandle, visit: VisitId, wait_for_render: bool,
 /// One read of the relic list, logged with the era line OCR returned and,
 /// when captures are on, the picture and the OCR result.
 fn read_once(visit: VisitId, attempt: u32) -> Option<(&'static str, ScreenRead, Option<Screen>)> {
-    let list = match hexdesk_capture::read_relic_list(crate::captures::save_areas) {
+    let list = match hexdesk_capture::read_relic_list(crate::runtime::captures::save_areas) {
         Ok(list) => list,
         Err(reason) => {
             hexdesk_diag::info!(
@@ -146,8 +146,8 @@ fn read_once(visit: VisitId, attempt: u32) -> Option<(&'static str, ScreenRead, 
         &list.image,
         &list.read,
     );
-    let capture = if crate::captures::enabled() {
-        crate::captures::save_read("relic-list", &list.image, &list.read)
+    let capture = if crate::runtime::captures::enabled() {
+        crate::runtime::captures::save_read("relic-list", &list.image, &list.read)
     } else {
         None
     };

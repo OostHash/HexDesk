@@ -1,5 +1,6 @@
 //! Long-running services that the application starts and supervises.
 
+pub(crate) mod captures;
 pub(crate) mod catalogue;
 pub(crate) mod game;
 pub(crate) mod input;

@@ -11,5 +11,6 @@ pub(crate) mod rivens;
 pub(crate) mod settings;
 pub(crate) mod stats;
 pub(crate) mod system;
+pub(crate) mod testing;
 pub(crate) mod trades;
 pub(crate) mod worldstate;

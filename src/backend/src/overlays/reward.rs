@@ -612,7 +612,7 @@ pub(crate) async fn capture_reward_items(
     tauri::async_runtime::spawn_blocking(move || {
         let started = std::time::Instant::now();
         let (frame, info) =
-            hexdesk_capture::capture_warframe_reward_area(crate::captures::save_areas)?;
+            hexdesk_capture::capture_warframe_reward_area(crate::runtime::captures::save_areas)?;
         let capture_ms = started.elapsed().as_millis() as u64;
         let bmp = frame.to_bmp();
         let read = hexdesk_capture::recognize_for(
@@ -626,8 +626,8 @@ pub(crate) async fn capture_reward_items(
             crate::testing::save_read(visit, hexdesk_overlays::Overlay::RelicReward, &bmp, read);
         }
         let saved = match &read {
-            Ok(read) if crate::captures::enabled() => {
-                crate::captures::save_read("relic-reward", &bmp, read)
+            Ok(read) if crate::runtime::captures::enabled() => {
+                crate::runtime::captures::save_read("relic-reward", &bmp, read)
             }
             _ => None,
         };

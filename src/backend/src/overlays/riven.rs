@@ -49,8 +49,8 @@ async fn read_riven_card(visit: VisitId) -> Result<serde_json::Value, DiagError>
             })?;
             let (pixels, w, h) = px;
             let frame = hexdesk_capture::Frame::new(pixels.clone(), w, h);
-            if crate::captures::areas() {
-                crate::captures::save_areas(
+            if crate::runtime::captures::areas() {
+                crate::runtime::captures::save_areas(
                     "riven",
                     &frame,
                     &[

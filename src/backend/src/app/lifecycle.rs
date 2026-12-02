@@ -29,7 +29,7 @@ pub(crate) async fn factory_reset(
     // These folders can contain screenshots or diagnostic history. Remove
     // them through their owners so no in-flight capture or open log file can
     // recreate old data during the reset.
-    crate::captures::remove_all()?;
+    crate::runtime::captures::remove_all()?;
     crate::overlays::remove_testing_data()?;
     crate::app::logging::clear()?;
 

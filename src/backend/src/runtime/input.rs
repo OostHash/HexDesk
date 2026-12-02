@@ -182,7 +182,7 @@ fn on_key(app: &tauri::AppHandle, press: &str) {
     overlays::status(app, "Reading the game screen…");
     let read = match hexdesk_capture::read_screen_title(
         |text| screen_from_title(text).is_some(),
-        crate::captures::save_areas,
+        crate::runtime::captures::save_areas,
     ) {
         Ok(read) => read,
         Err(error) => {
@@ -206,8 +206,8 @@ fn on_key(app: &tauri::AppHandle, press: &str) {
             one_line(text)
         );
     }
-    if crate::captures::enabled() {
-        if let Some(file) = crate::captures::save("overlay-key", &read.image) {
+    if crate::runtime::captures::enabled() {
+        if let Some(file) = crate::runtime::captures::save("overlay-key", &read.image) {
             hexdesk_diag::info!(
                 overlay_key,
                 press,

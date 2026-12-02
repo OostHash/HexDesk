@@ -1,7 +1,6 @@
 mod app;
 #[cfg(test)]
 mod baseline_tests;
-mod captures;
 mod commands;
 mod diagnostics;
 mod image_cache;

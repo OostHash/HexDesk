@@ -770,7 +770,7 @@ impl Runtime {
                 visit
             }
         };
-        if crate::captures::screenshots() || crate::testing::capturing(visit) {
+        if crate::runtime::captures::screenshots() || crate::testing::capturing(visit) {
             screenshot(&self.app, overlay, visit, self.op(visit));
         }
     }
@@ -789,8 +789,8 @@ fn screenshot(app: &tauri::AppHandle, overlay: Overlay, visit: VisitId, op: Span
             let prefix = format!("screenshot-{}", overlay.name().replace('_', "-"));
             let bmp = frame.to_bmp();
             crate::testing::save_overlay_window(visit, overlay, &bmp);
-            if crate::captures::screenshots() {
-                if let Some(capture) = crate::captures::save(&prefix, &bmp) {
+            if crate::runtime::captures::screenshots() {
+                if let Some(capture) = crate::runtime::captures::save(&prefix, &bmp) {
                     info_for!(overlay, capture_ms, capture = %capture, "Overlay screenshot saved");
                 }
             }

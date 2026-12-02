@@ -9,7 +9,7 @@ pub(crate) mod setup;
 pub(crate) mod single_instance;
 pub(crate) mod state;
 
-use crate::{captures, commands, diagnostics, image_cache, overlays, windows};
+use crate::{commands, diagnostics, image_cache, overlays, windows};
 
 pub(crate) fn run() {
     // A second process must not touch files or windows owned by the active app.
@@ -128,7 +128,7 @@ pub(crate) fn run() {
             commands::observation::set_relic_pick_enabled,
             commands::observation::set_riven_enabled,
             commands::observation::set_overlay_manual,
-            captures::set_overlay_areas,
+            commands::testing::set_overlay_areas,
             commands::observation::set_relic_reward_enabled,
             commands::observation::set_overlays_enabled,
             commands::observation::get_monitor_status,
@@ -138,15 +138,15 @@ pub(crate) fn run() {
             windows::overlays::park_relic_pick_window,
             windows::overlays::show_overlay_status_window,
             commands::overlays::set_overlay_key,
-            commands::overlays::set_overlay_key_capture,
+            commands::testing::set_overlay_key_capture,
             commands::overlays::set_testing_keys,
             overlays::overlay_rendered,
             overlays::overlay_closed,
             overlays::check_riven,
             overlays::show_riven_window,
             commands::player::get_reward_cards,
-            captures::get_capture,
-            captures::set_overlay_screenshot,
+            commands::testing::get_capture,
+            commands::testing::set_overlay_screenshot,
             commands::items::get_relics,
             commands::items::get_prime_sets,
             commands::market::get_market_items,
