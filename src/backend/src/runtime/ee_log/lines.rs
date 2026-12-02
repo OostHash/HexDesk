@@ -1,5 +1,6 @@
-//! EE.log adapters that need the application: trade events, squad names,
-//! session relics and reward inventory updates.
+//! What EE.log lines mean for the app: trades, the account and squad names,
+//! session relics, rewards added to the inventory and warframe.market
+//! whispers.
 
 use std::sync::{Arc, Mutex};
 
@@ -13,11 +14,7 @@ use hexdesk_player::ee_log;
 
 /// Detect an in-game trade offer dialog and its completion from EE.log text and
 /// emit the trade event.
-pub(crate) fn handle_trade_completion(
-    app: &tauri::AppHandle,
-    buf: &str,
-    trade_buffer: &mut String,
-) {
+pub(crate) fn handle_trade(app: &tauri::AppHandle, buf: &str, trade_buffer: &mut String) {
     let (completed, trade) = ee_log::collect_trade_completion(buf, trade_buffer);
     if let Some(trade) = trade {
         info!(
@@ -49,7 +46,7 @@ pub(crate) fn handle_trade_completion(
 /// Adds the name to shared_squad_names (for OCR filtering) and
 /// `AppState.inventory.account_name` (for UI display). Safe to call with a single line
 /// or the full log contents.
-pub(crate) fn parse_logged_in_name(
+fn parse_logged_in_name(
     text: &str,
     squad_names: &Arc<Mutex<Vec<String>>>,
     app: &tauri::AppHandle,
@@ -79,7 +76,7 @@ fn apply_logged_in_name(
 }
 
 /// Seed local-player and squad names from bounded reads of the existing EE.log.
-pub(crate) fn seed_ee_log_names(
+pub(crate) fn seed_names(
     log_path: &std::path::Path,
     squad_names: &Arc<Mutex<Vec<String>>>,
     app: &tauri::AppHandle,
@@ -111,7 +108,7 @@ pub(crate) fn seed_ee_log_names(
 }
 
 /// Update the OCR name filter from newly appended EE.log lines.
-pub(crate) fn collect_ee_log_names(
+pub(crate) fn collect_names(
     text: &str,
     squad_names: &Arc<Mutex<Vec<String>>>,
     app: &tauri::AppHandle,
@@ -178,7 +175,7 @@ pub(crate) fn seed_session_relics(log_path: &std::path::Path, session_relics: &m
 }
 
 /// Apply the local player's EE.log reward before the next memory scan completes.
-pub(crate) fn apply_reward_inventory_update(app: &tauri::AppHandle, store_path: String) {
+pub(crate) fn apply_reward(app: &tauri::AppHandle, store_path: String) {
     let inv_path = hexdesk_model::ItemId::from_path(&store_path).to_string();
     let state: tauri::State<AppState> = app.state();
     let (old_qty, new_qty) = {
@@ -209,7 +206,7 @@ pub(crate) fn apply_reward_inventory_update(app: &tauri::AppHandle, store_path: 
 }
 
 /// Parse a warframe.market whisper from EE.log and emit it.
-pub(crate) fn parse_and_emit_wfm_whisper(app: &tauri::AppHandle, log_line: &str) {
+pub(crate) fn handle_whisper(app: &tauri::AppHandle, log_line: &str) {
     let parsed = whisper::whisper(log_line);
     let _ = app.emit(
         events::WFM_WHISPER,
