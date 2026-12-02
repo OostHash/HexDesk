@@ -13,6 +13,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   redirect to an unknown site or away from HTTPS is refused, and each source
   has its own size limit, so a broken or hostile answer cannot fill memory
   or come from somewhere else.
+- Item images are checked before they are saved: only whole PNG, JPEG and
+  WebP images of a sensible size are kept, under names that cannot reach
+  outside the image folder. A broken or wrong download never replaces an
+  image you already have, and only HexDesk itself can read the saved images.
 - Relics, the planner, Prime Sets and the item window take their relic
   rewards from the item catalogue instead of a separate download, and match
   each reward to its item directly instead of by name. The Data panel shows

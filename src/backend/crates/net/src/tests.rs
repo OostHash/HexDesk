@@ -536,3 +536,23 @@ fn a_socket_message_over_the_source_limit_is_refused() {
     let error = socket.read_text().unwrap_err();
     assert!(matches!(error, NetError::Transport { .. }), "{error:?}");
 }
+
+#[test]
+fn the_body_limit_counts_decompressed_bytes() {
+    use flate2::{write::GzEncoder, Compression};
+    // 1 MiB of zeros compresses to about a kilobyte.
+    let mut encoder = GzEncoder::new(Vec::new(), Compression::best());
+    encoder.write_all(&vec![0u8; MIB as usize]).unwrap();
+    let compressed = encoder.finish().unwrap();
+    assert!(compressed.len() < 16 * 1024);
+
+    let (url, _) = serve(vec![Answer {
+        headers: vec![("Content-Encoding", "gzip".to_string())],
+        body: compressed,
+        ..answer(200, "")
+    }]);
+    let error = policed(local_policy(64 * 1024))
+        .send(&Request::get(url))
+        .unwrap_err();
+    assert!(matches!(error, NetError::BodyTooLarge { .. }), "{error:?}");
+}

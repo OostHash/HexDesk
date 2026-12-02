@@ -31,6 +31,12 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
     }
 
     let img_cache_dir = app.state::<AppState>().images.dir.clone();
+    // The origin every window loads from: the dev server in development,
+    // Tauri's own scheme in a build. Only it may read the images' pixels.
+    let app_origin = app
+        .get_webview_window("main")
+        .and_then(|window| window.url().ok())
+        .map(|url| url.origin().ascii_serialization());
     let std_listener = std::net::TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
     let port = std_listener.local_addr().map_err(|e| e.to_string())?.port();
     *app.state::<AppState>().images.port.lock().unwrap() = port;
@@ -40,6 +46,7 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
             hexdesk_image::serve(
                 tokio_listener,
                 hexdesk_image::ImageCache::new(img_cache_dir),
+                app_origin,
             )
             .await;
         }
