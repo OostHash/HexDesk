@@ -88,7 +88,7 @@ static CREATING: Mutex<()> = Mutex::new(());
 
 fn game_is_running(app: &tauri::AppHandle) -> bool {
     app.try_state::<AppState>()
-        .is_some_and(|state| state.game_running.load(Ordering::SeqCst))
+        .is_some_and(|state| state.game.running.load(Ordering::SeqCst))
 }
 
 fn mark_ready(label: &str, ready: bool) {

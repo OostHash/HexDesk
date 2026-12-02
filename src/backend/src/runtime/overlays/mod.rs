@@ -14,9 +14,10 @@ pub(crate) mod reward;
 mod riven;
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::OnceLock;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use hexdesk_overlays::ee_log::LogEvent;
@@ -30,6 +31,21 @@ use tracing::Span;
 use crate::app::events;
 use crate::app::state::AppState;
 use crate::windows::overlays as window;
+
+/// Which overlays the player turned on, shared by the commands, the overlay
+/// key and the runtime.
+#[derive(Default)]
+pub(crate) struct Switches {
+    /// The master switch for every overlay.
+    pub enabled: Arc<AtomicBool>,
+    /// Overlays open only on the overlay key, not on their own.
+    pub manual: Arc<AtomicBool>,
+    pub relic_pick: Arc<AtomicBool>,
+    pub relic_reward: Arc<AtomicBool>,
+    pub riven: Arc<AtomicBool>,
+    /// Reward payload retained until its overlay reads it.
+    pub pending_rewards: Mutex<Option<serde_json::Value>>,
+}
 
 /// How long an overlay window has to confirm that it drew what it was sent.
 /// A window that was just shown again can take over a second to draw.
@@ -152,14 +168,14 @@ pub(crate) fn is_current(visit: VisitId) -> bool {
 
 /// Tells the runtime which overlays the settings turn on.
 pub(crate) fn sync_switches(state: &AppState) {
-    let overlays = state.overlays_enabled.load(Ordering::SeqCst);
-    let pick = state.relic_pick_overlay_enabled.load(Ordering::SeqCst);
+    let overlays = state.overlays.enabled.load(Ordering::SeqCst);
+    let pick = state.overlays.relic_pick.load(Ordering::SeqCst);
     send(Input::Switch(Overlay::RelicPick, overlays && pick));
-    let reward = state.relic_reward_overlay_enabled.load(Ordering::SeqCst);
+    let reward = state.overlays.relic_reward.load(Ordering::SeqCst);
     send(Input::Switch(Overlay::RelicReward, overlays && reward));
-    let riven = state.riven_overlay_enabled.load(Ordering::SeqCst);
+    let riven = state.overlays.riven.load(Ordering::SeqCst);
     send(Input::Switch(Overlay::Riven, overlays && riven));
-    send(Input::Manual(state.overlay_manual.load(Ordering::SeqCst)));
+    send(Input::Manual(state.overlays.manual.load(Ordering::SeqCst)));
 }
 
 /// Starts the runtime thread. Called once at startup.

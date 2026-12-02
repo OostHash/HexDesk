@@ -15,7 +15,7 @@ pub(crate) async fn fetch_worldstate(state: State<'_, AppState>) -> Result<Value
         .ok_or("The worldstate has not been loaded yet")?;
     let names = state.worldstate.names();
     let news = state.worldstate.news();
-    let catalogue = state.catalogue();
+    let catalogue = state.catalogue.current();
     tokio::task::spawn_blocking(move || {
         let catalog: std::collections::HashMap<String, String> = catalogue
             .items

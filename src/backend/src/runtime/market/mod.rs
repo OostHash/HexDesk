@@ -3,10 +3,10 @@
 
 pub(crate) mod client;
 
-use std::collections::HashMap;
-use std::path::Path;
-use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex};
+use std::collections::{HashMap, VecDeque};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
 use hexdesk_catalogue::WfcdItem;
@@ -19,6 +19,60 @@ use tracing::{info, warn};
 use crate::app::state::AppState;
 use crate::app::{clock, events};
 use client::sanitize_display_name;
+
+/// Market state shared by the market commands and workers.
+pub(crate) struct Market {
+    /// The warframe.market client with its session and caches.
+    pub client: Arc<client::Wfm>,
+    /// The warframe.market item list indexed by game item.
+    index: RwLock<Arc<MarketIndex>>,
+    /// Live and bulk market prices by slug.
+    pub prices: Arc<Mutex<PriceStore>>,
+    pub prices_path: PathBuf,
+    /// Normal-priority market slugs waiting for a price fetch.
+    pub price_queue: Arc<Mutex<VecDeque<String>>>,
+    /// Price slugs requested by a foreground item view.
+    pub priority_queue: Arc<Mutex<VecDeque<String>>>,
+    pub queue_started: Arc<AtomicBool>,
+    /// Where the top-items scan is stored between runs.
+    pub top_path: PathBuf,
+    /// IDs of Riven auctions created through HexDesk.
+    pub auction_ids: Mutex<Vec<String>>,
+    pub auction_ids_path: PathBuf,
+}
+
+impl Market {
+    /// Loads the stored index, prices and auction ids.
+    pub(crate) fn load(cache_dir: &Path, data_dir: &Path) -> Market {
+        let prices_path = cache_dir.join("prices.json");
+        let auction_ids_path = data_dir.join("auction_ids.json");
+        let auction_ids = std::fs::read_to_string(&auction_ids_path)
+            .ok()
+            .and_then(|contents| serde_json::from_str(&contents).ok())
+            .unwrap_or_default();
+        Market {
+            client: Arc::new(client::Wfm::new()),
+            index: RwLock::new(Arc::new(load_index(cache_dir))),
+            prices: Arc::new(Mutex::new(load_price_store(&prices_path))),
+            prices_path,
+            price_queue: Arc::default(),
+            priority_queue: Arc::default(),
+            queue_started: Arc::default(),
+            top_path: cache_dir.join("wfm_top_cache.json"),
+            auction_ids: Mutex::new(auction_ids),
+            auction_ids_path,
+        }
+    }
+
+    /// The current market item index.
+    pub(crate) fn index(&self) -> Arc<MarketIndex> {
+        Arc::clone(&self.index.read().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    pub(crate) fn publish_index(&self, index: Arc<MarketIndex>) {
+        *self.index.write().unwrap_or_else(|e| e.into_inner()) = index;
+    }
+}
 
 /// Where the last `/v2/items` answer is kept, and the ETag it came with.
 const ITEMS_FILE: &str = "market_items.json";
@@ -67,7 +121,7 @@ fn get_conditional(url: &str, etag: Option<&str>) -> Result<Fetched<String>, Str
 }
 
 /// The price store kept at `path`; empty when there is none.
-pub(crate) fn load_price_store(path: &Path) -> PriceStore {
+fn load_price_store(path: &Path) -> PriceStore {
     std::fs::read(path)
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
@@ -92,15 +146,15 @@ pub(crate) fn save_price_store(path: &Path, store: &Mutex<PriceStore>) {
 
 /// Starts the rate-limited live-price worker unless it is already running.
 pub(crate) fn start_price_queue(app: tauri::AppHandle, state: &AppState) -> Result<(), String> {
-    if state.wfm_queue_started.swap(true, Ordering::SeqCst) {
+    if state.market.queue_started.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
 
-    let queue = state.wfm_price_queue.clone();
-    let priority_queue = state.wfm_priority_queue.clone();
-    let wfm = state.wfm.clone();
-    let prices = state.prices.clone();
-    let prices_path = state.prices_path.clone();
+    let queue = state.market.price_queue.clone();
+    let priority_queue = state.market.priority_queue.clone();
+    let wfm = state.market.client.clone();
+    let prices = state.market.prices.clone();
+    let prices_path = state.market.prices_path.clone();
 
     std::thread::spawn(move || loop {
         let slug = priority_queue
@@ -155,7 +209,7 @@ pub(crate) fn start_price_queue(app: tauri::AppHandle, state: &AppState) -> Resu
 }
 
 /// The index of the stored `/v2/items` answer; empty when none is stored.
-pub(crate) fn load_index(cache_dir: &Path) -> MarketIndex {
+fn load_index(cache_dir: &Path) -> MarketIndex {
     std::fs::read(cache_dir.join(ITEMS_FILE))
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
@@ -169,7 +223,7 @@ pub fn refresh_market_items(app: &tauri::AppHandle, force: bool) -> Result<(), S
     let state = app.state::<AppState>();
     let dir = crate::app::paths::cache_dir();
     let stored_etag = std::fs::read_to_string(dir.join(ETAG_FILE)).ok();
-    let send_etag = if force || state.market().is_empty() {
+    let send_etag = if force || state.market.index().is_empty() {
         None
     } else {
         stored_etag.as_deref()
@@ -187,7 +241,7 @@ pub fn refresh_market_items(app: &tauri::AppHandle, force: bool) -> Result<(), S
         }
         Ok(Fetched::New(body, etag)) => (body, etag),
         Err(e) => {
-            let source = if state.market().is_empty() {
+            let source = if state.market.index().is_empty() {
                 Source::Fallback
             } else {
                 Source::Stale
@@ -215,10 +269,13 @@ pub fn refresh_market_items(app: &tauri::AppHandle, force: bool) -> Result<(), S
         }
     }
     info!(target: "hexdesk::market", items = index.len(), "market items refreshed");
-    state.publish_market(Arc::new(index));
+    state.market.publish_index(Arc::new(index));
     status(Source::Refreshed, None);
     // The screens read slugs with the catalogue, so they refresh on this event.
-    let _ = app.emit(events::CATALOGUE_UPDATED, state.catalogue().items.len());
+    let _ = app.emit(
+        events::CATALOGUE_UPDATED,
+        state.catalogue.current().items.len(),
+    );
     Ok(())
 }
 
@@ -276,6 +333,7 @@ pub(crate) fn refresh_bulk_prices(app: &tauri::AppHandle, force: bool) -> Result
     };
     let has_bulk = |now| {
         state
+            .market
             .prices
             .lock()
             .unwrap_or_else(|error| error.into_inner())
@@ -332,11 +390,12 @@ pub(crate) fn refresh_bulk_prices(app: &tauri::AppHandle, force: bool) -> Result
             })?;
     info!(target: "hexdesk::market", prices = by_slug.len(), "bulk prices stored");
     state
+        .market
         .prices
         .lock()
         .unwrap_or_else(|error| error.into_inner())
         .set_bulk(by_slug, now);
-    save_price_store(&state.prices_path, &state.prices);
+    save_price_store(&state.market.prices_path, &state.market.prices);
     report(Source::Refreshed, None);
     let _ = app.emit(events::BULK_PRICES_UPDATED, ());
     Ok(())
@@ -354,11 +413,11 @@ fn start_top_scan(app: tauri::AppHandle) {
 
     tauri::async_runtime::spawn(async move {
         let state = app.state::<AppState>();
-        let previous = state.wfm.top_items();
+        let previous = state.market.client.top_items();
         let refreshing = previous.is_some();
-        let disk_cache_path = state.wfm_top_cache_path.clone();
-        let catalogue = state.catalogue();
-        let market = state.market();
+        let disk_cache_path = state.market.top_path.clone();
+        let catalogue = state.catalogue.current();
+        let market = state.market.index();
         let arcane_candidates: Vec<ArcaneCandidate> = catalogue
             .items
             .iter()
@@ -376,7 +435,7 @@ fn start_top_scan(app: tauri::AppHandle) {
         drop(market);
         let image_index = index_images(&catalogue.items);
         drop(catalogue);
-        let wfm = state.wfm.clone();
+        let wfm = state.market.client.clone();
         let progress_app = app.clone();
         let scan_result = tokio::task::spawn_blocking(move || {
             let prime_sets = wfm.prime_sets();
@@ -466,7 +525,7 @@ fn start_top_scan(app: tauri::AppHandle) {
         }) {
             let _ = hexdesk_persist::atomic_write(&disk_cache_path, json.as_bytes());
         }
-        state.wfm.set_top_items(results.clone());
+        state.market.client.set_top_items(results.clone());
         diag_info!(
             market,
             changed,
@@ -485,7 +544,7 @@ fn index_images(items: &[WfcdItem]) -> HashMap<String, String> {
 }
 
 fn image_index(state: &AppState) -> HashMap<String, String> {
-    index_images(&state.catalogue().items)
+    index_images(&state.catalogue.current().items)
 }
 
 fn backfill_images(items: &mut [WfmTopItem], index: &HashMap<String, String>) {
@@ -503,17 +562,17 @@ fn backfill_images(items: &mut [WfmTopItem], index: &HashMap<String, String>) {
 
 pub(crate) async fn top_items(app: tauri::AppHandle) -> Result<Vec<WfmTopItem>, String> {
     let state = app.state::<AppState>();
-    if let Some(items) = state.wfm.cached_top_items(TOP_TTL) {
+    if let Some(items) = state.market.client.cached_top_items(TOP_TTL) {
         return Ok(items);
     }
 
-    let disk_cache_path = state.wfm_top_cache_path.clone();
+    let disk_cache_path = state.market.top_path.clone();
     if let Ok(contents) = std::fs::read_to_string(&disk_cache_path) {
         if let Ok(mut cache) = serde_json::from_str::<TopDiskCache>(&contents) {
             if !cache.items.is_empty() {
                 backfill_images(&mut cache.items, &image_index(&state));
                 let fresh = clock::now_unix().saturating_sub(cache.saved_at) < TOP_TTL.as_secs();
-                state.wfm.set_top_items(cache.items.clone());
+                state.market.client.set_top_items(cache.items.clone());
                 if fresh {
                     return Ok(cache.items);
                 }
@@ -521,7 +580,7 @@ pub(crate) async fn top_items(app: tauri::AppHandle) -> Result<Vec<WfmTopItem>, 
         }
     }
 
-    if let Some(items) = state.wfm.top_items() {
+    if let Some(items) = state.market.client.top_items() {
         start_top_scan(app.clone());
         return Ok(items);
     }
@@ -529,7 +588,7 @@ pub(crate) async fn top_items(app: tauri::AppHandle) -> Result<Vec<WfmTopItem>, 
     start_top_scan(app.clone());
     for _ in 0..150u32 {
         tokio::time::sleep(Duration::from_secs(2)).await;
-        if let Some(items) = state.wfm.cached_top_items(TOP_TTL) {
+        if let Some(items) = state.market.client.cached_top_items(TOP_TTL) {
             return Ok(items);
         }
     }
@@ -540,7 +599,8 @@ pub(crate) fn refresh_wfm_top(app: &tauri::AppHandle, force: bool) -> Result<(),
     if !force
         && app
             .state::<AppState>()
-            .wfm
+            .market
+            .client
             .cached_top_items(TOP_TTL)
             .is_some()
     {

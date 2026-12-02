@@ -15,19 +15,22 @@ use crate::app::state::AppState;
 #[tauri::command]
 pub(crate) fn get_current_quantities(state: State<AppState>) -> HashMap<String, i64> {
     let mut quantities = state
-        .current_quantities
+        .inventory
+        .quantities
         .lock()
         .unwrap_or_else(|error| error.into_inner())
         .clone();
     let unique = state
-        .unique_quantities
+        .inventory
+        .unique
         .lock()
         .unwrap_or_else(|error| error.into_inner());
     for (name, &count) in unique.iter() {
         quantities.entry(name.clone()).or_insert(count);
     }
     let mods = state
-        .current_mods
+        .inventory
+        .mods
         .lock()
         .unwrap_or_else(|error| error.into_inner());
     for (path, copies) in mods.iter() {
@@ -39,7 +42,8 @@ pub(crate) fn get_current_quantities(state: State<AppState>) -> HashMap<String, 
 #[tauri::command]
 pub(crate) fn get_player_name(state: State<AppState>) -> Option<String> {
     state
-        .local_player_name
+        .inventory
+        .account_name
         .lock()
         .ok()
         .and_then(|name| name.clone())
@@ -48,7 +52,8 @@ pub(crate) fn get_player_name(state: State<AppState>) -> Option<String> {
 #[tauri::command]
 pub(crate) fn get_current_crafting(state: State<AppState>) -> Vec<hexdesk_player::CraftingJob> {
     state
-        .current_crafting
+        .inventory
+        .crafting
         .lock()
         .unwrap_or_else(|error| error.into_inner())
         .clone()
@@ -79,7 +84,7 @@ pub(crate) fn reward_applied(path: &str, count: i64) {
 
 /// The catalogue of the current snapshot.
 pub(crate) fn catalogue(app: &tauri::AppHandle) -> Arc<Catalogue> {
-    app.state::<AppState>().player_catalogue()
+    app.state::<AppState>().catalogue.for_player()
 }
 
 /// The player rules' view of a catalogue snapshot: every item, and the first
@@ -120,7 +125,8 @@ pub(crate) fn inventory(app: &tauri::AppHandle) -> Inventory {
     let state = app.state::<AppState>();
     let mut counts: HashMap<String, i64> = HashMap::new();
     for (path, &n) in state
-        .current_quantities
+        .inventory
+        .quantities
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .iter()
@@ -130,7 +136,8 @@ pub(crate) fn inventory(app: &tauri::AppHandle) -> Inventory {
             .or_insert(0) += n;
     }
     for (path, &n) in state
-        .unique_quantities
+        .inventory
+        .unique
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .iter()
@@ -141,7 +148,8 @@ pub(crate) fn inventory(app: &tauri::AppHandle) -> Inventory {
     }
     let mut crafting: HashMap<String, i64> = HashMap::new();
     for job in state
-        .current_crafting
+        .inventory
+        .crafting
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .iter()

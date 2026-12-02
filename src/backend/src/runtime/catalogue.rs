@@ -1,9 +1,8 @@
 //! Catalogue source storage and the network adapter for catalogue builds.
 
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
-use std::sync::Arc;
-use std::sync::Mutex;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
 use hexdesk_catalogue::sources::{wiki, BodyStore};
@@ -15,6 +14,73 @@ use tracing::{info, warn};
 
 use crate::app::events;
 use crate::app::state::AppState;
+
+/// The stored catalogue snapshot, in the cache directory.
+pub(crate) const STORED_FILE: &str = "catalogue.json";
+
+/// Bundled corrections file embedded at compile time. Never absent at runtime.
+const BUNDLED_CORRECTIONS: &str = include_str!("../../resources/corrections.json");
+
+/// The current catalogue, shared by every command and worker.
+pub(crate) struct Catalogues {
+    snapshot: RwLock<Snapshot>,
+    /// Where the catalogue snapshot is stored between runs.
+    pub path: PathBuf,
+    /// Bundled corrections, overridden per path by the user's file.
+    pub corrections: HashMap<String, CorrectionEntry>,
+}
+
+/// The catalogue and the player rules' view built from it, swapped together
+/// so a reader never sees one without the other.
+struct Snapshot {
+    catalogue: Arc<Catalogue>,
+    player: Arc<hexdesk_player::Catalogue>,
+}
+
+impl Snapshot {
+    fn new(catalogue: Arc<Catalogue>) -> Snapshot {
+        let player = Arc::new(crate::commands::player::catalogue_of(&catalogue));
+        Snapshot { catalogue, player }
+    }
+
+    fn read(lock: &RwLock<Snapshot>) -> std::sync::RwLockReadGuard<'_, Snapshot> {
+        lock.read().unwrap_or_else(|error| error.into_inner())
+    }
+}
+
+impl Catalogues {
+    /// Loads the stored snapshot and the corrections.
+    pub(crate) fn load(cache_dir: &Path, config_dir: &Path) -> Catalogues {
+        let path = cache_dir.join(STORED_FILE);
+        let user = std::fs::read_to_string(config_dir.join("corrections.json")).ok();
+        let corrections =
+            hexdesk_catalogue::merge_corrections(BUNDLED_CORRECTIONS, user.as_deref());
+        let catalogue = load_catalogue(&path, corrections.clone());
+        Catalogues {
+            snapshot: RwLock::new(Snapshot::new(Arc::new(catalogue))),
+            path,
+            corrections,
+        }
+    }
+
+    /// One coherent catalogue snapshot.
+    pub(crate) fn current(&self) -> Arc<Catalogue> {
+        Arc::clone(&Snapshot::read(&self.snapshot).catalogue)
+    }
+
+    /// The player rules' view of the same snapshot.
+    pub(crate) fn for_player(&self) -> Arc<hexdesk_player::Catalogue> {
+        Arc::clone(&Snapshot::read(&self.snapshot).player)
+    }
+
+    pub(crate) fn publish(&self, catalogue: Arc<Catalogue>) {
+        let snapshot = Snapshot::new(catalogue);
+        *self
+            .snapshot
+            .write()
+            .unwrap_or_else(|error| error.into_inner()) = snapshot;
+    }
+}
 
 const SOURCE_TIMEOUT: Duration = Duration::from_secs(300);
 
@@ -162,7 +228,7 @@ fn report_status<T>(state: &AppState, fetched: &Result<Fetched<T>, String>) {
     let (source, warning) = match fetched {
         Ok(Fetched::New(..)) => (hexdesk_data::Source::Refreshed, None),
         Ok(Fetched::NotModified) => (hexdesk_data::Source::Fresh, None),
-        Err(error) if is_incomplete(&state.catalogue()) => (
+        Err(error) if is_incomplete(&state.catalogue.current()) => (
             hexdesk_data::Source::Fallback,
             Some(format!(
                 "catalogue: nothing stored and the refresh failed: {error}"
@@ -187,7 +253,7 @@ fn apply_catalogue(
     mut result: FetchResult,
     details: hexdesk_items::Index,
 ) -> usize {
-    let previous = state.catalogue();
+    let previous = state.catalogue.current();
     if result.weapon_dispositions.is_empty() {
         result.weapon_dispositions = previous.weapon_dispositions.clone();
     }
@@ -197,11 +263,11 @@ fn apply_catalogue(
     if result.syndicate_catalog.is_empty() {
         result.syndicate_catalog = previous.syndicate_catalog.clone();
     }
-    let catalogue = Catalogue::from_parts(result, details, state.corrections.clone());
+    let catalogue = Catalogue::from_parts(result, details, state.catalogue.corrections.clone());
     let count = catalogue.items.len();
 
-    store_catalogue(&state.catalogue_path, &catalogue);
-    state.publish_catalogue(Arc::new(catalogue));
+    store_catalogue(&state.catalogue.path, &catalogue);
+    state.catalogue.publish(Arc::new(catalogue));
     count
 }
 
@@ -233,10 +299,7 @@ fn store_catalogue(path: &Path, catalogue: &Catalogue) {
 
 /// The snapshot stored by the last build, or the fallback items when there is
 /// none or it was stored with another schema. Called once at startup.
-pub(crate) fn load_catalogue(
-    path: &Path,
-    corrections: HashMap<String, CorrectionEntry>,
-) -> Catalogue {
+fn load_catalogue(path: &Path, corrections: HashMap<String, CorrectionEntry>) -> Catalogue {
     let stored = std::fs::read(path)
         .ok()
         .and_then(|bytes| serde_json::from_slice::<StoredCatalogue>(&bytes).ok())
@@ -274,7 +337,7 @@ fn refresh(app: &tauri::AppHandle, force: bool) -> Result<RefreshOutcome, String
         Fetched::New(built, _) => built,
         Fetched::NotModified => {
             return Ok(RefreshOutcome {
-                count: state.catalogue().items.len(),
+                count: state.catalogue.current().items.len(),
                 changed: false,
             });
         }
@@ -290,7 +353,7 @@ fn refresh(app: &tauri::AppHandle, force: bool) -> Result<RefreshOutcome, String
 pub(crate) fn refresh_for_command(app: &tauri::AppHandle, force: bool) -> Result<usize, String> {
     let force = {
         let state = app.state::<AppState>();
-        force || is_incomplete(&state.catalogue())
+        force || is_incomplete(&state.catalogue.current())
     };
     refresh(app, force).map(|outcome| outcome.count)
 }
@@ -300,7 +363,7 @@ pub(crate) fn refresh_for_command(app: &tauri::AppHandle, force: bool) -> Result
 pub(crate) fn refresh_catalogue(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
     let force = {
         let state = app.state::<AppState>();
-        force || !state.catalogue_path.exists()
+        force || !state.catalogue.path.exists()
     };
     let outcome = refresh(app, force)?;
     if outcome.changed {

@@ -4,14 +4,66 @@ pub(crate) mod memory;
 mod worker;
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::Ordering;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, RwLock};
 
-use hexdesk_persist::{load_player_state, QuantityChange};
+use hexdesk_persist::{load_player_state, migrate_player_state, QuantityChange};
 use hexdesk_player::{is_unique_path, PlayerState};
 
-use crate::app::state::{AppState, CorrectionEntry};
+use crate::app::state::AppState;
+use hexdesk_catalogue::CorrectionEntry;
 
 pub(crate) use worker::scan_state_path;
+
+/// What the scans know of the player's inventory, shared by the scan worker,
+/// the commands and the overlays.
+pub(crate) struct Inventory {
+    player: RwLock<Arc<PlayerState>>,
+    /// Last-known stackable quantities from memory scans.
+    pub quantities: Arc<Mutex<HashMap<String, i64>>>,
+    /// Stable unique items seen in consecutive scans.
+    pub unique: Arc<Mutex<HashMap<String, i64>>>,
+    /// Mod and arcane counts, including copies by rank.
+    pub mods: Arc<Mutex<HashMap<String, hexdesk_blob::ModCount>>>,
+    /// Last-known crafting jobs from memory scans.
+    pub crafting: Arc<Mutex<Vec<hexdesk_player::CraftingJob>>>,
+    /// Whether the scan loop runs.
+    pub active: Arc<AtomicBool>,
+    pub quantities_path: PathBuf,
+    /// Where the player state is stored between runs.
+    pub state_path: PathBuf,
+    /// Account name observed in EE.log.
+    pub account_name: Arc<Mutex<Option<String>>>,
+}
+
+impl Inventory {
+    /// Loads the stored player state, migrating an older format.
+    pub(crate) fn load(cache_dir: &Path) -> Inventory {
+        let state_path = cache_dir.join("inventory_state_cache.json");
+        let player = migrate_player_state(&state_path);
+        Inventory {
+            quantities: Arc::new(Mutex::new(player.quantities())),
+            unique: Arc::new(Mutex::new(player.unique())),
+            mods: Arc::new(Mutex::new(player.mods())),
+            crafting: Arc::default(),
+            player: RwLock::new(Arc::new(player)),
+            active: Arc::default(),
+            quantities_path: cache_dir.join("quantities_cache.json"),
+            state_path,
+            account_name: Arc::default(),
+        }
+    }
+
+    /// The player state published by the last scan.
+    pub(crate) fn player(&self) -> Arc<PlayerState> {
+        Arc::clone(&self.player.read().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    pub(crate) fn publish_player(&self, player: PlayerState) {
+        *self.player.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(player);
+    }
+}
 
 #[derive(serde::Serialize, Clone)]
 pub(crate) struct BlobStatusPayload {
@@ -67,16 +119,16 @@ pub(crate) struct MonitorStartupState {
 
 /// Starts the inventory scan loop unless it is already running.
 pub(crate) fn start(app: &tauri::AppHandle, state: &AppState) -> Result<(), String> {
-    if state.monitor_active.swap(true, Ordering::SeqCst) {
+    if state.inventory.active.swap(true, Ordering::SeqCst) {
         return Ok(());
     }
 
     let catalog = {
-        let catalogue = state.catalogue();
-        build_monitor_catalog(&catalogue.items, &state.corrections)
+        let catalogue = state.catalogue.current();
+        build_monitor_catalog(&catalogue.items, &state.catalogue.corrections)
     };
 
-    let flag = state.monitor_active.clone();
+    let flag = state.inventory.active.clone();
     let (blob_tx, blob_rx) = std::sync::mpsc::channel::<hexdesk_blob::BlobRead>();
 
     worker::spawn_blob_capture_thread(
@@ -84,12 +136,12 @@ pub(crate) fn start(app: &tauri::AppHandle, state: &AppState) -> Result<(), Stri
             app: app.clone(),
             flag: flag.clone(),
             db_path: state.db_path.clone(),
-            inventory_state_cache_path: state.inventory_state_cache_path.clone(),
-            shared_quantities: state.current_quantities.clone(),
-            shared_unique: state.unique_quantities.clone(),
-            shared_mods: state.current_mods.clone(),
-            shared_crafting: state.current_crafting.clone(),
-            game_running: state.game_running.clone(),
+            inventory_state_cache_path: state.inventory.state_path.clone(),
+            shared_quantities: state.inventory.quantities.clone(),
+            shared_unique: state.inventory.unique.clone(),
+            shared_mods: state.inventory.mods.clone(),
+            shared_crafting: state.inventory.crafting.clone(),
+            game_running: state.game.running.clone(),
             blob_rx,
             blob_tx,
         },

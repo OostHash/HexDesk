@@ -9,7 +9,7 @@ use crate::app::state::AppState;
 /// Frontend uses this as `${baseUrl}/${imageName}` to load cached images from disk.
 #[tauri::command]
 pub(crate) fn get_img_cache_dir(state: State<AppState>) -> String {
-    let port = *state.img_server_port.lock().unwrap();
+    let port = *state.images.port.lock().unwrap();
     format!("http://127.0.0.1:{}", port)
 }
 
@@ -20,12 +20,13 @@ pub(crate) fn get_img_cache_dir(state: State<AppState>) -> String {
 #[tauri::command]
 pub(crate) async fn prewarm_image_cache(state: tauri::State<'_, AppState>) -> Result<(), String> {
     let names: Vec<String> = state
-        .catalogue()
+        .catalogue
+        .current()
         .items
         .iter()
         .filter_map(|item| item.image_name.clone())
         .collect();
-    let cache = hexdesk_image::ImageCache::new(state.img_cache_dir.clone());
+    let cache = hexdesk_image::ImageCache::new(state.images.dir.clone());
     let client = crate::app::net::client();
 
     tokio::task::spawn_blocking(move || {

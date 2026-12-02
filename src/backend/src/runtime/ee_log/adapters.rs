@@ -47,7 +47,7 @@ pub(crate) fn handle_trade_completion(
 
 /// Extract the local player name from EE.log lines containing "Logged in NAME".
 /// Adds the name to shared_squad_names (for OCR filtering) and
-/// AppState.local_player_name (for UI display). Safe to call with a single line
+/// `AppState.inventory.account_name` (for UI display). Safe to call with a single line
 /// or the full log contents.
 pub(crate) fn parse_logged_in_name(
     text: &str,
@@ -71,7 +71,7 @@ fn apply_logged_in_name(
             names.push(name.clone());
         }
     }
-    if let Ok(mut local) = app.state::<AppState>().local_player_name.lock() {
+    if let Ok(mut local) = app.state::<AppState>().inventory.account_name.lock() {
         *local = Some(name.clone());
     }
     // Emit immediately so the header updates without waiting for the next scan tick.
@@ -183,7 +183,8 @@ pub(crate) fn apply_reward_inventory_update(app: &tauri::AppHandle, store_path: 
     let state: tauri::State<AppState> = app.state();
     let (old_qty, new_qty) = {
         let mut quantities = state
-            .current_quantities
+            .inventory
+            .quantities
             .lock()
             .unwrap_or_else(|e| e.into_inner());
         let old = *quantities.get(&inv_path).unwrap_or(&0);

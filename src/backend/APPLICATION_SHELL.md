@@ -41,7 +41,7 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 | `app/mod.rs` | keep | Owns Tauri builder, plugins, command registration, and application run. | Remain the composition root. |
 | ~~`app/runtime.rs`~~ | merge | Completed: the thin command starts the observation service. | `commands/observation.rs`; supervision in `runtime/observation/mod.rs`. |
 | `app/setup.rs` | keep | Connects logging, diagnostics, single-instance handling, tray, windows, and workers. | Retain lifecycle wiring; call service handles rather than worker implementations. |
-| `app/state.rs` | keep | Holds application paths, settings, a `Database` repository handle, domain snapshots, queues, and worker flags; read by most commands and workers. | Reduce the remaining domain state to service handles, configuration, and genuinely shared ephemeral application state. |
+| `app/state.rs` | keep | Holds settings, the `Database` repository handle, cache statuses and one handle per capability: `Catalogues` (`runtime/catalogue.rs`), `Inventory` (`runtime/observation/mod.rs`), `Market` (`runtime/market/mod.rs`), the published worldstate, `Presence` (`runtime/game.rs`), overlay `Switches` (`runtime/overlays/mod.rs`) and the image server. Each owner loads its own stored files. | Replace the remaining snapshots inside the handles with crate services one capability at a time. |
 | `windows/events.rs` | keep | Handles main-window and Modular pop-out events: geometry persistence, tray resize, and exit when the main window is destroyed. | Remains the window event handler. |
 | ~~`baseline_tests.rs`~~ | merge | Completed: the snapshot suite is the backend integration test `tests/baseline.rs`, exercising the owning crates' public APIs against recorded fixtures; bundled corrections are read from the embedded resource. | Removed from the shell root; no shell-only helpers remain. |
 | ~~`blob_capture.rs`~~ | move | Completed: the worker lives in `runtime/observation/worker.rs`, delegates scanning to `hexdesk-blob`, reconciliation to `hexdesk-player`, and storage to `hexdesk-persist`. | Removed; application supervision and event publication remain under `runtime/observation`. |
@@ -103,9 +103,9 @@ runtime adapter may remain. `delete` means callers should use an existing crate 
 
 - Tauri command names and payloads are the compatibility boundary. Moving an
   adapter must not rename its function until a separate frontend migration exists.
-- `AppState` currently duplicates authoritative catalogue, market, player,
-  quantity, mod, crafting, price, worldstate, and auction state. Replace these
-  fields with coherent service/repository handles one capability at a time.
+- `AppState` is grouped into one handle per capability, but the handles still
+  hold in-memory snapshots (quantities, mods, crafting, prices, auction ids)
+  that the owning crates could serve.
 - The provider disk caches, refresh schedules, item resolver, and WFM client are
   transitional implementations, not application-shell responsibilities. The
   cache status registry now lives in `hexdesk-data`, and the former

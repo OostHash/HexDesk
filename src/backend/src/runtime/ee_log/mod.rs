@@ -28,8 +28,8 @@ pub(crate) struct Deps {
 ///   the overlay runtime, and handles trade completion and WFM whisper
 ///   detection unconditionally (plain file I/O, not memory reading)
 /// - Collects squad member names, the squad size and session relics for the
-///   reward card read, which runs only while `deps.flag` (the memory
-///   scanner's `monitor_active` state) is true
+///   reward card read, which runs only while `deps.flag` (the
+///   memory scan loop's `inventory.active` flag) is true
 /// - Updates the inventory from the rewards EE.log reports
 pub(crate) fn spawn(deps: Deps) {
     let Deps {

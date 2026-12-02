@@ -10,7 +10,7 @@ use crate::app::state::AppState;
 /// The relics of an era as the relic list shows them, such as "Meso V13";
 /// every era for "ALL".
 pub(crate) fn era_relic_names(era: &str, app: &tauri::AppHandle) -> Vec<String> {
-    let catalogue = app.state::<AppState>().catalogue();
+    let catalogue = app.state::<AppState>().catalogue.current();
     hexdesk_overlays::relic_pick::era_relic_names(era, &catalogue.items)
 }
 
@@ -19,11 +19,12 @@ pub(crate) fn era_relic_names(era: &str, app: &tauri::AppHandle) -> Vec<String> 
 pub(crate) fn owned_relic_names(era: &str, app: &tauri::AppHandle) -> Vec<String> {
     let state = app.state::<AppState>();
     let quantities = state
-        .current_quantities
+        .inventory
+        .quantities
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone();
-    let items = state.catalogue();
+    let items = state.catalogue.current();
     hexdesk_overlays::relic_pick::owned_relic_names(era, &items.items, &quantities)
 }
 
@@ -40,11 +41,12 @@ pub(crate) fn build_relic_pick_payload(
 ) {
     let state = app.state::<AppState>();
     let quantities = state
-        .current_quantities
+        .inventory
+        .quantities
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone();
-    let catalogue = state.catalogue();
+    let catalogue = state.catalogue.current();
     // Reward name (lower-cased) → its current market price.
     let plat_prices: HashMap<String, u32> = {
         let item_prices = crate::commands::market::item_prices(&state);

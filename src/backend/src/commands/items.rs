@@ -17,9 +17,10 @@ use crate::app::state::AppState;
 /// The catalogue list, with the blueprints the player owns that the catalogue
 /// only knows by path.
 pub(crate) fn listed_items(state: &AppState) -> Vec<CatalogItem> {
-    let catalogue = state.catalogue();
+    let catalogue = state.catalogue.current();
     let owned_paths: Vec<String> = state
-        .current_quantities
+        .inventory
+        .quantities
         .lock()
         .unwrap_or_else(|error| error.into_inner())
         .keys()
@@ -59,7 +60,7 @@ pub(crate) fn get_items_by_paths(paths: Vec<String>, state: State<AppState>) -> 
 
 #[tauri::command]
 pub(crate) fn get_item_list_status(state: State<AppState>) -> serde_json::Value {
-    let catalogue = state.catalogue();
+    let catalogue = state.catalogue.current();
     let sample: Vec<&String> = catalogue.recipes.keys().take(3).collect();
     serde_json::json!({
         "count": catalogue.items.len(),
@@ -72,19 +73,21 @@ pub(crate) fn get_item_list_status(state: State<AppState>) -> serde_json::Value 
 /// arcane, by unique name.
 #[tauri::command]
 pub(crate) fn get_card_meta(state: State<'_, AppState>) -> HashMap<String, CardMeta> {
-    state.catalogue().details.card_metas()
+    state.catalogue.current().details.card_metas()
 }
 
 /// What the player owns now: the counts of the last scan with the rewards
 /// since, unique items and mods.
 pub(crate) fn holdings(state: &AppState) -> Holdings {
     let mut quantities = state
-        .current_quantities
+        .inventory
+        .quantities
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clone();
     for (path, &n) in state
-        .unique_quantities
+        .inventory
+        .unique
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .iter()
@@ -92,7 +95,8 @@ pub(crate) fn holdings(state: &AppState) -> Holdings {
         quantities.entry(path.clone()).or_insert(n);
     }
     let mods: HashMap<String, Copies> = state
-        .current_mods
+        .inventory
+        .mods
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .iter()
@@ -105,7 +109,7 @@ pub(crate) fn holdings(state: &AppState) -> Holdings {
             (path.clone(), copies)
         })
         .collect();
-    let player = state.player();
+    let player = state.inventory.player();
     let mastery = player
         .items
         .iter()
@@ -125,7 +129,7 @@ pub(crate) fn holdings(state: &AppState) -> Holdings {
 /// that drop it and the parts it is built from.
 #[tauri::command]
 pub(crate) fn get_item_view(unique_name: String, state: State<'_, AppState>) -> ItemView {
-    hexdesk_data::item_view(&state.catalogue(), &holdings(&state), &unique_name)
+    hexdesk_data::item_view(&state.catalogue.current(), &holdings(&state), &unique_name)
 }
 
 /// Every item the lists show, with what the player owns of it and its
@@ -142,14 +146,14 @@ pub(crate) fn get_item_summaries(state: State<'_, AppState>) -> Vec<ItemSummary>
 /// See [`hexdesk_catalogue::weapon_list`].
 #[tauri::command]
 pub(crate) fn get_weapon_catalog(state: State<AppState>) -> Vec<CatalogItem> {
-    state.catalogue().weapons()
+    state.catalogue.current().weapons()
 }
 
 /// Every craftable item with what the player owns of it.
 #[tauri::command]
 pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<ItemSummary> {
     hexdesk_data::item_summaries(
-        state.catalogue().craftable(),
+        state.catalogue.current().craftable(),
         &holdings(&state),
         &market_slugs(&state),
     )
@@ -160,7 +164,7 @@ pub(crate) fn get_recipes_bulk(
     state: State<AppState>,
     unique_names: Vec<String>,
 ) -> HashMap<String, Vec<hexdesk_data::RecipeNode>> {
-    let catalogue = state.catalogue();
+    let catalogue = state.catalogue.current();
     let holdings = holdings(&state);
     unique_names
         .into_iter()
@@ -175,13 +179,18 @@ pub(crate) fn get_recipes_bulk(
 #[tauri::command]
 pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_data::SetSummary> {
     let (slugs, set_slugs) = market_slugs_of(&state);
-    hexdesk_data::set_summaries(&state.catalogue(), &holdings(&state), &slugs, &set_slugs)
+    hexdesk_data::set_summaries(
+        &state.catalogue.current(),
+        &holdings(&state),
+        &slugs,
+        &set_slugs,
+    )
 }
 
 /// Every relic with its rewards and owned counts.
 #[tauri::command]
 pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_data::RelicView> {
-    hexdesk_data::relic_views(&state.catalogue(), &holdings(&state))
+    hexdesk_data::relic_views(&state.catalogue.current(), &holdings(&state))
 }
 
 /// The warframe.market slug of every catalogue item the market lists.
@@ -196,7 +205,7 @@ pub(crate) fn market_slugs_of(
 ) -> (HashMap<String, String>, HashMap<String, String>) {
     let mut items = HashMap::new();
     let mut sets = HashMap::new();
-    for (id, entry) in entries(&state.catalogue(), &state.market()) {
+    for (id, entry) in entries(&state.catalogue.current(), &state.market.index()) {
         if let Some(set) = entry.set {
             sets.insert(id.clone(), set.slug);
         }
@@ -214,5 +223,5 @@ pub(crate) fn get_relic_sources(
     unique_names: Vec<String>,
     state: State<'_, AppState>,
 ) -> HashMap<String, Vec<hexdesk_data::RelicSource>> {
-    hexdesk_data::relic_sources_of(&state.catalogue(), &holdings(&state), &unique_names)
+    hexdesk_data::relic_sources_of(&state.catalogue.current(), &holdings(&state), &unique_names)
 }

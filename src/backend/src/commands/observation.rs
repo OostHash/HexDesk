@@ -18,51 +18,47 @@ pub(crate) async fn start_monitor(
 
 #[tauri::command]
 pub(crate) fn stop_monitor(state: State<AppState>) {
-    state.monitor_active.store(false, Ordering::SeqCst);
+    state.inventory.active.store(false, Ordering::SeqCst);
 }
 
 #[tauri::command]
 pub(crate) fn poke_scan(state: State<AppState>) {
-    state.force_pid_check.store(true, Ordering::SeqCst);
+    state.game.look_now.store(true, Ordering::SeqCst);
 }
 
 #[tauri::command]
 pub(crate) fn set_relic_pick_enabled(state: State<AppState>, enabled: bool) {
-    state
-        .relic_pick_overlay_enabled
-        .store(enabled, Ordering::SeqCst);
+    state.overlays.relic_pick.store(enabled, Ordering::SeqCst);
     crate::runtime::overlays::sync_switches(&state);
 }
 
 #[tauri::command]
 pub(crate) fn set_relic_reward_enabled(state: State<AppState>, enabled: bool) {
-    state
-        .relic_reward_overlay_enabled
-        .store(enabled, Ordering::SeqCst);
+    state.overlays.relic_reward.store(enabled, Ordering::SeqCst);
     crate::runtime::overlays::sync_switches(&state);
 }
 
 #[tauri::command]
 pub(crate) fn set_overlay_manual(state: State<AppState>, enabled: bool) {
-    state.overlay_manual.store(enabled, Ordering::SeqCst);
+    state.overlays.manual.store(enabled, Ordering::SeqCst);
     crate::runtime::overlays::sync_switches(&state);
 }
 
 #[tauri::command]
 pub(crate) fn set_riven_enabled(state: State<AppState>, enabled: bool) {
-    state.riven_overlay_enabled.store(enabled, Ordering::SeqCst);
+    state.overlays.riven.store(enabled, Ordering::SeqCst);
     crate::runtime::overlays::sync_switches(&state);
 }
 
 #[tauri::command]
 pub(crate) fn set_overlays_enabled(state: State<AppState>, enabled: bool) {
-    state.overlays_enabled.store(enabled, Ordering::SeqCst);
+    state.overlays.enabled.store(enabled, Ordering::SeqCst);
     crate::runtime::overlays::sync_switches(&state);
 }
 
 #[tauri::command]
 pub(crate) fn get_monitor_status(state: State<AppState>) -> bool {
-    state.monitor_active.load(Ordering::SeqCst)
+    state.inventory.active.load(Ordering::SeqCst)
 }
 
 /// Returns the rivens from the stored player state without blocking the UI.
@@ -70,7 +66,7 @@ pub(crate) fn get_monitor_status(state: State<AppState>) -> bool {
 pub(crate) async fn get_rivens(
     state: tauri::State<'_, AppState>,
 ) -> Result<Vec<hexdesk_blob::BlobRivenEntry>, String> {
-    let path = state.inventory_state_cache_path.clone();
+    let path = state.inventory.state_path.clone();
     tauri::async_runtime::spawn_blocking(move || load_player_state(&path).rivens)
         .await
         .map_err(|error| error.to_string())
@@ -86,25 +82,28 @@ pub(crate) fn clear_cache(state: State<AppState>) -> Result<(), String> {
     drop(database);
 
     state
-        .current_quantities
+        .inventory
+        .quantities
         .lock()
         .map_err(|error| error.to_string())?
         .clear();
     state
-        .unique_quantities
+        .inventory
+        .unique
         .lock()
         .map_err(|error| error.to_string())?
         .clear();
     state
-        .current_mods
+        .inventory
+        .mods
         .lock()
         .map_err(|error| error.to_string())?
         .clear();
 
-    let _ = std::fs::remove_file(&state.quantities_cache_path);
-    let _ = std::fs::remove_file(&state.inventory_state_cache_path);
+    let _ = std::fs::remove_file(&state.inventory.quantities_path);
+    let _ = std::fs::remove_file(&state.inventory.state_path);
     let _ = std::fs::remove_file(crate::runtime::observation::scan_state_path(
-        &state.inventory_state_cache_path,
+        &state.inventory.state_path,
     ));
 
     Ok(())

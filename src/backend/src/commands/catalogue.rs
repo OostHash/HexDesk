@@ -68,7 +68,7 @@ pub(crate) fn get_syndicate_stores(state: State<AppState>) -> Vec<SyndicateStore
         "Conclave",
         "Operational Supply",
     ];
-    let catalogue = state.catalogue();
+    let catalogue = state.catalogue.current();
     let catalog = &catalogue.syndicate_catalog;
     let holdings = crate::commands::items::holdings(&state);
     let qtys = &holdings.quantities;
@@ -477,7 +477,7 @@ pub(crate) fn get_research_lab_stores(state: State<AppState>) -> Vec<SyndicateSt
         ),
     ];
 
-    let catalogue = state.catalogue();
+    let catalogue = state.catalogue.current();
     // ingredient_unique_name → parent_unique_name (from ExportRecipes data)
     let ingredient_to_parent: std::collections::HashMap<String, String> = {
         let recipes = &catalogue.recipes;

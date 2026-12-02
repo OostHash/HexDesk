@@ -143,7 +143,7 @@ fn on_hook_key(key: Key) -> Verdict {
 
 fn on_key(app: &tauri::AppHandle, press: &str) {
     let state = app.state::<AppState>();
-    if !state.overlays_enabled.load(Ordering::SeqCst) {
+    if !state.overlays.enabled.load(Ordering::SeqCst) {
         overlays::status(app, "Overlays are turned off");
         hexdesk_diag::info!(
             overlay_key,

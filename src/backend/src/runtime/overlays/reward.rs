@@ -173,7 +173,7 @@ pub(super) fn read(app: tauri::AppHandle, visit: VisitId, by_key: bool, op: Span
             relics: Vec::new(),
         }
     } else {
-        let catalogue = app.state::<AppState>().catalogue();
+        let catalogue = app.state::<AppState>().catalogue.current();
         candidates(
             catalogue_view(&catalogue),
             &session_relics,
@@ -251,7 +251,7 @@ async fn read_until_trusted(
         }
         // The catalogue is empty when the read started before it loaded.
         if catalog.is_empty() {
-            let catalogue = app.state::<AppState>().catalogue();
+            let catalogue = app.state::<AppState>().catalogue.current();
             if let Some(fallback) = fallback_catalog(catalogue_view(&catalogue)) {
                 catalog = fallback;
             }
@@ -419,7 +419,7 @@ pub(crate) fn prepare_reward_trigger(
     squad_size: &std::sync::Arc<std::sync::Mutex<Option<usize>>>,
     session_relics: &[String],
 ) {
-    if let Ok(local_player) = app.state::<AppState>().local_player_name.lock() {
+    if let Ok(local_player) = app.state::<AppState>().inventory.account_name.lock() {
         if let Some(name) = local_player.as_ref() {
             if let Ok(mut names) = squad_names.lock() {
                 if !names.iter().any(|existing| existing == name) {
@@ -532,13 +532,14 @@ pub(crate) fn publish_relic_rewards(app: &tauri::AppHandle, payload: Option<&ser
     if payload.is_some_and(|payload| !payload.is_null())
         && !app
             .state::<AppState>()
-            .overlays_enabled
+            .overlays
+            .enabled
             .load(Ordering::SeqCst)
     {
         return;
     }
     if let Some(payload) = payload.filter(|payload| !payload.is_null()) {
-        if let Ok(mut pending) = app.state::<AppState>().pending_relic_rewards.lock() {
+        if let Ok(mut pending) = app.state::<AppState>().overlays.pending_rewards.lock() {
             *pending = Some(payload.clone());
         }
     }
@@ -587,7 +588,7 @@ pub(crate) fn retry_after_no_match(
 /// Hides the Relic Reward window and drops the cards it was sent.
 pub(super) fn hide(app: &tauri::AppHandle) {
     crate::windows::overlays::park_reward(app);
-    if let Ok(mut pending) = app.state::<AppState>().pending_relic_rewards.lock() {
+    if let Ok(mut pending) = app.state::<AppState>().overlays.pending_rewards.lock() {
         *pending = None;
     }
     let _ = app.emit(events::RELIC_REWARDS, serde_json::Value::Null);
@@ -600,7 +601,7 @@ pub(super) fn hide(app: &tauri::AppHandle) {
 pub(crate) fn get_pending_relic_rewards(
     state: tauri::State<'_, AppState>,
 ) -> Option<serde_json::Value> {
-    state.pending_relic_rewards.lock().ok()?.take()
+    state.overlays.pending_rewards.lock().ok()?.take()
 }
 
 #[cfg(test)]

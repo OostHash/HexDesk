@@ -1,6 +1,7 @@
 //! Supervises game presence for inventory observation and overlay windows.
 
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use hexdesk_diag::info;
@@ -15,6 +16,14 @@ const LOOK_EVERY: Duration = Duration::from_secs(5);
 
 /// How often the thread checks whether the player requested an immediate look.
 const FORCE_POLL: Duration = Duration::from_millis(250);
+
+/// Whether the game runs, shared with the scan worker and the overlay windows.
+#[derive(Default)]
+pub(crate) struct Presence {
+    pub running: Arc<AtomicBool>,
+    /// Wakes the supervisor before its scheduled look.
+    pub look_now: Arc<AtomicBool>,
+}
 
 fn elevated_text() -> &'static str {
     match Platform::is_elevated() {
@@ -31,7 +40,7 @@ pub(crate) fn spawn(app: tauri::AppHandle) {
         let mut presence = GamePresence::default();
         let mut last_look: Option<Instant> = None;
         loop {
-            let forced = state.force_pid_check.swap(false, Ordering::SeqCst);
+            let forced = state.game.look_now.swap(false, Ordering::SeqCst);
             if forced || last_look.is_none_or(|at| at.elapsed() >= LOOK_EVERY) {
                 last_look = Some(Instant::now());
                 let change = presence.observe(Platform::find_warframe_pid(), forced);
@@ -52,7 +61,7 @@ pub(crate) fn spawn(app: tauri::AppHandle) {
                     None => {}
                 }
                 if let Some(running) = change.running {
-                    state.game_running.store(running, Ordering::SeqCst);
+                    state.game.running.store(running, Ordering::SeqCst);
                     crate::windows::overlays::game_running(&app, running);
                 }
             }

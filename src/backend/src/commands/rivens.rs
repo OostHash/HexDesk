@@ -104,5 +104,5 @@ pub(crate) fn analyze_riven(
 /// Data comes from All.json (fetched during item load) — no extra HTTP request.
 #[tauri::command]
 pub(crate) fn get_weapon_dispositions(state: State<AppState>) -> HashMap<String, f32> {
-    state.catalogue().weapon_dispositions.clone()
+    state.catalogue.current().weapon_dispositions.clone()
 }

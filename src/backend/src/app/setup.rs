@@ -26,10 +26,10 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
         None => info!("app root: user directories (production)"),
     }
 
-    let img_cache_dir = app.state::<AppState>().img_cache_dir.clone();
+    let img_cache_dir = app.state::<AppState>().images.dir.clone();
     let std_listener = std::net::TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
     let port = std_listener.local_addr().map_err(|e| e.to_string())?.port();
-    *app.state::<AppState>().img_server_port.lock().unwrap() = port;
+    *app.state::<AppState>().images.port.lock().unwrap() = port;
     tauri::async_runtime::spawn(async move {
         std_listener.set_nonblocking(true).ok();
         if let Ok(tokio_listener) = tokio::net::TcpListener::from_std(std_listener) {
@@ -62,12 +62,12 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
     // reads follow the memory scanner setting.
     {
         let state = app.state::<AppState>();
-        let relic_rewards_map = state.catalogue().relic_rewards.clone();
+        let relic_rewards_map = state.catalogue.current().relic_rewards.clone();
         runtime::overlays::start(app.handle().clone());
         runtime::game::spawn(app.handle().clone());
         runtime::ee_log::spawn(runtime::ee_log::Deps {
             app: app.handle().clone(),
-            flag: state.monitor_active.clone(),
+            flag: state.inventory.active.clone(),
             relic_rewards: relic_rewards_map,
         });
     }

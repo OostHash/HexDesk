@@ -10,6 +10,7 @@ pub(crate) fn get_change_log(
 ) -> Result<Vec<QuantityChange>, String> {
     let database = state.database.lock().map_err(|e| e.to_string())?;
     let ignored_paths: std::collections::HashSet<&str> = state
+        .catalogue
         .corrections
         .iter()
         .filter(|(_, correction)| correction.category.as_deref() == Some("Ignored"))
