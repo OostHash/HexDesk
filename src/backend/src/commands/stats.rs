@@ -1,3 +1,6 @@
+//! Statistics commands: the inventory change log, tracked items and their
+//! snapshots.
+
 use tauri::State;
 
 use crate::app::state::AppState;

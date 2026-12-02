@@ -1,3 +1,6 @@
+//! Wires the app together once Tauri runs: logging, diagnostics, the single
+//! instance guard, the tray, the main window and the long-running services.
+
 use std::sync::Arc;
 
 use tauri::Manager;
@@ -7,6 +10,7 @@ use super::{logging, paths, single_instance, state::AppState};
 use crate::windows::geometry;
 use crate::{commands, runtime, windows::tray};
 
+/// Called once from Tauri's setup hook.
 pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let settings = Arc::clone(&app.state::<AppState>().settings);
     logging::init(settings.snapshot().log_retention_days());

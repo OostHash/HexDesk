@@ -1,3 +1,6 @@
+//! The application shell: builds the state, registers the plugins and the
+//! Tauri commands, and runs the app.
+
 mod bootstrap;
 pub(crate) mod clock;
 pub(crate) mod events;

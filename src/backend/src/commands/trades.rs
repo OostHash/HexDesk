@@ -1,3 +1,5 @@
+//! Trade history commands: listing and recording trades.
+
 use tauri::State;
 
 use crate::app::state::AppState;

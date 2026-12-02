@@ -1,16 +1,13 @@
-// ==============================================================================
-// warframe.market client
-// ==============================================================================
-//
-// `Wfm` is the single seam to warframe.market. `hexdesk-market` describes
-// each request, its rate rules and reads each answer; `Wfm` holds the session
-// and the price cache, sends through the app's client, which keeps the rate
-// rules, and turns failures into the errors the UI shows.
-//
-// What stays *outside* this module, at the Tauri boundary: acquiring a session
-// (the login webview + injected token scrape needs an `AppHandle`), persisting
-// it to the OS keyring, the price-prefetch queue and its event emission, and the
-// multi-source pricing glue.
+//! The warframe.market client. `Wfm` is the single seam to warframe.market:
+//! `hexdesk-market` describes each request, its rate rules and reads each
+//! answer; `Wfm` holds the session and the price cache, sends through the
+//! app's client, which keeps the rate rules, and turns failures into the
+//! errors the UI shows.
+//!
+//! Outside this module, at the Tauri boundary: acquiring a session (the login
+//! webview needs an `AppHandle`) and keeping it in the OS keyring
+//! (`src/backend/src/commands/market.rs`), and the price queue and bulk prices
+//! (`src/backend/src/runtime/market/`).
 
 mod http;
 mod orders;

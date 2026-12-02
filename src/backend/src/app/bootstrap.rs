@@ -1,3 +1,6 @@
+//! Builds the application state before Tauri starts: the data folders,
+//! the settings, the database and each capability's stored data.
+
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -21,6 +24,8 @@ fn stored_at(path: &Path) -> Option<u64> {
         .map(|elapsed| elapsed.as_secs())
 }
 
+/// The application state for this run, after any pending factory reset and
+/// version cleanup.
 pub(super) fn state() -> AppState {
     let config_dir = paths::config_dir();
     let data_dir = paths::data_dir();

@@ -1,3 +1,7 @@
+//! The scan thread: reads the game's memory on a timer, turns each read into
+//! the player state and inventory counts, records the changes and tells the
+//! frontend.
+
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender};

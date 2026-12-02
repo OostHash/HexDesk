@@ -1,3 +1,6 @@
+//! Market commands: prices and the price queue, the warframe.market session
+//! and login, orders, Riven auctions and the stored auction ids.
+
 use std::collections::HashMap;
 use std::collections::HashSet;
 
