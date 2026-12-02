@@ -18,6 +18,9 @@ pub enum NetError {
     BodyTooLarge { url: String, limit: u64 },
     /// The request could not be built, for example a malformed URL.
     Invalid { url: String, message: String },
+    /// The source policy does not allow the request or one of its redirects:
+    /// not HTTPS, a host no policy covers, or too many redirects.
+    Refused { url: String, reason: String },
 }
 
 impl NetError {
@@ -44,7 +47,8 @@ impl NetError {
             NetError::Timeout { url }
             | NetError::Transport { url, .. }
             | NetError::BodyTooLarge { url, .. }
-            | NetError::Invalid { url, .. } => url,
+            | NetError::Invalid { url, .. }
+            | NetError::Refused { url, .. } => url,
         }
     }
 
@@ -63,6 +67,7 @@ impl fmt::Display for NetError {
                 write!(f, "{url}: body larger than {limit} bytes")
             }
             NetError::Invalid { url, message } => write!(f, "{url}: invalid request: {message}"),
+            NetError::Refused { url, reason } => write!(f, "{url}: refused: {reason}"),
         }
     }
 }

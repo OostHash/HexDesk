@@ -88,10 +88,19 @@ fn serve(answers: Vec<Answer>) -> (String, Arc<Mutex<Vec<Received>>>) {
     (url, received)
 }
 
+/// Settings for the local test server: plain HTTP and no source policies.
+fn local_config() -> Config {
+    Config {
+        https_only: false,
+        require_policy: false,
+        ..Config::default()
+    }
+}
+
 fn client() -> Client {
     Client::new(Config {
         retry_delays: vec![Duration::from_millis(10), Duration::from_millis(10)],
-        ..Config::default()
+        ..local_config()
     })
 }
 
@@ -224,7 +233,7 @@ fn a_slow_answer_times_out() {
     }]);
     let client = Client::new(Config {
         retry_delays: Vec::new(),
-        ..Config::default()
+        ..local_config()
     });
     let options = Options {
         timeout: Some(Duration::from_millis(300)),
@@ -240,7 +249,7 @@ fn a_body_over_the_limit_is_refused() {
     let client = Client::new(Config {
         max_body_bytes: 4,
         retry_delays: Vec::new(),
-        ..Config::default()
+        ..local_config()
     });
     let error = client.send(&Request::get(url)).unwrap_err();
     assert!(matches!(error, NetError::BodyTooLarge { .. }), "{error:?}");
@@ -256,7 +265,7 @@ fn a_refused_connection_is_a_temporary_transport_error() {
         .port();
     let client = Client::new(Config {
         retry_delays: Vec::new(),
-        ..Config::default()
+        ..local_config()
     });
     let error = client
         .send(&Request::get(format!(
@@ -340,4 +349,190 @@ fn a_socket_read_times_out_when_nothing_arrives() {
         .unwrap();
     let error = socket.read_text().unwrap_err();
     assert!(matches!(error, NetError::Timeout { .. }), "{error:?}");
+}
+
+/// A client that only allows the local test server's host, as production
+/// clients only allow their sources.
+fn policed(policy: SourcePolicy) -> Client {
+    let client = Client::new(Config {
+        retry_delays: Vec::new(),
+        https_only: false,
+        ..Config::default()
+    });
+    client.allow(policy);
+    client
+}
+
+fn local_policy(max_body_bytes: u64) -> SourcePolicy {
+    SourcePolicy::new("local", "127.0.0.1", None, max_body_bytes)
+}
+
+fn redirect(to: &str) -> Answer {
+    Answer {
+        headers: vec![("Location", to.to_string())],
+        ..answer(302, "")
+    }
+}
+
+#[test]
+fn a_production_client_refuses_plain_http_before_connecting() {
+    let (url, received) = serve(vec![answer(200, "hello")]);
+    let client = Client::new(Config::default());
+    client.allow(local_policy(MIB));
+    let error = client.send(&Request::get(url)).unwrap_err();
+    assert!(matches!(error, NetError::Refused { .. }), "{error:?}");
+    assert!(!error.is_temporary());
+    assert!(received.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_url_no_policy_covers_is_refused() {
+    let (url, received) = serve(vec![answer(200, "hello")]);
+    let client = policed(SourcePolicy::new(
+        "other",
+        "127.0.0.1",
+        Some("/allowed/"),
+        MIB,
+    ));
+    let error = client.send(&Request::get(format!("{url}/a"))).unwrap_err();
+    assert!(matches!(error, NetError::Refused { .. }), "{error:?}");
+    assert!(received.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_covered_url_is_sent() {
+    let (url, _) = serve(vec![answer(200, "hello")]);
+    let client = policed(SourcePolicy::new(
+        "local",
+        "127.0.0.1",
+        Some("/allowed/"),
+        MIB,
+    ));
+    let response = client
+        .send(&Request::get(format!("{url}/allowed/a")))
+        .unwrap();
+    assert_eq!(response.body, b"hello");
+}
+
+#[test]
+fn a_body_over_the_source_limit_is_refused() {
+    let (url, _) = serve(vec![answer(200, "0123456789")]);
+    let error = policed(local_policy(4))
+        .send(&Request::get(url))
+        .unwrap_err();
+    assert!(
+        matches!(error, NetError::BodyTooLarge { limit: 4, .. }),
+        "{error:?}"
+    );
+}
+
+#[test]
+fn a_redirect_on_the_same_source_is_followed() {
+    let (url, received) = serve(vec![redirect("/b"), answer(200, "moved")]);
+    let response = policed(local_policy(MIB))
+        .send(&Request::get(format!("{url}/a")))
+        .unwrap();
+    assert_eq!(response.body, b"moved");
+    let received = received.lock().unwrap();
+    assert!(received[1].head.starts_with("get /b "));
+}
+
+#[test]
+fn a_redirect_to_another_host_is_refused() {
+    let (url, received) = serve(vec![redirect("http://localhost/x"), answer(200, "")]);
+    let error = policed(local_policy(MIB))
+        .send(&Request::get(url))
+        .unwrap_err();
+    assert!(matches!(error, NetError::Refused { .. }), "{error:?}");
+    assert_eq!(received.lock().unwrap().len(), 1);
+}
+
+#[test]
+fn a_redirect_to_a_listed_host_is_allowed() {
+    // Refused only for want of a server: the check passed the policy.
+    let (url, _) = serve(vec![redirect("http://localhost:9/x")]);
+    let client = policed(local_policy(MIB).redirecting_to(&["localhost"]));
+    let error = client.send(&Request::get(url)).unwrap_err();
+    assert!(!matches!(error, NetError::Refused { .. }), "{error:?}");
+}
+
+#[test]
+fn a_redirect_loop_stops() {
+    let loops = (0..7).map(|_| redirect("/again")).collect();
+    let (url, received) = serve(loops);
+    let client = Client::new(Config {
+        max_redirects: 3,
+        retry_delays: Vec::new(),
+        https_only: false,
+        ..Config::default()
+    });
+    client.allow(local_policy(MIB));
+    let error = client.send(&Request::get(url)).unwrap_err();
+    assert!(
+        matches!(&error, NetError::Refused { reason, .. } if reason.contains("too many")),
+        "{error:?}"
+    );
+    assert_eq!(received.lock().unwrap().len(), 4);
+}
+
+#[test]
+fn credentials_do_not_follow_a_redirect_to_another_host() {
+    let request = Request::get("https://api.example.org/a")
+        .header("Authorization", "Bearer secret")
+        .header("Cookie", "jwt=secret")
+        .header("Accept", "application/json");
+
+    let same = redirected(request.clone(), "https://api.example.org/b".to_string());
+    assert_eq!(same.headers.len(), 3);
+
+    let other = redirected(request, "https://cdn.example.org/b".to_string());
+    assert_eq!(other.url, "https://cdn.example.org/b");
+    assert_eq!(
+        other.headers,
+        vec![("Accept".to_string(), "application/json".to_string())]
+    );
+}
+
+#[test]
+fn a_cut_off_body_is_an_error() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut buf = [0u8; 4096];
+        let _ = stream.read(&mut buf);
+        let _ = stream
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\nConnection: close\r\n\r\n01234");
+    });
+    let error = policed(local_policy(MIB))
+        .send(&Request::get(url))
+        .unwrap_err();
+    assert!(matches!(error, NetError::Transport { .. }), "{error:?}");
+}
+
+#[test]
+fn a_production_client_refuses_a_plain_websocket() {
+    let client = Client::new(Config::default());
+    client.allow(local_policy(MIB));
+    let Err(error) = client.open_socket("ws://127.0.0.1:9/socket", Duration::from_secs(1)) else {
+        panic!("a plain WebSocket was opened");
+    };
+    assert!(matches!(error, NetError::Refused { .. }), "{error:?}");
+}
+
+#[test]
+fn a_socket_message_over_the_source_limit_is_refused() {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("ws://{}/socket", listener.local_addr().unwrap());
+    std::thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
+        let mut ws = tungstenite::accept(stream).unwrap();
+        let _ = ws.send(tungstenite::Message::Text("x".repeat(64).into()));
+        std::thread::sleep(Duration::from_millis(500));
+    });
+    let mut socket = policed(local_policy(16))
+        .open_socket(&url, Duration::from_secs(5))
+        .unwrap();
+    let error = socket.read_text().unwrap_err();
+    assert!(matches!(error, NetError::Transport { .. }), "{error:?}");
 }

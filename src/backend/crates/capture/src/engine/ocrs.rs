@@ -61,11 +61,27 @@ fn sha256_hex(bytes: &[u8]) -> String {
 /// than the client's default timeout.
 const MODEL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(300);
 
+/// The host the models come from, and the most one may send: the larger
+/// model is about 10 MB.
+fn source_policy() -> hexdesk_net::SourcePolicy {
+    hexdesk_net::SourcePolicy::new(
+        "OCR models",
+        "ocrs-models.s3-accelerate.amazonaws.com",
+        None,
+        32 * hexdesk_net::MIB,
+    )
+}
+
 /// The client for the model downloads. They share no host or rate limit with
-/// the app's other requests, so this crate keeps its own.
+/// the app's other requests, so this crate keeps its own, allowed only the
+/// model host.
 fn client() -> &'static hexdesk_net::Client {
     static CLIENT: OnceLock<hexdesk_net::Client> = OnceLock::new();
-    CLIENT.get_or_init(|| hexdesk_net::Client::new(hexdesk_net::Config::default()))
+    CLIENT.get_or_init(|| {
+        let client = hexdesk_net::Client::new(hexdesk_net::Config::default());
+        client.allow(source_policy());
+        client
+    })
 }
 
 /// Writes to a `.tmp` file and renames it when complete, so a cut-off
@@ -223,5 +239,12 @@ mod tests {
             sha256_hex(b"abc"),
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
+    }
+
+    #[test]
+    fn every_model_url_has_a_source_policy() {
+        for model in &MODELS {
+            assert!(source_policy().covers(model.url), "{}", model.url);
+        }
     }
 }

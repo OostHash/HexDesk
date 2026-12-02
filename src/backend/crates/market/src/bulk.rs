@@ -3,9 +3,19 @@
 
 use std::collections::HashMap;
 
-use hexdesk_model::Request;
+use hexdesk_model::{Request, SourcePolicy, MIB};
 
 const PRICING_BASE: &str = "https://raw.githubusercontent.com/OostHash/HexDeskPricing/main";
+
+/// Where the bulk price files may come from. Each is a few megabytes.
+pub fn source_policy() -> SourcePolicy {
+    SourcePolicy::new(
+        "HexDeskPricing",
+        "raw.githubusercontent.com",
+        Some("/OostHash/HexDeskPricing/"),
+        32 * MIB,
+    )
+}
 
 /// The item list, in the format of warframe.market's `/v2/items`: it maps
 /// each item's name to its slug.

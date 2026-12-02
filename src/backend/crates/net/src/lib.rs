@@ -2,12 +2,17 @@
 //!
 //! A [`Client`] sends a [`Request`] described by a domain crate and returns
 //! the [`Response`]. On every request it sets a timeout and the HexDesk user
-//! agent, caps the body size, keeps the rate limits of each source, retries GET
-//! requests that failed for a temporary reason, and lets identical GET
-//! requests in flight share one response.
+//! agent, keeps the rate limits of each source, retries GET requests that
+//! failed for a temporary reason, and lets identical GET requests in flight
+//! share one response.
 //!
-//! [`Client::open_socket`] opens a WebSocket connection with the same user
-//! agent and a timeout on every read and write.
+//! Every request must be covered by a [`SourcePolicy`] the client was given:
+//! it goes over HTTPS to the policy's host and path, reads no more than the
+//! policy's body limit, and follows a redirect only when the policy allows
+//! its target. Credentials are not sent to another host.
+//!
+//! [`Client::open_socket`] opens a WebSocket connection under the same
+//! policies, with the same user agent and a timeout on every read and write.
 //!
 //! An error status is a response, not an error: the caller knows what a 404
 //! or a 304 means for its source. [`NetError`] is only for requests that got
@@ -16,18 +21,20 @@
 mod error;
 mod flight;
 mod limit;
+mod policy;
 mod socket;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 pub use error::NetError;
-pub use hexdesk_model::{Method, RateLimit, Request, Response};
+pub use hexdesk_model::{Method, RateLimit, Request, Response, SourcePolicy, MIB};
 pub use socket::Socket;
 
 use error::strip_query;
 use flight::Flights;
 use limit::Limits;
+use policy::Policies;
 
 /// How a [`Client`] sends requests.
 #[derive(Debug, Clone)]
@@ -36,12 +43,18 @@ pub struct Config {
     /// The timeout of a request without its own, from connecting to the last
     /// byte of the body.
     pub timeout: Duration,
-    /// Bodies larger than this are refused, so a runaway response cannot
-    /// exhaust memory. The largest source, the WFCD `All.json`, is about
-    /// 30 MB.
+    /// The ceiling over every source's own body limit, so a runaway
+    /// response cannot exhaust memory.
     pub max_body_bytes: u64,
     /// The waits before each retry of a GET request. Empty means no retries.
     pub retry_delays: Vec<Duration>,
+    /// Only HTTPS and WSS URLs, redirects included. Off only for tests
+    /// against a local server.
+    pub https_only: bool,
+    /// Refuses every URL no [`SourcePolicy`] covers. Off only for tests.
+    pub require_policy: bool,
+    /// The most redirects one GET request follows.
+    pub max_redirects: u32,
 }
 
 impl Default for Config {
@@ -51,6 +64,9 @@ impl Default for Config {
             timeout: Duration::from_secs(60),
             max_body_bytes: 256 * 1024 * 1024,
             retry_delays: vec![Duration::from_secs(1), Duration::from_secs(4)],
+            https_only: true,
+            require_policy: true,
+            max_redirects: 5,
         }
     }
 }
@@ -80,13 +96,19 @@ struct Inner {
     agent: ureq::Agent,
     config: Config,
     limits: Limits,
+    policies: Policies,
     flights: Flights,
 }
 
 impl Client {
     pub fn new(config: Config) -> Client {
+        // Redirects are followed here, not by ureq, so every hop is checked
+        // against the source policy.
         let agent = ureq::Agent::config_builder()
             .http_status_as_error(false)
+            .https_only(config.https_only)
+            .max_redirects(0)
+            .max_redirects_will_error(false)
             .user_agent(config.user_agent.as_str())
             .timeout_global(Some(config.timeout))
             .build()
@@ -96,6 +118,7 @@ impl Client {
                 agent,
                 config,
                 limits: Limits::default(),
+                policies: Policies::default(),
                 flights: Flights::default(),
             }),
         }
@@ -108,10 +131,18 @@ impl Client {
         self.inner.limits.set(limit);
     }
 
+    /// Allows the requests `policy` covers, for this client and its clones.
+    /// A policy for the same host and path prefix is replaced.
+    pub fn allow(&self, policy: SourcePolicy) {
+        self.inner.policies.set(policy);
+    }
+
     /// Opens a WebSocket connection. `timeout` bounds the connect and every
-    /// later read and write.
+    /// later read and write; the policy's body limit bounds each message.
     pub fn open_socket(&self, url: &str, timeout: Duration) -> Result<Socket, NetError> {
-        Socket::open(url, &self.inner.config.user_agent, timeout)
+        let policy = self.policy_for(url, "wss")?;
+        let limit = self.body_limit(policy.as_ref());
+        Socket::open(url, &self.inner.config.user_agent, timeout, limit)
     }
 
     /// Sends `request` with the client's settings.
@@ -128,14 +159,36 @@ impl Client {
                 .push(("If-None-Match".to_string(), etag.clone()));
         }
         let timeout = options.timeout.unwrap_or(self.inner.config.timeout);
+        let policy = self.policy_for(&request.url, "https")?;
 
         if request.method == Method::Get && request.body.is_none() {
-            self.inner
-                .flights
-                .share(&request, || self.send_with_retries(&request, timeout))
+            self.inner.flights.share(&request, || {
+                self.send_with_retries(&request, timeout, policy.as_ref())
+            })
         } else {
-            self.send_once(&request, timeout)
+            self.send_once(&request, timeout, policy.as_ref())
         }
+    }
+
+    /// The policy covering `url`, after checking its scheme. Without
+    /// `require_policy` an uncovered URL is sent with only the client's
+    /// limits.
+    fn policy_for(&self, url: &str, scheme: &str) -> Result<Option<SourcePolicy>, NetError> {
+        let config = &self.inner.config;
+        if config.https_only && !policy::has_scheme(url, scheme) {
+            return Err(refused(url, format!("only {scheme} is allowed")));
+        }
+        match self.inner.policies.find(url) {
+            Some(policy) => Ok(Some(policy)),
+            None if config.require_policy => Err(refused(url, "no source policy covers it".into())),
+            None => Ok(None),
+        }
+    }
+
+    /// The body limit for a source: its own, within the client's ceiling.
+    fn body_limit(&self, policy: Option<&SourcePolicy>) -> u64 {
+        let ceiling = self.inner.config.max_body_bytes;
+        policy.map_or(ceiling, |p| p.max_body_bytes.min(ceiling))
     }
 
     /// Sends a GET that asks the server to skip the body when `etag` still
@@ -159,10 +212,11 @@ impl Client {
         &self,
         request: &Request,
         timeout: Duration,
+        policy: Option<&SourcePolicy>,
     ) -> Result<Response, NetError> {
         let mut delays = self.inner.config.retry_delays.iter();
         loop {
-            let outcome = self.send_once(request, timeout);
+            let outcome = self.send_once(request, timeout, policy);
             let Some(&delay) = delays.next() else {
                 return outcome;
             };
@@ -187,14 +241,19 @@ impl Client {
         }
     }
 
-    fn send_once(&self, request: &Request, timeout: Duration) -> Result<Response, NetError> {
+    fn send_once(
+        &self,
+        request: &Request,
+        timeout: Duration,
+        policy: Option<&SourcePolicy>,
+    ) -> Result<Response, NetError> {
         let wait = self.inner.limits.reserve(&request.url, Instant::now());
         if !wait.is_zero() {
             std::thread::sleep(wait);
         }
 
         let started = Instant::now();
-        let outcome = self.call(request, timeout);
+        let outcome = self.follow(request, timeout, policy);
         let url = strip_query(&request.url);
         let elapsed_ms = started.elapsed().as_millis() as u64;
         match &outcome {
@@ -205,6 +264,12 @@ impl Client {
                 bytes = response.body.len(),
                 elapsed_ms,
                 "response"
+            ),
+            Err(error @ NetError::Refused { .. }) => tracing::warn!(
+                target: "hexdesk::net",
+                url,
+                error = %error,
+                "request refused by its source policy"
             ),
             Err(error) => tracing::debug!(
                 target: "hexdesk::net",
@@ -217,7 +282,56 @@ impl Client {
         outcome
     }
 
-    fn call(&self, request: &Request, timeout: Duration) -> Result<Response, NetError> {
+    /// Sends `request` and, for a GET, follows its redirects while the source
+    /// policy allows their targets. Credentials are dropped when a redirect
+    /// leaves the host.
+    fn follow(
+        &self,
+        request: &Request,
+        timeout: Duration,
+        policy: Option<&SourcePolicy>,
+    ) -> Result<Response, NetError> {
+        let config = &self.inner.config;
+        let limit = self.body_limit(policy);
+        let mut current = request.clone();
+        let mut redirects = 0;
+        loop {
+            let response = self.call(&current, timeout, limit)?;
+            let is_redirect = matches!(response.status, 301 | 302 | 303 | 307 | 308);
+            if current.method != Method::Get || !is_redirect {
+                return Ok(response);
+            }
+            let Some(location) = response.header("location") else {
+                return Ok(response);
+            };
+            let next = policy::resolve(&current.url, location).ok_or_else(|| {
+                refused(
+                    &current.url,
+                    "the redirect points to an unreadable location".into(),
+                )
+            })?;
+            if config.https_only && !policy::has_scheme(&next, "https") {
+                return Err(refused(&next, "a redirect may only lead to https".into()));
+            }
+            if let Some(policy) = policy {
+                if !policy.allows_redirect(&next) {
+                    return Err(refused(
+                        &next,
+                        format!("{} may not redirect to this host", policy.name),
+                    ));
+                }
+            } else if config.require_policy {
+                return Err(refused(&next, "no source policy covers it".into()));
+            }
+            redirects += 1;
+            if redirects > config.max_redirects {
+                return Err(refused(&request.url, "too many redirects".into()));
+            }
+            current = redirected(current, next);
+        }
+    }
+
+    fn call(&self, request: &Request, timeout: Duration, limit: u64) -> Result<Response, NetError> {
         let agent = &self.inner.agent;
         let url = request.url.as_str();
         let fail = |e| NetError::from_ureq(url, e);
@@ -267,7 +381,9 @@ impl Client {
         let body = response
             .body_mut()
             .with_config()
-            .limit(self.inner.config.max_body_bytes)
+            // ureq counts the limit after decompression, so a small
+            // compressed body cannot expand past it.
+            .limit(limit)
             .read_to_vec()
             .map_err(fail)?;
         Ok(Response {
@@ -286,6 +402,32 @@ fn with_headers<B>(
         builder = builder.header(name.as_str(), value.as_str());
     }
     builder
+}
+
+/// A refusal of `url` for `reason`.
+fn refused(url: &str, reason: String) -> NetError {
+    NetError::Refused {
+        url: strip_query(url).to_string(),
+        reason,
+    }
+}
+
+/// `request` sent on to `url` after a redirect, without its credentials when
+/// `url` is on another host.
+fn redirected(mut request: Request, url: String) -> Request {
+    if !policy::same_host(&request.url, &url) {
+        request.headers.retain(|(name, _)| !is_credential(name));
+    }
+    request.url = url;
+    request
+}
+
+/// Headers that carry a credential and must not follow a redirect to
+/// another host.
+fn is_credential(name: &str) -> bool {
+    ["authorization", "cookie", "proxy-authorization"]
+        .iter()
+        .any(|credential| name.eq_ignore_ascii_case(credential))
 }
 
 /// The wait a 429 answer asks for, when it gives one in seconds.

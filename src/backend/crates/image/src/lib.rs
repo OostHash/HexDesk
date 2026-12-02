@@ -11,4 +11,4 @@ mod source;
 
 pub use cache::{prewarm, ImageCache};
 pub use server::serve;
-pub use source::{is_plain_name, url};
+pub use source::{is_plain_name, source_policy, url};

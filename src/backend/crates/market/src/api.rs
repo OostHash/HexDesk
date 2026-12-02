@@ -8,7 +8,7 @@
 
 use std::time::Duration;
 
-use hexdesk_model::{Method, RateLimit, Request};
+use hexdesk_model::{Method, RateLimit, Request, SourcePolicy, MIB};
 use serde_json::{json, Value};
 
 use crate::types::RivenAttribute;
@@ -37,6 +37,22 @@ pub fn rate_limits() -> Vec<RateLimit> {
             count: 10,
             window: Duration::from_secs(60),
         },
+    ]
+}
+
+/// Where warframe.market requests may go and how much they may send. The
+/// item list is the largest answer, a few megabytes; status messages are
+/// small. The HexDeskPricing bulk prices come with them.
+pub fn source_policies() -> Vec<SourcePolicy> {
+    vec![
+        SourcePolicy::new("warframe.market", "api.warframe.market", None, 16 * MIB),
+        SourcePolicy::new(
+            "warframe.market socket",
+            "ws.warframe.market",
+            Some("/socket"),
+            MIB,
+        ),
+        crate::bulk::source_policy(),
     ]
 }
 
@@ -447,5 +463,19 @@ mod tests {
         assert_eq!(body["minimal_reputation"], 5);
         assert_eq!(body["item"]["weapon_url_name"], "braton");
         assert_eq!(body["buyout_price"], 90);
+    }
+
+    #[test]
+    fn every_market_url_has_a_source_policy() {
+        let policies = source_policies();
+        for url in [
+            format!("{API_BASE}/v2/items"),
+            format!("{API_BASE}{AUCTIONS_PATH}/create"),
+            SOCKET_URL.to_string(),
+            crate::bulk::items().url,
+            crate::bulk::prices().url,
+        ] {
+            assert!(policies.iter().any(|p| p.covers(&url)), "{url}");
+        }
     }
 }
