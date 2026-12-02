@@ -12,6 +12,8 @@ import {
   setGroupCounts,
   setParts,
   sparkline,
+  setValueLoading,
+  summarizeSet,
   visibleMods,
   modGroupCounts,
   activeModFilterCount,
@@ -104,11 +106,28 @@ describe("prime sets", () => {
       ["ash_prime_set", { sell_median: 80 }],
       ["aksomati_prime_set", { sell_median: 120 }],
     ]),
+    queued: new Set(),
   });
   const visible = (list: readonly PrimeSet[], filters: SetFilters, c: TestCtx) => visibleSets(owning(list, c.quantities), filters, c);
   const partsOf = (set: PrimeSet, c: TestCtx) => setParts(owning([set], c.quantities)[0] ?? set, c);
   const f = (patch: Partial<SetFilters>): SetFilters => ({ ...DEFAULT_SET_FILTERS, ...patch });
   const names = (rows: ReturnType<typeof visibleSets>) => rows.map((r) => r.set.name);
+
+  it("shows a price as loading only while its lookup is queued and no price is known", () => {
+    const base = ctx({ "/ash/bp": 1, "/ash/chassisbp": 1 });
+    const [ash] = owning([ashSet()], base.quantities);
+    if (!ash) throw new Error("no Ash Prime set");
+    const waiting = (prices: SetContext["prices"], queued: string[]) => {
+      const c = { ...base, prices, queued: new Set(queued) };
+      return { ...setValueLoading(ash, summarizeSet(ash, c), c), bp: partsOf(ash, c).find((p) => p.label === "Blueprint")?.priceLoading };
+    };
+    const all = ["ash_prime_set", "ash_prime_blueprint", "ash_prime_chassis"];
+    expect(waiting(new Map(), all)).toEqual({ set: true, parts: true, bp: true });
+    expect(waiting(new Map(), [])).toEqual({ set: false, parts: false, bp: false });
+    // A known answer without a price is no longer loading, and the parts can then never add up.
+    expect(waiting(new Map([["ash_prime_blueprint", { sell_median: null }]]), all)).toEqual({ set: true, parts: false, bp: false });
+    expect(waiting(new Map([["ash_prime_blueprint", { sell_median: 5 }]]), all)).toEqual({ set: true, parts: true, bp: false });
+  });
 
   it("takes each part's slug from its market entry", () => {
     expect(partsOf(ashSet(), ctx({})).find((p) => p.label === "Chassis Blueprint")?.slug).toBe("ash_prime_chassis");

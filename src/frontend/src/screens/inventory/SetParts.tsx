@@ -2,13 +2,14 @@ import { CircleCheck } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { useRecipes } from "../../api/foundry";
 import { useRelicSources } from "../../api/items";
-import { useLivePrices, usePrimeSets } from "../../api/market";
+import { useLivePrices, usePrimeSets, useQueuedPrices } from "../../api/market";
 import { useSettings } from "../../api/settings";
 import { sellFromSetting } from "../../domain/inventory";
 import {
   requiredCounts,
   setParts,
   setValue,
+  setValueLoading,
   summarizeSet,
   type PrimeSet,
   type SetContext,
@@ -32,6 +33,7 @@ const NO_SETS: readonly PrimeSet[] = [];
 export function useSetData() {
   const primeSets = usePrimeSets();
   const { prices } = useLivePrices();
+  const queued = useQueuedPrices();
   const sets = primeSets.data ?? NO_SETS;
   const parentIds = useMemo(() => sets.map((s) => s.parent.unique_name), [sets]);
   const recipes = useRecipes(parentIds) ?? EMPTY_RECIPES;
@@ -39,7 +41,7 @@ export function useSetData() {
   const { data: settings } = useSettings();
   const storedSellFrom = settings?.sellFrom;
   const sellFrom = useMemo(() => sellFromSetting(storedSellFrom), [storedSellFrom]);
-  const ctx: SetContext = useMemo(() => ({ sellFrom, required, prices }), [sellFrom, required, prices]);
+  const ctx: SetContext = useMemo(() => ({ sellFrom, required, prices, queued }), [sellFrom, required, prices, queued]);
   return { sets, ctx, isPending: primeSets.isPending };
 }
 
@@ -60,21 +62,44 @@ function ValueCell({ label, best, children }: { label: string; best: boolean; ch
   );
 }
 
+/** Stands in for a price whose lookup has not answered yet. */
+function LoadingPrice() {
+  return (
+    <span title="Loading price">
+      <span aria-hidden="true">…</span>
+      <span className="sr-only">Loading price</span>
+    </span>
+  );
+}
+
 /**
  * The set price, and what one set's worth of owned parts fetches as parts and
  * in ducats once you own any.
  */
-export function SetValueLine({ value, complete, loading, name }: { value: SetValue; complete: boolean; loading: boolean; name: string }) {
-  const plat = (n: number | null, missing: string) => (n === null ? <span title={missing}>{loading ? "…" : "—"}</span> : `${fmt(n)}p`);
+export function SetValueLine({
+  value,
+  complete,
+  loading,
+  name,
+}: {
+  value: SetValue;
+  complete: boolean;
+  loading: { set: boolean; parts: boolean };
+  name: string;
+}) {
+  const plat = (n: number | null, waiting: boolean, missing: string) => {
+    if (n !== null) return `${fmt(n)}p`;
+    return waiting ? <LoadingPrice /> : <span title={missing}>—</span>;
+  };
   return (
     <dl aria-label={`Selling ${name}`} className="mt-auto grid w-full grid-cols-3 gap-2 border-t border-border pt-2 text-start text-xs">
       <ValueCell label="As set" best={value.best === "set"}>
-        {plat(value.set, "No market price for the set")}
+        {plat(value.set, loading.set, "No market price for the set")}
       </ValueCell>
       {value.ducats > 0 && (
         <>
           <ValueCell label={complete ? "As parts" : "Owned parts"} best={value.best === "parts"}>
-            {plat(value.parts, "Not every part has a market price")}
+            {plat(value.parts, loading.parts, "Not every part has a market price")}
           </ValueCell>
           <ValueCell label="Ducats" best={false}>
             {fmt(value.ducats)}
@@ -95,14 +120,16 @@ function TradeCell({
   tone,
   marked,
   title,
+  loading = false,
 }: {
   value: number | null;
   unit: "ducats" | "platinum";
   tone: "ducat" | "price-platinum";
   marked: boolean;
   title: string | undefined;
+  loading?: boolean;
 }) {
-  if (value === null) return <span className="justify-self-end px-1.5 text-faint">—</span>;
+  if (value === null) return <span className="justify-self-end px-1.5 text-faint">{loading ? <LoadingPrice /> : "—"}</span>;
   return (
     <span
       title={title}
@@ -212,6 +239,7 @@ export function SetPartsTable({ set, ctx, onOpenPart }: { set: PrimeSet; ctx: Se
               unit="platinum"
               tone="price-platinum"
               marked={p.better === "plat"}
+              loading={p.priceLoading}
               title={tradeTitle(p.item.ducats ?? null, p.price, p.sellFrom, p.better)}
             />
             {p.qty === 0 ? (
@@ -236,8 +264,8 @@ function SetSelling({ name }: { name: string }) {
   if (!set) return <p className="text-sm text-muted">{isPending ? "Loading parts…" : "No parts known for this set."}</p>;
   const summary = summarizeSet(set, ctx);
   const value = setValue(set, summary, ctx);
-  const loading = ctx.prices.size === 0;
-  const plat = (n: number | null) => (n === null ? (loading ? "…" : "No price yet") : `${fmt(n)}p`);
+  const loading = setValueLoading(set, summary, ctx);
+  const plat = (n: number | null, waiting: boolean) => (n === null ? (waiting ? "Loading price…" : "No price yet") : `${fmt(n)}p`);
   const hasParts = value.ducats > 0;
   return (
     <FactList
@@ -245,10 +273,10 @@ function SetSelling({ name }: { name: string }) {
       rows={[
         ["Parts owned", `${fmt(summary.owned)} of ${fmt(set.parts.length)}`],
         ["Vaulted", summary.vaulted ? "Yes" : null],
-        ["As set", <BestValue key="set" best={value.best === "set"} text={plat(value.set)} />],
+        ["As set", <BestValue key="set" best={value.best === "set"} text={plat(value.set, loading.set)} />],
         [
           summary.complete ? "As parts" : "Owned parts",
-          hasParts ? <BestValue key="parts" best={value.best === "parts"} text={plat(value.parts)} /> : null,
+          hasParts ? <BestValue key="parts" best={value.best === "parts"} text={plat(value.parts, loading.parts)} /> : null,
         ],
         ["Ducats", hasParts ? fmt(value.ducats) : null],
       ]}

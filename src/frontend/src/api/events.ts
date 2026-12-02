@@ -71,6 +71,8 @@ export interface EventMap {
   "trades-updated": unknown;
   /** One price from the backend queue (wfm_queue_prices). */
   "wfm-price-update": { url_name: string; sell_median: number | null; tradeable: boolean };
+  /** A queued price lookup failed; no price comes for it. */
+  "wfm-price-skipped": { url_name: string };
   /** A warframe.market trade whisper from the game log. */
   "wfm-whisper": { from: string; message: string; item?: string; price?: number; timestamp: string };
   /** Progress of the warframe.market top-items scan. */

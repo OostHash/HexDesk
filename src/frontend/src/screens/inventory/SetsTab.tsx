@@ -10,6 +10,7 @@ import {
   SET_GROUPS,
   setPresetCodec,
   setGroupCounts,
+  setValueLoading,
   visibleSets,
   type PrimeSet,
   type SetContext,
@@ -106,7 +107,7 @@ function SetCard({
             openPartInfo(set, part);
           }}
         />
-        <SetValueLine value={value} complete={summary.complete} loading={ctx.prices.size === 0} name={set.name} />
+        <SetValueLine value={value} complete={summary.complete} loading={setValueLoading(set, summary, ctx)} name={set.name} />
       </Card>
     </li>
   );

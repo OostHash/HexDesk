@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { clearMocks } from "@tauri-apps/api/mocks";
+import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../theme/index.css";
+import { marketKeys } from "../../api/market";
+import { handleCommand } from "../../dev/fixtures";
 import { resetMockTrading } from "../../dev/fixtures/trading";
 import { installMocks } from "../../dev/installMocks";
 import { ToastRegion } from "../../primitives/overlay";
@@ -68,6 +70,24 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await expect.element(setCard("Braton Prime").getByText("Owned parts")).toBeVisible();
     await expect.element(setCard("Braton Prime").getByText("None owned. Your relics: Neo S1 Flawless")).toBeInTheDocument();
     await expect.element(setCard("Braton Prime").getByText("None owned. Drops from Axi S2; you own none of them")).toBeInTheDocument();
+  });
+
+  it("shows a queued price as loading until the bulk prices arrive", async () => {
+    let cached: Record<string, number | null> = {};
+    mockWindows("main");
+    mockIPC((cmd, args) => (cmd === "wfm_get_cached_prices" ? cached : handleCommand(cmd, args, "default")), { shouldMockEvents: true });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const screen = await render(
+      <QueryClientProvider client={client}>
+        <InventoryScreen />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole("tab", { name: "Prime Sets" }));
+    const value = setCard("Nova Prime").getByRole("definition").first();
+    await expect.element(value).toHaveTextContent("…Loading price");
+    cached = { nova_prime_set: 176 };
+    await client.invalidateQueries({ queryKey: marketKeys.prices });
+    await expect.element(value).toHaveTextContent("176p");
   });
 
   it("filters sets by category, the built item and search", async () => {
