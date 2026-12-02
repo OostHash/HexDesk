@@ -1,4 +1,6 @@
-//! The overlay key. It hides whatever overlay is on screen, or, with none on
+//! Global keyboard input for overlays and testing feedback.
+//!
+//! The overlay key hides whatever overlay is on screen, or, with none on
 //! screen, reads the game's screen title and opens the overlay for that
 //! screen. A low-level keyboard hook only watches the key and passes it on,
 //! so the game still receives it.
@@ -33,7 +35,7 @@ enum Press {
 }
 
 /// Whether a key press with virtual-key code `vk` is the key `configured`.
-pub(crate) fn is_overlay_key(vk: u32, configured: u32) -> bool {
+fn is_overlay_key(vk: u32, configured: u32) -> bool {
     configured != 0 && vk == configured
 }
 
@@ -55,7 +57,6 @@ fn feedback_answer(vk: u32, correct: u32, wrong: u32) -> Option<bool> {
 /// Sets the keys that answer the testing prompt (Windows virtual-key codes,
 /// 0 for none). The prompt is shown with the frontend's names for the same
 /// keys; without both keys, testing asks nothing (`src/backend/src/testing/mod.rs`).
-#[tauri::command]
 pub(crate) fn set_testing_keys(correct: u32, wrong: u32) -> Result<(), String> {
     if correct != 0 && correct == wrong {
         return Err("the testing keys must be two different keys".to_string());
@@ -69,7 +70,6 @@ pub(crate) fn set_testing_keys(correct: u32, wrong: u32) -> Result<(), String> {
 /// Sets the overlay key (a Windows virtual-key code, 0 for none). The
 /// keyboard hook starts with the first key that is set and keeps running
 /// after that.
-#[tauri::command]
 pub(crate) fn set_overlay_key(app: tauri::AppHandle, vk: u32) {
     KEY.store(vk, Ordering::SeqCst);
     hexdesk_diag::debug!(overlay_key, vk, "Overlay key set");
@@ -82,12 +82,6 @@ pub(crate) fn set_overlay_key(app: tauri::AppHandle, vk: u32) {
 /// key and the keys that answer the testing prompt.
 pub(crate) fn ensure_hook(app: tauri::AppHandle) {
     HOOK.call_once(|| start_hook(app));
-}
-
-/// Turns saving what OCR reads on screen on or off.
-#[tauri::command]
-pub(crate) fn set_overlay_key_capture(enabled: bool) {
-    crate::captures::set_enabled(enabled);
 }
 
 fn start_hook(app: tauri::AppHandle) {

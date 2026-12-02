@@ -5,6 +5,7 @@ pub(crate) mod catalogue;
 pub(crate) mod items;
 pub(crate) mod market;
 pub(crate) mod observation;
+pub(crate) mod overlays;
 pub(crate) mod player;
 pub(crate) mod rivens;
 pub(crate) mod settings;

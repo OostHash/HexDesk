@@ -176,7 +176,7 @@ pub(crate) fn start(app: tauri::AppHandle) {
                 send(Input::TestingConfig(crate::testing::config(written)));
             }
         });
-    crate::overlay_key::ensure_hook(app.clone());
+    crate::runtime::input::ensure_hook(app.clone());
     std::thread::spawn(move || {
         let mut runtime = Runtime::new(app);
         for input in inputs {

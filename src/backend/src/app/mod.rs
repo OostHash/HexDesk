@@ -9,7 +9,7 @@ pub(crate) mod setup;
 pub(crate) mod single_instance;
 pub(crate) mod state;
 
-use crate::{captures, commands, diagnostics, image_cache, overlay_key, overlays, windows};
+use crate::{captures, commands, diagnostics, image_cache, overlays, windows};
 
 pub(crate) fn run() {
     // A second process must not touch files or windows owned by the active app.
@@ -137,9 +137,9 @@ pub(crate) fn run() {
             windows::overlays::show_relic_pick_window,
             windows::overlays::park_relic_pick_window,
             windows::overlays::show_overlay_status_window,
-            overlay_key::set_overlay_key,
-            overlay_key::set_overlay_key_capture,
-            overlay_key::set_testing_keys,
+            commands::overlays::set_overlay_key,
+            commands::overlays::set_overlay_key_capture,
+            commands::overlays::set_testing_keys,
             overlays::overlay_rendered,
             overlays::overlay_closed,
             overlays::check_riven,

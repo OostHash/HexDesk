@@ -6,7 +6,6 @@ mod commands;
 mod diagnostics;
 mod image_cache;
 mod log_watcher;
-mod overlay_key;
 mod overlays;
 mod relic_pick;
 mod runtime;
