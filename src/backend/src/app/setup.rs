@@ -4,7 +4,6 @@ use tauri::Manager;
 use tracing::info;
 
 use super::{logging, paths, single_instance, state::AppState};
-use crate::image_cache::serve_image_files;
 use crate::windows::state::restore_window_state;
 use crate::{commands, overlays, runtime, windows::tray};
 
@@ -34,7 +33,11 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
     tauri::async_runtime::spawn(async move {
         std_listener.set_nonblocking(true).ok();
         if let Ok(tokio_listener) = tokio::net::TcpListener::from_std(std_listener) {
-            serve_image_files(tokio_listener, img_cache_dir).await;
+            hexdesk_image::serve(
+                tokio_listener,
+                hexdesk_image::ImageCache::new(img_cache_dir),
+            )
+            .await;
         }
     });
 

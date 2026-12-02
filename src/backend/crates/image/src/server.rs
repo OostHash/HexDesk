@@ -1,55 +1,41 @@
-use std::path::PathBuf;
+//! The local HTTP server that hands cached images to the frontend.
+//!
+//! It is a minimal HTTP/1.1 file server: `GET /{filename}` from the cache
+//! folder, with keep-alive so one browser connection serves many images.
+
 use std::sync::Arc;
-use tauri::State;
-use tracing::debug;
 
-use crate::app::state::AppState;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream};
 
-/// Minimal HTTP/1.1 file server for the local image cache: GET /{filename}
-/// from `cache_dir`, with keep-alive so one browser connection serves many
-/// images.
-///
-/// It reads each request up to the blank line after the headers. Reading only
-/// a fixed number of bytes and closing the socket after one response does not
-/// work: Chromium's image requests are often longer, and closing a
-/// socket with unread data makes Windows send a reset (ERR_CONNECTION_RESET).
-pub(crate) async fn serve_image_files(listener: tokio::net::TcpListener, cache_dir: PathBuf) {
-    let cache_dir = Arc::new(cache_dir);
-    loop {
-        let Ok((stream, _)) = listener.accept().await else {
-            continue;
-        };
-        let dir = Arc::clone(&cache_dir);
-        tokio::spawn(serve_connection(stream, dir));
-    }
-}
+use crate::cache::ImageCache;
 
 /// Longest request head we accept; image requests are well under 2 KB.
 const MAX_HEAD: usize = 16 * 1024;
 /// A browser keeps idle connections around; close ours after this long.
 const IDLE: std::time::Duration = std::time::Duration::from_secs(15);
 
-/// Images are small; a download that takes longer than this has stalled.
-const IMAGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
-
-fn fetch_image(url: &str) -> Result<Vec<u8>, String> {
-    let options = hexdesk_net::Options {
-        timeout: Some(IMAGE_TIMEOUT),
-        ..hexdesk_net::Options::default()
-    };
-    let response = crate::app::net::client()
-        .send_with(&hexdesk_net::Request::get(url), &options)
-        .map_err(|error| error.to_string())?;
-    if !response.is_success() {
-        return Err(format!("{url}: HTTP {}", response.status));
+/// Serves cached images on `listener` until it fails: `GET /{filename}` from
+/// the cache folder, one connection at a time, forever.
+///
+/// It reads each request up to the blank line after the headers. Reading only
+/// a fixed number of bytes and closing the socket after one response does not
+/// work: Chromium's image requests are often longer, and closing a socket with
+/// unread data makes Windows send a reset (ERR_CONNECTION_RESET).
+pub async fn serve(listener: TcpListener, cache: ImageCache) {
+    let cache = Arc::new(cache);
+    loop {
+        let Ok((stream, _)) = listener.accept().await else {
+            continue;
+        };
+        let cache = Arc::clone(&cache);
+        tokio::spawn(serve_connection(stream, cache));
     }
-    Ok(response.body)
 }
 
 /// Serves requests on one connection until the client closes it, asks to
 /// close, goes idle, or sends something we cannot parse.
-async fn serve_connection(mut stream: tokio::net::TcpStream, dir: Arc<PathBuf>) {
-    use tokio::io::AsyncWriteExt;
+async fn serve_connection(mut stream: TcpStream, cache: Arc<ImageCache>) {
     let mut pending: Vec<u8> = Vec::with_capacity(2048);
     loop {
         let head = match tokio::time::timeout(IDLE, read_head(&mut stream, &mut pending)).await {
@@ -59,7 +45,7 @@ async fn serve_connection(mut stream: tokio::net::TcpStream, dir: Arc<PathBuf>) 
         let request = parse_head(&head);
         let keep_alive = request.as_ref().is_some_and(|r| r.keep_alive);
         let (status, mime, body) = match request.and_then(|r| r.filename) {
-            Some(name) => match tokio::fs::read(dir.join(&name)).await {
+            Some(name) => match tokio::fs::read(cache.dir().join(&name)).await {
                 Ok(data) => ("200 OK", mime_for(&name), data),
                 Err(_) => ("404 Not Found", "text/plain", Vec::new()),
             },
@@ -92,7 +78,6 @@ async fn read_head<R: tokio::io::AsyncRead + Unpin>(
     stream: &mut R,
     pending: &mut Vec<u8>,
 ) -> std::io::Result<Option<Vec<u8>>> {
-    use tokio::io::AsyncReadExt;
     let mut chunk = [0u8; 2048];
     loop {
         if let Some(end) = pending.windows(4).position(|w| w == b"\r\n\r\n") {
@@ -164,62 +149,6 @@ fn mime_for(name: &str) -> &'static str {
     }
 }
 
-/// Returns the base URL of the local image server, e.g. "http://127.0.0.1:51234".
-/// Frontend uses this as `${baseUrl}/${imageName}` to load cached images from disk.
-#[tauri::command]
-pub(crate) fn get_img_cache_dir(state: State<AppState>) -> String {
-    let port = *state.img_server_port.lock().unwrap();
-    format!("http://127.0.0.1:{}", port)
-}
-
-/// Download images for all craftable items that aren't already cached to disk.
-/// Returns immediately — downloads happen on background threads (8 in parallel).
-/// Safe to call every startup; already-cached files are skipped via existence check.
-#[tauri::command]
-pub(crate) async fn prewarm_image_cache(state: tauri::State<'_, AppState>) -> Result<(), String> {
-    use std::collections::HashSet;
-    use std::sync::Arc;
-    let items: Vec<_> = state.catalogue().items.clone();
-    let cache_dir = Arc::new(state.img_cache_dir.clone());
-
-    tokio::task::spawn_blocking(move || {
-        let names: Vec<String> = items
-            .iter()
-            .filter_map(|i| i.image_name.clone())
-            .collect::<HashSet<_>>()
-            .into_iter()
-            .filter(|n| !cache_dir.join(n).exists())
-            .collect();
-
-        if names.is_empty() {
-            return;
-        }
-        debug!(count = names.len(), "prewarming images in background");
-
-        for chunk in names.chunks(8) {
-            let handles: Vec<_> = chunk
-                .iter()
-                .map(|name| {
-                    let dir = Arc::clone(&cache_dir);
-                    let name = name.clone();
-                    std::thread::spawn(move || {
-                        let url = format!("https://cdn.warframestat.us/img/{}", name);
-                        if let Ok(buf) = fetch_image(&url) {
-                            let _ = hexdesk_persist::atomic_write(&dir.join(&name), &buf);
-                        }
-                    })
-                })
-                .collect();
-            for h in handles {
-                let _ = h.join();
-            }
-        }
-        debug!("prewarm complete");
-    }); // intentionally not awaited — fire and forget
-
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -241,7 +170,7 @@ mod tests {
     }
 
     /// Reads one response: the head, then exactly Content-Length body bytes.
-    async fn read_response(stream: &mut tokio::net::TcpStream) -> (String, Vec<u8>) {
+    async fn read_response(stream: &mut TcpStream) -> (String, Vec<u8>) {
         let mut pending = Vec::new();
         let head = read_head(stream, &mut pending).await.unwrap().unwrap();
         let head = String::from_utf8(head).unwrap();
@@ -262,9 +191,9 @@ mod tests {
     }
 
     async fn start_server(dir: &std::path::Path) -> std::net::SocketAddr {
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        tokio::spawn(serve_image_files(listener, dir.to_path_buf()));
+        tokio::spawn(serve(listener, ImageCache::new(dir)));
         addr
     }
 
@@ -293,7 +222,7 @@ mod tests {
         let dir = temp_dir_with(&[("a.png", b"AAAA"), ("b.webp", b"BBBBBB")]);
         runtime().block_on(async {
             let addr = start_server(&dir).await;
-            let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+            let mut stream = TcpStream::connect(addr).await.unwrap();
             for (name, body, mime) in [
                 ("a.png", &b"AAAA"[..], "image/png"),
                 ("b.webp", &b"BBBBBB"[..], "image/webp"),
@@ -320,7 +249,7 @@ mod tests {
         let dir = temp_dir_with(&[("a.png", b"A"), ("b.png", b"BB")]);
         runtime().block_on(async {
             let addr = start_server(&dir).await;
-            let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+            let mut stream = TcpStream::connect(addr).await.unwrap();
             let both = format!(
                 "{}{}",
                 browser_request("a.png", "keep-alive"),
@@ -338,7 +267,7 @@ mod tests {
         let dir = temp_dir_with(&[]);
         runtime().block_on(async {
             let addr = start_server(&dir).await;
-            let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+            let mut stream = TcpStream::connect(addr).await.unwrap();
             stream
                 .write_all(browser_request("missing.png", "close").as_bytes())
                 .await

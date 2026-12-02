@@ -9,7 +9,7 @@ pub(crate) mod setup;
 pub(crate) mod single_instance;
 pub(crate) mod state;
 
-use crate::{commands, image_cache, overlays, windows};
+use crate::{commands, overlays, windows};
 
 pub(crate) fn run() {
     // A second process must not touch files or windows owned by the active app.
@@ -113,8 +113,8 @@ pub(crate) fn run() {
             windows::overlays::park_overlay_status_window,
             windows::overlays::hide_riven_window,
             windows::overlays::overlay_dropped,
-            image_cache::get_img_cache_dir,
-            image_cache::prewarm_image_cache,
+            commands::images::get_img_cache_dir,
+            commands::images::prewarm_image_cache,
             commands::diagnostics::export_diagnostics,
             overlays::test_report_flows,
             overlays::export_test_report,
