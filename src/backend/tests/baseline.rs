@@ -17,6 +17,9 @@ use serde_json::Value;
 use hexdesk_catalogue::sources::CATEGORIES;
 use hexdesk_catalogue::Catalogue;
 
+/// Bundled corrections, embedded the same way the application loads them.
+const BUNDLED_CORRECTIONS: &str = include_str!("../resources/corrections.json");
+
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/baseline")
 }
@@ -97,8 +100,7 @@ fn build_catalogue() -> Catalogue {
     let resources = fixture("wfcd/ExportResources.json");
     let dict = fixture("wfcd/dict_en.json");
     let ducat_exceptions = fixture("wfcd/DucatExceptions.json");
-    let corrections =
-        crate::app::state::load_corrections(Path::new("no user corrections in a test"));
+    let corrections = hexdesk_catalogue::merge_corrections(BUNDLED_CORRECTIONS, None);
     Catalogue::build(
         hexdesk_catalogue::Bodies {
             categories: &categories,
