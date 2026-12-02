@@ -21,6 +21,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   to HexDesk itself, so downloaded data can only ever be shown as text.
 - Links only open over HTTPS and on the sites HexDesk links to. A link to
   anything else is not opened, and the activity console says why.
+- Downloaded data is checked before it is used: an answer that is incomplete,
+  not in the expected form or far smaller or larger than usual never replaces
+  the last valid copy, and the log says which source was refused and why. The
+  diagnostics export lists the hash, size and fetch time of the data in use.
 - Relics, the planner, Prime Sets and the item window take their relic
   rewards from the item catalogue instead of a separate download, and match
   each reward to its item directly instead of by name. The Data panel shows

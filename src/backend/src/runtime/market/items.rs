@@ -18,12 +18,12 @@ const ITEMS_FILE: &str = "market_items.json";
 
 const ETAG_FILE: &str = "market_items.etag";
 
-/// The index of the stored `/v2/items` answer; empty when none is stored.
+/// The index of the stored `/v2/items` answer; empty when no usable one is
+/// stored.
 pub(super) fn load_index(cache_dir: &Path) -> MarketIndex {
-    std::fs::read(cache_dir.join(ITEMS_FILE))
+    std::fs::read_to_string(cache_dir.join(ITEMS_FILE))
         .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .and_then(|json| MarketIndex::parse(&json))
+        .and_then(|body| MarketIndex::from_answer(&body).ok())
         .unwrap_or_default()
 }
 
@@ -44,31 +44,36 @@ pub(crate) fn refresh(app: &tauri::AppHandle, force: bool) -> Result<(), String>
             .cache
             .report("market-items", source, warning, clock::now_unix())
     };
+    let failed = |e: String| {
+        let source = if state.market.index().is_empty() {
+            Source::Fallback
+        } else {
+            Source::Stale
+        };
+        status(
+            source,
+            Some(format!("market items: the refresh failed: {e}")),
+        );
+        Err(e)
+    };
     let (body, etag) = match fetched {
         Ok(Fetched::NotModified) => {
             status(Source::Fresh, None);
             return Ok(());
         }
         Ok(Fetched::New(body, etag)) => (body, etag),
+        Err(e) => return failed(e),
+    };
+    let index = match MarketIndex::from_answer(&body) {
+        Ok(index) => index,
         Err(e) => {
-            let source = if state.market.index().is_empty() {
-                Source::Fallback
-            } else {
-                Source::Stale
-            };
-            status(
-                source,
-                Some(format!("market items: the refresh failed: {e}")),
-            );
-            return Err(e);
+            super::reject("market-items", &e, body.len());
+            return failed(e.to_string());
         }
     };
-    let index = serde_json::from_str(&body)
-        .ok()
-        .and_then(|json| MarketIndex::parse(&json))
-        .ok_or_else(|| "market items: the answer lists no items".to_string())?;
-    if let Err(e) = hexdesk_persist::atomic_write(&dir.join(ITEMS_FILE), body.as_bytes()) {
-        warn!("cannot store the market items: {e}");
+    match hexdesk_persist::atomic_write(&dir.join(ITEMS_FILE), body.as_bytes()) {
+        Ok(()) => crate::runtime::provenance::record_stored("market-items", &body, etag.as_deref()),
+        Err(e) => warn!("cannot store the market items: {e}"),
     }
     match etag {
         Some(tag) => {

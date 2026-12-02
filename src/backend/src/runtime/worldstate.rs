@@ -6,13 +6,15 @@ use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use hexdesk_data::{Fetched, Source};
-use hexdesk_worldstate::Names;
+use hexdesk_worldstate::{check_names, check_news, check_worldstate, Names, NamesKind};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tauri::{Emitter, Manager};
+use tracing::warn;
 
 use crate::app::state::AppState;
 use crate::app::{clock, events};
+use crate::runtime::provenance;
 
 /// The worldstate, its names and the news as last fetched.
 #[derive(Default)]
@@ -62,18 +64,21 @@ struct NamesFile {
     label: &'static str,
     body: &'static str,
     etag: &'static str,
+    kind: NamesKind,
 }
 
 const LANGUAGES: NamesFile = NamesFile {
     label: "languages",
     body: "worldstate_languages.json",
     etag: "worldstate_languages.etag",
+    kind: NamesKind::Languages,
 };
 
 const SOL_NODES: NamesFile = NamesFile {
     label: "solar nodes",
     body: "worldstate_sol_nodes.json",
     etag: "worldstate_sol_nodes.etag",
+    kind: NamesKind::SolNodes,
 };
 
 fn read_json(path: &Path) -> Value {
@@ -111,12 +116,18 @@ fn failed(state: &AppState, name: &str, had_data: bool, error: String) -> Result
     Err(error)
 }
 
+/// Logs a body that is not used.
+fn reject(source: &str, reason: &dyn std::fmt::Display, bytes: usize) {
+    warn!(target: "hexdesk::worldstate", source, reason = %reason, bytes, "Source body rejected");
+}
+
 /// DE's worldstate is about 1 MB.
 const WORLDSTATE_TIMEOUT: Duration = Duration::from_secs(20);
 const NEWS_TIMEOUT: Duration = Duration::from_secs(10);
 const NAMES_TIMEOUT: Duration = Duration::from_secs(300);
 
-fn get_json<T: DeserializeOwned>(url: &str, timeout: Duration) -> Result<T, String> {
+/// Fetches `url` as JSON, with its body.
+fn get_json<T: DeserializeOwned>(url: &str, timeout: Duration) -> Result<(T, Vec<u8>), String> {
     let options = hexdesk_net::Options {
         timeout: Some(timeout),
         ..hexdesk_net::Options::default()
@@ -127,7 +138,13 @@ fn get_json<T: DeserializeOwned>(url: &str, timeout: Duration) -> Result<T, Stri
     if !response.is_success() {
         return Err(format!("{url}: HTTP {}", response.status));
     }
-    serde_json::from_slice(&response.body).map_err(|error| error.to_string())
+    match serde_json::from_slice(&response.body) {
+        Ok(json) => Ok((json, response.body)),
+        Err(error) => {
+            reject(url, &error, response.body.len());
+            Err(error.to_string())
+        }
+    }
 }
 
 fn get_conditional(url: &str, etag: Option<&str>) -> Result<Fetched<String>, String> {
@@ -153,15 +170,16 @@ pub(crate) fn refresh(app: &tauri::AppHandle, _force: bool) -> Result<(), String
         &hexdesk_worldstate::api::worldstate().url,
         WORLDSTATE_TIMEOUT,
     ) {
-        Ok(raw) if hexdesk_worldstate::is_worldstate(&raw) => raw,
-        Ok(_) => {
-            return failed(
-                &state,
-                "worldstate",
-                had_data,
-                "the answer is not a worldstate".into(),
-            )
-        }
+        Ok((raw, body)) => match check_worldstate(&raw) {
+            Ok(()) => {
+                provenance::record_live("worldstate", &body);
+                raw
+            }
+            Err(e) => {
+                reject("worldstate", &e, body.len());
+                return failed(&state, "worldstate", had_data, e.to_string());
+            }
+        },
         Err(e) => return failed(&state, "worldstate", had_data, e),
     };
     state.worldstate.publish_raw(raw);
@@ -175,8 +193,16 @@ pub(crate) fn refresh_news(app: &tauri::AppHandle, _force: bool) -> Result<(), S
     let state = app.state::<AppState>();
     let had_data = state.worldstate.news().is_some();
     let answer = match get_json::<Value>(&hexdesk_worldstate::api::news().url, NEWS_TIMEOUT) {
-        Ok(answer) if hexdesk_worldstate::is_news(&answer) => answer,
-        Ok(_) => return failed(&state, "news", had_data, "the answer lists no news".into()),
+        Ok((answer, body)) => match check_news(&answer) {
+            Ok(()) => {
+                provenance::record_live("news", &body);
+                answer
+            }
+            Err(e) => {
+                reject("news", &e, body.len());
+                return failed(&state, "news", had_data, e.to_string());
+            }
+        },
         Err(e) => return failed(&state, "news", had_data, e),
     };
     let news = Value::from(hexdesk_worldstate::parse_news(&answer));
@@ -207,15 +233,17 @@ fn fetch_names_file(
         Fetched::NotModified => return Ok(false),
         Fetched::New(body, etag) => (body, etag),
     };
-    let has_entries = serde_json::from_str::<Value>(&body)
-        .ok()
-        .and_then(|v| v.as_object().map(|o| !o.is_empty()))
-        .unwrap_or(false);
-    if !has_entries {
-        return Err(format!("the {} answer holds no names", file.label));
+    if let Err(e) = check_names(file.kind, &body) {
+        reject(file.label, &e, body.len());
+        return Err(format!("the {} answer is refused: {e}", file.label));
     }
     hexdesk_persist::atomic_write(&dir.join(file.body), body.as_bytes())
         .map_err(|e| format!("the {} could not be stored: {e}", file.label))?;
+    provenance::record_stored(
+        &format!("worldstate-names/{}", file.label),
+        &body,
+        etag.as_deref(),
+    );
     match etag {
         Some(tag) => {
             let _ = hexdesk_persist::atomic_write(&etag_path, tag.as_bytes());

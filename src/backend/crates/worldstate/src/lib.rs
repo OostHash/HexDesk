@@ -8,12 +8,16 @@
 //! - [`parse`]: the worldstate in the shape the frontend reads.
 //! - [`parse_news`]: the official announcements from Steam.
 //! - [`is_news`]: whether an answer lists news.
+//! - [`check_worldstate`], [`check_news`] and [`check_names`]: whether an
+//!   answer may replace the last valid one.
 
 pub mod api;
+mod check;
 mod names;
 mod news;
 mod parse;
 
+pub use check::{check_names, check_news, check_worldstate, AnswerError, NamesKind};
 pub use names::{Names, Node};
 pub use news::{is_news, parse_news};
 pub use parse::{is_worldstate, parse};

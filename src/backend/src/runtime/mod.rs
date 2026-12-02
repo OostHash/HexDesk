@@ -7,6 +7,7 @@ pub(crate) mod game;
 pub(crate) mod keys;
 pub(crate) mod market;
 pub(crate) mod overlays;
+pub(crate) mod provenance;
 pub(crate) mod refresh;
 pub(crate) mod rivens;
 pub(crate) mod scan;

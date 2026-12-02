@@ -95,11 +95,13 @@ pub(crate) async fn export_diagnostics(
     } else {
         None
     };
+    let sources = parts.system.then(crate::runtime::provenance::export);
     let request = ExportRequest {
         parts,
         output_dir: export_dir(),
         logs_dir: crate::app::paths::state_dir().join("logs"),
         system,
+        sources,
         settings,
     };
     let path = tokio::task::spawn_blocking(move || hexdesk_diag::diagnostics::export(request))

@@ -14,6 +14,8 @@ What is in this zip:
 - system.json    HexDesk version and build, OS, architecture, whether HexDesk
                  runs as administrator, locale, WebView2 version, monitors,
                  installed Windows OCR languages, whether Warframe is running.
+- sources.json   For each downloaded dataset in use: its SHA-256, size, ETag and
+                 when it was fetched.
 - settings.json  Your HexDesk settings.
 - recent.jsonl   The most recent log entries of this session, one per line.
 - logs/          The HexDesk log files of the last days.
@@ -29,7 +31,8 @@ folder is shown as %USERPROFILE%.
 #[derive(Debug, Clone, Copy, serde::Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ExportParts {
-    /// `system.json`: app version, OS, monitors, locale, WebView2, OCR languages.
+    /// `system.json`: app version, OS, monitors, locale, WebView2, OCR languages;
+    /// and `sources.json`: which downloaded data is in use.
     pub system: bool,
     /// `settings.json`, the settings file as stored (secrets are redacted).
     pub settings: bool,
@@ -60,6 +63,8 @@ pub struct ExportRequest {
     pub logs_dir: PathBuf,
     /// `system.json`, when the system part is requested.
     pub system: Option<serde_json::Value>,
+    /// `sources.json`, when the system part is requested.
+    pub sources: Option<serde_json::Value>,
     /// `settings.json`, when the settings part is requested.
     pub settings: Option<serde_json::Value>,
 }
@@ -71,6 +76,7 @@ pub fn export(request: ExportRequest) -> Result<PathBuf, DiagError> {
         output_dir,
         logs_dir,
         system,
+        sources,
         settings,
     } = request;
     // Pending repeat counts belong in the exported logs.
@@ -95,6 +101,9 @@ pub fn export(request: ExportRequest) -> Result<PathBuf, DiagError> {
     if parts.system {
         if let Some(system) = system {
             bundle.add_json("system.json", system);
+        }
+        if let Some(sources) = sources {
+            bundle.add_json("sources.json", sources);
         }
     }
     if parts.settings {
