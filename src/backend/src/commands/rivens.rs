@@ -1,0 +1,108 @@
+//! Thin adapters for the Riven database and the saved riven rolls.
+
+use std::collections::HashMap;
+
+use hexdesk_rivens::RivenAnalysis;
+use tauri::State;
+
+use crate::app::state::AppState;
+
+#[tauri::command]
+pub(crate) fn save_riven_roll(
+    state: State<'_, AppState>,
+    weapon: String,
+    label: String,
+    stats_json: String,
+    verdict: String,
+    score: f64,
+) -> Result<String, String> {
+    let database = state.database.lock().map_err(|e| e.to_string())?;
+    let count = database.saved_riven_count().unwrap_or(0);
+    if count >= 50 {
+        return Err("Maximum of 50 saved rivens reached. Delete some to save more.".into());
+    }
+    let id = format!(
+        "{:x}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos()
+    );
+    let saved_at = jiff::ZonedDateTime::now()
+        .strftime("%Y-%m-%dT%H:%M:%S")
+        .to_string();
+    let riven = hexdesk_persist::SavedRiven {
+        id: id.clone(),
+        weapon,
+        label,
+        stats_json,
+        verdict,
+        score,
+        saved_at,
+    };
+    database.save_riven(&riven).map_err(|e| e.to_string())?;
+    Ok(id)
+}
+
+#[tauri::command]
+pub(crate) fn get_saved_riven_rolls(
+    state: State<'_, AppState>,
+) -> Result<Vec<hexdesk_persist::SavedRiven>, String> {
+    let database = state.database.lock().map_err(|e| e.to_string())?;
+    database.saved_rivens().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn delete_saved_riven_roll(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<(), String> {
+    let database = state.database.lock().map_err(|e| e.to_string())?;
+    database.delete_saved_riven(&id).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub(crate) fn rename_saved_riven_roll(
+    state: State<'_, AppState>,
+    id: String,
+    label: String,
+) -> Result<(), String> {
+    let database = state.database.lock().map_err(|e| e.to_string())?;
+    database
+        .rename_saved_riven(&id, &label)
+        .map_err(|e| e.to_string())
+}
+
+/// Every weapon in the Riven database, sorted.
+#[tauri::command]
+pub(crate) fn get_riven_weapons() -> Vec<String> {
+    crate::runtime::rivens::database().weapons()
+}
+
+/// Fetches the Riven database now; returns its weapon count. A fetch that
+/// misses a tab keeps the current database and fails.
+#[tauri::command]
+pub(crate) async fn reload_riven_database(app: tauri::AppHandle) -> Result<usize, String> {
+    tauri::async_runtime::spawn_blocking(move || crate::runtime::rivens::refresh_now(&app))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// The roll rated against the weapon's recommendations; None when the
+/// weapon is not in the database. Stats are full names, such as
+/// "Critical Damage".
+#[tauri::command]
+pub(crate) fn analyze_riven(
+    weapon: String,
+    positives: Vec<String>,
+    negatives: Vec<String>,
+) -> Option<RivenAnalysis> {
+    crate::runtime::rivens::analyze(&weapon, &positives, &negatives)
+}
+
+/// Returns a map of weapon unique_name → riven disposition (omegaAttenuation).
+/// Data comes from All.json (fetched during item load) — no extra HTTP request.
+#[tauri::command]
+pub(crate) fn get_weapon_dispositions(state: State<AppState>) -> HashMap<String, f32> {
+    state.catalogue.current().weapon_dispositions.clone()
+}

@@ -192,7 +192,7 @@ where
 /// The source name for a tracing target.
 ///
 /// - `hexdesk::scanner` → `scanner`
-/// - `hexdesk_backend::memory_scanner::parse` → `memory_scanner` (code that
+/// - `hexdesk_backend::runtime::observation` → `runtime` (code that
 ///   does not log through a source yet)
 /// - `hexdesk_backend`, `hexdesk_diag` → `app`
 /// - `ureq::response` → `ureq`
@@ -293,8 +293,8 @@ mod tests {
         assert_eq!(source_of("hexdesk::scanner"), "scanner");
         assert_eq!(source_of("hexdesk::blob_parse"), "blob_parse");
         assert_eq!(
-            source_of("hexdesk_backend::memory_scanner"),
-            "memory_scanner"
+            source_of("hexdesk_backend::runtime::observation"),
+            "runtime"
         );
         assert_eq!(source_of("hexdesk_backend"), "app");
         assert_eq!(source_of("ureq::response"), "ureq");

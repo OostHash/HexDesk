@@ -110,7 +110,7 @@ const NOTICE_MS = 5000;
 
 /**
  * The window widths the backend gives the status line and the testing prompt
- * at overlay size 100 % (`src/backend/src/overlays/window.rs`).
+ * at overlay size 100 % (`src/backend/src/windows/overlays.rs`).
  */
 const STATUS_WIDTH = 440;
 const PROMPT_WIDTH = 620;

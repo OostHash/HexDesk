@@ -7,6 +7,8 @@
 //! wall-clock time. The game writes the file in bursts, often 15 to 30 s
 //! after the fact, which is why each event keeps its own time.
 
+use std::collections::HashSet;
+
 use crate::signal::Millis;
 
 /// A line in EE.log that matters for a screen with an overlay.
@@ -170,6 +172,113 @@ fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
     era * 146_097 + doe - 719_468
 }
 
+/// Collect the distinct relic projection paths announced while squad loadouts
+/// download.
+pub fn collect_session_relics(text: &str, session_relics: &mut Vec<String>) {
+    for line in text.lines() {
+        if line.contains("Resource load completed")
+            && line.contains("/Lotus/Types/Game/Projections/")
+        {
+            if let Some(paren) = line.find("(/Lotus/Types/Game/Projections/") {
+                let path = line[paren + 1..].split(')').next().unwrap_or("").trim();
+                if !path.is_empty() && !session_relics.iter().any(|relic| relic == path) {
+                    session_relics.push(path.to_string());
+                }
+            }
+        }
+    }
+}
+
+/// What a VoidProjections update said about the squad.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SquadUpdate {
+    /// A new reward sequence started; the previous squad size no longer
+    /// applies.
+    Reset,
+    /// Every player reported; this many reward cards are expected.
+    Known {
+        expected_cards: usize,
+        squad_total: usize,
+        others: usize,
+        null_rewards: usize,
+    },
+}
+
+/// Tracks the VoidProjections reward handshake in EE.log and the squad size it
+/// reveals.
+#[derive(Default)]
+pub struct VoidProjectionState {
+    in_sequence: bool,
+    other_ids: HashSet<String>,
+    own_item: String,
+    // Squad members who cracked nothing this round ("<id> gets reward NULL").
+    // No reward card is shown for them, so the EE hint (expected card count)
+    // must subtract them from squad size or OCR retries past the point where
+    // every real card has already been found.
+    null_reward_ids: HashSet<String>,
+}
+
+impl VoidProjectionState {
+    /// Reads appended EE.log text and returns a squad-size update when the
+    /// text starts or completes a reward sequence.
+    pub fn push(&mut self, text: &str) -> Option<SquadUpdate> {
+        let mut update = None;
+        for line in text.lines() {
+            let lower = line.to_lowercase();
+            if lower.contains("voidprojections: getvoidprojectionreward") {
+                self.in_sequence = true;
+                self.other_ids.clear();
+                self.null_reward_ids.clear();
+                self.own_item.clear();
+                update = Some(SquadUpdate::Reset);
+            }
+            if lower.contains("gets reward /lotus/") {
+                if let Some(index) = line.find("/Lotus/") {
+                    self.own_item = line[index..].trim().to_string();
+                }
+            }
+            if self.in_sequence {
+                if lower.contains("still waiting on response from") {
+                    if let Some(id) = lower.split_whitespace().last() {
+                        self.other_ids.insert(id.to_string());
+                    }
+                } else if lower.contains("gets reward null") {
+                    if let Some(id) = lower.split_whitespace().next() {
+                        self.null_reward_ids.insert(id.to_string());
+                    }
+                } else if lower.contains("has reward info for all players now") {
+                    let squad_total = (1 + self.other_ids.len()).clamp(1, 4);
+                    let expected_cards = squad_total
+                        .saturating_sub(self.null_reward_ids.len())
+                        .max(1);
+                    self.in_sequence = false;
+                    update = Some(SquadUpdate::Known {
+                        expected_cards,
+                        squad_total,
+                        others: self.other_ids.len(),
+                        null_rewards: self.null_reward_ids.len(),
+                    });
+                }
+            }
+        }
+        update
+    }
+
+    /// The local player's reward path from the last sequence, if it was seen.
+    pub fn own_item(&self) -> &str {
+        &self.own_item
+    }
+
+    /// Takes the local player's reward path, so it is applied only once.
+    pub fn take_own_item(&mut self) -> Option<String> {
+        if self.own_item.is_empty() {
+            None
+        } else {
+            Some(std::mem::take(&mut self.own_item))
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -295,6 +404,75 @@ mod tests {
         assert_eq!(
             events,
             [LogEvent::RewardScreenClosed, LogEvent::RelicListOpened]
+        );
+    }
+
+    #[test]
+    fn session_relics_are_distinct_projection_paths() {
+        let text = "1.0 Sys [Info]: Resource load completed (/Lotus/Types/Game/Projections/T4VoidProjectionA)\n\
+                    2.0 Sys [Info]: Resource load completed (/Lotus/Types/Game/Projections/T4VoidProjectionA)\n\
+                    3.0 Sys [Info]: Resource load completed (/Lotus/Types/Game/Projections/T5VoidProjectionB)\n";
+        let mut relics = Vec::new();
+        collect_session_relics(text, &mut relics);
+        assert_eq!(
+            relics,
+            [
+                "/Lotus/Types/Game/Projections/T4VoidProjectionA",
+                "/Lotus/Types/Game/Projections/T5VoidProjectionB",
+            ]
+        );
+    }
+
+    #[test]
+    fn void_projection_sequence_reveals_the_expected_card_count() {
+        let mut state = VoidProjectionState::default();
+        assert_eq!(
+            state.push("1.0 Sys [Info]: VoidProjections: GetVoidProjectionReward"),
+            Some(SquadUpdate::Reset)
+        );
+        assert_eq!(
+            state.push("2.0 Sys [Info]: VoidProjections: Still waiting on response from 2"),
+            None
+        );
+        assert_eq!(
+            state.push(
+                "3.0 Sys [Info]: VoidProjections: Gets reward /Lotus/Types/StoreItems/Packages/Ash"
+            ),
+            None
+        );
+        let update =
+            state.push("4.0 Sys [Info]: VoidProjections: Has reward info for all players now");
+        assert_eq!(
+            update,
+            Some(SquadUpdate::Known {
+                expected_cards: 2,
+                squad_total: 2,
+                others: 1,
+                null_rewards: 0,
+            })
+        );
+        assert_eq!(state.own_item(), "/Lotus/Types/StoreItems/Packages/Ash");
+        assert_eq!(
+            state.take_own_item(),
+            Some("/Lotus/Types/StoreItems/Packages/Ash".to_string())
+        );
+        assert_eq!(state.take_own_item(), None);
+    }
+
+    #[test]
+    fn a_null_reward_is_not_expected_as_a_card() {
+        let mut state = VoidProjectionState::default();
+        state.push("1.0 Sys [Info]: VoidProjections: GetVoidProjectionReward");
+        state.push("2.0 Sys [Info]: VoidProjections: Still waiting on response from 2");
+        state.push("3.0 Sys [Info]: 2 gets reward NULL");
+        assert_eq!(
+            state.push("4.0 Sys [Info]: VoidProjections: Has reward info for all players now"),
+            Some(SquadUpdate::Known {
+                expected_cards: 1,
+                squad_total: 2,
+                others: 1,
+                null_rewards: 1,
+            })
         );
     }
 }

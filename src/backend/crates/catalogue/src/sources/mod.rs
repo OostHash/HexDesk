@@ -3,10 +3,13 @@
 
 pub(crate) mod ducats;
 pub(crate) mod export_plus;
+mod fetch;
 pub(crate) mod relics;
 pub(crate) mod syndicates;
 pub(crate) mod wfcd_items;
 pub mod wiki;
+
+pub use fetch::{fetch_sources, BodyStore, FetchFn};
 
 /// warframe-items does not publish a combined `All.json` (it outgrew what the
 /// repository would carry), so the catalogue is built from the per-category

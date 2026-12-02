@@ -15,6 +15,8 @@ pub mod feedback;
 pub mod flow;
 pub mod layout;
 pub mod read;
+pub mod relic_pick;
+pub mod relic_reward;
 pub mod screen;
 pub mod signal;
 pub mod title;

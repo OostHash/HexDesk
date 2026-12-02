@@ -136,6 +136,35 @@ fn an_etag_asks_for_304() {
 }
 
 #[test]
+fn a_conditional_get_answers_none_when_the_copy_is_current() {
+    let (url, received) = serve(vec![answer(304, "")]);
+    let response = client()
+        .get_conditional(&url, Some("\"v1\""), None)
+        .unwrap();
+    assert!(response.is_none());
+    assert!(received.lock().unwrap()[0]
+        .head
+        .contains("if-none-match: \"v1\""));
+}
+
+#[test]
+fn a_conditional_get_returns_a_changed_body() {
+    let (url, received) = serve(vec![Answer {
+        headers: vec![("ETag", "\"v2\"".to_string())],
+        ..answer(200, "new")
+    }]);
+    let response = client()
+        .get_conditional(&url, Some("\"v1\""), None)
+        .unwrap()
+        .expect("a new body");
+    assert_eq!(response.body, b"new");
+    assert_eq!(response.header("etag"), Some("\"v2\""));
+    assert!(received.lock().unwrap()[0]
+        .head
+        .contains("if-none-match: \"v1\""));
+}
+
+#[test]
 fn a_get_is_retried_after_a_temporary_server_error() {
     let (url, received) = serve(vec![answer(503, ""), answer(502, ""), answer(200, "ok")]);
     let response = client().send(&Request::get(url)).unwrap();

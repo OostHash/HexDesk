@@ -5,8 +5,11 @@ mod ocrs;
 mod windows;
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use hexdesk_model::TextRead;
+
+static OCRS_FALLBACK_ALLOWED: AtomicBool = AtomicBool::new(false);
 
 /// An OCR engine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,6 +75,16 @@ pub fn provider_ready(provider: Provider) -> bool {
         }
         Provider::Ocrs => ocrs::ready(),
     }
+}
+
+/// Allows or disallows using the local ocrs models as a fallback.
+pub fn set_ocrs_fallback_allowed(allowed: bool) {
+    OCRS_FALLBACK_ALLOWED.store(allowed, Ordering::Release);
+}
+
+/// Whether ocrs may be used as a fallback without starting a download.
+pub fn ocrs_fallback_ready() -> bool {
+    OCRS_FALLBACK_ALLOWED.load(Ordering::Acquire) && provider_ready(Provider::Ocrs)
 }
 
 /// Why an engine read nothing.

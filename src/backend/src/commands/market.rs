@@ -1,0 +1,571 @@
+//! Market commands: prices and the price queue, the warframe.market session
+//! and login, orders, Riven auctions and the stored auction ids.
+
+use std::collections::HashMap;
+use std::collections::HashSet;
+
+use tauri::State;
+
+use crate::app::state::AppState;
+use crate::runtime::market::client::{to_wfm_slug, WfmItem, WfmRivenAttribute, WfmTopItem};
+use hexdesk_diag::{DiagError, Kind, Source};
+use hexdesk_market::{entries, entry_of, MarketEntry};
+use hexdesk_model::{ItemId, NameMatch};
+use hexdesk_persist::atomic_write;
+use hexdesk_platform::{CredentialStore, Platform};
+
+const WFM_TARGET: &str = "HexDesk_WFM";
+
+#[tauri::command]
+pub(crate) fn start_wfm_queue(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    crate::runtime::market::queue::start(app, state.inner())
+}
+
+/// Queues uncached slugs for normal-priority price lookup.
+#[tauri::command]
+pub(crate) fn wfm_queue_prices(state: State<'_, AppState>, url_names: Vec<String>) {
+    let mut queue = state
+        .market
+        .price_queue
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let store = state
+        .market
+        .prices
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let now = crate::app::clock::now_unix();
+    let already_queued: HashSet<String> = queue.iter().cloned().collect();
+    for slug in url_names {
+        if store.get(&slug, now).is_none() && !already_queued.contains(&slug) {
+            queue.push_back(slug);
+        }
+    }
+}
+
+/// Forces a fresh lookup for one foreground item.
+#[tauri::command]
+pub(crate) fn wfm_queue_price_priority(state: State<'_, AppState>, url_name: String) {
+    state
+        .market
+        .prices
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .forget(&url_name);
+    state
+        .market
+        .priority_queue
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .push_front(url_name);
+}
+
+/// Returns every current live or bulk price by market slug.
+#[tauri::command]
+pub(crate) fn wfm_get_cached_prices(state: State<'_, AppState>) -> HashMap<String, Option<u32>> {
+    state
+        .market
+        .prices
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .current(crate::app::clock::now_unix())
+}
+
+/// The current price of every catalogue item warframe.market lists, by unique
+/// name. Items without a current price are left out.
+#[tauri::command]
+pub(crate) fn get_item_prices(state: State<'_, AppState>) -> HashMap<String, u32> {
+    state.market.item_prices(&state.catalogue.current())
+}
+
+/// Fetches the bulk prices again, whether or not they changed.
+#[tauri::command]
+pub(crate) async fn refresh_bulk_prices(app: tauri::AppHandle) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || crate::runtime::market::bulk::refresh(&app, true))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+/// Returns the cached top ten market items and starts a refresh when needed.
+#[tauri::command]
+pub(crate) async fn get_wfm_top_items(app: tauri::AppHandle) -> Result<Vec<WfmTopItem>, String> {
+    crate::runtime::market::top::list(app).await
+}
+
+#[tauri::command]
+pub(crate) fn wfm_save_credentials(email: String, token: String) -> Result<(), String> {
+    Platform::save_credentials(WFM_TARGET, &email, &token)
+}
+
+#[tauri::command]
+pub(crate) fn wfm_load_credentials() -> Result<Option<(String, String)>, String> {
+    Platform::load_credentials(WFM_TARGET)
+}
+
+async fn wfm_delete_credentials() -> Result<(), String> {
+    Platform::delete_credentials(WFM_TARGET)
+}
+
+/// A failure inside HexDesk itself: a worker task that stopped or a poisoned
+/// lock.
+fn internal_error<E: std::fmt::Display>(e: E) -> DiagError {
+    DiagError::new(
+        Source::Market,
+        Kind::Internal,
+        "warframe.market request stopped inside HexDesk",
+    )
+    .caused_by_text(e)
+    .log()
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RivenAuctionParams {
+    weapon_url_name: String,
+    riven_name: String,
+    mastery_level: u32,
+    mod_rank: u8,
+    re_rolls: u32,
+    polarity: String,
+    attributes: Vec<WfmRivenAttribute>,
+    starting_price: u32,
+    buyout_price: Option<u32>,
+    minimal_reputation: u32,
+    note: String,
+    visible: bool,
+    is_direct_sell: bool,
+}
+
+// ─── Warframe.market ──────────────────────────────────────────────────────────
+
+// ─── Warframe.market trading ──────────────────────────────────────────────────
+// The WFM client lives in `src/backend/src/runtime/market/client/`; the
+// command handlers below are thin adapters over `state.market.client`. Session
+// acquisition (this login webview) and keyring persistence stay here at the
+// Tauri boundary.
+
+/// Use the stored refresh token to silently get a new access token.
+#[tauri::command]
+pub(crate) fn wfm_refresh_token(state: State<AppState>) -> Result<(), DiagError> {
+    state.market.client.refresh()
+}
+
+/// Restore a session from saved token data (JSON string).
+/// Returns (username, status) so the frontend can set both in one step.
+#[tauri::command]
+pub(crate) fn wfm_set_jwt(
+    state: State<AppState>,
+    jwt: String,
+) -> Result<(String, String), DiagError> {
+    // `jwt` is the JSON bundle saved by wfm_save_credentials (or, for old saves,
+    // a bare access token — restore_from_json handles both).
+    state.market.client.restore_from_json(&jwt)
+}
+
+/// Log in via v1 signin (current recommended method per WFM Discord).
+/// Token is returned in the set-cookie header: "JWT=eyJ...; Path=/; ..."
+/// Use it as: Authorization: Bearer <token>
+#[tauri::command]
+pub(crate) fn wfm_login(
+    state: State<AppState>,
+    email: String,
+    password: String,
+) -> Result<String, DiagError> {
+    state.market.client.login(&email, &password)
+}
+
+/// Fetch current in-game buy and sell orders for an item, sorted by price.
+/// When `mod_rank` is provided the results are filtered to that specific rank only.
+#[tauri::command]
+pub(crate) fn wfm_get_item_orders(
+    state: State<AppState>,
+    url_name: String,
+    mod_rank: Option<u32>,
+) -> Result<serde_json::Value, DiagError> {
+    state.market.client.item_orders(&url_name, mod_rank)
+}
+
+/// Fetch 90-day price statistics for an item (daily medians for the chart).
+#[tauri::command]
+pub(crate) fn wfm_get_item_statistics(
+    state: State<AppState>,
+    url_name: String,
+) -> Result<serde_json::Value, DiagError> {
+    state.market.client.item_statistics(&url_name)
+}
+
+/// Clear the stored WFM session.
+///
+/// A saved token outlives the in-memory session: the next launch restores it
+/// before the user sees anything, so a logout that only cleared memory would
+/// appear not to have happened. The delete sits here rather than at the call
+/// site so every route to a logout inherits it.
+#[tauri::command]
+pub(crate) async fn wfm_logout(state: State<'_, AppState>) -> Result<(), DiagError> {
+    state.market.client.clear_session();
+    wfm_delete_credentials().await.map_err(|e| {
+        DiagError::new(
+            Source::Market,
+            Kind::Io,
+            "Signed out, but the saved warframe.market sign-in could not be removed",
+        )
+        .caused_by_text(e)
+        .log()
+    })
+}
+
+/// Return (username, status) for the current session, or None if not logged in.
+#[tauri::command]
+pub(crate) fn wfm_get_session(state: State<AppState>) -> Option<(String, String)> {
+    state.market.client.identity()
+}
+
+/// Fetch the user's actual current status from WFM (`/v2/me`).
+/// Returns one of: "online" | "ingame" | "invisible" | "offline".
+/// Call this after session restore so the UI reflects what WFM actually has,
+/// not just the hardcoded default.
+#[tauri::command]
+pub(crate) fn wfm_fetch_status(state: State<AppState>) -> Result<String, DiagError> {
+    state.market.client.fetch_status()
+}
+
+/// Return the current session token data as JSON for saving.
+#[tauri::command]
+pub(crate) fn wfm_get_jwt(state: State<AppState>) -> Option<String> {
+    state.market.client.token_json()
+}
+
+/// Fetch the authenticated user's active buy + sell orders.
+#[tauri::command]
+pub(crate) fn wfm_get_orders(state: State<AppState>) -> Result<serde_json::Value, DiagError> {
+    state.market.client.my_orders()
+}
+
+/// Set WFM online status via WebSocket.
+/// Connects, authenticates, sends status with 6-hour duration, then disconnects.
+/// The duration means status persists even after the connection closes.
+/// Values: "online" | "ingame" | "invisible"
+#[tauri::command]
+pub(crate) async fn wfm_set_status(
+    state: State<'_, AppState>,
+    status: String,
+) -> Result<(), DiagError> {
+    // The WebSocket round-trip is blocking; run it off the async runtime.
+    let wfm = state.market.client.clone();
+    tokio::task::spawn_blocking(move || wfm.set_status(&status))
+        .await
+        .map_err(internal_error)?
+}
+
+/// Get the internal WFM item ID for a URL slug (needed to create orders).
+/// Also returns `modMaxRank` from the local WFCD item cache when the item is a mod,
+/// so the frontend never needs a second network request to detect this.
+#[tauri::command]
+pub(crate) fn wfm_get_item_info(
+    state: State<AppState>,
+    url_name: String,
+) -> Result<serde_json::Value, DiagError> {
+    let mut data = state.market.client.item_info(&url_name)?;
+
+    // The highest rank of a mod or arcane, from the catalogue item the slug
+    // belongs to. Orders for these need a rank.
+    if let Some(id) = state.market.index().id_of_slug(&url_name).cloned() {
+        let max_rank = state
+            .catalogue
+            .current()
+            .items
+            .iter()
+            .find(|item| ItemId::from_path(&item.unique_name) == id)
+            .and_then(|item| item.fusion_limit);
+        if let Some(max_rank) = max_rank {
+            data["modMaxRank"] = serde_json::json!(max_rank);
+        }
+    }
+
+    Ok(data)
+}
+
+/// Create a new buy or sell order. `mod_rank` must be set for mods — WFM returns 400 without it.
+#[tauri::command]
+pub(crate) fn wfm_create_order(
+    state: State<AppState>,
+    item_id: String,
+    order_type: String,
+    platinum: u32,
+    quantity: u32,
+    visible: bool,
+    mod_rank: Option<u32>,
+) -> Result<serde_json::Value, DiagError> {
+    state
+        .market
+        .client
+        .create_order(&item_id, &order_type, platinum, quantity, visible, mod_rank)
+}
+
+/// Update an existing order's price, quantity, or visibility.
+#[tauri::command]
+pub(crate) fn wfm_update_order(
+    state: State<AppState>,
+    order_id: String,
+    platinum: u32,
+    quantity: u32,
+    visible: bool,
+) -> Result<serde_json::Value, DiagError> {
+    state
+        .market
+        .client
+        .update_order(&order_id, platinum, quantity, visible)
+}
+
+/// Delete an order.
+#[tauri::command]
+pub(crate) fn wfm_delete_order(state: State<AppState>, order_id: String) -> Result<(), DiagError> {
+    state.market.client.delete_order(&order_id)
+}
+
+/// Complete part or all of an order and record the transaction on WFM.
+#[tauri::command]
+pub(crate) fn wfm_close_order(
+    state: State<AppState>,
+    order_id: String,
+    quantity: u32,
+) -> Result<serde_json::Value, DiagError> {
+    state.market.client.close_order(&order_id, quantity)
+}
+
+/// Post a revealed riven as an auction on warframe.market.
+#[tauri::command]
+pub(crate) fn wfm_create_riven_auction(
+    state: State<AppState>,
+    params: RivenAuctionParams,
+) -> Result<serde_json::Value, DiagError> {
+    let json = state.market.client.create_riven_auction(
+        &params.weapon_url_name,
+        &params.riven_name,
+        params.mastery_level,
+        params.mod_rank,
+        params.re_rolls,
+        &params.polarity,
+        &params.attributes,
+        params.starting_price,
+        params.buyout_price,
+        params.minimal_reputation,
+        &params.note,
+        params.visible,
+        params.is_direct_sell,
+    )?;
+    record_new_auction_id(&state, &json);
+    Ok(json)
+}
+
+/// Fetch the current user's active riven auctions from warframe.market.
+/// Tries v2 /auctions/my first (returns all including hidden); falls back to the v1 profile
+/// endpoint which only returns visible auctions.
+#[tauri::command]
+pub(crate) async fn wfm_get_my_riven_auctions(
+    state: tauri::State<'_, AppState>,
+) -> Result<serde_json::Value, DiagError> {
+    let stored_ids = state
+        .market
+        .auction_ids
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    let wfm = state.market.client.clone();
+    tauri::async_runtime::spawn_blocking(move || wfm.my_riven_auctions(&stored_ids))
+        .await
+        .map_err(internal_error)?
+}
+
+fn save_auction_ids(state: &State<AppState>) {
+    let ids = state
+        .market
+        .auction_ids
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    if let Ok(json) = serde_json::to_string(&ids) {
+        let _ = atomic_write(&state.market.auction_ids_path, json.as_bytes());
+    }
+}
+
+/// Record a newly created auction's id so hidden auctions survive restarts.
+/// HexDesk-created auctions can be hidden, and the WFM profile endpoint only
+/// lists visible ones, so their ids are the only way to fetch them back.
+fn record_new_auction_id(state: &State<AppState>, json: &serde_json::Value) {
+    if let Some(id) = json["payload"]["auction"]["id"].as_str() {
+        let mut ids = state
+            .market
+            .auction_ids
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if !ids.contains(&id.to_string()) {
+            ids.push(id.to_string());
+            drop(ids);
+            save_auction_ids(state);
+        }
+    }
+}
+
+/// Switch a riven auction between Auction and Direct Sale types.
+/// The close-and-recreate lives in `Wfm`; here we reconcile the stored auction
+/// ids — drop the closed one, record its replacement.
+#[tauri::command]
+pub(crate) fn wfm_switch_riven_type(
+    state: State<AppState>,
+    auction_id: String,
+    new_is_direct_sell: bool,
+    starting_price: u32,
+    buyout_price: Option<u32>,
+    visible: bool,
+) -> Result<serde_json::Value, DiagError> {
+    let json = state.market.client.switch_riven_type(
+        &auction_id,
+        new_is_direct_sell,
+        starting_price,
+        buyout_price,
+        visible,
+    )?;
+    // The old listing is now closed; drop its id and record the replacement.
+    state
+        .market
+        .auction_ids
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .retain(|id| id != &auction_id);
+    save_auction_ids(&state);
+    record_new_auction_id(&state, &json);
+    Ok(json)
+}
+
+/// Delete a riven auction via the /close endpoint.
+#[tauri::command]
+pub(crate) fn wfm_delete_auction(
+    state: State<AppState>,
+    auction_id: String,
+) -> Result<(), DiagError> {
+    state.market.client.delete_auction(&auction_id)?;
+    state
+        .market
+        .auction_ids
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .retain(|id| id != &auction_id);
+    save_auction_ids(&state);
+    Ok(())
+}
+
+/// Update a riven auction's starting price, buyout price, and visibility.
+/// Sends PUT /v1/auctions/entry/{id}. Pass buyout_price=None to clear the buyout.
+#[tauri::command]
+pub(crate) fn wfm_update_auction(
+    state: State<AppState>,
+    auction_id: String,
+    starting_price: u32,
+    buyout_price: Option<u32>,
+    visible: bool,
+) -> Result<(), DiagError> {
+    state
+        .market
+        .client
+        .update_auction(&auction_id, starting_price, buyout_price, visible)
+}
+
+/// Toggle visibility of a riven auction (visible / hidden).
+#[tauri::command]
+pub(crate) fn wfm_set_auction_visible(
+    state: State<AppState>,
+    auction_id: String,
+    visible: bool,
+) -> Result<(), DiagError> {
+    state
+        .market
+        .client
+        .set_auction_visible(&auction_id, visible)
+}
+
+/// Fetch warframe.market item list using v2 API (v1 /items returns 404).
+#[tauri::command]
+pub(crate) fn fetch_wfm_items(state: State<AppState>) -> Result<Vec<WfmItem>, DiagError> {
+    state.market.client.items()
+}
+
+/// The market entry of every catalogue item warframe.market lists, by
+/// unique name.
+#[tauri::command]
+pub(crate) fn get_market_items(state: State<AppState>) -> HashMap<String, MarketEntry> {
+    entries(&state.catalogue.current(), &state.market.index())
+}
+
+/// The market price of an item by display name, from the price store or
+/// fetched; the overlay and the main window share the store.
+/// Returns None when the item is not listed on warframe.market.
+#[tauri::command]
+pub(crate) fn get_item_price(
+    item_name: String,
+    state: State<AppState>,
+) -> Result<Option<u32>, DiagError> {
+    // The item the name belongs to, and the market item that is. A name the
+    // catalogue does not know falls back to the slug its words would make.
+    let catalogue = state.catalogue.current();
+    let matched = catalogue.resolve_name(&item_name);
+    match &matched {
+        NameMatch::Known(_) => {}
+        NameMatch::Ambiguous(ids) => tracing::debug!(
+            target: "hexdesk::catalogue",
+            name = item_name,
+            candidates = ids.len(),
+            chosen = %ids[0],
+            "display name matches several items"
+        ),
+        NameMatch::Unknown => tracing::debug!(
+            target: "hexdesk::catalogue",
+            name = item_name,
+            "display name matches no item"
+        ),
+    }
+    let unique = matched.first().map(ToString::to_string);
+    let known_slug = unique.as_deref().map(|u| {
+        entry_of(&catalogue, &state.market.index(), u).and_then(|e| e.item.map(|m| m.slug))
+    });
+    let slug = match known_slug {
+        Some(Some(slug)) => slug,
+        // A catalogue item warframe.market does not list has no price.
+        Some(None) => return Ok(None),
+        None => to_wfm_slug(&item_name),
+    };
+
+    if let Some(stored) = state
+        .market
+        .prices
+        .lock()
+        .map_err(internal_error)?
+        .get(&slug, crate::app::clock::now_unix())
+    {
+        return Ok(stored.plat);
+    }
+
+    // For a name the catalogue does not know, only strip "_blueprint", never
+    // append it: a prime component's name carries "Blueprint" while the
+    // market lists it without, but a frame must not be priced as its
+    // blueprint.
+    let price = state.market.client.price_for_slug(&slug)?.or_else(|| {
+        if unique.is_some() {
+            return None;
+        }
+        slug.strip_suffix("_blueprint")
+            .and_then(|base| state.market.client.price_for_slug(base).unwrap_or(None))
+    });
+    state
+        .market
+        .prices
+        .lock()
+        .map_err(internal_error)?
+        .set_live(slug, price, crate::app::clock::now_unix());
+    crate::runtime::market::save_price_store(&state.market.prices_path, &state.market.prices);
+
+    Ok(price)
+}

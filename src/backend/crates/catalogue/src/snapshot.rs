@@ -4,6 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use hexdesk_items::Index;
+use hexdesk_model::{ItemIndex, NameMatch};
 use serde_json::Value;
 
 use crate::build::{build, Bodies};
@@ -133,6 +134,16 @@ impl Catalogue {
     pub fn craftable(&self) -> Vec<CatalogItem> {
         let recipe_keys: HashSet<String> = self.recipes.keys().cloned().collect();
         craftable_list(&self.items, &recipe_keys, &self.corrections)
+    }
+
+    /// Resolves a display name to catalogue identity, case-insensitively.
+    pub fn resolve_name(&self, name: &str) -> NameMatch {
+        ItemIndex::new(
+            self.items
+                .iter()
+                .map(|item| (item.unique_name.as_str(), item.name.as_str())),
+        )
+        .resolve_name(name)
     }
 }
 

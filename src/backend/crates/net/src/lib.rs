@@ -138,6 +138,23 @@ impl Client {
         }
     }
 
+    /// Sends a GET that asks the server to skip the body when `etag` still
+    /// matches. `None` means the stored copy is current; otherwise the caller
+    /// gets the response, including any error status.
+    pub fn get_conditional(
+        &self,
+        url: &str,
+        etag: Option<&str>,
+        timeout: Option<Duration>,
+    ) -> Result<Option<Response>, NetError> {
+        let options = Options {
+            timeout,
+            etag: etag.map(str::to_string),
+        };
+        let response = self.send_with(&Request::get(url), &options)?;
+        Ok((response.status != 304).then_some(response))
+    }
+
     fn send_with_retries(
         &self,
         request: &Request,
