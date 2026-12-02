@@ -24,7 +24,7 @@ mod types;
 pub mod whisper;
 
 pub use catalogue::{entries, entry_of, MarketEntry};
-pub use identity::{MarketIndex, MarketItem};
+pub use identity::{ListError, MarketIndex, MarketItem};
 pub use prices::{Price, PriceStore, Provider};
 pub use session::{SavedTokens, Session};
 pub use slug::{sanitize_display_name, to_wfm_slug};

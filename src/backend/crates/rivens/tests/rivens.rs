@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use hexdesk_rivens::{analyze, api, parse_tab, Database};
+use hexdesk_rivens::{analyze, api, check_tabs, parse_tab, Database, TabsError};
 
 fn fixture_tabs() -> HashMap<u64, String> {
     api::TABS
@@ -50,6 +50,56 @@ fn a_tab_without_weapons_makes_no_database() {
     let mut tabs = fixture_tabs();
     tabs.insert(api::TABS[1], "Weapon,Positive stats\n".to_string());
     assert!(Database::from_tabs(&tabs).is_err());
+}
+
+/// Tabs that list `weapons` weapons each.
+fn tabs_of(weapons: usize) -> HashMap<u64, String> {
+    api::TABS
+        .iter()
+        .map(|&gid| {
+            let count = match gid {
+                0 | 1505239276 | 1413904270 => weapons,
+                _ => weapons / 6,
+            };
+            let rows: String = (0..count)
+                .map(|i| format!("Weapon {i},CD MS,,,,ZOOM,,,\n"))
+                .collect();
+            (
+                gid,
+                format!("Weapon,Positive stats,,,,Negative stats,,,Notes\n{rows}"),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn a_fetch_with_the_usual_number_of_weapons_is_accepted() {
+    assert_eq!(check_tabs(&tabs_of(110)), Ok(()));
+}
+
+#[test]
+fn a_partial_oversized_duplicated_or_wrong_tab_is_refused() {
+    let refused = |tab: String| {
+        let mut tabs = tabs_of(110);
+        tabs.insert(0, tab);
+        matches!(check_tabs(&tabs), Err(TabsError::Count { gid: 0, .. }))
+    };
+    let whole = tabs_of(110)[&0].clone();
+    assert!(refused(
+        whole.lines().take(10).collect::<Vec<_>>().join("\n")
+    ));
+    assert!(refused(tabs_of(1000)[&0].clone()));
+    assert!(refused("Weapon,Positive stats\n".into()));
+    assert!(refused("<html>Sign in</html>".into()));
+    let same = format!(
+        "Weapon,Positive stats\n{}",
+        "Braton,CD MS,,,,ZOOM,,,\n".repeat(110)
+    );
+    assert!(refused(same));
+
+    let mut tabs = tabs_of(110);
+    tabs.remove(&0);
+    assert_eq!(check_tabs(&tabs), Err(TabsError::Missing(0)));
 }
 
 #[test]

@@ -210,10 +210,11 @@ impl BodyStore for DiskStore {
         std::fs::read_to_string(Self::dir().join(format!("{name}.json"))).ok()
     }
 
-    fn write(&self, name: &str, body: &str) {
+    fn write(&self, name: &str, body: &str, etag: Option<&str>) {
         let path = Self::dir().join(format!("{name}.json"));
-        if let Err(error) = hexdesk_persist::atomic_write(&path, body.as_bytes()) {
-            warn!("cannot store {name}: {error}");
+        match hexdesk_persist::atomic_write(&path, body.as_bytes()) {
+            Ok(()) => super::provenance::record_stored(&format!("catalogue/{name}"), body, etag),
+            Err(error) => warn!("cannot store {name}: {error}"),
         }
     }
 }

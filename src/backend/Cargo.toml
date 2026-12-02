@@ -31,6 +31,8 @@ jiff = "1"
 dirs = "7"
 memchr = "2"
 lzma-rs = "0.3"
+# Same version as hexdesk-capture.
+sha2 = "0.11"
 hexdesk-blob = { path = "crates/blob" }
 hexdesk-capture = { path = "crates/capture" }
 hexdesk-catalogue = { path = "crates/catalogue" }

@@ -7,7 +7,7 @@ use std::sync::{Arc, RwLock};
 
 use hexdesk_data::Source as CacheSource;
 use hexdesk_diag::{info, warn};
-use hexdesk_rivens::{Database, RivenAnalysis};
+use hexdesk_rivens::{check_tabs, Database, RivenAnalysis};
 use tauri::{Emitter, Manager};
 
 use crate::app::clock;
@@ -84,7 +84,19 @@ fn fetch_tabs() -> Result<HashMap<u64, String>, String> {
 pub(crate) fn refresh_now(app: &tauri::AppHandle) -> Result<usize, String> {
     let state = app.state::<AppState>();
     let had_data = !database().is_empty();
-    let fetched = fetch_tabs().and_then(|tabs| Database::from_tabs(&tabs).map(|db| (tabs, db)));
+    let fetched = fetch_tabs().and_then(|tabs| {
+        let checked = check_tabs(&tabs)
+            .map_err(|e| e.to_string())
+            .and_then(|()| Database::from_tabs(&tabs));
+        match checked {
+            Ok(database) => Ok((tabs, database)),
+            Err(e) => {
+                let bytes: usize = tabs.values().map(String::len).sum();
+                warn!(riven, source = "riven-db", reason = %e, bytes, "Source body rejected");
+                Err(e)
+            }
+        }
+    });
     let (tabs, fresh) = match fetched {
         Ok(fetched) => fetched,
         Err(e) => {
@@ -110,8 +122,13 @@ pub(crate) fn refresh_now(app: &tauri::AppHandle) -> Result<usize, String> {
             hexdesk_persist::atomic_write(&crate::app::paths::cache_dir().join(STORED_FILE), &json)
                 .map_err(|e| e.to_string())
         });
-    if let Err(e) = stored {
-        warn!(riven, error = %e, "The riven database could not be stored");
+    match stored {
+        Ok(()) => {
+            for (gid, csv) in &tabs {
+                super::provenance::record_stored(&format!("riven-db/{gid}"), csv, None);
+            }
+        }
+        Err(e) => warn!(riven, error = %e, "The riven database could not be stored"),
     }
     let count = fresh.len();
     info!(riven, weapons = count, "Riven database refreshed");

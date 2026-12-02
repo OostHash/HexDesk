@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use hexdesk_model::ItemId;
+use hexdesk_model::{Bounds, Implausible, ItemId};
 use serde_json::Value;
 
 use crate::slug::sanitize_display_name;
@@ -29,7 +29,42 @@ pub struct MarketIndex {
     sets: HashMap<ItemId, MarketItem>,
 }
 
+/// How many items warframe.market may list.
+pub(crate) const LISTED: Bounds = Bounds::around(3870);
+
+/// Why an item list is refused.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ListError {
+    /// It is not JSON.
+    Syntax(String),
+    /// It lists no items.
+    NoItems,
+    Count(Implausible),
+}
+
+impl std::fmt::Display for ListError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ListError::Syntax(error) => write!(f, "not JSON: {error}"),
+            ListError::NoItems => write!(f, "the answer lists no items"),
+            ListError::Count(error) => error.fmt(f),
+        }
+    }
+}
+
 impl MarketIndex {
+    /// The index of a `/v2/items` body with about as many items as
+    /// warframe.market lists. An item listed twice counts once.
+    pub fn from_answer(body: &str) -> Result<MarketIndex, ListError> {
+        let json: Value =
+            serde_json::from_str(body).map_err(|error| ListError::Syntax(error.to_string()))?;
+        let index = MarketIndex::parse(&json).ok_or(ListError::NoItems)?;
+        LISTED
+            .check("market items", index.len())
+            .map_err(ListError::Count)?;
+        Ok(index)
+    }
+
     /// The index of a warframe.market `/v2/items` answer or a HexDeskPricing
     /// `items.json` body (the same items, without the `data` wrapper).
     /// `None` when it lists no items.
@@ -107,6 +142,37 @@ mod tests {
     fn entry(slug: &str, game_ref: &str, tags: &[&str]) -> Value {
         json!({ "id": format!("id-{slug}"), "slug": slug, "gameRef": game_ref, "tags": tags,
                 "i18n": { "en": { "name": slug } } })
+    }
+
+    #[test]
+    fn a_list_that_is_partial_malformed_duplicated_or_oversized_is_refused() {
+        let body = |count: usize, same: bool| {
+            let list: Vec<Value> = (0..count)
+                .map(|i| {
+                    entry(
+                        &format!("s{i}"),
+                        &format!("/Item{}", if same { 0 } else { i }),
+                        &[],
+                    )
+                })
+                .collect();
+            json!({ "data": list }).to_string()
+        };
+        assert!(MarketIndex::from_answer(&body(3870, false)).is_ok());
+        for refused in [body(10, false), body(3870, true), body(20_000, false)] {
+            assert!(matches!(
+                MarketIndex::from_answer(&refused),
+                Err(ListError::Count(_))
+            ));
+        }
+        assert!(matches!(
+            MarketIndex::from_answer("{\"data\":["),
+            Err(ListError::Syntax(_))
+        ));
+        assert_eq!(
+            MarketIndex::from_answer("{\"error\":\"x\"}"),
+            Err(ListError::NoItems)
+        );
     }
 
     #[test]

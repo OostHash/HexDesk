@@ -2,7 +2,7 @@
 //! the price store.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use hexdesk_data::{Fetched, Source};
 use tauri::{Emitter, Manager};
@@ -14,38 +14,62 @@ use crate::app::{clock, events};
 
 const BULK_DIR: &str = "bulk_prices";
 
-/// One bulk price file: downloaded when its ETag changed, else the stored
-/// copy, with whether it was downloaded.
-fn bulk_file(
-    dir: &Path,
-    name: &str,
-    url: &str,
-    etags: &mut HashMap<String, String>,
-    force: bool,
-) -> Result<(Option<serde_json::Value>, bool), String> {
-    let path = dir.join(format!("{name}.json"));
-    let stored = || {
-        std::fs::read(&path)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-    };
-    let etag = if force {
-        None
-    } else {
-        etags.get(name).cloned()
-    };
-    match get_conditional(url, etag.as_deref())? {
-        Fetched::NotModified => Ok((stored(), false)),
-        Fetched::New(body, new_etag) => {
-            if let Err(error) = hexdesk_persist::atomic_write(&path, body.as_bytes()) {
-                warn!("cannot store {name}: {error}");
-            }
-            match new_etag {
-                Some(tag) => etags.insert(name.to_string(), tag),
-                None => etags.remove(name),
-            };
-            Ok((serde_json::from_str(&body).ok(), true))
+/// One bulk price file: a new body with its ETag, or the stored copy.
+struct BulkFile {
+    name: &'static str,
+    path: PathBuf,
+    body: String,
+    /// The ETag of a new body, which is not stored yet.
+    new: Option<Option<String>>,
+}
+
+impl BulkFile {
+    /// Downloads the file when its ETag changed or no copy is stored.
+    fn fetch(
+        dir: &Path,
+        name: &'static str,
+        url: &str,
+        etags: &HashMap<String, String>,
+        force: bool,
+    ) -> Result<BulkFile, String> {
+        let path = dir.join(format!("{name}.json"));
+        let stored = std::fs::read_to_string(&path).ok();
+        let etag = etags
+            .get(name)
+            .filter(|_| !force && stored.is_some())
+            .map(String::as_str);
+        let (body, new) = match get_conditional(url, etag)? {
+            Fetched::New(body, tag) => (body, Some(tag)),
+            Fetched::NotModified => (
+                stored.ok_or_else(|| format!("{url}: no stored copy"))?,
+                None,
+            ),
+        };
+        Ok(BulkFile {
+            name,
+            path,
+            body,
+            new,
+        })
+    }
+
+    /// Stores a new body and notes its ETag.
+    fn store(self, etags: &mut HashMap<String, String>) {
+        let Some(tag) = self.new else { return };
+        if let Err(error) = hexdesk_persist::atomic_write(&self.path, self.body.as_bytes()) {
+            warn!("cannot store {}: {error}", self.name);
+            etags.remove(self.name);
+            return;
         }
+        crate::runtime::provenance::record_stored(
+            &format!("bulk-prices/{}", self.name),
+            &self.body,
+            tag.as_deref(),
+        );
+        match tag {
+            Some(tag) => etags.insert(self.name.to_string(), tag),
+            None => etags.remove(self.name),
+        };
     }
 }
 
@@ -75,54 +99,61 @@ pub(crate) fn refresh(app: &tauri::AppHandle, force: bool) -> Result<(), String>
             .has_bulk(now)
     };
 
-    let fetched = bulk_file(
+    let failed = |error: String| {
+        let source = if has_bulk(clock::now_unix()) {
+            Source::Stale
+        } else {
+            Source::Fallback
+        };
+        report(
+            source,
+            Some(format!("bulk prices: the refresh failed: {error}")),
+        );
+        Err(error)
+    };
+    let fetched = BulkFile::fetch(
         &dir,
         "items",
         &hexdesk_market::bulk::items().url,
-        &mut etags,
+        &etags,
         force,
     )
     .and_then(|items| {
-        let prices = bulk_file(
+        let prices = BulkFile::fetch(
             &dir,
             "prices",
             &hexdesk_market::bulk::prices().url,
-            &mut etags,
+            &etags,
             force,
         )?;
         Ok((items, prices))
     });
-    if let Ok(bytes) = serde_json::to_vec(&etags) {
-        let _ = hexdesk_persist::atomic_write(&etags_path, &bytes);
-    }
-    let ((items, items_new), (prices, prices_new)) = match fetched {
+    let (items, prices) = match fetched {
         Ok(files) => files,
-        Err(error) => {
-            let source = if has_bulk(clock::now_unix()) {
-                Source::Stale
-            } else {
-                Source::Fallback
-            };
-            report(
-                source,
-                Some(format!("bulk prices: the refresh failed: {error}")),
-            );
-            return Err(error);
-        }
+        Err(error) => return failed(error),
     };
 
     let now = clock::now_unix();
-    if !items_new && !prices_new && has_bulk(now) {
+    if items.new.is_none() && prices.new.is_none() && has_bulk(now) {
         report(Source::Fresh, None);
         return Ok(());
     }
-    let by_slug =
-        hexdesk_market::bulk::parse(&items.unwrap_or_default(), &prices.unwrap_or_default())
-            .map_err(|error| {
-                let message = format!("bulk prices: {error}");
-                report(Source::Stale, Some(message.clone()));
-                message
-            })?;
+    let by_slug = match hexdesk_market::bulk::from_bodies(&items.body, &prices.body) {
+        Ok(by_slug) => by_slug,
+        Err(error) => {
+            super::reject("bulk-prices", &error, items.body.len() + prices.body.len());
+            if items.new.is_none() && prices.new.is_none() {
+                // The stored copies are unusable, so the next refresh downloads them.
+                let _ = std::fs::remove_file(&etags_path);
+            }
+            return failed(error.to_string());
+        }
+    };
+    items.store(&mut etags);
+    prices.store(&mut etags);
+    if let Ok(bytes) = serde_json::to_vec(&etags) {
+        let _ = hexdesk_persist::atomic_write(&etags_path, &bytes);
+    }
     info!(target: "hexdesk::market", prices = by_slug.len(), "bulk prices stored");
     state
         .market

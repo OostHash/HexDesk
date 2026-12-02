@@ -110,6 +110,11 @@ pub(super) fn get_conditional(url: &str, etag: Option<&str>) -> Result<Fetched<S
     Ok(Fetched::New(body, etag))
 }
 
+/// Logs a body that is not used.
+pub(super) fn reject(source: &str, reason: &dyn std::fmt::Display, bytes: usize) {
+    warn!(target: "hexdesk::market", source, reason = %reason, bytes, "Source body rejected");
+}
+
 /// The price store kept at `path`; empty when there is none.
 fn load_price_store(path: &Path) -> PriceStore {
     std::fs::read(path)

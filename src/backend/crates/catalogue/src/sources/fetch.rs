@@ -8,9 +8,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Mutex;
 
 use hexdesk_items::Index;
-use hexdesk_model::Fetched;
+use hexdesk_model::{Bounds, Fetched};
 use tracing::{info, warn};
 
+use super::check::{self, BodyError};
 use super::{
     Source, CATEGORIES, DICT_EN, DUCAT_EXCEPTIONS, EXPORT_RECIPES, EXPORT_RESOURCES, SYNDICATES,
 };
@@ -18,7 +19,8 @@ use super::{
 /// Where raw upstream bodies live between builds, keyed by source name.
 pub trait BodyStore: Sync {
     fn read(&self, name: &str) -> Option<String>;
-    fn write(&self, name: &str, body: &str);
+    /// Stores an accepted body with the ETag it came with.
+    fn write(&self, name: &str, body: &str, etag: Option<&str>);
 }
 
 /// A conditional GET, injected so the resolution table can be tested without
@@ -28,14 +30,20 @@ pub type FetchFn<'a> = dyn Fn(&str, Option<&str>) -> Result<Fetched<String>, Str
 /// What the server said when asked about one source.
 enum Probe {
     Unchanged,
-    /// The body as it arrived, kept unparsed so it reaches the store byte for
-    /// byte and is only turned into a tree once.
-    Body(String, Option<String>),
-    /// Every mirror failed, or answered with something that would not parse.
+    Body(Body),
+    /// Every mirror failed, or answered with a body that is refused.
     Failed(String),
 }
 
-/// Ask about one source, taking the first mirror that answers with usable JSON.
+/// A checked body: as it arrived, so it reaches the store byte for byte, and
+/// as the tree it was checked in.
+struct Body {
+    text: String,
+    json: serde_json::Value,
+    etag: Option<String>,
+}
+
+/// Ask about one source, taking the first mirror whose body passes its checks.
 #[tracing::instrument(target = "hexdesk::catalogue", level = "debug", skip_all, fields(source = %spec.name, answer, bytes))]
 fn probe_source(spec: &Source, etag: Option<&str>, force: bool, fetch: &FetchFn<'_>) -> Probe {
     let span = tracing::Span::current();
@@ -47,22 +55,18 @@ fn probe_source(spec: &Source, etag: Option<&str>, force: bool, fetch: &FetchFn<
                 span.record("answer", "unchanged");
                 return Probe::Unchanged;
             }
-            // Validated but not kept: a mirror that answers with something
-            // unparseable should fall through to the next one, and the tree is
-            // only wanted once, in `resolve_source`.
-            Ok(Fetched::New(body, new_etag)) => {
-                match serde_json::from_str::<serde::de::IgnoredAny>(&body) {
-                    Ok(_) => {
-                        span.record("answer", "body");
-                        span.record("bytes", body.len());
-                        return Probe::Body(body, new_etag);
-                    }
-                    Err(e) => {
-                        warn!("{url}: {e}");
-                        last = e.to_string();
-                    }
+            // A refused body falls through to the next mirror.
+            Ok(Fetched::New(text, etag)) => match check::parse(spec.shape, spec.bounds, &text) {
+                Ok(json) => {
+                    span.record("answer", "body");
+                    span.record("bytes", text.len());
+                    return Probe::Body(Body { text, json, etag });
                 }
-            }
+                Err(e) => {
+                    warn!(source = %spec.name, %url, bytes = text.len(), reason = %e, "Catalogue body rejected");
+                    last = e.to_string();
+                }
+            },
             Err(e) => {
                 warn!("{url}: {e}");
                 last = e;
@@ -77,6 +81,46 @@ fn probe_source(spec: &Source, etag: Option<&str>, force: bool, fetch: &FetchFn<
 struct Resolved {
     json: Option<serde_json::Value>,
     etag: Option<String>,
+    /// A new body, stored once the whole build succeeds.
+    staged: Option<String>,
+}
+
+impl Resolved {
+    fn new(body: Body) -> Resolved {
+        Resolved {
+            json: Some(body.json),
+            etag: body.etag,
+            staged: Some(body.text),
+        }
+    }
+
+    fn stored(json: serde_json::Value, etag: Option<&str>) -> Resolved {
+        Resolved {
+            json: Some(json),
+            etag: etag.map(str::to_string),
+            staged: None,
+        }
+    }
+
+    fn missing() -> Resolved {
+        Resolved {
+            json: None,
+            etag: None,
+            staged: None,
+        }
+    }
+}
+
+/// The stored copy of a source, when there is one that passes its checks.
+fn stored_body(spec: &Source, store: &dyn BodyStore) -> Option<serde_json::Value> {
+    let text = store.read(&spec.name)?;
+    match check::parse(spec.shape, spec.bounds, &text) {
+        Ok(json) => Some(json),
+        Err(e) => {
+            warn!(source = %spec.name, bytes = text.len(), reason = %e, "Stored catalogue body rejected");
+            None
+        }
+    }
 }
 
 /// Turn a probe into a body, reaching for the stored copy where the server did
@@ -90,69 +134,40 @@ fn resolve_source(
     store: &dyn BodyStore,
 ) -> Resolved {
     let span = tracing::Span::current();
-    let kept = || etag.map(str::to_string);
     match probe {
-        Probe::Body(body, new_etag) => {
+        Probe::Body(body) => {
             span.record("origin", "network");
-            store.write(&spec.name, &body);
-            Resolved {
-                json: serde_json::from_str(&body).ok(),
-                etag: new_etag,
-            }
+            Resolved::new(body)
         }
-        Probe::Unchanged => match store
-            .read(&spec.name)
-            .and_then(|b| serde_json::from_str(&b).ok())
-        {
+        Probe::Unchanged => match stored_body(spec, store) {
             Some(json) => {
                 span.record("origin", "store");
-                Resolved {
-                    json: Some(json),
-                    etag: kept(),
-                }
+                Resolved::stored(json, etag)
             }
             // The ETag outlived the body it described. Ask again without it.
             None => match probe_source(spec, None, true, fetch) {
-                Probe::Body(body, new_etag) => {
+                Probe::Body(body) => {
                     span.record("origin", "refetched");
-                    warn!("{}: the stored body was gone; fetched it again", spec.name);
-                    store.write(&spec.name, &body);
-                    Resolved {
-                        json: serde_json::from_str(&body).ok(),
-                        etag: new_etag,
-                    }
+                    warn!("{}: no usable stored body; fetched it again", spec.name);
+                    Resolved::new(body)
                 }
                 _ => {
                     span.record("origin", "missing");
-                    Resolved {
-                        json: None,
-                        etag: None,
-                    }
+                    Resolved::missing()
                 }
             },
         },
-        Probe::Failed(e) => {
-            match store
-                .read(&spec.name)
-                .and_then(|b| serde_json::from_str(&b).ok())
-            {
-                Some(json) => {
-                    span.record("origin", "stale");
-                    warn!("{}: {e}, building from the stored copy", spec.name);
-                    Resolved {
-                        json: Some(json),
-                        etag: kept(),
-                    }
-                }
-                None => {
-                    span.record("origin", "missing");
-                    Resolved {
-                        json: None,
-                        etag: None,
-                    }
-                }
+        Probe::Failed(e) => match stored_body(spec, store) {
+            Some(json) => {
+                span.record("origin", "stale");
+                warn!("{}: {e}, building from the stored copy", spec.name);
+                Resolved::stored(json, etag)
             }
-        }
+            None => {
+                span.record("origin", "missing");
+                Resolved::missing()
+            }
+        },
     }
 }
 
@@ -199,9 +214,66 @@ fn probe_all(
 /// bodies regardless of it, and still uses it to tell an outage apart from a
 /// source that was never there. `wiki_reward_names` is fetched by the caller,
 /// so the builder runs on its inputs alone.
-/// A new build comes with the details index of the same category files.
-#[tracing::instrument(target = "hexdesk::catalogue", level = "info", skip_all, fields(force))]
+/// A new build comes with the details index of the same category files. The
+/// new bodies reach the store only when the whole build succeeds.
 pub fn fetch_sources(
+    prev_etags: Option<&str>,
+    force: bool,
+    wiki_reward_names: HashSet<String>,
+    fetch: &FetchFn<'_>,
+    store: &dyn BodyStore,
+) -> Result<Fetched<(crate::FetchResult, Index)>, String> {
+    fetch_checked(
+        &super::sources(),
+        &BUILD_LIMITS,
+        prev_etags,
+        force,
+        wiki_reward_names,
+        fetch,
+        store,
+    )
+}
+
+/// How many records a finished build may hold.
+struct BuildLimits {
+    items: Bounds,
+    recipes: Bounds,
+    relic_rewards: Bounds,
+}
+
+const BUILD_LIMITS: BuildLimits = BuildLimits {
+    items: Bounds::around(19_572),
+    recipes: Bounds::around(1334),
+    relic_rewards: Bounds::around(6398),
+};
+
+impl BuildLimits {
+    /// A build without a recipe source has no recipes, which is not a fault
+    /// of the build.
+    fn check(&self, result: &crate::FetchResult, has_recipes: bool) -> Result<(), BodyError> {
+        let counts = [
+            (self.items, "catalogue items", result.items.len(), true),
+            (self.recipes, "recipes", result.recipes.len(), has_recipes),
+            (
+                self.relic_rewards,
+                "relic rewards",
+                result.relic_rewards.len(),
+                true,
+            ),
+        ];
+        for (bounds, what, count, expected) in counts {
+            if expected {
+                bounds.check(what, count).map_err(BodyError::Count)?;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[tracing::instrument(target = "hexdesk::catalogue", level = "info", skip_all, fields(force))]
+fn fetch_checked(
+    specs: &[Source],
+    limits: &BuildLimits,
     prev_etags: Option<&str>,
     force: bool,
     wiki_reward_names: HashSet<String>,
@@ -211,9 +283,8 @@ pub fn fetch_sources(
     let prev: BTreeMap<String, String> = prev_etags
         .and_then(|s| serde_json::from_str(s).ok())
         .unwrap_or_default();
-    let specs = super::sources();
 
-    let probes = probe_all(&specs, &prev, force, fetch);
+    let probes = probe_all(specs, &prev, force, fetch);
     let unchanged = probes
         .iter()
         .filter(|p| matches!(p, Probe::Unchanged))
@@ -235,6 +306,7 @@ pub fn fetch_sources(
 
     let mut etags: BTreeMap<String, String> = BTreeMap::new();
     let mut bodies: HashMap<&str, serde_json::Value> = HashMap::with_capacity(specs.len());
+    let mut staged: Vec<(&str, String)> = Vec::new();
     for (spec, probe) in specs.iter().zip(probes) {
         let etag = prev.get(&spec.name).map(String::as_str);
         let resolved = resolve_source(spec, etag, probe, fetch, store);
@@ -252,6 +324,9 @@ pub fn fetch_sources(
         };
         if let Some(tag) = resolved.etag {
             etags.insert(spec.name.clone(), tag);
+        }
+        if let Some(text) = resolved.staged {
+            staged.push((spec.name.as_str(), text));
         }
         bodies.insert(spec.name.as_str(), json);
     }
@@ -271,6 +346,10 @@ pub fn fetch_sources(
         dict: bodies.get(DICT_EN),
         ducat_exceptions: bodies.get(DUCAT_EXCEPTIONS),
     })?;
+    if let Err(e) = limits.check(&result, bodies.contains_key(EXPORT_RECIPES)) {
+        warn!(reason = %e, "Catalogue build rejected");
+        return Err(e.to_string());
+    }
     result.wiki_reward_names = wiki_reward_names;
     info!(
         items = result.items.len(),
@@ -282,6 +361,10 @@ pub fn fetch_sources(
     );
 
     let details = crate::details_index(&categories);
+
+    for (name, text) in &staged {
+        store.write(name, text, etags.get(*name).map(String::as_str));
+    }
 
     Ok(Fetched::New(
         (result, details),
@@ -299,7 +382,7 @@ mod tests {
     impl MemStore {
         fn with(name: &str, body: &str) -> Self {
             let store = Self::default();
-            store.write(name, body);
+            store.write(name, body, None);
             store
         }
     }
@@ -313,7 +396,7 @@ mod tests {
                 .cloned()
         }
 
-        fn write(&self, name: &str, body: &str) {
+        fn write(&self, name: &str, body: &str, _etag: Option<&str>) {
             self.0
                 .lock()
                 .expect("no test panics while holding this")
@@ -321,11 +404,26 @@ mod tests {
         }
     }
 
+    /// A body of the items `/a` and `/b`, with `name` to tell bodies apart.
+    fn items(name: &str) -> String {
+        serde_json::json!([
+            { "uniqueName": "/a", "name": name },
+            { "uniqueName": "/b", "name": name },
+        ])
+        .to_string()
+    }
+
+    fn tree(text: &str) -> Option<serde_json::Value> {
+        serde_json::from_str(text).ok()
+    }
+
     fn spec() -> Source {
         Source {
             name: "Mods".into(),
             urls: vec!["https://example/Mods.json".into()],
             required: true,
+            shape: super::super::Shape::Items,
+            bounds: Bounds::new(2, 4),
         }
     }
 
@@ -333,50 +431,88 @@ mod tests {
         panic!("no request expected")
     }
 
+    fn answering(body: String) -> impl Fn(&str, Option<&str>) -> Result<Fetched<String>, String> {
+        move |_, _| Ok(Fetched::New(body.clone(), Some("new".into())))
+    }
+
     #[test]
-    fn fresh_body_is_used_and_stored() {
+    fn fresh_body_is_used_and_staged_but_not_stored() {
         let store = MemStore::default();
-        let probe = Probe::Body("[1]".to_string(), Some("new".into()));
+        let probe = probe_source(&spec(), Some("old"), false, &answering(items("new")));
         let out = resolve_source(&spec(), Some("old"), probe, &never, &store);
 
-        assert_eq!(out.json, Some(serde_json::json!([1])));
+        assert_eq!(out.json, tree(&items("new")));
         assert_eq!(out.etag.as_deref(), Some("new"));
-        assert_eq!(store.read("Mods").as_deref(), Some("[1]"));
+        assert_eq!(out.staged, Some(items("new")));
+        assert_eq!(store.read("Mods"), None);
+    }
+
+    #[test]
+    fn a_refused_body_leaves_the_stored_copy_and_its_etag_in_use() {
+        for body in ["<html>", "{}", "[]", r#"[{"uniqueName":"/a","name":"A"}]"#] {
+            let store = MemStore::with("Mods", &items("stored"));
+            let probe = probe_source(&spec(), Some("old"), false, &answering(body.to_string()));
+            assert!(matches!(probe, Probe::Failed(_)), "{body}");
+            let out = resolve_source(&spec(), Some("old"), probe, &never, &store);
+
+            assert_eq!(out.json, tree(&items("stored")));
+            assert_eq!(out.etag.as_deref(), Some("old"));
+            assert_eq!(out.staged, None);
+        }
+    }
+
+    #[test]
+    fn a_refused_mirror_falls_through_to_the_next() {
+        let mut spec = spec();
+        spec.urls = vec!["https://example/bad".into(), "https://example/good".into()];
+        let fetch = |url: &str, _: Option<&str>| {
+            let body = if url.ends_with("bad") {
+                "[]".to_string()
+            } else {
+                items("good")
+            };
+            Ok(Fetched::New(body, None))
+        };
+        match probe_source(&spec, None, false, &fetch) {
+            Probe::Body(body) => assert_eq!(body.text, items("good")),
+            _ => panic!("the second mirror answers"),
+        }
     }
 
     #[test]
     fn confirmed_body_comes_back_from_the_store() {
-        let store = MemStore::with("Mods", "[2]");
+        let store = MemStore::with("Mods", &items("stored"));
         let out = resolve_source(&spec(), Some("old"), Probe::Unchanged, &never, &store);
 
-        assert_eq!(out.json, Some(serde_json::json!([2])));
+        assert_eq!(out.json, tree(&items("stored")));
         assert_eq!(out.etag.as_deref(), Some("old"));
     }
 
     #[test]
-    fn confirmation_without_a_stored_body_refetches_unconditionally() {
-        let store = MemStore::default();
-        let sent: Mutex<Vec<Option<String>>> = Mutex::new(Vec::new());
-        let fetch = |_: &str, etag: Option<&str>| {
-            sent.lock()
-                .expect("no panic in this closure")
-                .push(etag.map(str::to_string));
-            Ok(Fetched::New("[3]".to_string(), Some("fetched".into())))
-        };
+    fn confirmation_without_a_usable_stored_body_refetches_unconditionally() {
+        for store in [MemStore::default(), MemStore::with("Mods", "[]")] {
+            let sent: Mutex<Vec<Option<String>>> = Mutex::new(Vec::new());
+            let fetch = |_: &str, etag: Option<&str>| {
+                sent.lock()
+                    .expect("no panic in this closure")
+                    .push(etag.map(str::to_string));
+                Ok(Fetched::New(items("fetched"), Some("fetched".into())))
+            };
 
-        let out = resolve_source(&spec(), Some("old"), Probe::Unchanged, &fetch, &store);
+            let out = resolve_source(&spec(), Some("old"), Probe::Unchanged, &fetch, &store);
 
-        assert_eq!(out.json, Some(serde_json::json!([3])));
-        assert_eq!(out.etag.as_deref(), Some("fetched"));
-        assert_eq!(
-            sent.into_inner().expect("no panic in this closure"),
-            vec![None]
-        );
+            assert_eq!(out.json, tree(&items("fetched")));
+            assert_eq!(out.etag.as_deref(), Some("fetched"));
+            assert_eq!(
+                sent.into_inner().expect("no panic in this closure"),
+                vec![None]
+            );
+        }
     }
 
     #[test]
     fn a_failed_source_falls_back_to_the_stored_body() {
-        let store = MemStore::with("Mods", "[4]");
+        let store = MemStore::with("Mods", &items("stored"));
         let out = resolve_source(
             &spec(),
             Some("old"),
@@ -385,22 +521,86 @@ mod tests {
             &store,
         );
 
-        assert_eq!(out.json, Some(serde_json::json!([4])));
+        assert_eq!(out.json, tree(&items("stored")));
         assert_eq!(out.etag.as_deref(), Some("old"));
     }
 
     #[test]
-    fn a_failed_source_with_nothing_stored_yields_no_body() {
-        let store = MemStore::default();
-        let out = resolve_source(
-            &spec(),
-            None,
-            Probe::Failed("timed out".into()),
-            &never,
-            &store,
-        );
+    fn a_failed_source_with_nothing_usable_stored_yields_no_body() {
+        for store in [MemStore::default(), MemStore::with("Mods", "[]")] {
+            let out = resolve_source(
+                &spec(),
+                None,
+                Probe::Failed("timed out".into()),
+                &never,
+                &store,
+            );
 
-        assert!(out.json.is_none());
-        assert!(out.etag.is_none());
+            assert!(out.json.is_none());
+            assert!(out.etag.is_none());
+        }
+    }
+
+    fn limits(items: Bounds) -> BuildLimits {
+        BuildLimits {
+            items,
+            recipes: Bounds::new(0, 9),
+            relic_rewards: Bounds::new(0, 9),
+        }
+    }
+
+    fn build(
+        limits: &BuildLimits,
+        specs: &[Source],
+        store: &MemStore,
+        fetch: &FetchFn<'_>,
+    ) -> Result<Fetched<(crate::FetchResult, Index)>, String> {
+        fetch_checked(specs, limits, None, false, HashSet::new(), fetch, store)
+    }
+
+    #[test]
+    fn bodies_are_stored_when_the_build_succeeds() {
+        let store = MemStore::default();
+        let built = build(
+            &limits(Bounds::new(0, 9)),
+            &[spec()],
+            &store,
+            &answering(items("new")),
+        );
+        assert!(built.is_ok());
+        assert_eq!(store.read("Mods"), Some(items("new")));
+    }
+
+    #[test]
+    fn no_body_is_stored_when_the_build_is_refused_or_a_source_is_missing() {
+        let store = MemStore::with("Mods", &items("stored"));
+        let refused = build(
+            &limits(Bounds::new(100, 200)),
+            &[spec()],
+            &store,
+            &answering(items("new")),
+        );
+        assert!(refused.is_err());
+        assert_eq!(store.read("Mods"), Some(items("stored")));
+
+        let mut missing = spec();
+        missing.name = "Relics".into();
+        missing.urls = vec!["https://example/Relics.json".into()];
+        let fetch = |url: &str, _: Option<&str>| {
+            if url.ends_with("Relics.json") {
+                Err("timed out".to_string())
+            } else {
+                Ok(Fetched::New(items("new"), None))
+            }
+        };
+        let store = MemStore::with("Mods", &items("stored"));
+        assert!(build(
+            &limits(Bounds::new(0, 9)),
+            &[spec(), missing],
+            &store,
+            &fetch
+        )
+        .is_err());
+        assert_eq!(store.read("Mods"), Some(items("stored")));
     }
 }

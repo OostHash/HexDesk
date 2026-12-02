@@ -15,7 +15,8 @@ const PART_CHOICES: ReadonlyArray<{ key: keyof DiagnosticsParts; label: string; 
   {
     key: "system",
     label: "System information",
-    description: "HexDesk version, Windows version, screens, language, WebView2 and OCR languages.",
+    description:
+      "HexDesk version, Windows version, screens, language, WebView2 and OCR languages, and the hash, size and fetch time of downloaded data.",
   },
   { key: "settings", label: "Settings", description: "Your HexDesk settings file." },
   { key: "activity", label: "Activity", description: "The entries shown in the activity console." },

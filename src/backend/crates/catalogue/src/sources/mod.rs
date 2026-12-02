@@ -1,6 +1,7 @@
 //! The upstream files the catalogue is built from, and one parser module per
 //! source.
 
+mod check;
 pub(crate) mod ducats;
 pub(crate) mod export_plus;
 mod fetch;
@@ -9,7 +10,9 @@ pub(crate) mod syndicates;
 pub(crate) mod wfcd_items;
 pub mod wiki;
 
+pub use check::{BodyError, Shape};
 pub use fetch::{fetch_sources, BodyStore, FetchFn};
+use hexdesk_model::Bounds;
 
 /// warframe-items does not publish a combined `All.json` (it outgrew what the
 /// repository would carry), so the catalogue is built from the per-category
@@ -122,6 +125,37 @@ pub struct Source {
     /// their empty defaults so a syndicate outage does not cost a new user the
     /// item list.
     pub required: bool,
+    /// What a body must look like, and how many records it may hold.
+    pub shape: Shape,
+    pub bounds: Bounds,
+}
+
+/// How many items each WFCD category normally lists.
+fn typical_items(category: &str) -> usize {
+    match category {
+        "Arcanes" => 172,
+        "Arch-Gun" => 20,
+        "Arch-Melee" => 8,
+        "Archwing" => 5,
+        "Fish" => 126,
+        "Gear" => 184,
+        "Glyphs" => 1723,
+        "Melee" => 270,
+        "Misc" => 1265,
+        "Mods" => 1809,
+        "Pets" => 66,
+        "Primary" => 197,
+        "Railjack" => 143,
+        "Relics" => 3208,
+        "Resources" => 242,
+        "Secondary" => 149,
+        "SentinelWeapons" => 24,
+        "Sentinels" => 17,
+        "Sigils" => 337,
+        "Skins" => 6678,
+        "Warframes" => 123,
+        other => unreachable!("{other} is not a category"),
+    }
 }
 
 /// Every JSON source a catalogue build reads. The wiki answers are separate:
@@ -135,24 +169,60 @@ pub fn sources() -> Vec<Source> {
             // Arcanes.json occasionally returns HTTP 400 from the upstream repo;
             // don't let one optional category abort the whole catalogue build.
             required: *name != "Arcanes",
+            shape: Shape::Items,
+            bounds: Bounds::around(typical_items(name)),
         })
         .collect();
-    let extra = |name: &str, urls: &[&str]| Source {
+    let extra = |name: &str, urls: &[&str], shape, bounds| Source {
         name: name.to_string(),
         urls: urls.iter().map(|u| u.to_string()).collect(),
         required: false,
+        shape,
+        bounds,
     };
-    specs.push(extra(EXPORT_RECIPES, &RECIPES_URLS));
-    specs.push(extra(EXPORT_RESOURCES, &RESOURCES_URLS));
-    specs.push(extra(DICT_EN, &DICT_EN_URLS));
-    specs.push(extra(SYNDICATES, &[SYNDICATES_URL]));
-    specs.push(extra(DUCAT_EXCEPTIONS, &[DUCAT_EXCEPTIONS_URL]));
+    specs.push(extra(
+        EXPORT_RECIPES,
+        &RECIPES_URLS,
+        Shape::Recipes,
+        Bounds::around(2005),
+    ));
+    specs.push(extra(
+        EXPORT_RESOURCES,
+        &RESOURCES_URLS,
+        Shape::Resources,
+        Bounds::around(3524),
+    ));
+    specs.push(extra(
+        DICT_EN,
+        &DICT_EN_URLS,
+        Shape::Dictionary,
+        Bounds::around(36_182),
+    ));
+    specs.push(extra(
+        SYNDICATES,
+        &[SYNDICATES_URL],
+        Shape::Syndicates,
+        Bounds::around(18),
+    ));
+    specs.push(extra(
+        DUCAT_EXCEPTIONS,
+        &[DUCAT_EXCEPTIONS_URL],
+        Shape::DucatExceptions,
+        Bounds::new(1, 500),
+    ));
     specs
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_category_has_bounds() {
+        for source in sources() {
+            assert!(source.bounds.min >= 1, "{}", source.name);
+        }
+    }
 
     #[test]
     fn every_catalogue_url_has_a_source_policy() {

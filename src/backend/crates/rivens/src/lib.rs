@@ -7,6 +7,7 @@
 //!
 //! - [`api`]: the tab requests.
 //! - [`Database`]: the recommended stats per weapon, built only from every tab.
+//! - [`check_tabs`]: whether a fetch may replace the last valid database.
 //! - [`analyze`]: how a roll compares with the recommendations.
 
 mod analysis;
@@ -15,5 +16,5 @@ mod database;
 mod parse;
 
 pub use analysis::{analyze, AlternativeResult, RivenAnalysis};
-pub use database::Database;
+pub use database::{check_tabs, Database, TabsError};
 pub use parse::{parse_tab, RivenEntry};
