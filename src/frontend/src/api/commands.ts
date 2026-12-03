@@ -10,7 +10,7 @@ import type { MarketEntry, PrimeSet, SetValue, WfmItemInfo, WfmItemOrders, WfmSt
 import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
 import type { BackendCard } from "../domain/relicReward";
-import type { SnapshotPoint, TopItem, TrackedItem, Trade } from "../domain/statistics";
+import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domain/statistics";
 import type { OwnedRivens, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
 import type { OcrModelStatus } from "../domain/settings";
 import type { RevertInfo, WfmAuction, WfmManagedOrder } from "../domain/trading";
@@ -155,14 +155,15 @@ export interface CommandMap {
     };
     result: unknown;
   };
-  get_trades: { args: undefined; result: Trade[] };
+  /** The trade report of the last `days` days; days null = all. */
+  get_trade_report: { args: { days: number | null }; result: TradeReport };
+  /** A tracked item's daily quantities with their figures; days null = all. */
+  get_snapshot_report: { args: { uniqueName: string; days: number | null }; result: SnapshotReport };
   /** Most traded warframe.market items of the last 7 days (can take minutes the first time). */
   get_wfm_top_items: { args: undefined; result: TopItem[] };
   get_tracked_items: { args: undefined; result: TrackedItem[] };
   add_tracked_item: { args: { uniqueName: string; displayName: string }; result: null };
   remove_tracked_item: { args: { uniqueName: string }; result: null };
-  /** Daily quantity snapshots; days null = all. */
-  get_item_snapshots: { args: { uniqueName: string; days: number | null }; result: SnapshotPoint[] };
   /** OS regional format, e.g. "nl-NL" (WebView2 may report another language). */
   get_system_locale: { args: undefined; result: string };
   /** Writes one trade to the trade log (Statistics). */

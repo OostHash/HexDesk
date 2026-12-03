@@ -17,6 +17,8 @@
 //!   owned of each offer.
 //! - [`SetValue`] and [`SellFrom`]: what prime parts and sets fetch, in
 //!   platinum and in ducats.
+//! - [`TradeReport`] and [`SnapshotReport`]: the Statistics screen's trade
+//!   report and tracked item figures.
 //! - [`CacheStatuses`]: the availability and freshness of each data source.
 //! - [`Schedule`]: when each [`Task`] is refreshed, with backoff after
 //!   failures.
@@ -30,6 +32,7 @@ mod relics;
 mod status;
 mod stores;
 mod summary;
+mod trade_report;
 mod value;
 mod view;
 
@@ -44,6 +47,10 @@ pub use relics::{relic_views, RelicOwned, RelicView, RewardView};
 pub use status::{Availability, CacheStatus, CacheStatuses, Source};
 pub use stores::{research_lab_stores, syndicate_stores, Store, StoreItem};
 pub use summary::{item_summaries, ItemSummary};
+pub use trade_report::{
+    display_item_name, snapshot_report, trade_category, trade_report, CategoryStat, ItemStat,
+    Snapshot, SnapshotReport, Totals, TradeRecord, TradeReport, TradeSession, TradedItem,
+};
 pub use value::{
     better_deal, set_values, Best, Deal, PartValue, SellFrom, SetValue, DUCAT_TIERS,
     SELL_FROM_RANGE,

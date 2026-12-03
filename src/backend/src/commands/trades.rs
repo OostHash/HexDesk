@@ -24,12 +24,6 @@ pub(crate) struct AddTradeParams {
 // ─── Trade log ────────────────────────────────────────────────────────────────
 
 #[tauri::command]
-pub(crate) fn get_trades(state: State<AppState>) -> Result<Vec<Trade>, String> {
-    let database = state.database.lock().map_err(|e| e.to_string())?;
-    database.trades().map_err(|e| e.to_string())
-}
-
-#[tauri::command]
 pub(crate) fn add_trade(state: State<AppState>, params: AddTradeParams) -> Result<i64, String> {
     let trade = Trade {
         id: 0,

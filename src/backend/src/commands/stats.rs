@@ -1,10 +1,10 @@
-//! Statistics commands: the inventory change log, tracked items and their
-//! snapshots.
+//! Statistics commands: the inventory change log, the trade report, tracked
+//! items and their snapshots.
 
 use tauri::State;
 
 use crate::app::state::AppState;
-use hexdesk_persist::{QuantityChange, SnapshotPoint, TrackedItem};
+use hexdesk_persist::{QuantityChange, TrackedItem};
 
 #[tauri::command]
 pub(crate) fn get_change_log(
@@ -61,14 +61,56 @@ pub(crate) fn remove_tracked_item(
         .map_err(|e| e.to_string())
 }
 
+/// The trade report of the last `days` days, or of every trade.
 #[tauri::command]
-pub(crate) fn get_item_snapshots(
+pub(crate) fn get_trade_report(
+    state: State<AppState>,
+    days: Option<u32>,
+) -> Result<hexdesk_data::TradeReport, String> {
+    let trades = {
+        let database = state.database.lock().map_err(|e| e.to_string())?;
+        database.trades().map_err(|e| e.to_string())?
+    };
+    let records: Vec<hexdesk_data::TradeRecord> = trades
+        .into_iter()
+        .map(|t| hexdesk_data::TradeRecord {
+            at: t
+                .timestamp
+                .parse::<jiff::Timestamp>()
+                .map_or(0, |at| at.as_millisecond()),
+            id: t.id,
+            timestamp: t.timestamp,
+            with_player: t.with_player,
+            direction: t.direction,
+            item_name: t.item_name,
+            quantity: t.quantity,
+            platinum: t.platinum,
+            session_id: t.session_id,
+            trade_type: t.trade_type,
+        })
+        .collect();
+    let since = days.map(|days| crate::app::clock::now_millis() - i64::from(days) * 86_400_000);
+    Ok(hexdesk_data::trade_report(&records, since))
+}
+
+/// A tracked item's daily quantities of the last `days` days, or all of
+/// them, with their figures.
+#[tauri::command]
+pub(crate) fn get_snapshot_report(
     state: State<AppState>,
     unique_name: String,
     days: Option<u32>,
-) -> Result<Vec<SnapshotPoint>, String> {
+) -> Result<hexdesk_data::SnapshotReport, String> {
     let database = state.database.lock().map_err(|e| e.to_string())?;
-    database
+    let points = database
         .snapshots(&unique_name, days)
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|p| hexdesk_data::Snapshot {
+            date: p.date,
+            quantity: p.quantity,
+            change: p.change,
+        })
+        .collect();
+    Ok(hexdesk_data::snapshot_report(points))
 }
