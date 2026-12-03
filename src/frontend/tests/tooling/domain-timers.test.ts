@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectNewMatches, matchesWatch, MISSION_TYPES_BY_VARIANT, sortByTier, type FissureWatch } from "../../src/domain/fissures.ts";
+import { MISSION_TYPES_BY_VARIANT, sortByTier } from "../../src/domain/fissures.ts";
 import { duviriCycle, formatDuration, nextUtcMidnight, nextWeeklyReset } from "../../src/domain/time.ts";
 import { getTimerInfo, normalizeFavorites, normalizeTimerId } from "../../src/domain/timers.ts";
 import type { WsFissure } from "../../src/domain/worldstate.types.ts";
@@ -61,43 +61,11 @@ const fissure = (tier: string, missionType = "Capture"): WsFissure => ({
   isHard: false,
   active: true,
 });
-const watch = (w: Partial<FissureWatch>): FissureWatch => ({ id: "w", tier: "Any", missionType: "Any", variant: "any", ...w });
 
-describe("matchesWatch", () => {
-  it("filters on variant, tier and mission type", () => {
-    expect(matchesWatch(watch({ variant: "hard" }), fissure("Lith"), "normal")).toBe(false);
-    expect(matchesWatch(watch({ tier: "Lith" }), fissure("Meso"), "normal")).toBe(false);
-    expect(matchesWatch(watch({ tier: "Lith", missionType: "Capture" }), fissure("Lith"), "normal")).toBe(true);
-    expect(matchesWatch(watch({ missionType: "Survival" }), fissure("Lith"), "normal")).toBe(false);
-  });
-
-  it("treats Omnia in both directions, except Requiem", () => {
-    expect(matchesWatch(watch({ tier: "Omnia" }), fissure("Axi"), "normal")).toBe(true);
-    expect(matchesWatch(watch({ tier: "Omnia" }), fissure("Requiem"), "normal")).toBe(false);
-    expect(matchesWatch(watch({ tier: "Neo" }), fissure("Omnia"), "normal")).toBe(true);
-    expect(matchesWatch(watch({ tier: "Requiem" }), fissure("Omnia"), "normal")).toBe(false);
-  });
-
+describe("fissure lists", () => {
   it("sorts by tier and keeps storm mission types separate", () => {
     expect(sortByTier([fissure("Axi"), fissure("Lith")]).map((f) => f.tier)).toEqual(["Lith", "Axi"]);
     expect(MISSION_TYPES_BY_VARIANT.storm).toContain("Skirmish");
     expect(MISSION_TYPES_BY_VARIANT.normal).not.toContain("Skirmish");
-  });
-});
-
-describe("collectNewMatches", () => {
-  const ws = { fissures: [fissure("Lith"), fissure("Axi")] };
-  const lith = watch({ id: "lith", tier: "Lith" });
-
-  it("announces what a new watch matches right now", () => {
-    const { fresh } = collectNewMatches(ws, [lith], new Map());
-    expect(fresh.map((m) => m.fissure.tier)).toEqual(["Lith"]);
-  });
-
-  it("seeds restored watches silently, then announces only new fissures", () => {
-    const first = collectNewMatches(ws, [lith], new Map(), new Set(["lith"]));
-    expect(first.fresh).toEqual([]);
-    const second = collectNewMatches({ fissures: [...ws.fissures, { ...fissure("Lith"), id: "Lith-2" }] }, [lith], first.live, new Set(["lith"]));
-    expect(second.fresh.map((m) => m.fissure.id)).toEqual(["Lith-2"]);
   });
 });

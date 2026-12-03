@@ -3,10 +3,10 @@ import { useId, useMemo, useState, type ReactNode } from "react";
 import { useCraftableItems, useRecipes } from "../../api/foundry";
 import { summariesOf, useItemSummaries } from "../../api/items";
 import { useModularPrefs } from "../../api/modular";
-import { useWorldState } from "../../api/worldstate";
+import { useWatchedFissures, useWorldState } from "../../api/worldstate";
 import { tierTone } from "../../domain/fissures";
 import type { TrackedStatus } from "../../domain/foundry";
-import { moveItem, VARIANT_LABEL, watchedFissures, type SectionId } from "../../domain/modular";
+import { moveItem, VARIANT_LABEL, type SectionId } from "../../domain/modular";
 import { formatDuration, untilExpiry } from "../../domain/time";
 import { getTimerInfo, TIMER_LABELS } from "../../domain/timers";
 import { IconButton } from "../../primitives/actions";
@@ -221,14 +221,14 @@ function Timers() {
 
 function Fissures() {
   const { prefs } = useModularPrefs();
-  const ws = useWorldState().data;
-  const matched = useMemo(() => watchedFissures(ws, prefs.watches), [ws, prefs.watches]);
+  const matched = useWatchedFissures();
   const now = useNow(matched.length > 0);
   if (prefs.watches.length === 0) return <Empty>Add fissure watches in the Timers tab.</Empty>;
   if (matched.length === 0) return <Empty>No matching fissures active.</Empty>;
   return (
     <ul className="flex flex-col">
-      {matched.map(({ fissure, variant }) => {
+      {matched.map((fissure) => {
+        const { variant } = fissure;
         const tone = tierTone(fissure.tier);
         return (
           <li key={`${variant}:${fissure.id}`} className="flex flex-col border-b border-border/35 px-2 py-1 last:border-b-0">
@@ -238,7 +238,7 @@ function Fissures() {
               </Badge>
               <span className="min-w-0 flex-1 truncate">{fissure.missionType}</span>
               <span className="shrink-0 text-xs text-muted">{VARIANT_LABEL[variant]}</span>
-              <span className="shrink-0 text-xs font-semibold text-text tabular-nums">{formatDuration(untilExpiry(fissure.expiry, now))}</span>
+              <span className="shrink-0 text-xs font-semibold text-text tabular-nums">{formatDuration(fissure.expiryMs - now)}</span>
             </span>
             <span className="truncate text-xs text-muted">
               {fissure.enemy} {fissure.node}

@@ -30,8 +30,10 @@ import { appFixtures } from "./app";
 import { cardMeta, itemDetails, USED_IN } from "./items";
 import { overlayFixtures } from "./overlays";
 import { debugFixtures } from "./debug";
-import { loadSettings, ocrModelStatus, redownloadOcrModels, removeOcrModels, saveSettings, setOcrModels } from "./settings";
+import { currentMockSettings, loadSettings, ocrModelStatus, redownloadOcrModels, removeOcrModels, saveSettings, setOcrModels } from "./settings";
 import { worldstate } from "./worldstate";
+import { watchesFrom, type WatchedFissure } from "../../domain/fissures";
+import type { FissureVariant, WsFissure, WsStorm } from "../../domain/worldstate.types";
 import {
   REFINEMENTS,
   relicSources,
@@ -374,8 +376,48 @@ function mockRecentChanges(): Record<string, RecentChange> {
   return Object.fromEntries(Object.entries(out).map(([id, s]) => [id, { delta: s.whole ?? s.ranks, last_changed: s.last }]));
 }
 
+/**
+ * The fissures the mock watches match, as the backend works them out
+ * (`hexdesk-worldstate`), over the fixture worldstate.
+ */
+function mockWatchedFissures(): WatchedFissure[] {
+  const ws = worldstate.default(undefined);
+  const watches = watchesFrom(currentMockSettings().fissureWatches);
+  const tierMatches = (watch: string, tier: string) =>
+    watch === "Any" || (watch === "Omnia" ? tier !== "Requiem" : tier === "Omnia" ? watch !== "Requiem" : watch === tier);
+  const lists: Array<[ReadonlyArray<WsFissure | WsStorm>, FissureVariant]> = [
+    [ws.fissures ?? [], "normal"],
+    [ws.spFissures ?? [], "hard"],
+    [ws.voidStorms ?? [], "storm"],
+  ];
+  return lists
+    .flatMap(([list, variant]) =>
+      list
+        .filter((f) =>
+          watches.some(
+            (w) =>
+              (w.variant === "any" || w.variant === variant) &&
+              tierMatches(w.tier, f.tier) &&
+              (w.missionType === "Any" || w.missionType === f.missionType),
+          ),
+        )
+        .map((f) => ({
+          id: f.id,
+          tier: f.tier,
+          tierNum: f.tierNum,
+          missionType: f.missionType,
+          node: f.node,
+          enemy: f.enemy,
+          expiryMs: new Date(f.expiry).getTime(),
+          variant,
+        })),
+    )
+    .sort((a, b) => a.tierNum - b.tierNum);
+}
+
 export const fixtures: Fixtures = {
   fetch_worldstate: worldstate,
+  get_watched_fissures: { default: () => mockWatchedFissures(), empty: () => [] },
   load_settings: loadSettings,
   save_settings: saveSettings,
   set_ocr_models: setOcrModels,

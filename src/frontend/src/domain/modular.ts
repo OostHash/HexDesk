@@ -1,5 +1,4 @@
-import { matchesWatch, sortByTier, type FissureWatch, type MatchedFissure } from "./fissures";
-import type { WsFissure, WsStorm } from "./worldstate.types";
+import type { FissureVariant } from "./worldstate.types";
 
 /** Modular window rules. */
 
@@ -44,16 +43,4 @@ export const modularWidthFrom = (v: unknown): number =>
 
 // ── Fissures ────────────────────────────────────────────────────────────────
 
-/** Active fissures and storms that match any watch, sorted by tier. */
-export function watchedFissures(
-  ws: { fissures?: WsFissure[]; spFissures?: WsFissure[]; voidStorms?: WsStorm[] } | undefined,
-  watches: readonly FissureWatch[],
-): MatchedFissure[] {
-  if (!ws || watches.length === 0) return [];
-  const pick = (list: ReadonlyArray<WsFissure | WsStorm> | undefined, variant: MatchedFissure["variant"]) =>
-    (list ?? []).filter((f) => watches.some((w) => matchesWatch(w, f, variant))).map((fissure) => ({ fissure, variant }));
-  const all = [...pick(ws.fissures, "normal"), ...pick(ws.spFissures, "hard"), ...pick(ws.voidStorms, "storm")];
-  return sortByTier(all.map((m) => ({ ...m, tierNum: m.fissure.tierNum }))).map(({ fissure, variant }) => ({ fissure, variant }));
-}
-
-export const VARIANT_LABEL: Readonly<Record<MatchedFissure["variant"], string>> = { normal: "Normal", hard: "Steel Path", storm: "Storm" };
+export const VARIANT_LABEL: Readonly<Record<FissureVariant, string>> = { normal: "Normal", hard: "Steel Path", storm: "Storm" };

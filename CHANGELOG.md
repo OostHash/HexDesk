@@ -97,6 +97,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Items that only share a name with something on warframe.market no longer
   show its price: Flawed mods, the blueprints listed for mods and augments,
   and the Twitch skin.
+- Fissure watch notifications arrive while HexDesk runs in the tray, also when
+  the main window is closed.
 
 ## [1.3.0] - 2026-11-30
 

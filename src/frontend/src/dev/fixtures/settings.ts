@@ -24,6 +24,9 @@ function read(): Record<string, unknown> {
   }
 }
 
+/** The mock settings as they stand now. */
+export const currentMockSettings = (): Record<string, unknown> => read();
+
 export function resetMockSettings() {
   sessionStorage.removeItem(STORAGE_KEY);
 }

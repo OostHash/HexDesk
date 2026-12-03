@@ -10,6 +10,7 @@ import type { MarketEntry, PrimeSet, SetValue, WfmItemInfo, WfmItemOrders, WfmSt
 import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
 import type { BackendCard } from "../domain/relicReward";
+import type { WatchedFissure } from "../domain/fissures";
 import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domain/statistics";
 import type { OwnedRivens, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
 import type { OcrModelStatus } from "../domain/settings";
@@ -25,6 +26,8 @@ type CommandSpec = { args: InvokeArgs | undefined; result: unknown };
  */
 export interface CommandMap {
   fetch_worldstate: { args: undefined; result: WorldState };
+  /** Active fissures the saved watches match, Lith first. */
+  get_watched_fissures: { args: undefined; result: WatchedFissure[] };
   /** Whole settings file as JSON text; "" when there is none yet. */
   load_settings: { args: undefined; result: string };
   /** Merges the given top-level keys into the settings file; emits settings-updated. */

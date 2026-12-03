@@ -23,7 +23,7 @@ export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>
   ],
   "bulk-prices-updated": [["prices"], marketKeys.prices],
   "trades-updated": [["trades"]],
-  "settings-updated": [["settings"], marketKeys.setValues, recentKeys.all],
+  "settings-updated": [["settings"], marketKeys.setValues, recentKeys.all, ["worldstate", "watched"]],
   "riven-roll-saved": [["rivens", "saved"]],
   "test-report-flows": [["testing", "flows"]],
 };
