@@ -208,8 +208,7 @@ export function ItemWindowHost({ extraSections = NO_SECTIONS }: { extraSections?
   const { item, market } = useResolved(request);
   const baseUrl = useImageBaseUrl();
   const name = item?.name ?? market?.name ?? "";
-  const imageName = item?.imageName ?? market?.imageName ?? null;
-  const image = imageSources(imageName ?? undefined, baseUrl);
+  const image = imageSources(item?.uniqueName, baseUrl);
   const [tableScale, setTableScale] = useTableScale("item-window");
   return (
     <Modal open={request !== null} onClose={closeItemWindow} size="xl" placement="top" title={request && name}>

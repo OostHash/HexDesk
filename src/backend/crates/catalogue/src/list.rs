@@ -267,22 +267,19 @@ pub fn build_list(
         }
     }
 
-    // Virtual currency entries (tracked via memory scan, not in WFCD).
-    for (path, name, img) in [
-        ("/_currency/Endo", "Endo", "/endo.webp"),
-        ("/_currency/Credits", "Credits", "/credits.webp"),
-        ("/_currency/Platinum", "Platinum", "/platinum.webp"),
-        (
-            "/_currency/PlatinumGift",
-            "Platinum (Gift)",
-            "/platinum-gift.webp",
-        ),
+    // Virtual currency entries (tracked via memory scan, not in WFCD). Their
+    // icons come from the image schema in `src/backend/crates/image`.
+    for (path, name) in [
+        ("/_currency/Endo", "Endo"),
+        ("/_currency/Credits", "Credits"),
+        ("/_currency/Platinum", "Platinum"),
+        ("/_currency/PlatinumGift", "Platinum (Gift)"),
     ] {
         result.push(CatalogItem {
             unique_name: path.to_string(),
             name: name.to_string(),
             category: "Miscellaneous".to_string(),
-            image_name: Some(img.to_string()),
+            image_name: None,
             vaulted: None,
             ducats: None,
             mastery_req: None,

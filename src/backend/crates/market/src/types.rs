@@ -21,7 +21,10 @@ pub struct RivenAttribute {
 pub struct WfmTopItem {
     pub name: String,
     pub url_name: String,
-    pub image_name: Option<String>,
+    /// The catalogue item whose icon the entry shows: the arcane, or a set's
+    /// main item.
+    #[serde(default)]
+    pub unique_name: Option<String>,
     /// Median sell price (plat).
     pub unit_price: u32,
     /// Average trades per day over the last 7 days.

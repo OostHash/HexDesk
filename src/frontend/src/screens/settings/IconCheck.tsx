@@ -34,7 +34,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 async function checkIcon(item: CatalogItem, baseUrl: string | undefined, canvas: HTMLCanvasElement): Promise<IconProblem | null> {
   if (!item.image_name) return "no-image-name";
   let img: HTMLImageElement | null = null;
-  for (const src of imageSources(item.image_name, baseUrl)) {
+  for (const src of imageSources(item.unique_name, baseUrl)) {
     img = await loadImage(src).catch(() => null);
     if (img) break;
   }
@@ -170,7 +170,7 @@ export function IconCheckGroup() {
                 <ul className="flex flex-col">
                   {group.map((f) => (
                     <li key={f.uniqueName} className="flex items-center gap-2 py-0.5 text-sm">
-                      <ItemImage size="sm" sources={imageSources(f.imageName ?? undefined, baseUrl)} name={f.name} />
+                      <ItemImage size="sm" sources={imageSources(f.uniqueName, baseUrl)} name={f.name} />
                       <span className="font-medium">{f.name}</span>
                       <span className="text-xs text-muted">{f.category}</span>
                       <span className="ms-auto truncate font-mono text-xs text-muted">{f.imageName ?? f.uniqueName}</span>

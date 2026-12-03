@@ -27,7 +27,7 @@ export function useWeaponCatalog() {
   });
 }
 
-/** Base URL of the local image cache server; images fall back to the CDN without it. */
+/** Base URL of the local image server; until it is known, items show their fallback. */
 export function useImageBaseUrl(): string | undefined {
   return useQuery({
     queryKey: ["image-base-url"] as const,
@@ -36,11 +36,11 @@ export function useImageBaseUrl(): string | undefined {
   }).data;
 }
 
-const IMAGE_CDN = "https://cdn.warframestat.us/img";
-
-/** Where to load an item image from: the local cache server first, then the CDN. */
-export function imageSources(imageName: string | undefined, baseUrl: string | undefined): string[] {
-  if (!imageName) return [];
-  if (imageName.startsWith("http") || imageName.startsWith("/")) return [imageName];
-  return [...(baseUrl ? [`${baseUrl}/${imageName}`] : []), `${IMAGE_CDN}/${imageName}`];
+/**
+ * Where to load an item's icon from: the local image server, which finds it
+ * by the item's unique name (src/backend/crates/image/src/schema.rs). Empty
+ * shows the fallback.
+ */
+export function imageSources(uniqueName: string | null | undefined, baseUrl: string | undefined): string[] {
+  return uniqueName && baseUrl ? [`${baseUrl}/icon${uniqueName}`] : [];
 }

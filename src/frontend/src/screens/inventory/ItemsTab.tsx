@@ -139,7 +139,7 @@ export function ItemsTab() {
     const ranked = item.category === "Mods" || item.category === "Arcanes";
     return {
       name: item.name,
-      imageName: item.image_name,
+      icon: item.unique_name,
       baseUrl,
       subline: cardSubline(item.category, meta),
       rarity: meta?.rarity,
@@ -194,7 +194,7 @@ export function ItemsTab() {
       header: "Item",
       cell: (r) => (
         <span className="flex items-center gap-2">
-          <ItemImage size="sm" sources={imageSources(r.item.image_name ?? undefined, baseUrl)} name={r.item.name} />
+          <ItemImage size="sm" sources={imageSources(r.item.unique_name, baseUrl)} name={r.item.name} />
           <button
             type="button"
             aria-haspopup="dialog"

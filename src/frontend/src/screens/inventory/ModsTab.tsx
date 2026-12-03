@@ -75,7 +75,6 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   const weaponNames = useWeaponNames();
   const rivenCards = useMemo(() => ownRivenCards(ownedRivens.data ?? [], weaponNames), [ownedRivens.data, weaponNames]);
   const veiled = useMemo(() => veiledCounts(ownedRivens.data ?? []), [ownedRivens.data]);
-  const imageOf = useMemo(() => new Map(all.map((i) => [i.unique_name, i.image_name ?? null])), [all]);
   const rivenCtx = useMemo(
     () => ({
       meta: cardMeta,
@@ -233,7 +232,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                       <ItemCard
                         key={`riven-${r.id}`}
                         name={r.name}
-                        imageName={imageOf.get(r.itemType) ?? null}
+                        icon={r.itemType}
                         baseUrl={baseUrl}
                         subline={r.subline}
                         rarity={cardMeta[r.itemType]?.rarity}
@@ -260,7 +259,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                     <ItemCard
                       key={item.unique_name}
                       name={modDisplayName(item)}
-                      imageName={imageName}
+                      icon={item.unique_name}
                       baseUrl={baseUrl}
                       subline={cardSubline(item.category, meta)}
                       note={filters.search ? matchMod(filters.search, modDisplayName(item), meta).reason : null}

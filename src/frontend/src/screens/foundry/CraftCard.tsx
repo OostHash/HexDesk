@@ -190,7 +190,7 @@ export function CraftCard({ info, ctx }: { info: CraftInfo; ctx: CraftContext })
         className={cn("flex h-full flex-col gap-2", info.owned && "border-success/60", info.ready && "border-accent/70")}
       >
         <header className="flex items-start gap-2">
-          <ItemImage sources={imageSources(item.image_name ?? undefined, ctx.baseUrl)} name={item.name} />
+          <ItemImage sources={imageSources(item.unique_name, ctx.baseUrl)} name={item.name} />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h3 className="flex min-w-0 text-sm">
               <RecipeButton item={item} onOpen={ctx.onOpen} />

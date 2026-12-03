@@ -40,7 +40,7 @@ function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) 
       )}
       style={domainTone(RARITY_TONE[reward.rarity])}
     >
-      <ItemImage sources={imageSources(reward.imageName ?? undefined, shared.baseUrl)} name={reward.itemName} size="md" />
+      <ItemImage sources={imageSources(reward.uniqueName, shared.baseUrl)} name={reward.itemName} size="md" />
       <span
         className="line-clamp-2 text-xs"
         title={`${reward.itemName} — ${reward.rarity} (${(DROP_RATES.intact[reward.rarity] * 100).toFixed(1)}%)`}
@@ -75,12 +75,11 @@ export function RelicCard({ drop, shared }: { drop: RelicDrop; shared: Shared })
   const counts = drop.owned;
   const vaulted = drop.vaulted === true;
   const complete = relicComplete(drop, shared.ignoreFormaKuva);
-  const icon = drop.imageName ?? undefined;
   return (
     <li>
       <Card as="article" padding="sm" className={cn("h-full", counts.total === 0 && "border-dashed")}>
         <header className="flex items-center gap-2">
-          <ItemImage sources={imageSources(icon, shared.baseUrl)} name={drop.fullName} />
+          <ItemImage sources={imageSources(drop.uniqueName, shared.baseUrl)} name={drop.fullName} />
           <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{drop.fullName}</h3>
           {vaulted && (
             <Badge tone="danger" variant="outline" icon={Lock}>

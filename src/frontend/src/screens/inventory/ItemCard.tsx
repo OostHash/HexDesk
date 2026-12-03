@@ -78,7 +78,8 @@ export function FavoriteButton({ name, favorite, onToggle }: { name: string; fav
 
 export type ItemCardProps = {
   name: string;
-  imageName: string | null | undefined;
+  /** The item whose icon the card shows, by unique name. */
+  icon: string | null | undefined;
   baseUrl: string | undefined;
   /** The line under the name: compatibility and polarity, arcane type or category. */
   subline: string;
@@ -160,7 +161,7 @@ export function ItemCard(props: ItemCardProps) {
               ))}
           </span>
         </header>
-        <ItemImage sources={imageSources(props.imageName ?? undefined, props.baseUrl)} name={name} />
+        <ItemImage sources={imageSources(props.icon, props.baseUrl)} name={name} />
         <h3 className="text-sm">
           {onOpen ? (
             <button

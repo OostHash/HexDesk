@@ -17,7 +17,14 @@ export type Trade = {
   trade_type: string;
 };
 
-export type TopItem = { name: string; url_name: string; image_name?: string; unit_price: number; daily_volume: number; total_value_7d: number };
+export type TopItem = {
+  name: string;
+  url_name: string;
+  unique_name?: string | null;
+  unit_price: number;
+  daily_volume: number;
+  total_value_7d: number;
+};
 export type TopProgress = { completed: number; total: number; refreshing: boolean };
 export type TrackedItem = { unique_name: string; display_name: string; added_at: string };
 export type SnapshotPoint = { date: string; quantity: number; change: number };

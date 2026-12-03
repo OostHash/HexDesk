@@ -2,8 +2,9 @@
 //!
 //! It is a minimal HTTP/1.1 server: `GET /icon/{uniqueName}` answers with the
 //! item's icon, with keep-alive so one browser connection serves many
-//! icons. The [`Icons`] it is given say where an icon may come from; the
-//! first source that has a whole, non-blank image wins. An icon that is not
+//! icons. An icon HexDesk ships is served as it is; otherwise the [`Icons`]
+//! it is given say where an icon may come from, and the first source that
+//! has a whole, non-blank image wins. An icon that is not
 //! cached yet is downloaded then, so only icons the app shows are ever
 //! downloaded. It answers with the type the image's own bytes give, and lets
 //! only the app's own origin read the pixels.
@@ -135,6 +136,9 @@ async fn serve_connection(mut stream: TcpStream, shared: Arc<Shared>) {
 /// cache, or downloaded, checked and cached now. `None` when no source has a
 /// whole, non-blank image.
 async fn icon(shared: &Arc<Shared>, unique_name: &str) -> Option<(&'static str, Vec<u8>)> {
+    if let Some(bytes) = crate::schema::bundled(unique_name) {
+        return Some((image_type(bytes)?, bytes.to_vec()));
+    }
     for source in shared.icons.sources(unique_name) {
         let name = source.cache_name();
         if let Some(found) = read_image(&shared.cache, &name).await {
@@ -610,6 +614,21 @@ mod tests {
                 assert_eq!(stream.read(&mut rest).await.unwrap(), 0);
             }
         });
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_bundled_icon_is_served_without_any_source() {
+        let dir = temp_dir_with(&[]);
+        let icons = Arc::new(FakeIcons::default());
+        runtime().block_on(async {
+            let addr = start_server(&dir, Arc::clone(&icons)).await;
+            let (head, body) = ask(addr, &browser_request("/_currency/Platinum", "close")).await;
+            assert!(head.starts_with("HTTP/1.1 200 OK"), "{head}");
+            assert!(head.contains("Content-Type: image/webp"), "{head}");
+            assert_eq!(body, crate::schema::bundled("/_currency/Platinum").unwrap());
+        });
+        assert!(icons.fetched().is_empty());
         let _ = std::fs::remove_dir_all(dir);
     }
 

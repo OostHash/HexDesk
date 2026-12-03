@@ -8,6 +8,8 @@
 //!    is checked against the MD5 the manifest names.
 //! 2. WFCD's copy on the item-image CDN, by the catalogue's `imageName`.
 //!
+//! Platinum is in neither, so HexDesk ships its icons itself ([`bundled`]).
+//!
 //! A source whose image is blank (see [`crate::is_blank`]) counts as
 //! missing, so the next one is tried; when none has an image the app shows
 //! its own fallback.
@@ -28,6 +30,27 @@ const ALIASES: &[(&str, &str)] = &[
         "/Lotus/Interface/Icons/StoreIcons/Currency/GenericCreditIcon.png",
     ),
 ];
+
+/// Icons HexDesk ships, for items no source has an icon for.
+const BUNDLED: &[(&str, &[u8])] = &[
+    (
+        "/_currency/Platinum",
+        include_bytes!("../assets/platinum.webp"),
+    ),
+    (
+        "/_currency/PlatinumGift",
+        include_bytes!("../assets/platinum-gift.webp"),
+    ),
+];
+
+/// The icon HexDesk ships for `unique_name`, if it ships one. It is used
+/// before any source.
+pub fn bundled(unique_name: &str) -> Option<&'static [u8]> {
+    BUNDLED
+        .iter()
+        .find(|(name, _)| *name == unique_name)
+        .map(|(_, bytes)| *bytes)
+}
 
 /// One place an icon may come from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -170,6 +193,16 @@ mod tests {
         );
         // Not in this manifest, and its image name is no plain WFCD name.
         assert!(sources("/_currency/Credits", Some("/credits.webp"), Some(&manifest)).is_empty());
+    }
+
+    #[test]
+    fn platinum_icons_are_bundled_whole_images() {
+        for name in ["/_currency/Platinum", "/_currency/PlatinumGift"] {
+            let bytes = bundled(name).unwrap();
+            assert_eq!(crate::check(bytes), Ok("image/webp"), "{name}");
+            assert_eq!(crate::is_blank(bytes), Ok(false), "{name}");
+        }
+        assert!(bundled("/_currency/Endo").is_none());
     }
 
     #[test]
