@@ -571,7 +571,6 @@ export function prefillPrice(side: "sell" | "buy", orders: WfmItemOrders | undef
 export type MarketTarget = {
   slug: string;
   name: string;
-  imageName: string | null;
   rank: number | null;
   /** Set when editing one of my listings (Trading): the window saves instead of posting. */
   edit?: { orderId: string; platinum: number; quantity: number; visible: boolean };

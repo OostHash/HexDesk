@@ -38,7 +38,6 @@ pub struct ItemView {
 pub struct UseView {
     pub unique_name: String,
     pub name: String,
-    pub image_name: Option<String>,
     pub category: String,
     /// How many of the item one build takes, its parts included.
     pub count: u32,
@@ -62,7 +61,6 @@ pub struct ComponentView {
     pub unique_name: String,
     /// The catalogue's name; `None` for a part the catalogue lacks.
     pub name: Option<String>,
-    pub image_name: Option<String>,
     pub category: Option<String>,
     pub count: u32,
     pub owned: i64,
@@ -86,7 +84,6 @@ pub fn item_view(catalogue: &Catalogue, holdings: &Holdings, unique_name: &str) 
                     ComponentView {
                         unique_name: c.unique_name.clone(),
                         name: item.map(|i| i.name.clone()),
-                        image_name: item.and_then(|i| i.image_name.clone()),
                         category: item.map(|i| i.category.clone()),
                         count: c.count,
                         owned: holdings.quantity(&c.unique_name),
@@ -148,7 +145,6 @@ fn used_in(catalogue: &Catalogue, unique_name: &str) -> Vec<UseView> {
                 count: *counts.get(item.unique_name.as_str())?,
                 unique_name: item.unique_name.clone(),
                 name: item.name.clone(),
-                image_name: item.image_name.clone(),
                 category: item.category.clone(),
             })
         })

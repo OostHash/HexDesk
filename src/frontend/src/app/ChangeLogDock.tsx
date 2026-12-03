@@ -81,7 +81,7 @@ export function ChangeRow({ change, ctx, feed = false }: { change: ChangeEntry; 
       <span className="min-w-24 shrink-0 text-xs whitespace-nowrap text-muted tabular-nums max-[800px]:hidden">
         {formatChangeTime(change.timestamp, ctx.clock, ctx.locale)}
       </span>
-      <ItemImage size="sm" sources={imageSources(item?.image_name ?? undefined, ctx.baseUrl)} name={name} />
+      <ItemImage size="sm" sources={imageSources(change.unique_name, ctx.baseUrl)} name={name} />
       <button
         type="button"
         title={`Show ${name} in Inventory`}

@@ -86,9 +86,8 @@ it("loads the catalogue and warms the caches once at start", async () => {
   const { client, commands } = setup();
   await mount(client);
   await vi.waitFor(() => {
-    expect(commands("prewarm_image_cache")).toHaveLength(1);
+    expect(commands("fetch_item_list")).toEqual([{ cmd: "fetch_item_list", args: { force: false } }]);
   });
-  expect(commands("fetch_item_list")).toEqual([{ cmd: "fetch_item_list", args: { force: false } }]);
   expect(commands("get_wfm_top_items")).toHaveLength(1);
 });
 

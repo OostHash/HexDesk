@@ -60,7 +60,6 @@ export async function refreshCatalogue(queryClient: QueryClient, force: boolean)
     const items = await invoke("fetch_item_list", { force });
     const status = await invoke("get_item_list_status");
     await Promise.all([queryClient.invalidateQueries({ queryKey: ["catalog"] }), queryClient.invalidateQueries({ queryKey: ["inventory"] })]);
-    void invoke("prewarm_image_cache").catch(() => undefined);
     return { items, recipes: status.recipe_count };
   } finally {
     if (restart) await setScanner(queryClient, true);

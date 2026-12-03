@@ -38,7 +38,7 @@ export function SyndicateCard({ item, status, merchant, rank, rankNo, craft, tra
     <li>
       <Card as="article" padding="md" interactive className={cn("flex h-full flex-col gap-2", status === "complete" && "border-success/60")}>
         <header className="flex items-start gap-2">
-          <ItemImage sources={imageSources(item.image_name, baseUrl)} name={item.name} />
+          <ItemImage sources={imageSources(item.unique_name, baseUrl)} name={item.name} />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h3 className="flex min-w-0 text-sm">
               {craft ? (

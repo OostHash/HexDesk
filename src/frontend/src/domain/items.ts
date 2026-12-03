@@ -77,7 +77,6 @@ export type ComponentView = {
   uniqueName: string;
   /** Null for a part the catalogue lacks. */
   name: string | null;
-  imageName: string | null;
   category: string | null;
   count: number;
   owned: number;
@@ -87,7 +86,6 @@ export type ComponentView = {
 export type UseView = {
   uniqueName: string;
   name: string;
-  imageName: string | null;
   category: string;
   /** How many one build takes, its parts included. */
   count: number;

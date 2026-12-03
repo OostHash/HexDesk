@@ -20,6 +20,7 @@ const CACHES: CacheStatuses = {
   "bulk-prices": status("fresh", 5 * 60, 55 * 60),
   catalogue: status("stale", 2 * 86_400, 4 * 60, "catalogue: showing the stored copy, the refresh failed: timed out"),
   "riven-db": status("cached", 86_400, 3),
+  "image-manifest": status("fresh", 6 * 3600, 18 * 3600),
   "wfm-top": status("refreshing", 2 * 3600, 3 * 3600),
 };
 
@@ -41,7 +42,6 @@ export const appFixtures = {
   get_monitor_status: { alwaysDefault: true, default: () => monitoring } satisfies Fixture<boolean>,
   poke_scan: noResult(),
   fetch_item_list: { default: () => 18_432, empty: () => 0 } satisfies Fixture<number, { force: boolean }>,
-  prewarm_image_cache: noResult(),
   get_player_name: { default: () => "Tenno-Mock", empty: () => null } satisfies Fixture<string | null>,
   check_for_update: { alwaysDefault: true, default: () => null } satisfies Fixture<string | null>,
   install_update: noResult(),

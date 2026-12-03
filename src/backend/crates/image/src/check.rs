@@ -31,6 +31,48 @@ pub fn image_type(bytes: &[u8]) -> Option<&'static str> {
 /// size is read from the header before anything is decoded, so a small file
 /// that claims a huge image is refused without allocating it.
 pub fn check(bytes: &[u8]) -> Result<&'static str, String> {
+    decode(bytes).map(|(media_type, _)| media_type)
+}
+
+/// Whether a whole image shows nothing an item icon should: (almost) fully
+/// transparent, or an opaque square of near-white. The export has such
+/// white squares for icons the game tints as a mask. A white glyph on a
+/// transparent background is not blank.
+pub fn is_blank(bytes: &[u8]) -> Result<bool, String> {
+    let (_, image) = decode(bytes)?;
+    let rgba = image.to_rgba8();
+    let pixels = rgba.pixels().len();
+    if pixels == 0 {
+        return Ok(true);
+    }
+    let mut visible = 0usize;
+    let mut white = 0usize;
+    for pixel in rgba.pixels() {
+        let [r, g, b, a] = pixel.0;
+        if a < VISIBLE_ALPHA {
+            continue;
+        }
+        visible += 1;
+        if r >= NEAR_WHITE && g >= NEAR_WHITE && b >= NEAR_WHITE {
+            white += 1;
+        }
+    }
+    let share = |part: usize, whole: usize| part as f64 / whole as f64;
+    Ok(share(visible, pixels) < MIN_VISIBLE_SHARE
+        || (share(visible, pixels) >= SOLID_SHARE && share(white, visible) >= SOLID_SHARE))
+}
+
+/// Alpha (0-255) from which a pixel counts as visible.
+const VISIBLE_ALPHA: u8 = 32;
+/// Each channel at or above this is near white.
+const NEAR_WHITE: u8 = 230;
+/// An image with fewer visible pixels than this share shows (almost) nothing.
+const MIN_VISIBLE_SHARE: f64 = 0.02;
+/// The share of opaque, near-white pixels that makes a solid white square.
+const SOLID_SHARE: f64 = 0.97;
+
+/// The media type and the decoded image, within the size limits.
+pub(crate) fn decode(bytes: &[u8]) -> Result<(&'static str, image::DynamicImage), String> {
     let media_type = image_type(bytes).ok_or("not a PNG, JPEG or WebP file")?;
     let format = match media_type {
         "image/png" => ImageFormat::Png,
@@ -47,17 +89,16 @@ pub fn check(bytes: &[u8]) -> Result<&'static str, String> {
             "{width}x{height} pixels, more than {MAX_SIDE} on a side"
         ));
     }
-
     let mut limits = Limits::default();
     limits.max_image_width = Some(MAX_SIDE);
     limits.max_image_height = Some(MAX_SIDE);
     limits.max_alloc = Some(MAX_ALLOC);
     let mut decoder = reader();
     decoder.limits(limits);
-    decoder
+    let image = decoder
         .decode()
         .map_err(|error| format!("does not decode: {error}"))?;
-    Ok(media_type)
+    Ok((media_type, image))
 }
 
 #[cfg(test)]
@@ -86,6 +127,41 @@ mod tests {
     fn whole_png_and_jpeg_images_pass() {
         assert_eq!(check(&encoded(8, 4, ImageFormat::Png)), Ok("image/png"));
         assert_eq!(check(&encoded(8, 4, ImageFormat::Jpeg)), Ok("image/jpeg"));
+    }
+
+    fn rgba_png(width: u32, height: u32, pixel: impl Fn(u32, u32) -> [u8; 4]) -> Vec<u8> {
+        let image = image::RgbaImage::from_fn(width, height, |x, y| image::Rgba(pixel(x, y)));
+        let mut bytes = Cursor::new(Vec::new());
+        image.write_to(&mut bytes, ImageFormat::Png).unwrap();
+        bytes.into_inner()
+    }
+
+    #[test]
+    fn transparent_images_and_white_squares_are_blank() {
+        assert_eq!(is_blank(&rgba_png(16, 16, |_, _| [0, 0, 0, 0])), Ok(true));
+        assert_eq!(
+            is_blank(&rgba_png(16, 16, |_, _| [255, 255, 255, 255])),
+            Ok(true)
+        );
+        assert_eq!(is_blank(&encoded(16, 16, ImageFormat::Jpeg)), Ok(false));
+    }
+
+    #[test]
+    fn white_glyphs_and_coloured_squares_are_not_blank() {
+        // A white cross on a transparent background, as sigils are.
+        let glyph = rgba_png(16, 16, |x, y| {
+            if x == 8 || y == 8 {
+                [255, 255, 255, 255]
+            } else {
+                [0, 0, 0, 0]
+            }
+        });
+        assert_eq!(is_blank(&glyph), Ok(false));
+        // A solid colour, as kubrow and kavat colours are.
+        assert_eq!(
+            is_blank(&rgba_png(16, 16, |_, _| [180, 60, 40, 255])),
+            Ok(false)
+        );
     }
 
     #[test]

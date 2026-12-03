@@ -21,7 +21,6 @@ pub struct Relic {
     /// "Lith A1".
     pub full_name: String,
     pub vaulted: Option<bool>,
-    pub image_name: Option<String>,
     /// The unique name of each refinement, in [`REFINEMENTS`] order; `None`
     /// where the catalogue lacks one.
     pub refinements: [Option<String>; 4],
@@ -39,8 +38,6 @@ pub struct Reward {
     /// "Common", "Uncommon" or "Rare".
     pub rarity: &'static str,
     pub ducats: Option<u32>,
-    /// The item's own image, else its prime parent's.
-    pub image_name: Option<String>,
     /// For a blueprint: the unique name of what it crafts.
     pub builds: Option<String>,
     /// The prime item the reward is a part of, such as Braton Prime for
@@ -83,7 +80,6 @@ pub fn relic_list(
                 relic_name: relic_name.to_string(),
                 full_name: full_name.to_string(),
                 vaulted: intact.vaulted,
-                image_name: intact.image_name.clone(),
                 refinements,
                 rewards: rewards
                     .iter()
@@ -103,10 +99,6 @@ fn reward(r: &RelicReward, by_unique: &HashMap<&str, &WfcdItem>, links: &RecipeL
         .get(r.unique_name.as_str())
         .and_then(|p| by_unique.get(p))
         .filter(|p| p.name.contains(" Prime"));
-    let image_name = item
-        .and_then(|i| i.image_name.clone())
-        .or_else(|| r.image_name.clone())
-        .or_else(|| parent.and_then(|p| p.image_name.clone()));
     Reward {
         unique_name: r.unique_name.clone(),
         item_name: r.name.clone(),
@@ -116,7 +108,6 @@ fn reward(r: &RelicReward, by_unique: &HashMap<&str, &WfcdItem>, links: &RecipeL
             _ => "Common",
         },
         ducats: item.and_then(|i| i.ducats),
-        image_name,
         builds: links
             .builds
             .get(r.unique_name.as_str())
@@ -196,8 +187,7 @@ mod tests {
     fn rewards_resolve_to_items_their_builds_and_their_prime_parent() {
         let mut stock_bp = item("/Bp/BratonPrimeStock", "Braton Prime Stock", "Parts");
         stock_bp.ducats = Some(15);
-        let mut braton = item("/W/BratonPrime", "Braton Prime", "Primary");
-        braton.image_name = Some("braton.png".into());
+        let braton = item("/W/BratonPrime", "Braton Prime", "Primary");
         let items = vec![
             item("/R/LithB1Bronze", "Lith B1 Intact", "Relics"),
             item("/R/LithB1Platinum", "Lith B1 Radiant", "Relics"),
@@ -257,7 +247,6 @@ mod tests {
         assert_eq!(forma.builds.as_deref(), Some("/Forma"));
         assert_eq!(stock.ducats, Some(15));
         assert_eq!(stock.parent.as_deref(), Some("/W/BratonPrime"));
-        assert_eq!(stock.image_name.as_deref(), Some("braton.png"));
         assert_eq!(blueprint.rarity, "Rare");
         assert_eq!(blueprint.builds.as_deref(), Some("/W/BratonPrime"));
     }

@@ -24,11 +24,12 @@ pub enum Task {
     MarketItems,
     RivenDb,
     MarketTop,
+    ImageManifest,
 }
 
 impl Task {
     /// Every task, in the order they start.
-    pub const ALL: [Task; 8] = [
+    pub const ALL: [Task; 9] = [
         Task::Worldstate,
         Task::WorldstateNames,
         Task::News,
@@ -37,6 +38,7 @@ impl Task {
         Task::MarketItems,
         Task::RivenDb,
         Task::MarketTop,
+        Task::ImageManifest,
     ];
 
     /// The name the task's [`crate::CacheStatus`] is kept under, which the
@@ -51,6 +53,7 @@ impl Task {
             Task::MarketItems => "market-items",
             Task::RivenDb => "riven-db",
             Task::MarketTop => "wfm-top",
+            Task::ImageManifest => "image-manifest",
         }
     }
 
@@ -63,7 +66,11 @@ impl Task {
             Task::News => 30 * 60,
             Task::BulkPrices => HOUR,
             Task::MarketTop => 3 * HOUR,
-            Task::WorldstateNames | Task::Catalogue | Task::MarketItems | Task::RivenDb => DAY,
+            Task::WorldstateNames
+            | Task::Catalogue
+            | Task::MarketItems
+            | Task::RivenDb
+            | Task::ImageManifest => DAY,
         })
     }
 

@@ -18,6 +18,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
+- Item icons come from Digital Extremes' own game data first, with the WFCD
+  images as a backup, and only the icons you actually see are downloaded.
+  HexDesk no longer downloads an image for every item at start; the old image
+  folder, which could take over 600 MB, is removed on the first start.
+  Each icon is checked against the game data before it is saved, and the
+  Data panel shows the status of the list of icons as Image Manifest.
 - The item window shows only the tabs an item has something for, so an item
   that is not traded or does not drop from relics has no Market or Relics tab.
 - HexDesk only downloads from the sources it knows, and only over HTTPS. A
@@ -64,6 +70,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Blueprints, Credits, Endo and Platinum show their icon again. An icon that
+  is only a white square or empty in one source is taken from the next one,
+  and items without any icon show their first letter.
+- Sigils and other icons drawn in a single light or dark tone take the text
+  colour of the theme, so they stay visible on the light and the dark theme.
 - The main window comes back from the tray or the taskbar at the size and
   place it had. It sometimes came back at its smallest size, and the next
   start could open it small as well.

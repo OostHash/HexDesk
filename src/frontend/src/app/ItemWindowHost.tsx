@@ -46,17 +46,13 @@ function useResolved(request: ItemWindowRequest | null): { item: ItemInfoTarget 
       const set = sets.find((s) => entries.get(s.parent.unique_name)?.set?.slug === slug);
       const unique = set ? undefined : [...entries].find(([, entry]) => entry.item?.slug === slug)?.[0];
       const found = unique === undefined ? undefined : catalog.data?.find((i) => i.unique_name === unique);
-      item = set
-        ? setTarget(set)
-        : found
-          ? { uniqueName: found.unique_name, name: found.name, imageName: found.image_name ?? request.market.imageName, category: found.category }
-          : null;
+      item = set ? setTarget(set) : found ? { uniqueName: found.unique_name, name: found.name, category: found.category } : null;
     }
     let market = request.market;
     if (!market && item) {
       const entry = entries.get(item.uniqueName);
       const slug = (item.set === undefined ? entry?.item?.slug : entry?.set?.slug) ?? null;
-      market = slug ? { slug, name: item.name, imageName: item.imageName, rank: null } : null;
+      market = slug ? { slug, name: item.name, rank: null } : null;
     }
     return { item, market };
   }, [request, catalog.data, sets, entries]);
@@ -208,8 +204,7 @@ export function ItemWindowHost({ extraSections = NO_SECTIONS }: { extraSections?
   const { item, market } = useResolved(request);
   const baseUrl = useImageBaseUrl();
   const name = item?.name ?? market?.name ?? "";
-  const imageName = item?.imageName ?? market?.imageName ?? null;
-  const image = imageSources(imageName ?? undefined, baseUrl);
+  const image = imageSources(item?.uniqueName, baseUrl);
   const [tableScale, setTableScale] = useTableScale("item-window");
   return (
     <Modal open={request !== null} onClose={closeItemWindow} size="xl" placement="top" title={request && name}>

@@ -30,7 +30,8 @@ struct TopProgress {
 
 static TOP_SCAN_RUNNING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-type ArcaneCandidate = (String, String, Option<String>);
+/// An arcane to rank: its name, market slug and catalogue unique name.
+type ArcaneCandidate = (String, String, String);
 
 fn start_scan(app: tauri::AppHandle) {
     use std::sync::atomic::Ordering;
@@ -59,12 +60,12 @@ fn start_scan(app: tauri::AppHandle) {
                 Some((
                     sanitize_display_name(&catalogue_item.name),
                     market_item.slug,
-                    catalogue_item.image_name.clone(),
+                    catalogue_item.unique_name.clone(),
                 ))
             })
             .collect();
         drop(market);
-        let image_index = index_images(&catalogue.items);
+        let icon_index = index_icons(&catalogue.items);
         drop(catalogue);
         let wfm = state.market.client.clone();
         let progress_app = app.clone();
@@ -90,7 +91,7 @@ fn start_scan(app: tauri::AppHandle) {
                     items.push(WfmTopItem {
                         name: name.clone(),
                         url_name: url_name.clone(),
-                        image_name: None,
+                        unique_name: None,
                         unit_price: price,
                         daily_volume,
                         total_value_7d: (price as f64 * daily_volume * 7.0) as u64,
@@ -100,12 +101,12 @@ fn start_scan(app: tauri::AppHandle) {
                 report_progress(completed);
             }
 
-            for (name, slug, image_name) in &arcane_candidates {
+            for (name, slug, unique_name) in &arcane_candidates {
                 if let Some((price, daily_volume)) = wfm.stats_7day(slug) {
                     items.push(WfmTopItem {
                         name: name.clone(),
                         url_name: slug.clone(),
-                        image_name: image_name.clone(),
+                        unique_name: Some(unique_name.clone()),
                         unit_price: price,
                         daily_volume,
                         total_value_7d: (price as f64 * daily_volume * 7.0) as u64,
@@ -116,7 +117,7 @@ fn start_scan(app: tauri::AppHandle) {
             }
             items.sort_by_key(|item| std::cmp::Reverse(item.total_value_7d));
             items.truncate(10);
-            backfill_images(&mut items, &image_index);
+            backfill_icons(&mut items, &icon_index);
             items
         })
         .await;
@@ -167,27 +168,30 @@ fn start_scan(app: tauri::AppHandle) {
     });
 }
 
-fn index_images(items: &[WfcdItem]) -> HashMap<String, String> {
+/// Each catalogue item by its lower-cased name.
+fn index_icons(items: &[WfcdItem]) -> HashMap<String, String> {
     items
         .iter()
-        .filter_map(|item| Some((item.name.to_lowercase(), item.image_name.clone()?)))
+        .map(|item| (item.name.to_lowercase(), item.unique_name.clone()))
         .collect()
 }
 
-fn image_index(state: &AppState) -> HashMap<String, String> {
-    index_images(&state.catalogue.current().items)
+fn icon_index(state: &AppState) -> HashMap<String, String> {
+    index_icons(&state.catalogue.current().items)
 }
 
-fn backfill_images(items: &mut [WfmTopItem], index: &HashMap<String, String>) {
+/// Gives each set the icon of its main item ("Nekros Prime Set" shows
+/// "Nekros Prime").
+fn backfill_icons(items: &mut [WfmTopItem], index: &HashMap<String, String>) {
     for item in items.iter_mut() {
-        if item.image_name.is_some() {
+        if item.unique_name.is_some() {
             continue;
         }
         let lower = item.name.to_lowercase();
         let Some(base) = lower.strip_suffix(" set") else {
             continue;
         };
-        item.image_name = index.get(base).cloned();
+        item.unique_name = index.get(base).cloned();
     }
 }
 
@@ -201,7 +205,7 @@ pub(crate) async fn list(app: tauri::AppHandle) -> Result<Vec<WfmTopItem>, Strin
     if let Ok(contents) = std::fs::read_to_string(&disk_cache_path) {
         if let Ok(mut cache) = serde_json::from_str::<TopDiskCache>(&contents) {
             if !cache.items.is_empty() {
-                backfill_images(&mut cache.items, &image_index(&state));
+                backfill_icons(&mut cache.items, &icon_index(&state));
                 let fresh = clock::now_unix().saturating_sub(cache.saved_at) < TOP_TTL.as_secs();
                 state.market.client.set_top_items(cache.items.clone());
                 if fresh {

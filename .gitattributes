@@ -6,3 +6,7 @@
 # Test pictures (src/backend/crates/overlays/tests/fixtures) are raw bytes.
 *.pgm binary
 *.ppm binary
+
+# Binary assets and test data are stored byte for byte.
+*.webp binary
+*.lzma binary

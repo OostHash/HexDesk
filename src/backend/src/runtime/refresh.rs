@@ -30,6 +30,7 @@ fn refresh_of(task: Task) -> Refresh {
         Task::MarketItems => crate::runtime::market::items::refresh,
         Task::RivenDb => crate::runtime::rivens::refresh,
         Task::MarketTop => crate::runtime::market::top::refresh,
+        Task::ImageManifest => crate::runtime::images::refresh,
     }
 }
 

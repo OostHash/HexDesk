@@ -7,7 +7,7 @@ export const BATCH_GAP_SECONDS = 8;
 export const FEED_STEP_MS = 4500;
 export const LOG_HEIGHT = { min: 100, max: 800, initial: 270, maxShare: 0.8 } as const;
 
-export type LogItem = { name: string; category: string; image_name?: string | null };
+export type LogItem = { name: string; category: string };
 
 /** Newest batch: changes from the top until a gap of more than 8 s. */
 export function latestBatch(changes: readonly ChangeEntry[]): ChangeEntry[] {

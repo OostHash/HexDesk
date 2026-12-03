@@ -15,6 +15,7 @@ pub(crate) fn client() -> &'static hexdesk_net::Client {
             .into_iter()
             .chain(hexdesk_catalogue::sources::source_policies())
             .chain(hexdesk_worldstate::api::source_policies())
+            .chain(hexdesk_export::api::source_policies())
             .chain([
                 hexdesk_rivens::api::source_policy(),
                 hexdesk_image::source_policy(),

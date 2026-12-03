@@ -81,7 +81,14 @@ export interface EventMap {
   /** Progress of the warframe.market top-items scan. */
   "wfm-top-progress": { completed: number; total: number; refreshing: boolean };
   /** A new top-items ranking. */
-  "wfm-top-updated": Array<{ name: string; url_name: string; image_name?: string; unit_price: number; daily_volume: number; total_value_7d: number }>;
+  "wfm-top-updated": Array<{
+    name: string;
+    url_name: string;
+    unique_name?: string | null;
+    unit_price: number;
+    daily_volume: number;
+    total_value_7d: number;
+  }>;
   /** A riven was unveiled in game (EE.log). */
   "riven-unveiled": unknown;
   /** The riven overlay saved a roll. */

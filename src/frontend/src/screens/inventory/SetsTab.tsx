@@ -30,7 +30,7 @@ import { DucatBadge, fmt } from "../../patterns/MarketBadges";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
 import { SetFiltersPopover } from "./SetFiltersPopover";
-import { openPartInfo, openSetInfo, setImage, SetPartsTable, SetValueLine, useSetData } from "./SetParts";
+import { openPartInfo, openSetInfo, SetPartsTable, SetValueLine, useSetData } from "./SetParts";
 
 const SORT_LABEL: Readonly<Record<SetFilters["sort"], string>> = {
   value: "Most platinum",
@@ -61,7 +61,7 @@ function SetCard({
     <li>
       <Card as="article" padding="sm" interactive className={cn("flex h-full flex-col gap-2", summary.complete && "border-success/60")}>
         <header className="flex items-center gap-3">
-          <ItemImage size="lg" sources={imageSources(setImage(set) ?? undefined, baseUrl)} name={set.name} />
+          <ItemImage size="lg" sources={imageSources(set.parent.unique_name, baseUrl)} name={set.name} />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h3 className="flex min-w-0 text-sm">
               <button
@@ -104,7 +104,7 @@ function SetCard({
           set={set}
           ctx={ctx}
           onOpenPart={(part) => {
-            openPartInfo(set, part);
+            openPartInfo(part);
           }}
         />
         <SetValueLine value={value} complete={summary.complete} loading={setValueLoading(set, summary, ctx)} name={set.name} />

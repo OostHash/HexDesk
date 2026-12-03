@@ -132,7 +132,6 @@ pub(crate) fn run() {
             commands::windows::hide_riven_window,
             commands::windows::overlay_dropped,
             commands::images::get_img_cache_dir,
-            commands::images::prewarm_image_cache,
             commands::diagnostics::export_diagnostics,
             commands::testing::test_report_flows,
             commands::testing::export_test_report,

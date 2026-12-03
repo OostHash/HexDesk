@@ -5,6 +5,7 @@ import { useQuantities } from "../../api/inventory";
 import { useCatalogByUniqueName } from "../../api/relics";
 import { classifyPixels, formatIconReport, ICON_PROBLEM_LABEL, ICON_PROBLEMS, type IconFinding, type IconProblem } from "../../domain/iconCheck";
 import type { CatalogItem } from "../../domain/relics";
+import { readIconInk, withInk } from "../../patterns/iconInk";
 import { ItemImage } from "../../patterns/ItemImage";
 import { Button } from "../../primitives/actions";
 import { toast } from "../../primitives/overlay";
@@ -30,12 +31,17 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** The problem with one item's icon, or null when it looks fine. Tries the sources in the order the app does. */
+/**
+ * The problem with one item's icon as the app shows it on the current theme,
+ * or null when it looks fine. The image server has already skipped blank
+ * sources, so "not-found" means no source has a usable icon. Glyphs come back
+ * in the text colour, so only white on a light page and black on a dark page
+ * count as hard to see.
+ */
 async function checkIcon(item: CatalogItem, baseUrl: string | undefined, canvas: HTMLCanvasElement): Promise<IconProblem | null> {
-  if (!item.image_name) return "no-image-name";
   let img: HTMLImageElement | null = null;
-  for (const src of imageSources(item.image_name, baseUrl)) {
-    img = await loadImage(src).catch(() => null);
+  for (const src of imageSources(item.unique_name, baseUrl)) {
+    img = await loadImage(withInk(src, readIconInk())).catch(() => null);
     if (img) break;
   }
   if (!img) return "not-found";
@@ -44,27 +50,29 @@ async function checkIcon(item: CatalogItem, baseUrl: string | undefined, canvas:
   context.clearRect(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
   context.drawImage(img, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
   try {
-    return classifyPixels(context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data);
+    const tone = classifyPixels(context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data);
+    return tone === null || tone === "empty" || tone === (isLightPage() ? "mostly-white" : "mostly-black") ? tone : null;
   } catch {
     // A source without CORS headers taints the canvas.
     return "unreadable";
   }
 }
 
+const isLightPage = () => document.documentElement.getAttribute("data-resolved-theme") === "light";
+
 const finding = (item: CatalogItem, problem: IconProblem): IconFinding => ({
   name: item.name,
   category: item.category,
   uniqueName: item.unique_name,
-  imageName: item.image_name ?? null,
   problem,
 });
 
 type Run = { scope: string; total: number; done: number; findings: IconFinding[]; finished: boolean };
 
 /**
- * Checks item icons and lists what is missing or hard to see: no image name,
- * no image anywhere, (nearly) empty, nearly all white or all black. Owned
- * items that the catalogue does not know are listed too.
+ * Checks item icons and lists what is missing or hard to see: no icon in any
+ * source, (nearly) empty, nearly all white or all black. Owned items that the
+ * catalogue does not know are listed too.
  */
 const NO_QUANTITIES: Readonly<Record<string, number>> = {};
 
@@ -87,7 +95,6 @@ export function IconCheckGroup() {
               name: unique.split("/").pop() ?? unique,
               category: "?",
               uniqueName: unique,
-              imageName: null,
               problem: "not-in-catalogue" as const,
             }))
         : [];
@@ -122,7 +129,7 @@ export function IconCheckGroup() {
     <SettingsGroup title="Item icons">
       <SettingRow
         label="Check item icons"
-        description="Loads every icon like the app does and lists the ones that are missing, (nearly) empty, or nearly all white or all black."
+        description="Loads every icon like the app does, downloading the ones it does not have yet, and lists the ones that are missing, (nearly) empty, or nearly all white or all black."
         result={
           run && (
             <p role="status" className="text-xs text-muted">
@@ -170,10 +177,10 @@ export function IconCheckGroup() {
                 <ul className="flex flex-col">
                   {group.map((f) => (
                     <li key={f.uniqueName} className="flex items-center gap-2 py-0.5 text-sm">
-                      <ItemImage size="sm" sources={imageSources(f.imageName ?? undefined, baseUrl)} name={f.name} />
+                      <ItemImage size="sm" sources={imageSources(f.uniqueName, baseUrl)} name={f.name} />
                       <span className="font-medium">{f.name}</span>
                       <span className="text-xs text-muted">{f.category}</span>
-                      <span className="ms-auto truncate font-mono text-xs text-muted">{f.imageName ?? f.uniqueName}</span>
+                      <span className="ms-auto truncate font-mono text-xs text-muted">{f.uniqueName}</span>
                     </li>
                   ))}
                 </ul>

@@ -67,7 +67,7 @@ function TopItems() {
       cell: (i) =>
         nameWithBar(
           <span className="flex items-center gap-2">
-            <ItemImage size="sm" sources={imageSources(i.image_name, baseUrl)} name={i.name} />
+            <ItemImage size="sm" sources={imageSources(i.unique_name, baseUrl)} name={i.name} />
             {i.name}
           </span>,
           i.total_value_7d,

@@ -2454,7 +2454,7 @@
   {
     "category": "Miscellaneous",
     "ducats": null,
-    "image_name": "/credits.webp",
+    "image_name": null,
     "mastery_req": null,
     "max_level_cap": null,
     "name": "Credits",
@@ -2464,7 +2464,7 @@
   {
     "category": "Miscellaneous",
     "ducats": null,
-    "image_name": "/endo.webp",
+    "image_name": null,
     "mastery_req": null,
     "max_level_cap": null,
     "name": "Endo",
@@ -2474,7 +2474,7 @@
   {
     "category": "Miscellaneous",
     "ducats": null,
-    "image_name": "/platinum.webp",
+    "image_name": null,
     "mastery_req": null,
     "max_level_cap": null,
     "name": "Platinum",
@@ -2484,7 +2484,7 @@
   {
     "category": "Miscellaneous",
     "ducats": null,
-    "image_name": "/platinum-gift.webp",
+    "image_name": null,
     "mastery_req": null,
     "max_level_cap": null,
     "name": "Platinum (Gift)",

@@ -75,7 +75,6 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   const weaponNames = useWeaponNames();
   const rivenCards = useMemo(() => ownRivenCards(ownedRivens.data ?? [], weaponNames), [ownedRivens.data, weaponNames]);
   const veiled = useMemo(() => veiledCounts(ownedRivens.data ?? []), [ownedRivens.data]);
-  const imageOf = useMemo(() => new Map(all.map((i) => [i.unique_name, i.image_name ?? null])), [all]);
   const rivenCtx = useMemo(
     () => ({
       meta: cardMeta,
@@ -233,7 +232,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                       <ItemCard
                         key={`riven-${r.id}`}
                         name={r.name}
-                        imageName={imageOf.get(r.itemType) ?? null}
+                        icon={r.itemType}
                         baseUrl={baseUrl}
                         subline={r.subline}
                         rarity={cardMeta[r.itemType]?.rarity}
@@ -255,12 +254,11 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                   const price = priceOf(prices, slug);
                   const count = entry.kind === "veiled" ? Math.max(entry.count, summary?.owned ?? 0) : (summary?.owned ?? 0);
                   const meta = cardMeta[item.unique_name];
-                  const imageName = item.image_name ?? null;
                   return (
                     <ItemCard
                       key={item.unique_name}
                       name={modDisplayName(item)}
-                      imageName={imageName}
+                      icon={item.unique_name}
                       baseUrl={baseUrl}
                       subline={cardSubline(item.category, meta)}
                       note={filters.search ? matchMod(filters.search, modDisplayName(item), meta).reason : null}
@@ -274,11 +272,11 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                         slug === null
                           ? undefined
                           : () => {
-                              open({ slug, name: item.name, imageName, rank: null });
+                              open({ slug, name: item.name, rank: null });
                             }
                       }
                       onOpen={() => {
-                        openItemInfo({ uniqueName: item.unique_name, name: item.name, imageName, category: item.category });
+                        openItemInfo({ uniqueName: item.unique_name, name: item.name, category: item.category });
                       }}
                       favorite={favorites.has(item.unique_name)}
                       onToggleFavorite={() => {

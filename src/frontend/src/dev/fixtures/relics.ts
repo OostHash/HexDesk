@@ -42,7 +42,6 @@ function reward(itemName: string, rarity: Rarity): RawReward {
     itemName,
     rarity,
     ducats: item?.ducats ?? null,
-    imageName: null,
     builds: prime ? (items.find((x) => x.name === prime)?.unique_name ?? null) : null,
     parent: parent?.unique_name ?? null,
   };
@@ -61,7 +60,6 @@ ERAS.forEach((era, e) => {
       relicName: name,
       fullName: `${era} ${name}`,
       vaulted: (i + e) % 3 === 0,
-      imageName: null,
       refinements: refinements.map((r) => `/Relics/${era}${name}${r}`),
       rewards: [
         reward("Forma Blueprint", "Common"),

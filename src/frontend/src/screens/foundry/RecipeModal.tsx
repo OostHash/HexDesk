@@ -118,7 +118,7 @@ export function RecipeModal({ info, baseUrl, onClose, onToggleTrack }: Props) {
       title={
         info && (
           <span className="flex items-center gap-2">
-            <ItemImage size="sm" sources={imageSources(info.item.image_name ?? undefined, baseUrl)} name={info.item.name} />
+            <ItemImage size="sm" sources={imageSources(info.item.unique_name, baseUrl)} name={info.item.name} />
             {info.item.name}
           </span>
         )

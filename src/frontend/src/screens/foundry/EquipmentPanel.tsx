@@ -192,7 +192,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
       header: "Item",
       cell: (r) => (
         <span className="flex min-w-0 items-center gap-2">
-          <ItemImage size="sm" sources={imageSources(r.item.image_name ?? undefined, baseUrl)} name={r.item.name} />
+          <ItemImage size="sm" sources={imageSources(r.item.unique_name, baseUrl)} name={r.item.name} />
           <RecipeButton item={r.item} onOpen={onOpen} />
         </span>
       ),

@@ -266,7 +266,7 @@ function CraftingTable({ crafting, components }: { crafting: Crafting; component
           open:
             name !== null && category !== null
               ? () => {
-                  openItemInfo({ uniqueName: c.uniqueName, name, imageName: c.imageName, category });
+                  openItemInfo({ uniqueName: c.uniqueName, name, category });
                 }
               : null,
         };
@@ -333,7 +333,7 @@ const useColumns: Array<TableColumn<UseView>> = [
       <button
         type="button"
         onClick={() => {
-          openItemInfo({ uniqueName: u.uniqueName, name: u.name, imageName: u.imageName, category: u.category });
+          openItemInfo({ uniqueName: u.uniqueName, name: u.name, category: u.category });
         }}
         className="rounded-sm text-start hover:text-accent hover:underline"
       >

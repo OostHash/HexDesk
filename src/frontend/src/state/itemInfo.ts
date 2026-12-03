@@ -7,7 +7,6 @@ import { closeItemWindow, showItem, type ItemWindowTab } from "./itemWindow";
 export type ItemInfoTarget = {
   uniqueName: string;
   name: string;
-  imageName: string | null;
   category: string;
   /** Set for a prime set: its name ("Ash Prime"), whose parts the window lists. */
   set?: string;
