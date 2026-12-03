@@ -1,5 +1,5 @@
 import { decodeFields, isBool, isString, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
-import { sellFromFor, type ItemSummary, type ModRankFilter, type SellFrom } from "./inventory.ts";
+import type { ItemSummary, ModRankFilter } from "./inventory.ts";
 import { matchMod } from "./modSearch.ts";
 import { inModGroup, isExilusMod, isIncomplete, modDisplayName, modGroups, type CardMeta } from "./items.ts";
 import type { CatalogItem } from "./relics.ts";
@@ -137,9 +137,43 @@ export const setPresetCodec: PresetCodec<SetFilters> = {
 
 export const toggleIn = <T>(list: readonly T[], value: T): T[] => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
+/** What one part of a set fetches (get_set_values). */
+export type PartValue = {
+  unique_name: string;
+  price: number | null;
+  /** The price from which the part is better sold; null without ducats. */
+  sell_from: number | null;
+  /** The better way to get rid of a copy; null when the price or ducats are unknown. */
+  better: "plat" | "ducats" | null;
+};
+
+/**
+ * What one set's worth of owned parts fetches (get_set_values): copies above
+ * what one set needs are left out, so a complete set compares like for like
+ * with the set price.
+ */
+export type SetValue = {
+  /** Market price of the whole set. */
+  set: number | null;
+  /** The owned parts sold one by one; null when an owned part has no price. */
+  parts: number | null;
+  /** Ducats of the same parts. */
+  ducats: number;
+  /** The better way to sell; only for a complete set with both prices known. */
+  best: "set" | "parts" | null;
+  /** Most platinum the owned parts fetch, for sorting; null when unknown. */
+  top: number | null;
+  /** A copy above what one set needs is better traded for ducats. */
+  ducat_spares: boolean;
+  part_values: PartValue[];
+};
+
+const NO_VALUE: SetValue = { set: null, parts: null, ducats: 0, best: null, top: null, ducat_spares: false, part_values: [] };
+
 export type SetContext = {
-  /** Per ducat value, the price from which a part is better sold (`sellFromSetting`). */
-  sellFrom: SellFrom;
+  /** What every set fetches, by set name. */
+  values: ReadonlyMap<string, SetValue>;
+  /** Prices known to the frontend, to tell a price still on its way from one that is not there. */
   prices: PriceMap;
   /** Slugs whose price lookup has not answered yet. */
   queued: ReadonlySet<string>;
@@ -148,16 +182,8 @@ export type SetContext = {
 /** Whether a price is still on its way: its lookup is queued and no price is known. */
 const priceLoading = (ctx: SetContext, slug: string | null): boolean => slug !== null && ctx.queued.has(slug) && !ctx.prices.has(slug);
 
-/**
- * Whether a copy of a part is better sold or traded for ducats: sold once its
- * price reaches the sell-from price for its ducat value. `better` is null when
- * the price or ducats are unknown.
- */
-function betterDeal(item: PrimeSet["parts"][number], price: number | null, ctx: SetContext) {
-  const sellFrom = item.ducats != null && item.ducats > 0 ? sellFromFor(item.ducats, ctx.sellFrom) : null;
-  const better = price === null || sellFrom === null ? null : price >= sellFrom ? ("plat" as const) : ("ducats" as const);
-  return { sellFrom, better };
-}
+/** What a set fetches; nothing known while the values load. */
+export const setValue = (set: PrimeSet, ctx: SetContext): SetValue => ctx.values.get(set.name) ?? NO_VALUE;
 
 export type SetSummary = {
   owned: number;
@@ -179,47 +205,13 @@ export function summarizeSet(set: PrimeSet, ctx: SetContext): SetSummary {
     owned: set.owned_parts,
     complete: set.complete,
     dupes: set.has_spares,
-    ducatSpares: set.parts.some((p) => p.spare > 0 && betterDeal(p, priceOf(ctx.prices, p.market_slug), ctx).better === "ducats"),
+    ducatSpares: setValue(set, ctx).ducat_spares,
     itemOwned: set.parent.owned > 0,
     vaulted: set.parent.vaulted === true,
     ducats: set.ducats,
     slug,
-    price: priceOf(ctx.prices, slug),
+    price: setValue(set, ctx).set,
   };
-}
-
-/**
- * What one set's worth of owned parts fetches: copies above what the recipe
- * needs are dupes and are left out, so a complete set compares like for like
- * with the set price.
- */
-export type SetValue = {
-  /** Market price of the whole set. */
-  set: number | null;
-  /** The owned parts sold one by one; null when an owned part has no price. */
-  parts: number | null;
-  /** Ducats of the same parts. */
-  ducats: number;
-  /** The better way to sell; only for a complete set with both prices known. */
-  best: "set" | "parts" | null;
-  /** Most platinum the owned parts fetch, for sorting; null when unknown. */
-  top: number | null;
-};
-
-export function setValue(set: PrimeSet, summary: SetSummary, ctx: SetContext): SetValue {
-  let parts: number | null = 0;
-  let ducats = 0;
-  for (const p of set.parts) {
-    const copies = p.in_set;
-    if (copies === 0) continue;
-    ducats += (p.ducats ?? 0) * copies;
-    const price = priceOf(ctx.prices, p.market_slug);
-    parts = price === null || parts === null ? null : parts + price * copies;
-  }
-  const whole = summary.price;
-  const best = summary.complete && whole !== null && parts !== null ? (whole >= parts ? "set" : "parts") : null;
-  const top = summary.complete ? (best === "set" ? whole : best === "parts" ? parts : (whole ?? parts)) : parts;
-  return { set: whole, parts, ducats, best, top };
 }
 
 /** Which of a set's values wait for a price. The parts wait only when every owned part without a price is still loading. */
@@ -261,7 +253,7 @@ export function visibleSets(sets: readonly PrimeSet[], f: SetFilters, ctx: SetCo
     .flatMap((set) => {
       const summary = summarizeSet(set, ctx);
       const { match, reason } = matchSet(set, summary.vaulted, terms);
-      return match ? [{ set, summary, value: setValue(set, summary, ctx), reason }] : [];
+      return match ? [{ set, summary, value: setValue(set, ctx), reason }] : [];
     })
     .filter(({ set, summary: s }) => {
       if (f.hasParts && s.owned === 0) return false;
@@ -348,11 +340,12 @@ const partRank = (label: string) => {
 
 /** Parts in the game's order, with what the card shows. */
 export function setParts(set: PrimeSet, ctx: SetContext) {
+  const values = new Map(setValue(set, ctx).part_values.map((v) => [v.unique_name, v]));
   return set.parts
     .map((item) => {
       const slug = item.market_slug;
-      const price = priceOf(ctx.prices, slug);
-      const { sellFrom, better } = betterDeal(item, price, ctx);
+      const value = values.get(item.unique_name);
+      const price = value?.price ?? null;
       return {
         item,
         label: partLabel(item.name, set.name),
@@ -363,9 +356,9 @@ export function setParts(set: PrimeSet, ctx: SetContext) {
         /** The price is still on its way. */
         priceLoading: priceLoading(ctx, slug),
         /** Price from which this part is better sold; null without ducats. */
-        sellFrom,
+        sellFrom: value?.sell_from ?? null,
         /** The better way to get rid of a copy; null when the price or ducats are unknown. */
-        better,
+        better: value?.better ?? null,
       };
     })
     .sort((a, b) => partRank(a.label) - partRank(b.label) || a.label.localeCompare(b.label));

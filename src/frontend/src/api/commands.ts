@@ -6,7 +6,8 @@ import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
 import type { ChangeEntry, ItemSummary } from "../domain/inventory";
 import type { CardMeta, ItemView } from "../domain/items";
-import type { MarketEntry, PrimeSet, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
+import type { MarketEntry, PrimeSet, SetValue, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
+import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, RelicDrop, RelicSource } from "../domain/relics";
 import type { BackendCard } from "../domain/relicReward";
 import type { SnapshotPoint, TopItem, TrackedItem, Trade } from "../domain/statistics";
@@ -54,6 +55,10 @@ export interface CommandMap {
   /** Raw drop tables JSON; force re-downloads. */
   get_relics: { args: undefined; result: RelicDrop[] };
   get_prime_sets: { args: undefined; result: PrimeSet[] };
+  /** What every prime set fetches, by set name. */
+  get_set_values: { args: undefined; result: Record<string, SetValue> };
+  /** The sell-from prices with defaults filled in, and the range a price may take. */
+  get_sell_from: { args: undefined; result: SellFromTable };
   get_market_items: { args: undefined; result: Record<string, MarketEntry> };
   fetch_wfm_items: { args: undefined; result: Array<{ id: string; item_name: string; url_name: string }> };
   /** url_name to cached platinum price (null when unknown). */

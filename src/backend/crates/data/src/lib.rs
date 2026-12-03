@@ -15,6 +15,8 @@
 //!   owned of each reward.
 //! - [`Store`]: the syndicate stores and dojo research labs with what is
 //!   owned of each offer.
+//! - [`SetValue`] and [`SellFrom`]: what prime parts and sets fetch, in
+//!   platinum and in ducats.
 //! - [`CacheStatuses`]: the availability and freshness of each data source.
 //! - [`Schedule`]: when each [`Task`] is refreshed, with backoff after
 //!   failures.
@@ -27,6 +29,7 @@ mod relics;
 mod status;
 mod stores;
 mod summary;
+mod value;
 mod view;
 
 pub use crafting::{recipe, set_summaries, Recipe, RecipeNode, Relics, SetPart, SetSummary};
@@ -39,4 +42,8 @@ pub use relics::{relic_views, RelicOwned, RelicView, RewardView};
 pub use status::{Availability, CacheStatus, CacheStatuses, Source};
 pub use stores::{research_lab_stores, syndicate_stores, Store, StoreItem};
 pub use summary::{item_summaries, ItemSummary};
+pub use value::{
+    better_deal, set_values, Best, Deal, PartValue, SellFrom, SetValue, DUCAT_TIERS,
+    SELL_FROM_RANGE,
+};
 pub use view::{item_view, relic_sources_of, ComponentView, ItemView, RelicSource, UseView};

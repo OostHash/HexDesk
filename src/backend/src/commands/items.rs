@@ -187,6 +187,49 @@ pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_data::SetSum
     )
 }
 
+/// What every prime set fetches, by set name, at the current market prices
+/// and the player's sell-from prices.
+#[tauri::command]
+pub(crate) fn get_set_values(state: State<AppState>) -> HashMap<String, hexdesk_data::SetValue> {
+    let sets = get_prime_sets(state.clone());
+    let prices = state
+        .market
+        .prices
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .current(crate::app::clock::now_unix());
+    hexdesk_data::set_values(&sets, &prices, &sell_from(&state))
+}
+
+/// The sell-from prices with the defaults filled in, and the range a price
+/// may take.
+#[derive(serde::Serialize)]
+pub(crate) struct SellFromTable {
+    table: hexdesk_data::SellFrom,
+    tiers: [u32; 5],
+    min: u32,
+    max: u32,
+}
+
+#[tauri::command]
+pub(crate) fn get_sell_from(state: State<AppState>) -> SellFromTable {
+    let (min, max) = hexdesk_data::SELL_FROM_RANGE;
+    SellFromTable {
+        table: sell_from(&state),
+        tiers: hexdesk_data::DUCAT_TIERS,
+        min,
+        max,
+    }
+}
+
+/// The player's sell-from prices from the `sellFrom` setting.
+fn sell_from(state: &AppState) -> hexdesk_data::SellFrom {
+    let settings = state.settings.snapshot();
+    hexdesk_data::SellFrom::from_setting(
+        settings.get("sellFrom").unwrap_or(&serde_json::Value::Null),
+    )
+}
+
 /// Every relic with its rewards and owned counts.
 #[tauri::command]
 pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_data::RelicView> {

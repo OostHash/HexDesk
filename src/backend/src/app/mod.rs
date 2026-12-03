@@ -166,6 +166,8 @@ pub(crate) fn run() {
             commands::captures::set_overlay_screenshot,
             commands::items::get_relics,
             commands::items::get_prime_sets,
+            commands::items::get_set_values,
+            commands::items::get_sell_from,
             commands::market::get_market_items,
             commands::cache::get_cache_statuses,
             commands::cache::refresh_all_caches,

@@ -12,9 +12,9 @@ import { setOcrModelProgress } from "../../api/settings";
  * exist are not affected.
  */
 export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>> = {
-  "catalogue-updated": [["catalog"], ["inventory"], ["items"]],
-  "inventory-update": [["items"]],
-  "inventory-reward": [["items"]],
+  "catalogue-updated": [["catalog"], ["inventory"], ["items"], marketKeys.setValues],
+  "inventory-update": [["items"], marketKeys.setValues],
+  "inventory-reward": [["items"], marketKeys.setValues],
   "worldstate-updated": [["worldstate"]],
   "riven-db-updated": [
     ["rivens", "weapons"],
@@ -22,7 +22,7 @@ export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>
   ],
   "bulk-prices-updated": [["prices"], marketKeys.prices],
   "trades-updated": [["trades"]],
-  "settings-updated": [["settings"]],
+  "settings-updated": [["settings"], marketKeys.setValues],
   "riven-roll-saved": [["rivens", "saved"]],
   "test-report-flows": [["testing", "flows"]],
 };

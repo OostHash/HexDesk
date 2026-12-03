@@ -23,8 +23,9 @@ import {
   type PrimeSet,
   type SetFilters,
   type SetContext,
+  type SetValue,
 } from "../../src/domain/market.ts";
-import { DEFAULT_SELL_FROM, type ItemSummary } from "../../src/domain/inventory.ts";
+import type { ItemSummary } from "../../src/domain/inventory.ts";
 import type { CatalogItem } from "../../src/domain/relics.ts";
 
 const catalog: CatalogItem[] = [
@@ -112,11 +113,21 @@ describe("prime sets", () => {
       };
     });
 
+  /** What sets fetch, as get_set_values gives it; fields left out are unknown. */
+  type Values = Record<string, Partial<SetValue>>;
+  const valued = (values: Values): ReadonlyMap<string, SetValue> =>
+    new Map(
+      Object.entries(values).map(([name, v]) => [
+        name,
+        { set: null, parts: null, ducats: 0, best: null, top: null, ducat_spares: false, part_values: [], ...v },
+      ]),
+    );
+  const SET_PRICES: Values = { "Ash Prime": { set: 80 }, "Aksomati Prime": { set: 120 } };
   /** A set context with the quantities the sets are owned with. */
   type TestCtx = SetContext & { quantities: Record<string, number> };
-  const ctx = (quantities: Record<string, number>): TestCtx => ({
+  const ctx = (quantities: Record<string, number>, values: Values = SET_PRICES): TestCtx => ({
     quantities,
-    sellFrom: DEFAULT_SELL_FROM,
+    values: valued(values),
     prices: new Map([
       ["ash_prime_set", { sell_median: 80 }],
       ["aksomati_prime_set", { sell_median: 120 }],
@@ -148,24 +159,26 @@ describe("prime sets", () => {
     expect(partsOf(ashSet(), ctx({})).find((p) => p.label === "Chassis Blueprint")?.slug).toBe("ash_prime_chassis");
   });
 
-  it("lists parts in the game's order and marks parts better for ducats", () => {
+  it("lists parts in the game's order with what the backend says they fetch", () => {
     expect(partsOf(ashSet(), ctx({})).map((p) => p.label)).toEqual(["Blueprint", "Chassis Blueprint", "Systems Blueprint"]);
     const aks = sets.find((s) => s.name === "Aksomati Prime");
     if (!aks) throw new Error("no Aksomati Prime set");
-    const priced: TestCtx = {
-      ...ctx({}),
-      prices: new Map([
-        ["aksomati_prime_barrel", { sell_median: 4 }],
-        ["aksomati_prime_blueprint", { sell_median: 50 }],
-      ]),
-    };
-    // A 45-ducat part sells from 5p by default, a 15-ducat part from 2p.
-    expect(partsOf(aks, priced).map((p) => [p.label, p.better])).toEqual([
-      ["Blueprint", "plat"],
-      ["Barrel", "ducats"],
+    const priced = ctx(
+      {},
+      {
+        "Aksomati Prime": {
+          part_values: [
+            { unique_name: "/aks/barrel", price: 4, sell_from: 5, better: "ducats" },
+            { unique_name: "/aks/bp", price: 50, sell_from: 2, better: "plat" },
+          ],
+        },
+      },
+    );
+    expect(partsOf(aks, priced).map((p) => [p.label, p.price, p.sellFrom, p.better])).toEqual([
+      ["Blueprint", 50, 2, "plat"],
+      ["Barrel", 4, 5, "ducats"],
     ]);
-    expect(partsOf(aks, { ...priced, sellFrom: { ...DEFAULT_SELL_FROM, 45: 4 } }).map((p) => p.better)).toEqual(["plat", "plat"]);
-    expect(partsOf(aks, ctx({})).every((p) => p.better === null)).toBe(true);
+    expect(partsOf(aks, ctx({})).every((p) => p.better === null && p.price === null)).toBe(true);
   });
 
   it("counts duplicates against the recipe (two barrels are not a dupe)", () => {
@@ -190,27 +203,13 @@ describe("prime sets", () => {
   });
 
   it("finds sets with spare parts better traded for ducats", () => {
-    const priced = (quantities: Record<string, number>): TestCtx => ({
-      ...ctx(quantities),
-      prices: new Map([
-        ["aksomati_prime_barrel", { sell_median: 4 }],
-        ["aksomati_prime_blueprint", { sell_median: 50 }],
-      ]),
-    });
+    const spares = (quantities: Record<string, number>) => ctx(quantities, { ...SET_PRICES, "Aksomati Prime": { set: 120, ducat_spares: true } });
     const ducats = f({ ducatSpares: true });
-    // The recipe needs two barrels, so only a third one is spare.
-    expect(names(visible(sets, ducats, priced({ "/aks/barrel": 2 })))).toEqual([]);
-    expect(names(visible(sets, ducats, priced({ "/aks/barrel": 3 })))).toEqual(["Aksomati Prime"]);
-    // A spare blueprint is better sold, and a part without a price does not count.
-    expect(names(visible(sets, ducats, priced({ "/aks/bp": 2 })))).toEqual([]);
+    expect(names(visible(sets, ducats, spares({ "/aks/barrel": 3 })))).toEqual(["Aksomati Prime"]);
     expect(names(visible(sets, ducats, ctx({ "/aks/barrel": 3 })))).toEqual([]);
-    // Same rule as the parts table marks.
-    const aks = sets.find((s) => s.name === "Aksomati Prime");
-    if (!aks) throw new Error("no Aksomati Prime set");
-    expect(partsOf(aks, priced({ "/aks/barrel": 3 })).find((p) => p.label === "Barrel")?.better).toBe("ducats");
     // Combines with the other filters.
-    expect(names(visible(sets, f({ ducatSpares: true, vault: ["vaulted"] }), priced({ "/aks/barrel": 3 })))).toEqual([]);
-    expect(names(visible(sets, f({ ducatSpares: true, dupes: true }), priced({ "/aks/barrel": 3 })))).toEqual(["Aksomati Prime"]);
+    expect(names(visible(sets, f({ ducatSpares: true, vault: ["vaulted"] }), spares({ "/aks/barrel": 3 })))).toEqual([]);
+    expect(names(visible(sets, f({ ducatSpares: true, dupes: true }), spares({ "/aks/barrel": 3 })))).toEqual(["Aksomati Prime"]);
     expect(activeSetFilterCount(ducats)).toBe(1);
   });
 
@@ -229,7 +228,7 @@ describe("prime sets", () => {
     expect(names(visible(sets, f({ sort: "plat" }), c))).toEqual(["Aksomati Prime", "Ash Prime"]);
     expect(names(visible(sets, f({ sort: "ducats" }), c))).toEqual(["Ash Prime", "Aksomati Prime"]);
     expect(names(visible(sets, f({ sort: "za" }), c))).toEqual(["Ash Prime", "Aksomati Prime"]);
-    const full = ctx({ "/aks/barrel": 2, "/aks/bp": 1 });
+    const full = ctx({ "/aks/barrel": 2, "/aks/bp": 1 }, { ...SET_PRICES, "Aksomati Prime": { set: 120, top: 130 } });
     expect(names(visible(sets, f({ sort: "value" }), full))).toEqual(["Aksomati Prime", "Ash Prime"]);
   });
 
@@ -243,24 +242,6 @@ describe("prime sets", () => {
     expect(matchSet(ashSet(), false, [])).toEqual({ match: true, reason: null });
     const c = ctx({});
     expect(visible(sets, f({ search: "barrel" }), c).map((r) => [r.set.name, r.reason])).toEqual([["Aksomati Prime", "Part: Barrel"]]);
-  });
-
-  it("compares one set's worth of parts with the set price", () => {
-    const priced = (quantities: Record<string, number>): TestCtx => ({
-      ...ctx(quantities),
-      prices: new Map([
-        ["aksomati_prime_set", { sell_median: 120 }],
-        ["aksomati_prime_barrel", { sell_median: 40 }],
-        ["aksomati_prime_blueprint", { sell_median: 50 }],
-      ]),
-    });
-    const value = (quantities: Record<string, number>) => visible(sets, f({ group: "Secondary" }), priced(quantities))[0]?.value;
-    // Three barrels: the recipe needs two, the third is a dupe and is left out.
-    expect(value({ "/aks/barrel": 3, "/aks/bp": 1 })).toEqual({ set: 120, parts: 130, ducats: 2 * 45 + 15, best: "parts", top: 130 });
-    expect(value({ "/aks/barrel": 2 })).toEqual({ set: 120, parts: 80, ducats: 90, best: null, top: 80 });
-    // A part without a price makes the parts value unknown, not lower.
-    const ash = visible(sets, f({ group: "Warframes" }), priced({ "/ash/bp": 1, "/ash/chassisbp": 1, "/ash/systemsbp": 1 }))[0]?.value;
-    expect(ash).toMatchObject({ parts: null, best: null });
   });
 
   it("queues owned sets first, set slug before parts", () => {

@@ -28,6 +28,11 @@ export function useSettings() {
   });
 }
 
+/** The sell-from prices with defaults filled in; under ["settings"], so a saved setting refreshes it. */
+export function useSellFrom() {
+  return useQuery({ queryKey: [...settingsKeys.all, "sell-from"] as const, queryFn: () => invoke("get_sell_from"), staleTime: Infinity });
+}
+
 const saveSettings = (patch: SettingsFile) => invoke("save_settings", { json: JSON.stringify(patch) });
 
 /**

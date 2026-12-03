@@ -6,6 +6,7 @@ import { render } from "vitest-browser-react";
 import "../../theme/index.css";
 import { marketKeys } from "../../api/market";
 import { handleCommand } from "../../dev/fixtures";
+import type { SetValue } from "../../domain/market";
 import { resetMockTrading } from "../../dev/fixtures/trading";
 import { installMocks } from "../../dev/installMocks";
 import { ToastRegion } from "../../primitives/overlay";
@@ -75,7 +76,18 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
   it("shows a queued price as loading until the bulk prices arrive", async () => {
     let cached: Record<string, number | null> = {};
     mockWindows("main");
-    mockIPC((cmd, args) => (cmd === "wfm_get_cached_prices" ? cached : handleCommand(cmd, args, "default")), { shouldMockEvents: true });
+    // The backend values the sets with the prices it has cached.
+    mockIPC(
+      async (cmd, args) => {
+        if (cmd === "wfm_get_cached_prices") return cached;
+        const result: unknown = await handleCommand(cmd, args, "default");
+        if (cmd !== "get_set_values") return result;
+        const values = result as Record<string, SetValue>;
+        const nova = values["Nova Prime"];
+        return nova ? { ...values, "Nova Prime": { ...nova, set: cached.nova_prime_set ?? null } } : values;
+      },
+      { shouldMockEvents: true },
+    );
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const screen = await render(
       <QueryClientProvider client={client}>
@@ -86,7 +98,9 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     const value = setCard("Nova Prime").getByRole("definition").first();
     await expect.element(value).toHaveTextContent("…Loading price");
     cached = { nova_prime_set: 176 };
+    // As bulk-prices-updated does (TauriEventBridge).
     await client.invalidateQueries({ queryKey: marketKeys.prices });
+    await client.invalidateQueries({ queryKey: marketKeys.setValues });
     await expect.element(value).toHaveTextContent("176p");
   });
 

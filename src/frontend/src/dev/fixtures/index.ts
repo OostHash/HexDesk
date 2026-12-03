@@ -35,10 +35,10 @@ import { worldstate } from "./worldstate";
 import { relicSources, type RelicDrop } from "../../domain/relics";
 import type { SyndicateItem, SyndicateStore } from "../../domain/completionist";
 import type { ItemView } from "../../domain/items";
-import type { ItemSummary } from "../../domain/inventory";
+import type { ItemSummary, SellFromTable } from "../../domain/inventory";
 import type { Need, Recipe, RecipeComponent } from "../../domain/foundry";
 import type { CatalogItem } from "../../domain/relics";
-import type { MarketEntry } from "../../domain/market";
+import type { MarketEntry, PartValue, PrimeSet, SetValue } from "../../domain/market";
 
 type Fixtures = { [C in CommandName]: Fixture<CommandResult<C>, CommandArgs<C>> };
 
@@ -219,6 +219,66 @@ function itemView(uniqueName: string): ItemView {
 }
 
 /** One fixture per command in api/commands.ts; the type enforces completeness. */
+/** The prime sets with what the mock player owns. */
+function mockPrimeSets(): PrimeSet[] {
+  const market = marketEntries();
+  // The backend reads what a set needs of each part from the recipes; the mock sets need one of each.
+  return primeSets.default(undefined).map((set) => {
+    const parts = summarize(set.parts).map((part) => {
+      const [node] = recipeNodes([{ unique_name: part.unique_name, name: part.name, count: 1, result_count: 1, components: [] }]);
+      const spare = Math.max(0, part.owned - 1);
+      return { ...part, relics: node?.relics ?? [], owned_relics: node?.owned_relics ?? [], required: 1, in_set: Math.min(part.owned, 1), spare };
+    });
+    const ownedParts = parts.filter((p) => p.owned > 0).length;
+    return {
+      name: set.name,
+      parent: summarize([set.parent])[0] as ItemSummary,
+      parts,
+      set_market_slug: market[set.parent.unique_name]?.set?.slug ?? null,
+      owned_parts: ownedParts,
+      complete: ownedParts === parts.length,
+      has_spares: parts.some((p) => p.spare > 0),
+      ducats: parts.reduce((t, p) => t + (p.ducats ?? 0) * p.owned, 0),
+      spare_ducats: parts.reduce((t, p) => t + (p.ducats ?? 0) * p.spare, 0),
+    };
+  });
+}
+
+/** Sell-from prices as the backend fills them in when the setting is empty. */
+const SELL_FROM: SellFromTable = { table: { 15: 2, 25: 3, 45: 5, 65: 7, 100: 10 }, tiers: [15, 25, 45, 65, 100], min: 1, max: 999 };
+
+/**
+ * What every mock set fetches. The backend works this out (`hexdesk-data`);
+ * the mock follows the same steps so the mock screens show real-looking values.
+ */
+function mockSetValues(): Record<string, SetValue> {
+  const prices: Record<string, number | null> = { ...wfmPrices.default(undefined), ...MARKET_PRICES };
+  const priceOf = (slug: string | null) => (slug === null ? null : (prices[slug] ?? null));
+  const sellFrom = (ducats: number) => SELL_FROM.tiers.reduce((best, t) => (Math.abs(t - ducats) < Math.abs(best - ducats) ? t : best));
+  return Object.fromEntries(
+    mockPrimeSets().map((set) => {
+      let parts: number | null = 0;
+      let ducats = 0;
+      const partValues: PartValue[] = [];
+      for (const p of set.parts) {
+        const price = priceOf(p.market_slug);
+        const from = p.ducats ? (SELL_FROM.table[sellFrom(p.ducats)] ?? null) : null;
+        const better = price === null || from === null ? null : price >= from ? ("plat" as const) : ("ducats" as const);
+        if (p.in_set > 0) {
+          ducats += (p.ducats ?? 0) * p.in_set;
+          parts = price === null || parts === null ? null : parts + price * p.in_set;
+        }
+        partValues.push({ unique_name: p.unique_name, price, sell_from: from, better });
+      }
+      const whole = priceOf(set.set_market_slug);
+      const best = set.complete && whole !== null && parts !== null ? (whole >= parts ? ("set" as const) : ("parts" as const)) : null;
+      const top = set.complete ? (best === "set" ? whole : best === "parts" ? parts : (whole ?? parts)) : parts;
+      const ducatSpares = set.parts.some((p, i) => p.spare > 0 && partValues[i]?.better === "ducats");
+      return [set.name, { set: whole, parts, ducats, best, top, ducat_spares: ducatSpares, part_values: partValues }];
+    }),
+  );
+}
+
 export const fixtures: Fixtures = {
   fetch_worldstate: worldstate,
   load_settings: loadSettings,
@@ -244,30 +304,10 @@ export const fixtures: Fixtures = {
     empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [], usedIn: [] }),
   },
   get_relics: { default: () => relicViews(), empty: () => [] },
+  get_set_values: { default: () => mockSetValues(), empty: () => ({}) },
+  get_sell_from: { default: () => SELL_FROM },
   get_prime_sets: {
-    default: () => {
-      const market = marketEntries();
-      // The backend reads what a set needs of each part from the recipes; the mock sets need one of each.
-      return primeSets.default(undefined).map((set) => {
-        const parts = summarize(set.parts).map((part) => {
-          const [node] = recipeNodes([{ unique_name: part.unique_name, name: part.name, count: 1, result_count: 1, components: [] }]);
-          const spare = Math.max(0, part.owned - 1);
-          return { ...part, relics: node?.relics ?? [], owned_relics: node?.owned_relics ?? [], required: 1, in_set: Math.min(part.owned, 1), spare };
-        });
-        const ownedParts = parts.filter((p) => p.owned > 0).length;
-        return {
-          name: set.name,
-          parent: summarize([set.parent])[0] as ItemSummary,
-          parts,
-          set_market_slug: market[set.parent.unique_name]?.set?.slug ?? null,
-          owned_parts: ownedParts,
-          complete: ownedParts === parts.length,
-          has_spares: parts.some((p) => p.spare > 0),
-          ducats: parts.reduce((t, p) => t + (p.ducats ?? 0) * p.owned, 0),
-          spare_ducats: parts.reduce((t, p) => t + (p.ducats ?? 0) * p.spare, 0),
-        };
-      });
-    },
+    default: () => mockPrimeSets(),
     empty: () => [],
   },
   get_relic_sources: {

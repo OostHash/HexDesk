@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import type { LivePrice, MarketEntry, MarketMap, PriceMap } from "../domain/market";
+import type { LivePrice, MarketEntry, MarketMap, PriceMap, SetValue } from "../domain/market";
 import type { CommandArgs } from "./commands";
 import type { EventMap } from "./events";
 import { invoke } from "./invoke";
@@ -9,6 +9,8 @@ import { relicKeys } from "./relics";
 export const marketKeys = {
   items: ["market", "wfm-items"] as const,
   prices: ["market", "prices"] as const,
+  /** Under ["prices"], so bulk price events refresh it. */
+  setValues: ["prices", "set-values"] as const,
   queued: ["market", "queued-prices"] as const,
   session: ["market", "session"] as const,
   item: (slug: string) => ["market", "item", slug] as const,
@@ -25,6 +27,21 @@ export function useCatalogList() {
 /** Every prime item with its relic parts and what the player owns of them (refreshed on catalogue and inventory events). */
 export function usePrimeSets() {
   return useQuery({ queryKey: ["items", "prime-sets"] as const, queryFn: () => invoke("get_prime_sets"), staleTime: Infinity });
+}
+
+const NO_VALUES: ReadonlyMap<string, SetValue> = new Map();
+
+/**
+ * What every prime set fetches. Refreshed on inventory, catalogue, price and
+ * settings events, and when queued prices arrive (applyPriceUpdate).
+ */
+export function useSetValues(): ReadonlyMap<string, SetValue> {
+  const { data } = useQuery({
+    queryKey: marketKeys.setValues,
+    queryFn: async () => new Map(Object.entries(await invoke("get_set_values"))),
+    staleTime: Infinity,
+  });
+  return data ?? NO_VALUES;
 }
 
 export function useWfmItems() {
@@ -95,6 +112,7 @@ export function applyPriceUpdate(queryClient: QueryClient, payload: EventMap["wf
     flushScheduled = false;
     queryClient.setQueryData<PriceMap>(marketKeys.prices, (previous) => new Map([...(previous ?? []), ...batch]));
     settlePrices(queryClient, batch.keys());
+    void queryClient.invalidateQueries({ queryKey: marketKeys.setValues });
   });
 }
 
