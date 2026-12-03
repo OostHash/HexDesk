@@ -72,7 +72,7 @@ const MIN_VISIBLE_SHARE: f64 = 0.02;
 const SOLID_SHARE: f64 = 0.97;
 
 /// The media type and the decoded image, within the size limits.
-fn decode(bytes: &[u8]) -> Result<(&'static str, image::DynamicImage), String> {
+pub(crate) fn decode(bytes: &[u8]) -> Result<(&'static str, image::DynamicImage), String> {
     let media_type = image_type(bytes).ok_or("not a PNG, JPEG or WebP file")?;
     let format = match media_type {
         "image/png" => ImageFormat::Png,

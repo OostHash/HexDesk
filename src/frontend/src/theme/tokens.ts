@@ -35,7 +35,6 @@ export const semanticTokens = [
   "shadow-3",
   "shadow-dock",
   "tone-ink",
-  "icon-outline",
 ] as const;
 
 export type SemanticToken = (typeof semanticTokens)[number];
@@ -54,9 +53,6 @@ const derived = {
   hover: "color-mix(in oklab, var(--hex-text) 6%, transparent)",
   active: "color-mix(in oklab, var(--hex-text) 10%, transparent)",
   selected: "color-mix(in oklab, var(--hex-accent) 14%, transparent)",
-  // The text colour contrasts with the page in every theme, so a thin rim of
-  // it keeps white glyphs visible on a light page and black ones on a dark page.
-  "icon-outline": "color-mix(in oklab, var(--hex-text) 55%, transparent)",
 } as const satisfies Partial<ThemeTokens>;
 
 /** Accent presets the player can pick in Settings → Appearance; amber is the default. */

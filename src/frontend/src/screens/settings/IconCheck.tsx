@@ -5,6 +5,7 @@ import { useQuantities } from "../../api/inventory";
 import { useCatalogByUniqueName } from "../../api/relics";
 import { classifyPixels, formatIconReport, ICON_PROBLEM_LABEL, ICON_PROBLEMS, type IconFinding, type IconProblem } from "../../domain/iconCheck";
 import type { CatalogItem } from "../../domain/relics";
+import { readIconInk, withInk } from "../../patterns/iconInk";
 import { ItemImage } from "../../patterns/ItemImage";
 import { Button } from "../../primitives/actions";
 import { toast } from "../../primitives/overlay";
@@ -31,14 +32,16 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * The problem with one item's icon, or null when it looks fine. The image
- * server has already skipped blank sources, so "not-found" means no source
- * has a usable icon.
+ * The problem with one item's icon as the app shows it on the current theme,
+ * or null when it looks fine. The image server has already skipped blank
+ * sources, so "not-found" means no source has a usable icon. Glyphs come back
+ * in the text colour, so only white on a light page and black on a dark page
+ * count as hard to see.
  */
 async function checkIcon(item: CatalogItem, baseUrl: string | undefined, canvas: HTMLCanvasElement): Promise<IconProblem | null> {
   let img: HTMLImageElement | null = null;
   for (const src of imageSources(item.unique_name, baseUrl)) {
-    img = await loadImage(src).catch(() => null);
+    img = await loadImage(withInk(src, readIconInk())).catch(() => null);
     if (img) break;
   }
   if (!img) return "not-found";
@@ -47,12 +50,15 @@ async function checkIcon(item: CatalogItem, baseUrl: string | undefined, canvas:
   context.clearRect(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
   context.drawImage(img, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
   try {
-    return classifyPixels(context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data);
+    const tone = classifyPixels(context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data);
+    return tone === null || tone === "empty" || tone === (isLightPage() ? "mostly-white" : "mostly-black") ? tone : null;
   } catch {
     // A source without CORS headers taints the canvas.
     return "unreadable";
   }
 }
+
+const isLightPage = () => document.documentElement.getAttribute("data-resolved-theme") === "light";
 
 const finding = (item: CatalogItem, problem: IconProblem): IconFinding => ({
   name: item.name,

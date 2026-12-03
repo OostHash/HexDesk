@@ -1,8 +1,9 @@
 import { createContext, useContext, useState } from "react";
+import { useIconInk, withInk } from "./iconInk";
 import { cn } from "../primitives/cn";
 
 type Props = {
-  /** Candidate URLs in order (local cache first, then CDN). Empty: fallback only. */
+  /** Candidate URLs in order, from imageSources (api/catalog.ts). Empty: fallback only. */
   sources: readonly string[];
   /** Used for the fallback letter. The image itself is decorative (alt=""). */
   name: string;
@@ -22,8 +23,10 @@ const SIZE = { sm: "size-6 text-xs", md: "size-8 text-sm", lg: "size-16 text-xl"
 export function ItemImage({ sources, name, size = "md", className }: Props) {
   const [index, setIndex] = useState(0);
   const show = useContext(ItemImagesContext);
+  const ink = useIconInk();
   if (!show) return null;
-  const src = sources[index];
+  const source = sources[index];
+  const src = source === undefined ? undefined : withInk(source, ink);
   if (src === undefined) {
     return (
       <span
@@ -47,7 +50,7 @@ export function ItemImage({ sources, name, size = "md", className }: Props) {
       onError={() => {
         setIndex(index + 1);
       }}
-      className={cn("shrink-0 rounded-md object-contain drop-shadow-icon", SIZE[size], className)}
+      className={cn("shrink-0 rounded-md object-contain", SIZE[size], className)}
     />
   );
 }

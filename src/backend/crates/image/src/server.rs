@@ -6,8 +6,10 @@
 //! it is given say where an icon may come from, and the first source that
 //! has a whole, non-blank image wins. An icon that is not
 //! cached yet is downloaded then, so only icons the app shows are ever
-//! downloaded. It answers with the type the image's own bytes give, and lets
-//! only the app's own origin read the pixels.
+//! downloaded. With `?ink=rrggbb` a glyph (see [`crate::is_glyph`]) comes
+//! back drawn in that colour, so it shows on the page asking for it. It
+//! answers with the type the image's own bytes give, and lets only the app's
+//! own origin read the pixels.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Condvar, Mutex};
@@ -19,6 +21,7 @@ use tracing::{debug, warn};
 
 use crate::cache::ImageCache;
 use crate::check::{image_type, is_blank};
+use crate::glyph::{is_glyph, parse_ink, recolour};
 use crate::schema::Source;
 
 /// Longest request head we accept; image requests are well under 2 KB.
@@ -46,6 +49,9 @@ pub trait Icons: Send + Sync + 'static {
     fn fetch(&self, source: &Source) -> Result<Vec<u8>, String>;
 }
 
+/// An icon's key and the ink it was drawn in.
+type InkedKey = (String, [u8; 3]);
+
 /// What the server shares between connections.
 struct Shared {
     cache: ImageCache,
@@ -54,6 +60,10 @@ struct Shared {
     /// Cache names whose source failed or was blank, until when to skip them.
     skipped: Mutex<HashMap<String, Instant>>,
     downloads: Gate,
+    /// Whether each icon served so far is a glyph, by its key.
+    glyphs: Mutex<HashMap<String, bool>>,
+    /// Glyphs drawn in an ink, by key and ink.
+    inked: Mutex<HashMap<InkedKey, Vec<u8>>>,
 }
 
 /// Serves item icons on `listener` until it fails, one task per
@@ -76,6 +86,8 @@ pub async fn serve(
         app_origin,
         skipped: Mutex::new(HashMap::new()),
         downloads: Gate::new(PARALLEL),
+        glyphs: Mutex::new(HashMap::new()),
+        inked: Mutex::new(HashMap::new()),
     });
     loop {
         let Ok((stream, _)) = listener.accept().await else {
@@ -97,12 +109,24 @@ async fn serve_connection(mut stream: TcpStream, shared: Arc<Shared>) {
         let request = parse_head(&head);
         let keep_alive = request.as_ref().is_some_and(|r| r.keep_alive);
         let origin = request.as_ref().and_then(|r| r.origin.clone());
-        let (status, mime, body) = match request.and_then(|r| r.item) {
+        let ink = request.as_ref().and_then(|r| r.ink);
+        let found = match request.and_then(|r| r.item) {
             Some(unique_name) => match icon(&shared, &unique_name).await {
-                Some((mime, data)) => ("200 OK", mime, data),
+                Some((key, data)) => match ink {
+                    Some(ink) => in_ink(&shared, key, data, ink).await,
+                    None => Some(data),
+                },
+                None => None,
+            }
+            .ok_or("404 Not Found"),
+            None => Err("400 Bad Request"),
+        };
+        let (status, mime, body) = match found {
+            Ok(data) => match image_type(&data) {
+                Some(mime) => ("200 OK", mime, data),
                 None => ("404 Not Found", "text/plain", Vec::new()),
             },
-            None => ("400 Bad Request", "text/plain", Vec::new()),
+            Err(status) => (status, "text/plain", Vec::new()),
         };
         // Access-Control-Allow-Origin lets the app read the pixels of these
         // images in a canvas (the icon check); without it the canvas is
@@ -132,17 +156,17 @@ async fn serve_connection(mut stream: TcpStream, shared: Arc<Shared>) {
     let _ = stream.shutdown().await;
 }
 
-/// The icon of `unique_name` from the first source that has one: from the
-/// cache, or downloaded, checked and cached now. `None` when no source has a
-/// whole, non-blank image.
-async fn icon(shared: &Arc<Shared>, unique_name: &str) -> Option<(&'static str, Vec<u8>)> {
+/// The icon of `unique_name` and a key for it: a bundled icon, or the first
+/// source that has one, from the cache or downloaded, checked and cached now.
+/// `None` when no source has a whole, non-blank image.
+async fn icon(shared: &Arc<Shared>, unique_name: &str) -> Option<(String, Vec<u8>)> {
     if let Some(bytes) = crate::schema::bundled(unique_name) {
-        return Some((image_type(bytes)?, bytes.to_vec()));
+        return Some((format!("bundled:{unique_name}"), bytes.to_vec()));
     }
     for source in shared.icons.sources(unique_name) {
         let name = source.cache_name();
-        if let Some(found) = read_image(&shared.cache, &name).await {
-            return Some(found);
+        if let Some((_, found)) = read_image(&shared.cache, &name).await {
+            return Some((name, found));
         }
         if shared.is_skipped(&name) {
             continue;
@@ -155,12 +179,68 @@ async fn icon(shared: &Arc<Shared>, unique_name: &str) -> Option<(&'static str, 
         .await
         .unwrap_or(Err(Miss::Failed));
         match downloaded {
-            Ok(bytes) => return Some((image_type(&bytes)?, bytes)),
+            Ok(bytes) => return Some((name, bytes)),
             Err(Miss::Blank) => shared.skip(&name, RETRY_BLANK),
             Err(Miss::Failed) => shared.skip(&name, RETRY_FAILED),
         }
     }
     None
+}
+
+/// The icon `key` drawn in `ink` when it is a glyph, otherwise as it is. Each
+/// icon is judged once, and each glyph drawn once per ink. `None` only when
+/// the work could not finish.
+async fn in_ink(
+    shared: &Arc<Shared>,
+    key: String,
+    bytes: Vec<u8>,
+    ink: [u8; 3],
+) -> Option<Vec<u8>> {
+    if let Some(done) = shared
+        .inked
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&(key.clone(), ink))
+    {
+        return Some(done.clone());
+    }
+    let known = shared
+        .glyphs
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&key)
+        .copied();
+    if known == Some(false) {
+        return Some(bytes);
+    }
+    let worker = Arc::clone(shared);
+    tokio::task::spawn_blocking(move || {
+        let glyph = known.unwrap_or_else(|| is_glyph(&bytes).unwrap_or(false));
+        worker
+            .glyphs
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(key.clone(), glyph);
+        if !glyph {
+            return bytes;
+        }
+        match recolour(&bytes, ink) {
+            Ok(inked) => {
+                worker
+                    .inked
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .insert((key, ink), inked.clone());
+                inked
+            }
+            Err(error) => {
+                warn!(icon = %key, error = %error, "glyph could not be drawn in the page's colour");
+                bytes
+            }
+        }
+    })
+    .await
+    .ok()
 }
 
 /// Why a source gave no icon.
@@ -299,12 +379,15 @@ struct IconRequest {
     /// The item whose icon is asked for, or None when the path does not name
     /// one.
     item: Option<String>,
+    /// The colour to draw a glyph in, from `?ink=rrggbb`.
+    ink: Option<[u8; 3]>,
     keep_alive: bool,
     /// The page that asked, from the `Origin` header.
     origin: Option<String>,
 }
 
-/// Parses "GET /icon/{uniqueName} HTTP/1.x" plus a Connection header.
+/// Parses "GET /icon/{uniqueName}[?ink=rrggbb] HTTP/1.x" plus a Connection
+/// header.
 /// HTTP/1.1 keeps the connection open unless it says close; HTTP/1.0 only
 /// with keep-alive.
 fn parse_head(head: &[u8]) -> Option<IconRequest> {
@@ -328,11 +411,14 @@ fn parse_head(head: &[u8]) -> Option<IconRequest> {
         Some(v) if v.contains("keep-alive") => true,
         _ => version == "HTTP/1.1",
     };
+    let (path, query) = path.split_once('?').unwrap_or((path, ""));
     let item = path
         .strip_prefix("/icon")
         .filter(|name| method == "GET" && is_unique_name(name));
+    let ink = query.strip_prefix("ink=").and_then(parse_ink);
     Some(IconRequest {
         item: item.map(str::to_string),
+        ink,
         keep_alive,
         origin: header("origin").map(str::to_string),
     })
@@ -632,6 +718,51 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    fn white_cross() -> Vec<u8> {
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::RgbaImage::from_fn(16, 16, |x, y| {
+            if x == 8 || y == 8 {
+                image::Rgba([255, 255, 255, 255])
+            } else {
+                image::Rgba([0, 0, 0, 0])
+            }
+        })
+        .write_to(&mut bytes, image::ImageFormat::Png)
+        .unwrap();
+        bytes.into_inner()
+    }
+
+    #[test]
+    fn a_glyph_comes_back_in_the_ink_asked_for_and_other_icons_as_they_are() {
+        let glyph = white_cross();
+        let photo = encoded(image::ImageFormat::Png);
+        let dir = temp_dir_with(&[("glyph.png", &glyph), ("photo.png", &photo)]);
+        let icons = Arc::new(
+            FakeIcons::default()
+                .item("/Lotus/Sigil", &["glyph.png"])
+                .item("/Lotus/Photo", &["photo.png"]),
+        );
+        runtime().block_on(async {
+            let addr = start_server(&dir, icons).await;
+            // Twice: the second answer comes from memory.
+            for _ in 0..2 {
+                let (head, body) =
+                    ask(addr, &browser_request("/Lotus/Sigil?ink=1f2328", "close")).await;
+                assert!(head.starts_with("HTTP/1.1 200 OK"), "{head}");
+                assert!(head.contains("Content-Type: image/png"), "{head}");
+                let image = image::load_from_memory(&body).unwrap().to_rgba8();
+                assert_eq!(image.get_pixel(8, 2).0, [0x1f, 0x23, 0x28, 255]);
+            }
+            let (_, plain) = ask(addr, &browser_request("/Lotus/Sigil", "close")).await;
+            assert_eq!(plain, glyph);
+            let (_, body) = ask(addr, &browser_request("/Lotus/Photo?ink=1f2328", "close")).await;
+            assert_eq!(body, photo);
+        });
+        // The cached file stays as the source sent it.
+        assert_eq!(std::fs::read(dir.join("glyph.png")).unwrap(), glyph);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     #[test]
     fn another_origin_cannot_read_the_pixels() {
         let png = encoded(image::ImageFormat::Png);
@@ -715,7 +846,6 @@ mod tests {
             &b"GET /icon/../secret HTTP/1.1\r\n\r\n"[..],
             b"GET /icon/Lotus//A HTTP/1.1\r\n\r\n",
             b"GET /icon/Lotus/A%2F HTTP/1.1\r\n\r\n",
-            b"GET /icon/Lotus/A?x=1 HTTP/1.1\r\n\r\n",
             b"GET /icon/Lotus/A.png HTTP/1.1\r\n\r\n",
             b"GET /icon/ HTTP/1.1\r\n\r\n",
             b"GET /icon HTTP/1.1\r\n\r\n",
@@ -728,6 +858,15 @@ mod tests {
                 std::str::from_utf8(bad)
             );
         }
+        // A query never names an item; only `ink` is read from it.
+        let inked = parse_head(b"GET /icon/Lotus/A?ink=1f2328 HTTP/1.1\r\n\r\n").unwrap();
+        assert_eq!(inked.item.as_deref(), Some("/Lotus/A"));
+        assert_eq!(inked.ink, Some([0x1f, 0x23, 0x28]));
+        let other = parse_head(b"GET /icon/Lotus/A?x=1 HTTP/1.1\r\n\r\n").unwrap();
+        assert_eq!(other.item.as_deref(), Some("/Lotus/A"));
+        assert_eq!(other.ink, None);
+        let named = parse_head(b"GET /icon/Lotus/A?ink=red HTTP/1.1\r\n\r\n").unwrap();
+        assert_eq!(named.ink, None);
         let long = format!("GET /icon/{} HTTP/1.1\r\n\r\n", "A".repeat(MAX_UNIQUE_NAME));
         assert!(parse_head(long.as_bytes()).unwrap().item.is_none());
         assert!(parse_head(b"nonsense").is_none());
