@@ -1,5 +1,6 @@
 //! Relics with what the player owns of them and of their rewards.
 
+use hexdesk_catalogue::rules::is_forma_or_kuva;
 use hexdesk_catalogue::{Catalogue, Relic, Reward};
 use serde::Serialize;
 
@@ -44,12 +45,6 @@ pub struct RewardView {
     /// The prime is done, or the reward is Forma or Kuva, which a player
     /// may choose to count as done.
     pub complete_ignoring_forma_kuva: bool,
-}
-
-/// Forma and Kuva drop from many relics and are never "done"; the Relics
-/// screen can count them as done so they do not keep a relic incomplete.
-fn is_forma_or_kuva(item_name: &str) -> bool {
-    item_name.contains("Forma") || item_name == "Kuva"
 }
 
 /// Relics owned per refinement.
@@ -186,12 +181,5 @@ mod tests {
         let none = relic_view(relic(rewards), &Holdings::default());
         assert!(!none.complete && !none.complete_ignoring_forma_kuva);
         assert!(!relic_view(relic(vec![]), &Holdings::default()).complete_ignoring_forma_kuva);
-    }
-
-    #[test]
-    fn kuva_counts_only_by_its_exact_name() {
-        assert!(is_forma_or_kuva("Kuva"));
-        assert!(is_forma_or_kuva("2X Forma Blueprint"));
-        assert!(!is_forma_or_kuva("Kuva Bramma"));
     }
 }

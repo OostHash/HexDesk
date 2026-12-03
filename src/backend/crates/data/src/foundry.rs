@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use hexdesk_catalogue::rules::is_forma_or_kuva;
 use hexdesk_catalogue::RecipeComponent;
 use serde::Serialize;
 
@@ -17,12 +18,16 @@ pub struct CraftableItem {
     /// What the item is converted from instead of built ("Kuva Lich",
     /// "Tenet Sister"); `None` for an item built in the Foundry.
     pub converted_from: Option<&'static str>,
+    /// Forma or Kuva, which the Foundry can count as owned
+    /// ([`hexdesk_catalogue::rules::is_forma_or_kuva`]).
+    pub forma_or_kuva: bool,
 }
 
 /// The craftable item of `summary`.
 pub fn craftable_item(summary: ItemSummary) -> CraftableItem {
     CraftableItem {
         converted_from: converted_from(&summary.item.name),
+        forma_or_kuva: is_forma_or_kuva(&summary.item.name),
         summary,
     }
 }

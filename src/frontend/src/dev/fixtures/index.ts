@@ -129,7 +129,8 @@ function modGroupCounts() {
 /** The backend's Foundry rules (src/backend/crates/data/src/foundry.rs) on the fixture items. */
 function craftableItems() {
   const convertedFrom = (name: string) => (name.startsWith("Kuva ") ? "Kuva Lich" : name.startsWith("Tenet ") ? "Tenet Sister" : null);
-  return summarize(FOUNDRY_ITEMS).map((item) => ({ ...item, converted_from: convertedFrom(item.name) }));
+  const formaOrKuva = (name: string) => name.includes("Forma") || name === "Kuva";
+  return summarize(FOUNDRY_ITEMS).map((item) => ({ ...item, converted_from: convertedFrom(item.name), forma_or_kuva: formaOrKuva(item.name) }));
 }
 
 function foundryProgress(): Record<string, { done: number; total: number }> {

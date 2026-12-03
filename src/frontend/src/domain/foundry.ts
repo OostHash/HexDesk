@@ -28,6 +28,8 @@ export type FoundryItem = ItemSummary & {
   source_type?: string | null;
   /** What the item is converted from instead of built ("Kuva Lich", "Tenet Sister"); null for an item built in the Foundry. */
   converted_from: string | null;
+  /** Forma or Kuva, which "Count Forma/Kuva as owned" treats as owned. */
+  forma_or_kuva: boolean;
 };
 
 /** How far the player is with one part of a recipe tree. */
@@ -124,7 +126,7 @@ export function filterItems(items: readonly FoundryItem[], f: FoundryFilters): F
       if (f.filterMastered ? !i.mastered : i.mastered) return false;
     }
     if (f.filterOwned || f.filterUnowned) {
-      if (f.ignoreFormaKuva && (i.name.includes("Forma") || i.name === "Kuva")) {
+      if (f.ignoreFormaKuva && i.forma_or_kuva) {
         if (!f.filterOwned) return false;
       } else {
         const owned = i.owned > 0;

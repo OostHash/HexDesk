@@ -61,6 +61,7 @@ const craftable = (o: Partial<FoundryItem> & Pick<FoundryItem, "unique_name" | "
   mastered: false,
   collected: false,
   converted_from: null,
+  forma_or_kuva: false,
   ...o,
 });
 
@@ -83,7 +84,7 @@ const owning = (list: readonly FoundryItem[], o: Own): FoundryItem[] =>
 const items: FoundryItem[] = [
   craftable({ unique_name: "/ash", name: "Ash Prime", category: "Warframes", vaulted: true, masterable: true }),
   craftable({ unique_name: "/braton", name: "Braton", category: "Primary", masterable: true }),
-  craftable({ unique_name: "/forma", name: "Forma", category: "Miscellaneous", masterable: false }),
+  craftable({ unique_name: "/forma", name: "Forma", category: "Miscellaneous", masterable: false, forma_or_kuva: true }),
   craftable({ unique_name: "/bramma", name: "Kuva Bramma", category: "Primary", masterable: true, max_level_cap: 40 }),
   craftable({ unique_name: "/rhino", name: "Rhino", category: "Warframes", masterable: true }),
 ];
