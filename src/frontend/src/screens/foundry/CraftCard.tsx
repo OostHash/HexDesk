@@ -1,15 +1,7 @@
 import { CircleCheck, CircleDashed, FileText, Gem, Hammer, Lock, LockOpen, Skull, Sparkles, Star, Swords, Zap } from "lucide-react";
 import { imageSources } from "../../api/catalog";
 import { openExternal } from "../../api/links";
-import {
-  foundryWikiUrl,
-  isLichWeapon,
-  shardLabel,
-  type ArchonShard,
-  type ComponentStatus,
-  type FoundryItem,
-  type Recipe,
-} from "../../domain/foundry";
+import { foundryWikiUrl, shardLabel, type ArchonShard, type ComponentStatus, type FoundryItem, type Recipe } from "../../domain/foundry";
 import { ItemImage } from "../../patterns/ItemImage";
 import { WikiMenu } from "../../patterns/WikiMenu";
 import { IconButton } from "../../primitives/actions";
@@ -102,7 +94,7 @@ function ExtraBadges({ info }: { info: CraftInfo }) {
           Unvaulted
         </Badge>
       )}
-      {isLichWeapon(item) && (
+      {item.converted_from !== null && (
         <Badge tone="domain" style={domainTone("kuva")} icon={Swords}>
           Lich / Sister
         </Badge>

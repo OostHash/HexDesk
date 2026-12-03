@@ -169,14 +169,40 @@ pub(crate) fn get_mod_group_counts(state: State<'_, AppState>) -> ModGroupCounts
     hexdesk_data::mod_group_counts(&all_summaries(&state))
 }
 
-/// Every craftable item with what the player owns of it.
-#[tauri::command]
-pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<ItemSummary> {
+fn craftable_summaries(state: &AppState) -> Vec<ItemSummary> {
     hexdesk_data::item_summaries(
         state.catalogue.current().craftable(),
-        &holdings(&state),
-        &market_slugs(&state),
+        &holdings(state),
+        &market_slugs(state),
     )
+}
+
+/// Every craftable item with what the player owns of it.
+#[tauri::command]
+pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<hexdesk_data::CraftableItem> {
+    craftable_summaries(&state)
+        .into_iter()
+        .map(hexdesk_data::craftable_item)
+        .collect()
+}
+
+/// Collected and total craftable items per category, and `All`.
+#[tauri::command]
+pub(crate) fn get_foundry_progress(
+    state: State<AppState>,
+) -> std::collections::BTreeMap<String, hexdesk_data::Progress> {
+    hexdesk_data::foundry_progress(&craftable_summaries(&state))
+}
+
+/// The items the Foundry `jobs` are building, by unique name.
+#[tauri::command]
+pub(crate) fn get_building_items(state: State<AppState>, jobs: Vec<String>) -> Vec<String> {
+    hexdesk_data::building_items(
+        jobs.iter().map(String::as_str),
+        &state.catalogue.current().recipes,
+    )
+    .into_iter()
+    .collect()
 }
 
 #[tauri::command]

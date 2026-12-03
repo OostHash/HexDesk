@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { useImageBaseUrl } from "../../api/catalog";
 import { useCrafting, useFormaCounts, useShards } from "../../api/inventory";
 import { useSaveSettings, useSettings } from "../../api/settings";
-import { isBuilding, parseShard, type FoundryItem, type Recipe } from "../../domain/foundry";
+import { useBuildingItems } from "../../api/foundry";
+import { parseShard, type FoundryItem, type Recipe } from "../../domain/foundry";
 import type { CraftContext, CraftInfo } from "./CraftCard";
 
 const EMPTY_TRACKED: string[] = [];
@@ -10,6 +11,7 @@ const EMPTY_TRACKED: string[] = [];
 /** Inventory state and tracking that every Foundry card, row and the recipe modal need. */
 export function useCraftInfo(onOpen: (item: FoundryItem) => void) {
   const crafting = useCrafting();
+  const building = useBuildingItems(useMemo(() => crafting.map((job) => job.unique_name), [crafting]));
   const rawShards = useShards();
   const forma = useFormaCounts();
   const baseUrl = useImageBaseUrl();
@@ -28,7 +30,7 @@ export function useCraftInfo(onOpen: (item: FoundryItem) => void) {
       ready: recipe?.ready ?? false,
       mastered: item.mastered,
       rank: item.mastery > 0 ? item.mastery : null,
-      building: isBuilding(item, recipe?.components, crafting),
+      building: building.has(id),
       subsumed: item.category === "Warframes" && item.subsumed,
       forma: forma[id] ?? 0,
       shards: item.category === "Warframes" ? (rawShards[id] ?? []).map(parseShard) : [],
@@ -42,5 +44,5 @@ export function useCraftInfo(onOpen: (item: FoundryItem) => void) {
   };
 
   const ctx: CraftContext = { baseUrl, onOpen, onToggleTrack: toggleTrack };
-  return { crafting, baseUrl, tracked, infoFor, toggleTrack, ctx };
+  return { building, baseUrl, tracked, infoFor, toggleTrack, ctx };
 }

@@ -1,6 +1,6 @@
 import type { InvokeArgs } from "@tauri-apps/api/core";
 import type { SyndicateStore } from "../domain/completionist";
-import type { FoundryItem, Recipe } from "../domain/foundry";
+import type { FoundryItem, Progress, Recipe } from "../domain/foundry";
 import type { CacheStatuses } from "../domain/cache";
 import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
@@ -85,6 +85,10 @@ export interface CommandMap {
   get_item_list_status: { args: undefined; result: { count: number; recipe_count: number } };
   /** Catalogue items that have a recipe. */
   get_craftable_items: { args: undefined; result: FoundryItem[] };
+  /** Collected and total craftable items per category, and "All". */
+  get_foundry_progress: { args: undefined; result: Record<string, Progress> };
+  /** The items the Foundry jobs (their unique names) are building. */
+  get_building_items: { args: { jobs: string[] }; result: string[] };
   /** Recipe per uniqueName; no components when unknown. */
   get_recipes_bulk: { args: { uniqueNames: string[] }; result: Record<string, Recipe> };
   /** Component uniqueName to the relics (uniqueNames) that drop it. */

@@ -2,7 +2,7 @@ import { CircleCheck, Gamepad2, Hammer, Swords } from "lucide-react";
 import { useMemo, useState } from "react";
 import { imageSources } from "../../api/catalog";
 import { useCraftableItems, useRecipes } from "../../api/foundry";
-import { defaultExpanded, isLichWeapon, recipeTree, type RecipeTreeNode } from "../../domain/foundry";
+import { defaultExpanded, recipeTree, type RecipeTreeNode } from "../../domain/foundry";
 import { ItemImage } from "../../patterns/ItemImage";
 import { Tree, type TreeNode } from "../../primitives/data";
 import { Alert, Badge, EmptyState, Spinner } from "../../primitives/display";
@@ -32,12 +32,12 @@ function RecipeBody({ info }: { info: CraftInfo }) {
   // The Tree reads defaultExpandedKeys only when it mounts: short nodes open, up to depth 3.
   const expanded = defaultExpanded(tree);
 
-  if (isLichWeapon(item)) {
+  if (item.converted_from !== null) {
     return (
       <Alert tone="info" title="Not built in the Foundry">
         <span className="inline-flex items-center gap-1">
           <Swords aria-hidden="true" className="size-4" />
-          {item.name} is obtained by converting a {item.name.startsWith("Kuva ") ? "Kuva Lich" : "Tenet Sister"}, not crafted from a blueprint.
+          {item.name} is obtained by converting a {item.converted_from}, not crafted from a blueprint.
         </span>
       </Alert>
     );

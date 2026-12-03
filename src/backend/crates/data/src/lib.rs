@@ -8,6 +8,8 @@
 //! - [`ItemView`]: one item with its details, copies, relics and parts.
 //! - [`ItemSummary`]: every listed item with what the player owns, for the
 //!   lists.
+//! - [`CraftableItem`]: the Foundry's craftable items, which ones a job is
+//!   building and how far each category is collected.
 //! - [`Recipe`] and [`SetSummary`]: recipes and prime sets with what is
 //!   owned of every part and the relics that drop it, and what a recipe
 //!   still needs.
@@ -24,6 +26,7 @@
 //!   failures.
 
 mod crafting;
+mod foundry;
 mod holdings;
 mod needs;
 mod refresh;
@@ -40,6 +43,7 @@ pub use crafting::{
     recipe, set_counts, set_group, set_summaries, Recipe, RecipeNode, Relics, SetCounts, SetPart,
     SetSummary,
 };
+pub use foundry::{building_items, craftable_item, foundry_progress, CraftableItem, Progress};
 pub use needs::{Need, NodeStatus, PartStatus, TrackedStatus};
 
 pub use hexdesk_model::Fetched;

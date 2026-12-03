@@ -75,6 +75,8 @@ pub(crate) fn run() {
             commands::settings::redownload_ocr_models,
             commands::system::force_quit,
             commands::items::get_craftable_items,
+            commands::items::get_foundry_progress,
+            commands::items::get_building_items,
             commands::items::get_recipes_bulk,
             commands::market::fetch_wfm_items,
             commands::market::start_wfm_queue,

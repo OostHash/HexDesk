@@ -126,6 +126,31 @@ function modGroupCounts() {
   return { owned, total };
 }
 
+/** The backend's Foundry rules (src/backend/crates/data/src/foundry.rs) on the fixture items. */
+function craftableItems() {
+  const convertedFrom = (name: string) => (name.startsWith("Kuva ") ? "Kuva Lich" : name.startsWith("Tenet ") ? "Tenet Sister" : null);
+  return summarize(FOUNDRY_ITEMS).map((item) => ({ ...item, converted_from: convertedFrom(item.name) }));
+}
+
+function foundryProgress(): Record<string, { done: number; total: number }> {
+  const out: Record<string, { done: number; total: number }> = { All: { done: 0, total: 0 } };
+  for (const item of summarize(FOUNDRY_ITEMS)) {
+    for (const key of ["All", item.category]) {
+      const p = (out[key] ??= { done: 0, total: 0 });
+      p.total += 1;
+      if (item.collected) p.done += 1;
+    }
+  }
+  return out;
+}
+
+function buildingItems(jobs: readonly string[]): string[] {
+  const built = Object.entries(FOUNDRY_RECIPES)
+    .filter(([, parts]) => parts.some((p) => p.unique_name.endsWith("Blueprint") && jobs.includes(p.unique_name)))
+    .map(([id]) => id);
+  return [...new Set([...jobs, ...built])];
+}
+
 function summarize<T extends CatalogItem>(items: readonly T[]): Array<T & ItemSummary> {
   const mastery = MASTERY_ALL;
   const market = marketEntries();
@@ -546,7 +571,9 @@ export const fixtures: Fixtures = {
     ],
   },
   get_item_list_status: itemListStatus,
-  get_craftable_items: { default: () => summarize(FOUNDRY_ITEMS), empty: () => [] },
+  get_craftable_items: { default: () => craftableItems(), empty: () => [] },
+  get_foundry_progress: { default: () => foundryProgress(), empty: () => ({ All: { done: 0, total: 0 } }) },
+  get_building_items: { default: ({ jobs }) => buildingItems(jobs) },
   get_recipes_bulk: {
     default: ({ uniqueNames }) => Object.fromEntries(uniqueNames.map((id) => [id, recipeOf(id)])),
   },

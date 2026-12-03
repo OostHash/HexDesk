@@ -26,6 +26,8 @@ export const FOUNDRY_CATEGORIES = [
 export type FoundryItem = ItemSummary & {
   /** Set for items acquired in-game rather than built. */
   source_type?: string | null;
+  /** What the item is converted from instead of built ("Kuva Lich", "Tenet Sister"); null for an item built in the Foundry. */
+  converted_from: string | null;
 };
 
 /** How far the player is with one part of a recipe tree. */
@@ -107,8 +109,6 @@ export const PAGE_SIZES = [30, 60, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 export const pageSizeFrom = (v: unknown): PageSize => ((PAGE_SIZES as readonly unknown[]).includes(v) ? (v as PageSize) : 30);
 
-export const isLichWeapon = (item: { name: string }) => item.name.startsWith("Kuva ") || item.name.startsWith("Tenet ");
-
 /** Filters except "Ready", which needs recipes (see `applyReadyFilter`). */
 export function filterItems(items: readonly FoundryItem[], f: FoundryFilters): FoundryItem[] {
   const terms = splitSearchTerms(f.search);
@@ -139,12 +139,6 @@ export function filterItems(items: readonly FoundryItem[], f: FoundryFilters): F
 export function applyReadyFilter(items: readonly FoundryItem[], f: FoundryFilters, recipes: ReadonlyMap<string, Recipe>): FoundryItem[] {
   if (!f.filterReady) return [...items];
   return items.filter((i) => recipes.get(i.unique_name)?.ready === true);
-}
-
-export function categoryCounts(items: readonly FoundryItem[]): Record<string, number> {
-  const counts: Record<string, number> = { All: items.length };
-  for (const i of items) counts[i.category] = (counts[i.category] ?? 0) + 1;
-  return counts;
 }
 
 // ── Status pills (Foundry screen) ────────────────────────────────────────────
@@ -224,35 +218,14 @@ export function sortItems(items: readonly FoundryItem[], sort: FoundrySort): Fou
   return sort === "name-desc" ? sorted.reverse() : sorted;
 }
 
-/** Items being built, when the Building status is on; otherwise all of them. */
-export function applyBuildingFilter(
-  items: readonly FoundryItem[],
-  f: FoundryFilters,
-  recipes: ReadonlyMap<string, Recipe>,
-  jobs: ReadonlyArray<{ unique_name: string }>,
-): FoundryItem[] {
+/** Items being built (`get_building_items`), when the Building status is on; otherwise all of them. */
+export function applyBuildingFilter(items: readonly FoundryItem[], f: FoundryFilters, building: ReadonlySet<string>): FoundryItem[] {
   if (!f.filterBuilding) return [...items];
-  return items.filter((i) => isBuilding(i, recipes.get(i.unique_name)?.components, jobs));
+  return items.filter((i) => building.has(i.unique_name));
 }
 
-/** Done: the backend's collected flag. */
-export const isCollected = (item: FoundryItem) => item.collected;
-
+/** Collected and total items of one category (get_foundry_progress). */
 export type Progress = { done: number; total: number };
-
-/** Collected / total per category, plus "All". */
-export function categoryProgress(items: readonly FoundryItem[]): Record<string, Progress> {
-  const out: Record<string, Progress> = { All: { done: 0, total: 0 } };
-  for (const i of items) {
-    const done = isCollected(i) ? 1 : 0;
-    for (const key of ["All", i.category]) {
-      const p = (out[key] ??= { done: 0, total: 0 });
-      p.done += done;
-      p.total += 1;
-    }
-  }
-  return out;
-}
 
 export const percent = (p: Progress) => (p.total === 0 ? 0 : Math.floor((p.done / p.total) * 100));
 
@@ -293,24 +266,6 @@ export function recipeTree(recipe: readonly RecipeComponent[], parentKey = ""): 
 export function defaultExpanded(nodes: readonly RecipeTreeNode[], depth = 0): string[] {
   if (depth >= 3) return [];
   return nodes.flatMap((n) => (n.children && n.status !== "owned" ? [n.key, ...defaultExpanded(n.children, depth + 1)] : []));
-}
-
-/**
- * A blueprint's path ends in `Blueprint`: `/Lotus/Types/Recipes/SentinelRecipes/WyrmSentinelBlueprint`, and for
- * Dojo items `/Lotus/Weapons/ClanTech/Bio/MiosBlueprint`. Each recipe has one such direct component.
- */
-const isBlueprintPath = (path: string) => path.endsWith("Blueprint");
-
-/**
- * Building: a Foundry job is the item itself or the item's blueprint. The game
- * reports a job under the blueprint's path, and the blueprint can be any of
- * the recipe's direct components: the catalogue does not list it first.
- * Component parts such as `NarinHelmetComponent` are not the item's
- * blueprint.
- */
-export function isBuilding(item: FoundryItem, recipe: readonly RecipeComponent[] | undefined, jobs: ReadonlyArray<{ unique_name: string }>): boolean {
-  const blueprints = (recipe ?? []).map((c) => c.unique_name).filter(isBlueprintPath);
-  return jobs.some((j) => j.unique_name === item.unique_name || blueprints.includes(j.unique_name));
 }
 
 /** Direct wiki page, like the current Foundry (not the search link Inventory uses). */

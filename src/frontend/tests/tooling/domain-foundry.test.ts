@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyBuildingFilter,
   applyReadyFilter,
   DEFAULT_FOUNDRY_FILTERS,
   defaultExpanded,
@@ -7,7 +8,6 @@ import {
   foundryPresetCodec,
   foundrySortFrom,
   foundryWikiUrl,
-  isBuilding,
   pageSizeFrom,
   parseShard,
   patchFilters,
@@ -60,6 +60,7 @@ const craftable = (o: Partial<FoundryItem> & Pick<FoundryItem, "unique_name" | "
   tradeable: false,
   mastered: false,
   collected: false,
+  converted_from: null,
   ...o,
 });
 
@@ -184,31 +185,13 @@ describe("recipes", () => {
     expect(defaultExpanded(tree)).toEqual(["//stock"]);
   });
 
-  it("matches a building job on the item or its blueprint, wherever the recipe lists the blueprint", () => {
-    // Job paths and component order as the game and the catalogue report them.
-    const wyrm = craftable({
-      unique_name: "/Lotus/Types/Sentinels/SentinelPowersuits/WyrmPowerSuit",
-      name: "Wyrm",
-      category: "Sentinels",
-      masterable: true,
-    });
-    const wyrmRecipe = [
-      part("/Lotus/Types/Items/MiscItems/AlloyPlate", 150),
-      part("/Lotus/Types/Recipes/SentinelRecipes/WyrmSentinelBlueprint"),
-      part("/Lotus/Types/Items/MiscItems/Circuits", 100),
-    ];
-    expect(isBuilding(wyrm, wyrmRecipe, [{ unique_name: "/Lotus/Types/Recipes/SentinelRecipes/WyrmSentinelBlueprint" }])).toBe(true);
-    expect(isBuilding(wyrm, undefined, [{ unique_name: wyrm.unique_name }])).toBe(true);
-    expect(isBuilding(wyrm, wyrmRecipe, [{ unique_name: "/Lotus/Types/Recipes/SentinelRecipes/ShadeSentinelBlueprint" }])).toBe(false);
-    // A component part built on its own is not the warframe being built.
-    const narin = [part("/Lotus/Types/Recipes/WarframeRecipes/NarinBlueprint"), part("/Lotus/Types/Recipes/WarframeRecipes/NarinHelmetComponent")];
-    const narinItem = craftable({ unique_name: "/Lotus/Powersuits/Narin/Narin", name: "Narin", category: "Warframes", masterable: true });
-    expect(isBuilding(narinItem, narin, [{ unique_name: "/Lotus/Types/Recipes/WarframeRecipes/NarinHelmetComponent" }])).toBe(false);
-    expect(isBuilding(narinItem, narin, [{ unique_name: "/Lotus/Types/Recipes/WarframeRecipes/NarinBlueprint" }])).toBe(true);
-    // Dojo blueprints live outside the Recipes folder.
-    const mios = craftable({ unique_name: "/Lotus/Weapons/Infested/Melee/Swords/Mios/Mios", name: "Mios", category: "Melee", masterable: true });
-    const miosRecipe = [part("/Lotus/Weapons/ClanTech/Bio/MiosBlueprint"), part("/Lotus/Types/Items/MiscItems/Forma")];
-    expect(isBuilding(mios, miosRecipe, [{ unique_name: "/Lotus/Weapons/ClanTech/Bio/MiosBlueprint" }])).toBe(true);
+  it("filters on the items the backend says a job is building", () => {
+    const wyrm = craftable({ unique_name: "/wyrm", name: "Wyrm", category: "Sentinels" });
+    const narin = craftable({ unique_name: "/narin", name: "Narin", category: "Warframes" });
+    const building = new Set(["/wyrm"]);
+    const on = { ...DEFAULT_FOUNDRY_FILTERS, filterBuilding: true };
+    expect(applyBuildingFilter([wyrm, narin], on, building).map((i) => i.name)).toEqual(["Wyrm"]);
+    expect(applyBuildingFilter([wyrm, narin], DEFAULT_FOUNDRY_FILTERS, building)).toHaveLength(2);
   });
 });
 
