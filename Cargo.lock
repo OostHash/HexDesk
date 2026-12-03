@@ -1682,7 +1682,6 @@ dependencies = [
  "hexdesk-rivens",
  "hexdesk-worldstate",
  "jiff 1.0.2",
- "lzma-rs",
  "memchr",
  "raw-window-handle",
  "regex",
@@ -1760,6 +1759,16 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "zip",
+]
+
+[[package]]
+name = "hexdesk-export"
+version = "1.3.0"
+dependencies = [
+ "hexdesk-model",
+ "lzma-rs",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
