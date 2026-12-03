@@ -69,6 +69,8 @@ describe("prime sets", () => {
     market_slug: market.get(i.unique_name)?.item?.slug ?? null,
     prime: false,
     tradeable: false,
+    mastered: false,
+    collected: false,
   });
   // As get_prime_sets returns them: the relic parts of each prime's recipe, with their slugs.
   const asSet = (name: string, parent: CatalogItem, parts: CatalogItem[]): PrimeSet => ({
@@ -257,6 +259,8 @@ describe("mods", () => {
     market_slug: i.unique_name === "/grace" ? "arcane_grace" : null,
     prime: false,
     tradeable: false,
+    mastered: false,
+    collected: false,
   });
   const summaries = catalog.map(summarize);
   const ctx = {

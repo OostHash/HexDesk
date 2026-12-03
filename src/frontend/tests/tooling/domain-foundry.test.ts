@@ -8,7 +8,6 @@ import {
   foundrySortFrom,
   foundryWikiUrl,
   isBuilding,
-  isMastered,
   pageSizeFrom,
   parseShard,
   patchFilters,
@@ -59,12 +58,26 @@ const craftable = (o: Partial<FoundryItem> & Pick<FoundryItem, "unique_name" | "
   market_slug: null,
   prime: o.name.includes("Prime") || o.vaulted != null,
   tradeable: false,
+  mastered: false,
+  collected: false,
   ...o,
 });
 
+/** The cap and collection facts the backend works out (`hexdesk-data`). */
+const LEVELABLE = new Set(["Warframes", "Primary", "Secondary", "Melee", "Companions", "Archwing", "Operator Weapons"]);
+const facts = (item: FoundryItem, owned: number, mastery: number) => {
+  const cap = item.max_level_cap != null && item.max_level_cap > 0 ? item.max_level_cap : LEVELABLE.has(item.category) ? 30 : null;
+  const mastered = cap !== null && mastery >= cap;
+  return { mastered, collected: item.masterable === true ? mastered : owned > 0 };
+};
+
 /** The items with what `o` owns of them. */
 const owning = (list: readonly FoundryItem[], o: Own): FoundryItem[] =>
-  list.map((i) => ({ ...i, owned: usable(o, i.unique_name), mastery: o.mastery[i.unique_name] ?? 0, subsumed: o.subsumed.has(i.unique_name) }));
+  list.map((i) => {
+    const owned = usable(o, i.unique_name);
+    const mastery = o.mastery[i.unique_name] ?? 0;
+    return { ...i, owned, mastery, subsumed: o.subsumed.has(i.unique_name), ...facts(i, owned, mastery) };
+  });
 
 const items: FoundryItem[] = [
   craftable({ unique_name: "/ash", name: "Ash Prime", category: "Warframes", vaulted: true, masterable: true }),
@@ -73,11 +86,6 @@ const items: FoundryItem[] = [
   craftable({ unique_name: "/bramma", name: "Kuva Bramma", category: "Primary", masterable: true, max_level_cap: 40 }),
   craftable({ unique_name: "/rhino", name: "Rhino", category: "Warframes", masterable: true }),
 ];
-const item = (i: number): FoundryItem => {
-  const found = items[i];
-  if (!found) throw new Error(`no item ${String(i)}`);
-  return found;
-};
 const f = (patch: Partial<typeof DEFAULT_FOUNDRY_FILTERS>) => ({ ...DEFAULT_FOUNDRY_FILTERS, ...patch });
 const names = (list: FoundryItem[]) => list.map((i) => i.name);
 
@@ -103,7 +111,7 @@ describe("foundry filters", () => {
     expect(names(filterItems(owning(items, o), f({ filterUnowned: true, ignoreFormaKuva: true })))).not.toContain("Forma");
   });
 
-  it("uses the level cap for mastery and skips non-masterable items", () => {
+  it("filters on the backend's mastered flag and skips non-masterable items", () => {
     expect(names(filterItems(owning(items, o), f({ filterMastered: true })))).toEqual(["Braton"]);
     expect(names(filterItems(owning(items, o), f({ filterUnmastered: true })))).toEqual(["Ash Prime", "Kuva Bramma", "Rhino"]);
     expect(names(filterItems(owning(items, o), f({ filterLvlCap: true })))).toEqual(["Kuva Bramma"]);
@@ -205,12 +213,6 @@ describe("recipes", () => {
 });
 
 describe("mastery, shards, wiki and presets", () => {
-  it("defaults the cap to 30 for levelable items", () => {
-    expect(isMastered({ ...item(1), mastery: 30 })).toBe(true);
-    expect(isMastered({ ...item(3), mastery: 30 })).toBe(false);
-    expect(isMastered({ ...item(2), mastery: 30 })).toBe(false);
-  });
-
   it("decodes shard colours from names and numbers", () => {
     expect(parseShard({ upgrade_type: "/X/ArchonCrystalUpgradeWarframeAbilityStrength", color: "ACC_RED" })).toEqual({
       type: "Crimson",

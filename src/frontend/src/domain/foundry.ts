@@ -107,20 +107,7 @@ export const PAGE_SIZES = [30, 60, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 export const pageSizeFrom = (v: unknown): PageSize => ((PAGE_SIZES as readonly unknown[]).includes(v) ? (v as PageSize) : 30);
 
-const LEVELABLE = new Set(["Warframes", "Primary", "Secondary", "Melee", "Companions", "Archwing", "Operator Weapons"]);
-
-/** Max rank: WFCD only sets max_level_cap above 30; levelable items default to 30. */
-export function effectiveMaxCap(item: FoundryItem): number | null {
-  if (item.max_level_cap != null && item.max_level_cap > 0) return item.max_level_cap;
-  return LEVELABLE.has(item.category) ? 30 : null;
-}
-
 export const isLichWeapon = (item: { name: string }) => item.name.startsWith("Kuva ") || item.name.startsWith("Tenet ");
-
-export function isMastered(item: FoundryItem): boolean {
-  const cap = effectiveMaxCap(item);
-  return cap !== null && item.mastery >= cap;
-}
 
 /** Filters except "Ready", which needs recipes (see `applyReadyFilter`). */
 export function filterItems(items: readonly FoundryItem[], f: FoundryFilters): FoundryItem[] {
@@ -134,9 +121,7 @@ export function filterItems(items: readonly FoundryItem[], f: FoundryFilters): F
     if (f.filterUnvaulted && i.vaulted !== false) return false;
     if (f.filterMastered || f.filterUnmastered) {
       if (!i.masterable) return false;
-      const rank = i.mastery;
-      const cap = effectiveMaxCap(i) ?? 30;
-      if (f.filterMastered ? rank < cap : rank >= cap) return false;
+      if (f.filterMastered ? !i.mastered : i.mastered) return false;
     }
     if (f.filterOwned || f.filterUnowned) {
       if (f.ignoreFormaKuva && (i.name.includes("Forma") || i.name === "Kuva")) {
@@ -217,7 +202,7 @@ export const foundrySortFrom = (v: unknown): FoundrySort => (FOUNDRY_SORTS.some(
 const byName = (a: FoundryItem, b: FoundryItem) => a.name.localeCompare(b.name, "en");
 
 /** Unmastered masterable items, then mastered ones, then items without mastery. */
-const masteryRankOf = (item: FoundryItem) => (!item.masterable ? 2 : isMastered(item) ? 1 : 0);
+const masteryRankOf = (item: FoundryItem) => (!item.masterable ? 2 : item.mastered ? 1 : 0);
 
 /** A sorted copy; ties are broken by name so the order is stable across inventory updates. */
 export function sortItems(items: readonly FoundryItem[], sort: FoundrySort): FoundryItem[] {
@@ -250,8 +235,8 @@ export function applyBuildingFilter(
   return items.filter((i) => isBuilding(i, recipes.get(i.unique_name)?.components, jobs));
 }
 
-/** Done: mastered for masterable items, owned for the rest. */
-export const isCollected = (item: FoundryItem) => (item.masterable ? isMastered(item) : item.owned > 0);
+/** Done: the backend's collected flag. */
+export const isCollected = (item: FoundryItem) => item.collected;
 
 export type Progress = { done: number; total: number };
 

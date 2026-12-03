@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useImageBaseUrl } from "../../api/catalog";
 import { useCrafting, useFormaCounts, useShards } from "../../api/inventory";
 import { useSaveSettings, useSettings } from "../../api/settings";
-import { isBuilding, isMastered, parseShard, type FoundryItem, type Recipe } from "../../domain/foundry";
+import { isBuilding, parseShard, type FoundryItem, type Recipe } from "../../domain/foundry";
 import type { CraftContext, CraftInfo } from "./CraftCard";
 
 const EMPTY_TRACKED: string[] = [];
@@ -26,7 +26,7 @@ export function useCraftInfo(onOpen: (item: FoundryItem) => void) {
       recipe,
       owned: item.owned > 0,
       ready: recipe?.ready ?? false,
-      mastered: isMastered(item),
+      mastered: item.mastered,
       rank: item.mastery > 0 ? item.mastery : null,
       building: isBuilding(item, recipe?.components, crafting),
       subsumed: item.category === "Warframes" && item.subsumed,

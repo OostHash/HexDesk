@@ -88,23 +88,30 @@ function itemSummaries(): ItemSummary[] {
 function summarize<T extends CatalogItem>(items: readonly T[]): Array<T & ItemSummary> {
   const mastery = MASTERY_ALL;
   const market = marketEntries();
+  const levelable = new Set(["Warframes", "Primary", "Secondary", "Melee", "Companions", "Archwing", "Operator Weapons"]);
   return items.map((item) => {
     const id = item.unique_name;
     const copies = MOD_COUNTS[id];
     const subsumed = CONSUMED_SUITS.includes(id);
     const slug = market[id]?.item?.slug ?? null;
-    // The backend's rules for these two (`hexdesk-data`), on the fixture items.
+    // The backend's rules for these (`hexdesk-data`), on the fixture items.
     const listed = item as T & { tradeable_wfm?: boolean | null };
     const modLike = item.category === "Mods" || item.category === "Arcanes";
+    const owned = subsumed ? 0 : Math.max(QUANTITIES[id] ?? 0, copies?.total ?? 0);
+    const rank = mastery[id] ?? 0;
+    const cap = item.max_level_cap != null && item.max_level_cap > 0 ? item.max_level_cap : levelable.has(item.category) ? 30 : null;
+    const mastered = cap !== null && rank >= cap;
     return {
       ...item,
-      owned: subsumed ? 0 : Math.max(QUANTITIES[id] ?? 0, copies?.total ?? 0),
-      mastery: mastery[id] ?? 0,
+      owned,
+      mastery: rank,
       subsumed,
       copies: copies && copies.total > 0 ? { total: copies.total, by_rank: copies.by_rank } : null,
       market_slug: slug,
       prime: item.name.includes("Prime") || (item.vaulted ?? null) !== null,
       tradeable: listed.tradeable_wfm ?? (slug !== null || (item.ducats ?? 0) > 0 || modLike),
+      mastered,
+      collected: item.masterable === true ? mastered : owned > 0,
     };
   });
 }

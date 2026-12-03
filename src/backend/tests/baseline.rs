@@ -330,6 +330,12 @@ mod item_view {
         assert!(of(&frame).subsumed);
         assert_eq!(of(&other).owned, 2);
         assert_eq!(of(&other).mastery, 30);
+        assert!(of(&other).mastered, "a primary is mastered at its 30 cap");
+        assert!(of(&other).collected);
+        assert!(
+            !of(&frame).collected,
+            "a subsumed warframe is not collected"
+        );
         assert_eq!(of(&other).market_slug.as_deref(), Some("some_slug"));
     }
 

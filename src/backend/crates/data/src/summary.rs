@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use hexdesk_catalogue::rules::mastery_cap;
 use hexdesk_catalogue::CatalogItem;
 use serde::Serialize;
 
@@ -26,6 +27,11 @@ pub struct ItemSummary {
     /// Players can trade it: as the corrections say, else when the market
     /// lists it, it has a ducat value, or it is a mod or arcane.
     pub tradeable: bool,
+    /// Reached its mastery cap: levelling it further gives no mastery.
+    pub mastered: bool,
+    /// Done for the collection: mastered for a masterable item, owned for the
+    /// rest.
+    pub collected: bool,
 }
 
 /// The summary of every item in `list`. `slugs` holds the market slug of
@@ -55,14 +61,24 @@ pub fn summarize(
             || item.ducats.unwrap_or(0) > 0
             || matches!(item.category.as_str(), "Mods" | "Arcanes"),
     );
+    let owned = if subsumed { 0 } else { holdings.owned(id) };
+    let mastery = holdings.mastery.get(id).copied().unwrap_or(0);
+    let mastered =
+        mastery_cap(&item.category, item.max_level_cap).is_some_and(|cap| mastery >= cap);
     ItemSummary {
-        owned: if subsumed { 0 } else { holdings.owned(id) },
-        mastery: holdings.mastery.get(id).copied().unwrap_or(0),
+        owned,
+        mastery,
         subsumed,
         copies: holdings.mods.get(id).filter(|c| c.total > 0).cloned(),
         market_slug,
         prime,
         tradeable,
+        mastered,
+        collected: if item.masterable == Some(true) {
+            mastered
+        } else {
+            owned > 0
+        },
         item,
     }
 }
@@ -103,6 +119,47 @@ mod tests {
         vaulted.vaulted = Some(false);
         assert!(summary_of(vaulted, false).prime);
         assert!(!summary_of(item("Lex", "Secondary"), false).prime);
+    }
+
+    #[test]
+    fn mastery_and_collection_follow_the_cap_and_ownership() {
+        let mut frame = item("Ash", "Warframes");
+        frame.masterable = Some(true);
+        let id = frame.unique_name.clone();
+        let mut holdings = Holdings::default();
+        holdings.mastery.insert(id.clone(), 30);
+        let summary = summarize(frame.clone(), &holdings, &HashMap::new());
+        assert!(summary.mastered, "a warframe is mastered at 30");
+        assert!(
+            summary.collected,
+            "a masterable item is collected once mastered, even with none owned"
+        );
+
+        holdings.mastery.insert(id, 29);
+        let summary = summarize(frame, &holdings, &HashMap::new());
+        assert!(!summary.mastered);
+        assert!(!summary.collected);
+
+        let mut lich = item("Kuva Bramma", "Primary");
+        lich.masterable = Some(true);
+        lich.max_level_cap = Some(40);
+        let lich_id = lich.unique_name.clone();
+        holdings.mastery.insert(lich_id.clone(), 30);
+        assert!(
+            !summarize(lich.clone(), &holdings, &HashMap::new()).mastered,
+            "a 40 cap is not mastered at 30"
+        );
+        holdings.mastery.insert(lich_id, 40);
+        assert!(summarize(lich, &holdings, &HashMap::new()).mastered);
+
+        let mut resource = item("Ferrite", "Resources");
+        resource.masterable = Some(false);
+        let resource_id = resource.unique_name.clone();
+        assert!(!summarize(resource.clone(), &Holdings::default(), &HashMap::new()).collected);
+        holdings.quantities.insert(resource_id, 5);
+        let summary = summarize(resource, &holdings, &HashMap::new());
+        assert!(!summary.mastered, "a resource has no mastery cap");
+        assert!(summary.collected, "anything else is collected when owned");
     }
 
     #[test]

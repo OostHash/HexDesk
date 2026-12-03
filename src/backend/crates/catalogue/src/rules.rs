@@ -247,6 +247,28 @@ pub fn fix_category(
     "Miscellaneous".to_string()
 }
 
+/// Categories whose items reach mastery rank 30 by default when WFCD sets no
+/// higher cap.
+const LEVELABLE: &[&str] = &[
+    "Warframes",
+    "Primary",
+    "Secondary",
+    "Melee",
+    "Companions",
+    "Archwing",
+    "Operator Weapons",
+];
+
+/// The rank at which levelling an item is done: WFCD's cap when it sets one
+/// above zero, else 30 for a levelable category, else `None`.
+pub fn mastery_cap(category: &str, max_level_cap: Option<u32>) -> Option<u32> {
+    match max_level_cap {
+        Some(cap) if cap > 0 => Some(cap),
+        _ if LEVELABLE.contains(&category) => Some(30),
+        _ => None,
+    }
+}
+
 /// The "X Prime" prefix (e.g. "Lex Prime") for a prime item name, or None.
 pub fn prime_set_prefix(name: &str) -> Option<String> {
     let lower = name.to_lowercase();

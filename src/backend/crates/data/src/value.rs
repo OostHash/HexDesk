@@ -340,6 +340,8 @@ mod tests {
             market_slug: slug.map(str::to_string),
             prime: false,
             tradeable: true,
+            mastered: false,
+            collected: owned > 0,
         }
     }
 

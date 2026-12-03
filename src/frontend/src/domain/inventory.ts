@@ -116,6 +116,10 @@ export type ItemSummary = InventoryCatalogItem & {
   prime: boolean;
   /** Players can trade it. */
   tradeable: boolean;
+  /** Reached its mastery cap. */
+  mastered: boolean;
+  /** Done for the collection: mastered for masterable items, owned for the rest. */
+  collected: boolean;
 };
 
 /** How an item changed within the "Changed recently" window (get_recent_changes). */
