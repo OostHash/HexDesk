@@ -14,8 +14,8 @@ use crate::rules::patch_items;
 use crate::types::{FetchResult, RecipeComponent, RelicReward, SyndicateOffer, WfcdItem};
 
 /// The WFCD category files the details index is built from: mods, arcanes,
-/// and the weapons, warframes and companions the item window shows.
-pub const DETAIL_CATEGORIES: [&str; 12] = [
+/// gear, and the other items the item window shows.
+pub const DETAIL_CATEGORIES: [&str; 17] = [
     "Mods",
     "Arcanes",
     "Primary",
@@ -28,6 +28,11 @@ pub const DETAIL_CATEGORIES: [&str; 12] = [
     "Archwing",
     "Pets",
     "Sentinels",
+    "Resources",
+    "Misc",
+    "Gear",
+    "Fish",
+    "Railjack",
 ];
 
 /// The catalogue as one value.
@@ -54,7 +59,7 @@ pub struct Catalogue {
     pub syndicate_catalog: HashMap<String, Vec<SyndicateOffer>>,
     /// weapon unique_name → riven disposition.
     pub weapon_dispositions: HashMap<String, f32>,
-    /// Details of mods, arcanes, weapons, warframes and companions.
+    /// Details of the items of [`DETAIL_CATEGORIES`].
     pub details: Index,
     /// The corrections the lists were built with.
     pub corrections: HashMap<String, CorrectionEntry>,
@@ -147,8 +152,7 @@ impl Catalogue {
     }
 }
 
-/// The details index of the mod, arcane and gear category files among
-/// `categories`. A missing file leaves its items out.
+/// The details index of the [`DETAIL_CATEGORIES`] files among `categories`. A missing file leaves its items out.
 pub fn details_index(categories: &[(&str, &Value)]) -> Index {
     let file = |name: &str| categories.iter().find(|(c, _)| *c == name).map(|(_, v)| *v);
     let mut index = Index::from_values(file("Mods"), file("Arcanes"));
@@ -166,14 +170,21 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn the_details_index_covers_mods_and_gear_but_not_other_files() {
+    fn the_details_index_covers_the_detail_categories_only() {
         let mods = json!([{ "uniqueName": "/Mods/Serration", "name": "Serration" }]);
         let primary = json!([{ "uniqueName": "/Weapons/Braton", "name": "Braton" }]);
         let misc = json!([{ "uniqueName": "/Misc/Thing", "name": "Thing" }]);
-        let index = details_index(&[("Mods", &mods), ("Primary", &primary), ("Misc", &misc)]);
+        let glyphs = json!([{ "uniqueName": "/Glyphs/One", "name": "One" }]);
+        let index = details_index(&[
+            ("Mods", &mods),
+            ("Primary", &primary),
+            ("Misc", &misc),
+            ("Glyphs", &glyphs),
+        ]);
         assert!(index.get("/Mods/Serration").is_some());
         assert!(index.get("/Weapons/Braton").is_some());
-        assert!(index.get("/Misc/Thing").is_none());
+        assert!(index.get("/Misc/Thing").is_some());
+        assert!(index.get("/Glyphs/One").is_none());
         assert!(details_index(&[]).is_empty());
     }
 }

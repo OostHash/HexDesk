@@ -468,12 +468,54 @@ mod item_view {
     }
 
     #[test]
+    fn a_resource_lists_what_it_is_used_in_with_the_parts_included() {
+        let mut catalogue = build_catalogue();
+        let parent = catalogue
+            .list
+            .iter()
+            .find(|i| catalogue.recipes.contains_key(&i.unique_name))
+            .map(|i| i.unique_name.clone())
+            .expect("a listed item has a recipe");
+        let line =
+            |unique: &str, count, result_count, components| hexdesk_catalogue::RecipeComponent {
+                unique_name: unique.into(),
+                name: unique.into(),
+                count,
+                result_count,
+                components,
+            };
+        let other = "/Other/Item".to_string();
+        catalogue.recipes.insert(other.clone(), Vec::new());
+        catalogue.recipes.insert(
+            parent.clone(),
+            vec![
+                line("/Res/Test", 5, 1, Vec::new()),
+                line(
+                    "/Part/Own",
+                    2,
+                    1,
+                    vec![line("/Res/Test", 10, 1, Vec::new())],
+                ),
+                // An item with its own recipe is listed for itself.
+                line(&other, 1, 1, vec![line("/Res/Test", 99, 1, Vec::new())]),
+            ],
+        );
+
+        let view = item_view(&catalogue, &Holdings::default(), "/Res/Test");
+
+        assert_eq!(view.used_in.len(), 1);
+        assert_eq!(view.used_in[0].unique_name, parent);
+        assert_eq!(view.used_in[0].count, 25);
+    }
+
+    #[test]
     fn an_unknown_item_has_an_empty_view() {
         let catalogue = build_catalogue();
         let view = item_view(&catalogue, &Holdings::default(), "/Not/In/The/Catalogue");
         assert!(view.details.is_none());
         assert!(view.relics.is_empty());
         assert!(view.components.is_empty());
+        assert!(view.used_in.is_empty());
         assert_eq!(view.owned, 0);
     }
 }

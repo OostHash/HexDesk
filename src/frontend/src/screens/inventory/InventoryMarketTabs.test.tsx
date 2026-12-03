@@ -146,6 +146,19 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await expect.element(part.getByRole("table", { name: "Relics that drop it" }).getByRole("row").nth(1)).toBeVisible();
   });
 
+  it("shows the information of the set for a part, but not its trading", async () => {
+    await renderScreen();
+    await userEvent.click(setCard("Braton Prime").getByRole("button", { name: /^Barrel/ }));
+    const part = page.getByRole("dialog", { name: /Braton Prime Barrel/ });
+    await userEvent.click(part.getByRole("tab", { name: "Info" }));
+    await expect.element(part.getByText("Part of Braton Prime. The information below is about Braton Prime.")).toBeVisible();
+    await expect.element(part.getByRole("region", { name: "Stats" }).getByText("Critical chance")).toBeVisible();
+    // The built weapon is not tradable, the part is.
+    await expect.element(part.getByText("Not tradable")).not.toBeInTheDocument();
+    await userEvent.click(part.getByRole("tab", { name: "Market" }));
+    await expect.element(part.getByRole("table", { name: "Sellers of Braton Prime Barrel" })).toBeVisible();
+  });
+
   it("finds sets by a part name and says why", async () => {
     const screen = await renderScreen();
     await userEvent.fill(screen.getByRole("searchbox", { name: "Search sets" }), "receiver");

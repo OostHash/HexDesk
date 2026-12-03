@@ -86,19 +86,65 @@ describe("Item window", () => {
     await expect.element(window.getByRole("region", { name: "Crafting" })).not.toBeInTheDocument();
   });
 
-  it("has the same four tabs for every item and says when one is empty", async () => {
+  it("shows a resource's location, what it is used in and where it drops", async () => {
+    await renderWindow();
+    openItemInfo({ uniqueName: "/Res/Ferrite", name: "Ferrite", imageName: null, category: "Resources" });
+    const window = dialog("Ferrite");
+    await expect.element(window.getByRole("region", { name: "About" }).getByText("Alloy pellets used in Grineer manufacturing.")).toBeVisible();
+    await expect.element(window.getByRole("region", { name: "Overview" }).getByText("Mercury, Earth, Neptune, and Void")).toBeVisible();
+    // Its details do not say that it cannot be traded.
+    await expect.element(window.getByText("Not tradable")).not.toBeInTheDocument();
+    await expect.element(window.getByRole("region", { name: "Crafting" })).not.toBeInTheDocument();
+    const uses = window.getByRole("table", { name: "Used in" });
+    await expect.element(uses.getByRole("row").nth(1).getByText("500", { exact: true })).toBeVisible();
+    await userEvent.click(window.getByRole("tab", { name: "Drops" }));
+    await expect
+      .element(page.getByRole("table", { name: "Where to get it" }).getByText("Earth/E Prime (Extermination)", { exact: false }))
+      .toBeVisible();
+    await userEvent.click(window.getByRole("tab", { name: "Info" }));
+    await userEvent.click(uses.getByRole("button", { name: "Soma" }));
+    await expect.element(dialog("Soma").getByText("Rifle · Mastery rank 6")).toBeVisible();
+  });
+
+  it("leaves out what is not known of a resource", async () => {
+    await renderWindow();
+    openItemInfo({ uniqueName: "/Res/Unknown", name: "Unknown", imageName: null, category: "Resources" });
+    const window = dialog("Unknown");
+    await expect.element(window.getByRole("button", { name: "Wiki" })).toBeVisible();
+    await expect.element(window.getByRole("region", { name: "About" })).not.toBeInTheDocument();
+    await expect.element(window.getByRole("table", { name: "Used in" })).not.toBeInTheDocument();
+  });
+
+  it("shows only the tabs the item has something for", async () => {
     await renderWindow();
     openItemInfo({ uniqueName: "/Weapons/Soma", name: "Soma", imageName: null, category: "Primary" });
-    const window = dialog("Soma");
-    const tabs = window.getByRole("tab");
-    await expect.element(tabs.nth(0)).toHaveTextContent("Market");
-    expect(tabs.all().map((t) => t.element().textContent)).toEqual(["Market", "Info", "Relics", "Drops"]);
-    await userEvent.click(window.getByRole("tab", { name: "Market" }));
-    await expect.element(window.getByText("Soma is not traded on warframe.market.")).toBeVisible();
-    await userEvent.click(window.getByRole("tab", { name: "Relics" }));
-    await expect.element(window.getByText("Soma does not drop from relics.")).toBeVisible();
-    await userEvent.click(window.getByRole("tab", { name: "Drops" }));
-    await expect.element(window.getByText("No drop locations are known for Soma.")).toBeVisible();
+    const tabs = (name: string) =>
+      dialog(name)
+        .getByRole("tab")
+        .all()
+        .map((t) => t.element().textContent);
+    await expect.element(dialog("Soma").getByRole("tab", { name: "Info" })).toBeVisible();
+    expect(tabs("Soma")).toEqual(["Info"]);
+    openItemInfo({ uniqueName: "/Res/Ferrite", name: "Ferrite", imageName: null, category: "Resources" });
+    await expect.element(dialog("Ferrite").getByRole("tab", { name: "Drops" })).toBeVisible();
+    expect(tabs("Ferrite")).toEqual(["Info", "Drops"]);
+  });
+
+  it("falls back to Info without forgetting the tab used last", async () => {
+    await renderWindow();
+    openItemInfo(serration);
+    await userEvent.click(dialog("Serration").getByRole("tab", { name: "Drops" }));
+    openItemInfo({ uniqueName: "/Weapons/Soma", name: "Soma", imageName: null, category: "Primary" });
+    await expect.element(dialog("Soma").getByRole("tab", { name: "Info" })).toHaveAttribute("aria-selected", "true");
+    openItemInfo(serration);
+    await expect.element(dialog("Serration").getByRole("tab", { name: "Drops" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("says when nothing is known about an item", async () => {
+    await renderWindow();
+    openItemInfo({ uniqueName: "/Res/Unknown", name: "Unknown", imageName: null, category: "Resources" });
+    await expect.element(dialog("Unknown").getByText("Nothing more is known about this item.")).toBeVisible();
+    await expect.element(dialog("Unknown").getByRole("tab")).not.toBeInTheDocument();
   });
 
   it("shows the first letter when an item has no image", async () => {

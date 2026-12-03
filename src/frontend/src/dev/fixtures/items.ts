@@ -1,4 +1,4 @@
-import type { CardMeta, ItemDetails, ModDetails, RankStats } from "../../domain/items";
+import type { CardMeta, ItemDetails, ModDetails, RankStats, UseView } from "../../domain/items";
 import type { Fixture } from "./scenario";
 
 /**
@@ -152,7 +152,20 @@ const RHINO: ItemDetails = {
   wiki_url: "https://wiki.warframe.com/w/Rhino",
 };
 
+const FERRITE: ItemDetails = {
+  kind: "item",
+  unique_name: "/Res/Ferrite",
+  name: "Ferrite",
+  type_name: "Resource",
+  description: "Alloy pellets used in Grineer manufacturing.",
+  location: "Mercury, Earth, Neptune, and Void",
+  drops: [{ location: "Earth/E Prime (Extermination)", variant: "500X Ferrite", chance: 12.5, rarity: "Common" }],
+  crafting: null,
+  wiki_url: null,
+};
+
 const DETAILS: Record<string, ItemDetails> = {
+  [FERRITE.unique_name]: FERRITE,
   [SERRATION.unique_name]: SERRATION,
   [ENERGIZE.unique_name]: ENERGIZE,
   [SOMA.unique_name]: SOMA,
@@ -161,6 +174,11 @@ const DETAILS: Record<string, ItemDetails> = {
 };
 
 export const cardMeta: Fixture<Record<string, CardMeta>> = { default: () => META, empty: () => ({}) };
+
+/** What each item is used to craft, from the recipes above. */
+export const USED_IN: Record<string, UseView[]> = {
+  "/Res/Ferrite": [{ uniqueName: "/Weapons/Soma", name: "Soma", imageName: null, category: "Primary", count: 500 }],
+};
 
 export const itemDetails: Fixture<ItemDetails | null, { uniqueName: string }> = {
   default: ({ uniqueName }) => DETAILS[uniqueName] ?? null,

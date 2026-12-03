@@ -36,4 +36,4 @@ pub use relics::{relic_views, RelicOwned, RelicView, RewardView};
 pub use status::{Availability, CacheStatus, CacheStatuses, Source};
 pub use stores::{research_lab_stores, syndicate_stores, Store, StoreItem};
 pub use summary::{item_summaries, ItemSummary};
-pub use view::{item_view, relic_sources_of, ComponentView, ItemView, RelicSource};
+pub use view::{item_view, relic_sources_of, ComponentView, ItemView, RelicSource, UseView};

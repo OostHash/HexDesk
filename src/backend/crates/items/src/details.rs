@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::gear::{CompanionDetails, FrameDetails, WeaponDetails};
+use crate::plain::PlainDetails;
 
 /// The few facts an item card shows next to the name.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -108,6 +109,8 @@ pub enum ItemDetails {
     Weapon(WeaponDetails),
     Frame(FrameDetails),
     Companion(CompanionDetails),
+    /// Any other item, such as a resource or a fish.
+    Item(PlainDetails),
 }
 
 impl ItemDetails {
@@ -118,6 +121,7 @@ impl ItemDetails {
             ItemDetails::Weapon(w) => &w.unique_name,
             ItemDetails::Frame(f) => &f.unique_name,
             ItemDetails::Companion(c) => &c.unique_name,
+            ItemDetails::Item(i) => &i.unique_name,
         }
     }
 
@@ -128,6 +132,7 @@ impl ItemDetails {
             ItemDetails::Weapon(w) => w.crafting.as_ref(),
             ItemDetails::Frame(f) => f.crafting.as_ref(),
             ItemDetails::Companion(c) => c.crafting.as_ref(),
+            ItemDetails::Item(i) => i.crafting.as_ref(),
             ItemDetails::Mod(_) | ItemDetails::Arcane(_) => None,
         }
     }
@@ -155,9 +160,10 @@ impl ItemDetails {
                 effect: max_rank_effect(&a.stats_by_rank),
                 ..CardMeta::default()
             },
-            ItemDetails::Weapon(_) | ItemDetails::Frame(_) | ItemDetails::Companion(_) => {
-                return None
-            }
+            ItemDetails::Weapon(_)
+            | ItemDetails::Frame(_)
+            | ItemDetails::Companion(_)
+            | ItemDetails::Item(_) => return None,
         })
     }
 }

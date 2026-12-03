@@ -3,7 +3,7 @@
 use std::cmp::Ordering;
 use std::collections::HashMap;
 
-use hexdesk_catalogue::Catalogue;
+use hexdesk_catalogue::{Catalogue, RecipeComponent};
 use hexdesk_items::ItemDetails;
 use serde::Serialize;
 
@@ -16,8 +16,7 @@ use crate::{Copies, Holdings};
 #[serde(rename_all = "camelCase")]
 pub struct ItemView {
     pub unique_name: String,
-    /// `None` for anything but mods, arcanes, weapons, warframes and
-    /// companions.
+    /// `None` for items of categories without details, such as glyphs.
     pub details: Option<ItemDetails>,
     /// Copies owned.
     pub owned: i64,
@@ -29,6 +28,20 @@ pub struct ItemView {
     /// The parts and resources crafting the item takes, with how many are
     /// owned.
     pub components: Vec<ComponentView>,
+    /// What the item is used to craft, by name.
+    pub used_in: Vec<UseView>,
+}
+
+/// An item that takes another item to craft.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UseView {
+    pub unique_name: String,
+    pub name: String,
+    pub image_name: Option<String>,
+    pub category: String,
+    /// How many of the item one build takes, its parts included.
+    pub count: u32,
 }
 
 /// A relic that drops an item, with how many of it the player owns.
@@ -93,7 +106,55 @@ pub fn item_view(catalogue: &Catalogue, holdings: &Holdings, unique_name: &str) 
             .cloned(),
         relics: relic_sources(relic_views(catalogue, holdings), unique_name),
         components,
+        used_in: used_in(catalogue, unique_name),
     }
+}
+
+/// How many of `unique_name` the recipe `lines` take. A part without a recipe
+/// of its own in the catalogue counts for the item it is part of; a part with
+/// one is an item of its own.
+fn needed(catalogue: &Catalogue, lines: &[RecipeComponent], unique_name: &str) -> u32 {
+    lines
+        .iter()
+        .map(|line| {
+            if line.unique_name == unique_name {
+                return line.count;
+            }
+            if catalogue.recipes.contains_key(&line.unique_name) {
+                return 0;
+            }
+            let builds = line.count.div_ceil(line.result_count.max(1));
+            needed(catalogue, &line.components, unique_name).saturating_mul(builds)
+        })
+        .fold(0, u32::saturating_add)
+}
+
+/// The items of the catalogue's list that take `unique_name` to craft.
+fn used_in(catalogue: &Catalogue, unique_name: &str) -> Vec<UseView> {
+    let counts: HashMap<&str, u32> = catalogue
+        .recipes
+        .iter()
+        .map(|(built, lines)| (built.as_str(), needed(catalogue, lines, unique_name)))
+        .filter(|(_, count)| *count > 0)
+        .collect();
+    if counts.is_empty() {
+        return Vec::new();
+    }
+    let mut uses: Vec<UseView> = catalogue
+        .list
+        .iter()
+        .filter_map(|item| {
+            Some(UseView {
+                count: *counts.get(item.unique_name.as_str())?,
+                unique_name: item.unique_name.clone(),
+                name: item.name.clone(),
+                image_name: item.image_name.clone(),
+                category: item.category.clone(),
+            })
+        })
+        .collect();
+    uses.sort_by(|a, b| compare_names(&a.name, &b.name));
+    uses
 }
 
 /// The relics that drop each of `unique_names`, in the order of

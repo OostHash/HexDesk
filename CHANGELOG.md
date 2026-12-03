@@ -9,11 +9,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
+- The item window shows what resources, fish, gear, railjack parts and other
+  items are, where to find them, where they drop, what they take to craft and
+  which items they are used in.
+- The item window shows the information of the set for a part of a prime set.
 - Settings shows whether the OCR models are downloaded and verified. They can
   be downloaded again or removed there, and a bar shows how far a download is.
 
 ### Changed
 
+- The item window shows only the tabs an item has something for, so an item
+  that is not traded or does not drop from relics has no Market or Relics tab.
 - HexDesk only downloads from the sources it knows, and only over HTTPS. A
   redirect to an unknown site or away from HTTPS is refused, and each source
   has its own size limit, so a broken or hostile answer cannot fill memory
