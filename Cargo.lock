@@ -1669,6 +1669,7 @@ dependencies = [
  "hexdesk-catalogue",
  "hexdesk-data",
  "hexdesk-diag",
+ "hexdesk-export",
  "hexdesk-image",
  "hexdesk-items",
  "hexdesk-logging",

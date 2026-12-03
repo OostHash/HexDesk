@@ -185,8 +185,6 @@ export interface CommandMap {
   poke_scan: { args: undefined; result: null };
   /** Loads the item catalogue (force re-downloads); returns the item count. Emits catalogue-updated. */
   fetch_item_list: { args: { force: boolean }; result: number };
-  /** Downloads missing item images into the local image cache. */
-  prewarm_image_cache: { args: undefined; result: null };
   /** Logged-in Warframe account from EE.log, or null. */
   get_player_name: { args: undefined; result: string | null };
   /** Version of a newer release, or null. */

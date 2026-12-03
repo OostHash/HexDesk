@@ -33,13 +33,7 @@ it("a forced catalogue refresh stops a running scanner and starts it again", asy
   });
   const result = await refreshCatalogue(new QueryClient(), true);
   expect(result).toEqual({ items: 250, recipes: 90 });
-  expect(calls.filter((c) => c !== "prewarm_image_cache")).toEqual([
-    "get_monitor_status",
-    "stop_monitor",
-    "fetch_item_list",
-    "get_item_list_status",
-    "start_monitor",
-  ]);
+  expect(calls).toEqual(["get_monitor_status", "stop_monitor", "fetch_item_list", "get_item_list_status", "start_monitor"]);
 });
 
 it("a forced refresh restarts the scanner even when the download fails", async () => {

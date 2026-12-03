@@ -12,7 +12,7 @@ pub mod schema;
 mod server;
 mod source;
 
-pub use cache::{prewarm, ImageCache};
+pub use cache::{download, ImageCache};
 pub use check::{check, image_type, is_blank};
-pub use server::serve;
+pub use server::{serve, Icons};
 pub use source::{is_plain_name, source_policy, url};

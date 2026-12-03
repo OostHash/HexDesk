@@ -40,12 +40,14 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
     let std_listener = std::net::TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
     let port = std_listener.local_addr().map_err(|e| e.to_string())?.port();
     *app.state::<AppState>().images.port.lock().unwrap() = port;
+    let icons = Arc::new(runtime::images::AppIcons::new(app.handle().clone()));
     tauri::async_runtime::spawn(async move {
         std_listener.set_nonblocking(true).ok();
         if let Ok(tokio_listener) = tokio::net::TcpListener::from_std(std_listener) {
             hexdesk_image::serve(
                 tokio_listener,
                 hexdesk_image::ImageCache::new(img_cache_dir),
+                icons,
                 app_origin,
             )
             .await;

@@ -4,6 +4,7 @@ pub(crate) mod captures;
 pub(crate) mod catalogue;
 pub(crate) mod ee_log;
 pub(crate) mod game;
+pub(crate) mod images;
 pub(crate) mod keys;
 pub(crate) mod market;
 pub(crate) mod overlays;

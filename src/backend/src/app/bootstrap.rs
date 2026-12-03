@@ -33,6 +33,7 @@ pub(super) fn state() -> AppState {
 
     hexdesk_capture::set_model_dir(cache_dir.join("ocr_models"));
     runtime::rivens::load_stored(&cache_dir);
+    runtime::images::load_stored(&cache_dir);
     let cache = hexdesk_data::CacheStatuses::new();
     for (source, file) in [
         ("catalogue", runtime::catalogue::STORED_FILE),
@@ -40,6 +41,7 @@ pub(super) fn state() -> AppState {
         ("bulk-prices", "prices.json"),
         ("worldstate-names", "worldstate_languages.json"),
         ("riven-db", "riven_db.json"),
+        ("image-manifest", "export_manifest.json"),
     ] {
         if let Some(stored_at) = stored_at(&cache_dir.join(file)) {
             cache.mark_cached(source, stored_at);

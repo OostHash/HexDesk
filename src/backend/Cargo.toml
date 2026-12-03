@@ -36,6 +36,7 @@ hexdesk-blob = { path = "crates/blob" }
 hexdesk-capture = { path = "crates/capture" }
 hexdesk-catalogue = { path = "crates/catalogue" }
 hexdesk-diag = { path = "crates/diag" }
+hexdesk-export = { path = "crates/export" }
 hexdesk-image = { path = "crates/image" }
 hexdesk-items = { path = "crates/items" }
 hexdesk-logging = { path = "crates/logging" }
