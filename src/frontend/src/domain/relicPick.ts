@@ -12,9 +12,17 @@ export type PickRelic = {
   ducat_score: number;
   plat_score: number;
   rewards: PickReward[];
+  /** The rewards worth showing for each priority, as indices into `rewards`. */
+  best_rewards: PerPriority;
 };
-/** `view` numbers what the backend sent, so the window can confirm drawing it. */
-export type RelicPick = { era: string; relics: PickRelic[]; view?: number };
+/** One list of indices per priority (`PerPriority` in src/backend/crates/overlays/src/relic_pick.rs). */
+export type PerPriority = { unowned: number[]; ducat: number[]; platinum: number[] };
+/**
+ * `top` holds the three relics to recommend per priority, as indices into
+ * `relics`. `view` numbers what the backend sent, so the window can confirm
+ * drawing it.
+ */
+export type RelicPick = { era: string; relics: PickRelic[]; top: PerPriority; view?: number };
 
 export const PICK_PRIORITIES = ["unowned", "ducat", "platinum"] as const;
 export type PickPriority = (typeof PICK_PRIORITIES)[number];
@@ -55,22 +63,15 @@ export function scoreHeadline(relic: PickRelic, priority: PickPriority): { value
   return { value: `${(s * 100).toFixed(0)}%`, caption: "chance of something new" };
 }
 
-/** The three best confirmed relics for the priority. Never recommend a relic
- * that a complete on-screen list did not confirm. */
-export const topRelics = (pick: RelicPick, priority: PickPriority): PickRelic[] =>
-  [...pick.relics]
-    .filter((relic) => relic.on_screen !== false)
-    .sort((a, b) => pickScore(b, priority) - pickScore(a, priority))
-    .slice(0, 3);
+/** The relics the backend recommends for the priority, best first. */
+export const topRelics = (pick: RelicPick, priority: PickPriority): PickRelic[] => pick.top[priority].flatMap((i) => pick.relics[i] ?? []);
 
 const RARITY_ORDER: Readonly<Record<string, number>> = { Gold: 0, Silver: 1, Bronze: 2 };
 
-/** Which rewards a relic lists: all by rarity, or only the best for the priority. */
+/** Which rewards a relic lists: all by rarity, or the ones the backend picked as best for the priority. */
 export function shownRewards(relic: PickRelic, lines: PickLines, priority: PickPriority): PickReward[] {
   if (lines !== "best") return [...relic.rewards].sort((a, b) => (RARITY_ORDER[a.rarity] ?? 3) - (RARITY_ORDER[b.rarity] ?? 3));
-  if (priority === "platinum") return [...relic.rewards].sort((a, b) => b.plat - a.plat).slice(0, 1);
-  if (priority === "ducat") return [...relic.rewards].sort((a, b) => b.ducats - a.ducats).slice(0, 1);
-  return relic.rewards.filter((r) => !r.owned).sort((a, b) => b.drop_rate - a.drop_rate);
+  return relic.best_rewards[priority].flatMap((i) => relic.rewards[i] ?? []);
 }
 
 /** The in-game word for a reward's rarity tier. */
@@ -105,6 +106,7 @@ export const PREVIEW_PICK: RelicPick = {
         { name: "Ember Prime Systems Blueprint", rarity: "Silver", drop_rate: 0.11, ducats: 45, plat: 9, vaulted: true, owned: true },
         { name: "Rhino Prime Blueprint", rarity: "Gold", drop_rate: 0.02, ducats: 100, plat: 20, vaulted: true, owned: false },
       ],
+      best_rewards: { unowned: [2, 3, 5], ducat: [5], platinum: [5] },
     },
     {
       name: "Meso N1 Intact",
@@ -122,6 +124,7 @@ export const PREVIEW_PICK: RelicPick = {
         { name: "Dual Kamas Prime Handle", rarity: "Silver", drop_rate: 0.11, ducats: 45, plat: 7, vaulted: true, owned: true },
         { name: "Nyx Prime Neuroptics Blueprint", rarity: "Gold", drop_rate: 0.02, ducats: 100, plat: 30, vaulted: true, owned: false },
       ],
+      best_rewards: { unowned: [0, 5], ducat: [5], platinum: [5] },
     },
     {
       name: "Lith S1 Intact",
@@ -139,8 +142,11 @@ export const PREVIEW_PICK: RelicPick = {
         { name: "2X Forma Blueprint", rarity: "Silver", drop_rate: 0.11, ducats: 0, plat: 0, vaulted: false, owned: true },
         { name: "Spira Prime Pouch", rarity: "Gold", drop_rate: 0.02, ducats: 100, plat: 35, vaulted: true, owned: false },
       ],
+      best_rewards: { unowned: [3, 5], ducat: [5], platinum: [5] },
     },
   ],
+  // As the backend ranks these three by each score.
+  top: { unowned: [0, 1, 2], ducat: [1, 0, 2], platinum: [0, 2, 1] },
 };
 
 /** One line saying what the overlay shows, for the backend log. */
