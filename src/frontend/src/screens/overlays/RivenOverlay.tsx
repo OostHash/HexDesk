@@ -7,20 +7,16 @@ import { invoke } from "../../api/invoke";
 import { fitRivenWindow, hideRivenWindow, reportOverlayReady, requestRivenCheck, useOverlayScale } from "../../api/overlays";
 import { useRollActions } from "../../api/rivens";
 import {
-  classifyOriginal,
-  classifyStat,
   comboName,
-  compareRolls,
   PREVIEW_VIEW,
-  rankCombos,
   rivenSummary,
   savedRollLabel,
   STAT_LABEL,
   verdictText,
-  wantedNames,
   weaponTitle,
   type OverlayAnalysis,
   type RivenView,
+  type RollComparison as RollComparisonResult,
   type StatClass,
 } from "../../domain/rivenOverlay";
 import type { RollStat, VerdictLevel } from "../../domain/rivens";
@@ -64,9 +60,9 @@ const COMPARISON: Readonly<Record<"better" | "same" | "worse", { icon: LucideIco
   worse: { icon: ArrowDown, className: "border-danger text-danger", text: "Original roll is better" },
 };
 
-/** New against original roll, counted in good stats. */
-function RollComparison({ newWanted, originalWanted }: { newWanted: number; originalWanted: number }) {
-  const look = COMPARISON[compareRolls(newWanted, originalWanted)];
+/** New against original roll, counted in good stats, as the backend compared them. */
+function RollComparison({ comparison }: { comparison: RollComparisonResult }) {
+  const look = COMPARISON[comparison.verdict];
   return (
     <div className={cn("flex flex-col rounded-md border px-2 py-1", look.className)}>
       <p className="flex items-center gap-1.5 font-semibold">
@@ -74,7 +70,7 @@ function RollComparison({ newWanted, originalWanted }: { newWanted: number; orig
         {look.text}
       </p>
       <p className="text-xs text-muted">
-        Good stats: new {newWanted}, original {originalWanted}
+        Good stats: new {comparison.new_wanted}, original {comparison.original_wanted}
       </p>
     </div>
   );
@@ -119,7 +115,7 @@ function GoodStats({ title, matched, missing }: { title: string; matched: readon
  * the roll only needs to fit one of them.
  */
 function Analysis({ analysis, weapon }: { analysis: OverlayAnalysis; weapon: string }) {
-  const [best, ...others] = rankCombos(analysis.alternatives);
+  const [best, ...others] = analysis.alternatives;
   if (!best) return null;
   const pct = Math.round(best.score * 100);
   const wantedCount = best.matched.length + best.missing.length;
@@ -249,7 +245,6 @@ export function RivenOverlay() {
   const weapon = analysis?.weapon ?? result?.weapon ?? "";
   const title = weaponTitle(weapon);
   const stats = result?.rolledStats ?? [];
-  const wanted = wantedNames(analysis);
 
   return (
     <main ref={measure} aria-label="Riven check" className={cn("flex w-full flex-col gap-2 px-3.5 py-3", OVERLAY_PANEL)}>
@@ -321,18 +316,13 @@ export function RivenOverlay() {
       {result && (stats.length > 0 || analysis) && (
         <>
           {analysis && <Analysis analysis={analysis} weapon={title} />}
-          {analysis && result.isComparison && result.originalStats.length > 0 && (
-            <RollComparison
-              newWanted={stats.filter((s) => classifyStat(s, analysis) === "wanted").length}
-              originalWanted={result.originalStats.filter((s) => classifyOriginal(s, analysis, wanted) === "wanted").length}
-            />
-          )}
+          {result.comparison && <RollComparison comparison={result.comparison} />}
           {stats.length > 0 && (
             <section aria-label={result.isComparison ? "New roll" : "Rolled stats"} className="flex flex-col gap-1 border-t border-border pt-2">
               {result.isComparison && <h2 className={OVERLAY_HEADING}>New roll</h2>}
               <ul className="flex flex-col">
                 {stats.map((s, i) => (
-                  <StatRow key={`${s.name}-${String(i)}`} stat={s} cls={classifyStat(s, analysis)} judged={analysis !== null} />
+                  <StatRow key={`${s.name}-${String(i)}`} stat={s} cls={s.class} judged={analysis !== null} />
                 ))}
               </ul>
             </section>
@@ -342,7 +332,7 @@ export function RivenOverlay() {
               <h2 className={OVERLAY_HEADING}>Original roll</h2>
               <ul className="flex flex-col">
                 {result.originalStats.map((s, i) => (
-                  <StatRow key={`${s.name}-${String(i)}`} stat={s} cls={classifyOriginal(s, analysis, wanted)} judged={analysis !== null} />
+                  <StatRow key={`${s.name}-${String(i)}`} stat={s} cls={s.class} judged={analysis !== null} />
                 ))}
               </ul>
             </section>

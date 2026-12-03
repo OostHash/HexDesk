@@ -45,7 +45,8 @@ async function show(view: RivenView) {
   });
 }
 
-const comparison: RivenView = {
+/** A reroll as the backend sends it, with the classes and comparison it works out. */
+const comparison: Extract<RivenView, { kind: "result" }> = {
   kind: "result",
   preview: false,
   rollCount: 2,
@@ -54,13 +55,15 @@ const comparison: RivenView = {
   ocrRaw: "",
   analysis: PREVIEW_VIEW.kind === "result" ? PREVIEW_VIEW.analysis : null,
   rolledStats: [
-    { name: "Critical Chance", value: "+170%", positive: true },
-    { name: "Zoom", value: "-25%", positive: false },
+    { name: "Critical Chance", value: "+170%", positive: true, class: "wanted" },
+    { name: "Zoom", value: "-25%", positive: false, class: "safe" },
   ],
   originalStats: [
-    { name: "Toxin", value: "+90%", positive: true },
-    { name: "Damage to Corpus", value: "-15%", positive: false },
+    { name: "Toxin", value: "+90%", positive: true, class: "wanted" },
+    { name: "Damage to Corpus", value: "-15%", positive: false, class: "neutral" },
   ],
+  // One good stat on each side.
+  comparison: { verdict: "same", new_wanted: 1, original_wanted: 1 },
 };
 
 it("confirms a live view it drew, with its number", async () => {
@@ -108,21 +111,14 @@ it("shows the score, the verdict and each rolled stat once", async () => {
   await expect.element(rolled.last()).toHaveTextContent("Damage to Corpus-20%harmful");
 });
 
-it("leads with the combination the roll fits best and lists the others under or instead", async () => {
+it("leads with the combination the backend ranks first and lists the others under or instead", async () => {
   const { client } = setup();
   await mount(client);
   if (PREVIEW_VIEW.kind !== "result" || !PREVIEW_VIEW.analysis) throw new Error("the preview has an analysis");
   const analysis = {
     ...PREVIEW_VIEW.analysis,
+    // As the backend sends them: best fit first.
     alternatives: [
-      {
-        label: "Option 1",
-        matched: ["Critical Chance"],
-        missing: ["Toxin"],
-        score: 0.5,
-        verdict: "MEDIOCRE — Keep rolling",
-        level: "mediocre" as const,
-      },
       {
         label: "Option 2",
         matched: ["Critical Chance", "Damage to Grineer"],
@@ -130,6 +126,14 @@ it("leads with the combination the roll fits best and lists the others under or 
         score: 1,
         verdict: "GREAT ROLL — Consider keeping",
         level: "great" as const,
+      },
+      {
+        label: "Option 1",
+        matched: ["Critical Chance"],
+        missing: ["Toxin"],
+        score: 0.5,
+        verdict: "MEDIOCRE — Keep rolling",
+        level: "mediocre" as const,
       },
     ],
   };
@@ -160,14 +164,14 @@ it("shows the new and the original roll of a comparison", async () => {
 it("says so when the card could not be read", async () => {
   const { client } = setup();
   await mount(client);
-  await show({ ...comparison, analysis: null, rolledStats: [], originalStats: [], weapon: "tenora", ocrRaw: "OCR ERROR: x" });
+  await show({ ...comparison, analysis: null, rolledStats: [], originalStats: [], comparison: null, weapon: "tenora", ocrRaw: "OCR ERROR: x" });
   await expect.element(page.getByText(/^Could not read card stats/)).toHaveTextContent("Could not read card statsWeapon: “tenora”");
 });
 
 it("shows raw OCR when the weapon has no database entry", async () => {
   const { client } = setup();
   await mount(client);
-  await show({ ...comparison, analysis: null, isComparison: false, ocrRaw: "SOME RIVEN" });
+  await show({ ...comparison, analysis: null, isComparison: false, comparison: null, ocrRaw: "SOME RIVEN" });
   await expect.element(page.getByText("No database entry for Tenora Prime")).toBeVisible();
   await expect.element(page.getByText("Raw OCR")).toBeVisible();
 });
@@ -191,7 +195,7 @@ it("saves the roll and tells the other windows", async () => {
 it("asks the backend for a new check and to close a live check", async () => {
   const { client, calls } = setup();
   await mount(client);
-  await show({ ...comparison, isComparison: false, view: 4 });
+  await show({ ...comparison, isComparison: false, comparison: null, view: 4 });
   await page.getByRole("button", { name: "New roll" }).click();
   await vi.waitFor(() => {
     expect(calls.some((c) => c.cmd === "check_riven")).toBe(true);
