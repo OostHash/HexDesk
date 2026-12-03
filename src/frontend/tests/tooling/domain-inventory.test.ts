@@ -40,7 +40,14 @@ const items: ItemSummary[] = [
   summary({ unique_name: "/a", name: "Ash Prime Systems", category: "Parts", vaulted: true, ducats: 100, owned: 2, prime: true, tradeable: true }),
   summary({ unique_name: "/b", name: "Braton", category: "Primary", mastery: 30 }),
   summary({ unique_name: "/c", name: "Ferrite", category: "Resources", owned: 900 }),
-  summary({ unique_name: "/m", name: "Serration", category: "Mods", copies: { total: 3, by_rank: { "0": 1, "10": 2 } }, tradeable: true }),
+  summary({
+    unique_name: "/m",
+    name: "Serration",
+    category: "Mods",
+    copies: { total: 3, by_rank: { "0": 1, "10": 2 } },
+    tradeable: true,
+    mod_info: { groups: ["all", "mods", "mod-primary"], exilus: false, incomplete: false, veiled_riven: false },
+  }),
 ];
 const ctx = (o: Partial<InventoryContext> = {}): InventoryContext => ({
   items,

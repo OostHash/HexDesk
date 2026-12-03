@@ -128,7 +128,7 @@ export function ItemsTab() {
     const building = buildingByItem.has(item.unique_name);
     const change = recentOf(item.unique_name);
     const slug = item.market_slug;
-    const ranked = item.category === "Mods" || item.category === "Arcanes";
+    const ranked = item.mod_info !== undefined;
     return {
       name: item.name,
       icon: item.unique_name,

@@ -169,8 +169,6 @@ export type InventoryContext = {
   recent: ReadonlyMap<string, RecentChange>;
 };
 
-const isModLike = (category: string) => category === "Mods" || category === "Arcanes";
-
 /** Sort used now: price sorts fall back to `fallback` until prices are ready. */
 export function effectiveSort(f: InventoryFilters, pricesReady: boolean, fallback: SortMode): SortMode {
   return needsPrices(f.sortMode) && !pricesReady ? fallback : f.sortMode;
@@ -200,7 +198,7 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
     } else if (sort.startsWith("ducat") && !(ducats !== null && ducats > 0)) {
       continue;
     }
-    if (f.filterRank.length > 0 && isModLike(item.category)) {
+    if (f.filterRank.length > 0 && item.mod_info !== undefined) {
       const counts = item.copies;
       if (!counts) continue;
       if (!f.filterRank.some((r) => (counts.by_rank[r === "unranked" ? "0" : String(r)] ?? 0) > 0)) continue;
