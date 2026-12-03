@@ -207,6 +207,12 @@ pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_data::SetSum
     )
 }
 
+/// Prime sets per navigator entry, and the ducats in owned parts.
+#[tauri::command]
+pub(crate) fn get_set_counts(state: State<AppState>) -> hexdesk_data::SetCounts {
+    hexdesk_data::set_counts(&get_prime_sets(state))
+}
+
 /// What every prime set fetches, by set name, at the current market prices
 /// and the player's sell-from prices.
 #[tauri::command]

@@ -1,7 +1,7 @@
 //! Recipes and prime sets with what the player owns of every part and the
 //! relics that drop it.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use hexdesk_catalogue::{Catalogue, RecipeComponent};
 use serde::Serialize;
@@ -91,6 +91,58 @@ pub struct SetSummary {
     pub ducats: i64,
     /// Ducats of the copies above what one set needs.
     pub spare_ducats: i64,
+    /// The Prime Sets navigator entry: see [`set_group`].
+    pub group: &'static str,
+}
+
+/// Built-item categories that have their own Prime Sets navigator entry.
+const SET_GROUPS: [&str; 6] = [
+    "Warframes",
+    "Primary",
+    "Secondary",
+    "Melee",
+    "Companions",
+    "Archwing",
+];
+
+/// The Prime Sets navigator entry of a set: the category of the item it
+/// builds, or "other" for a category without its own entry.
+pub fn set_group(category: &str) -> &'static str {
+    SET_GROUPS
+        .iter()
+        .find(|group| **group == category)
+        .copied()
+        .unwrap_or("other")
+}
+
+/// Sets per Prime Sets navigator entry, and the ducats in owned parts.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct SetCounts {
+    /// Sets with at least one part owned, per group; `all` counts every set.
+    /// A group without such sets is absent.
+    pub with_parts: BTreeMap<String, u32>,
+    /// Sets per group; `all` counts every set.
+    pub total: BTreeMap<String, u32>,
+    /// Ducats of every owned copy of every set's parts.
+    pub ducats: i64,
+    /// Ducats of the copies above what one set needs.
+    pub spare_ducats: i64,
+}
+
+/// The navigator counts and ducat totals of `sets`.
+pub fn set_counts(sets: &[SetSummary]) -> SetCounts {
+    let mut counts = SetCounts::default();
+    for set in sets {
+        for group in ["all", set.group] {
+            *counts.total.entry(group.to_string()).or_insert(0) += 1;
+            if set.owned_parts > 0 {
+                *counts.with_parts.entry(group.to_string()).or_insert(0) += 1;
+            }
+        }
+        counts.ducats += set.ducats;
+        counts.spare_ducats += set.spare_ducats;
+    }
+    counts
 }
 
 /// The relics that drop each part, named.
@@ -250,6 +302,7 @@ pub fn set_summaries(
             let owned_parts = parts.iter().filter(|p| p.summary.owned > 0).count();
             SetSummary {
                 name: set.name,
+                group: set_group(&set.parent.category),
                 set_market_slug: set_slugs.get(&set.parent.unique_name).cloned(),
                 parent: summarize(set.parent, holdings, slugs),
                 owned_parts,
@@ -308,5 +361,57 @@ mod tests {
         let counts = required_counts([a.as_slice(), b.as_slice()]);
         assert_eq!(counts["/barrel"], 2);
         assert_eq!(counts["/barrelBp"], 2);
+    }
+
+    #[test]
+    fn sets_group_by_the_built_items_category() {
+        assert_eq!(set_group("Warframes"), "Warframes");
+        assert_eq!(set_group("Secondary"), "Secondary");
+        assert_eq!(set_group("Skins"), "other");
+    }
+
+    #[test]
+    fn set_counts_count_groups_and_ducats() {
+        let set =
+            |group: &'static str, owned_parts: usize, ducats: i64, spare_ducats: i64| SetSummary {
+                name: String::new(),
+                parent: crate::summary::summarize(
+                    hexdesk_catalogue::CatalogItem {
+                        unique_name: "/parent".into(),
+                        name: "Parent".into(),
+                        category: group.into(),
+                        image_name: None,
+                        vaulted: None,
+                        ducats: None,
+                        mastery_req: None,
+                        max_level_cap: None,
+                        masterable: None,
+                        tradeable_wfm: None,
+                        source_type: None,
+                    },
+                    &Holdings::default(),
+                    &HashMap::new(),
+                ),
+                parts: Vec::new(),
+                set_market_slug: None,
+                owned_parts,
+                complete: false,
+                has_spares: spare_ducats > 0,
+                ducats,
+                spare_ducats,
+                group,
+            };
+        let counts = set_counts(&[
+            set("Warframes", 2, 90, 45),
+            set("Secondary", 0, 0, 0),
+            set("other", 1, 15, 0),
+        ]);
+        assert_eq!(counts.total["all"], 3);
+        assert_eq!(counts.total["Warframes"], 1);
+        assert_eq!(counts.total["Secondary"], 1);
+        assert_eq!(counts.with_parts["all"], 2);
+        assert_eq!(counts.with_parts.get("Secondary"), None);
+        assert_eq!(counts.with_parts["other"], 1);
+        assert_eq!((counts.ducats, counts.spare_ducats), (105, 45));
     }
 }

@@ -65,6 +65,19 @@ export type PrimeSet = {
   ducats: number;
   /** Ducats of the copies above what one set needs. */
   spare_ducats: number;
+  /** Navigator entry: an id from SET_GROUPS, from the built item's category. */
+  group: string;
+};
+
+/** Sets per Prime Sets navigator entry, and the ducats in owned parts (get_set_counts). */
+export type SetCounts = {
+  /** Sets with at least one part owned; a group without such sets is absent. */
+  with_parts: Readonly<Record<string, number>>;
+  total: Readonly<Record<string, number>>;
+  /** Ducats of every owned part. */
+  ducats: number;
+  /** Ducats of copies above what one set needs. */
+  spare_ducats: number;
 };
 
 /** Navigator groups of Prime Sets, by the category of the built item. */
@@ -78,11 +91,6 @@ export const SET_GROUPS: ReadonlyArray<{ id: string; label: string }> = [
   { id: "Archwing", label: "Archwing" },
   { id: "other", label: "Other" },
 ];
-
-const NAMED_SET_GROUPS = new Set(SET_GROUPS.map((g) => g.id).filter((id) => id !== "all" && id !== "other"));
-
-/** Navigator group of a set: its built item's category, else Other. */
-export const setGroup = (set: PrimeSet): string => (NAMED_SET_GROUPS.has(set.parent.category) ? set.parent.category : "other");
 
 export type SetFilters = {
   group: string;
@@ -241,7 +249,7 @@ export function matchSet(set: PrimeSet, vaulted: boolean, terms: readonly string
   const part = set.parts.map((p) => partLabel(p.name, set.name)).find((label) => matchesTerms(terms, label));
   if (part) return { match: true, reason: `Part: ${part}` };
   if (vaulted && matchesTerms(terms, "vaulted")) return { match: true, reason: "Vaulted" };
-  const group = SET_GROUPS.find((g) => g.id === setGroup(set))?.label;
+  const group = SET_GROUPS.find((g) => g.id === set.group)?.label;
   if (group && matchesTerms(terms, group)) return { match: true, reason: group };
   return { match: false, reason: null };
 }
@@ -249,7 +257,7 @@ export function matchSet(set: PrimeSet, vaulted: boolean, terms: readonly string
 export function visibleSets(sets: readonly PrimeSet[], f: SetFilters, ctx: SetContext): SetRow[] {
   const terms = splitSearchTerms(f.search);
   const rows = sets
-    .filter((s) => f.group === "all" || setGroup(s) === f.group)
+    .filter((s) => f.group === "all" || s.group === f.group)
     .flatMap((set) => {
       const summary = summarizeSet(set, ctx);
       const { match, reason } = matchSet(set, summary.vaulted, terms);
@@ -280,20 +288,6 @@ export function visibleSets(sets: readonly PrimeSet[], f: SetFilters, ctx: SetCo
         return byName(a, b);
     }
   });
-}
-
-/** Per navigator group: sets with at least one owned part, and all sets. */
-export function setGroupCounts(sets: readonly PrimeSet[]): { withParts: Record<string, number>; total: Record<string, number> } {
-  const withParts: Record<string, number> = {};
-  const total: Record<string, number> = {};
-  for (const s of sets) {
-    const has = s.owned_parts > 0;
-    for (const g of ["all", setGroup(s)]) {
-      total[g] = (total[g] ?? 0) + 1;
-      if (has) withParts[g] = (withParts[g] ?? 0) + 1;
-    }
-  }
-  return { withParts, total };
 }
 
 /**
@@ -362,11 +356,6 @@ export function setParts(set: PrimeSet, ctx: SetContext) {
       };
     })
     .sort((a, b) => partRank(a.label) - partRank(b.label) || a.label.localeCompare(b.label));
-}
-
-/** Ducats of every owned part, and of copies above what one set needs. */
-export function ducatTotals(sets: readonly PrimeSet[]): { total: number; dupes: number } {
-  return sets.reduce((t, s) => ({ total: t.total + s.ducats, dupes: t.dupes + s.spare_ducats }), { total: 0, dupes: 0 });
 }
 
 // ── Mods & Arcanes ──────────────────────────────────────────────────────────

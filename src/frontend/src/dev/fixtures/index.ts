@@ -42,7 +42,7 @@ import type { ItemView } from "../../domain/items";
 import type { ItemSummary, RecentChange, SellFromTable } from "../../domain/inventory";
 import type { Need, Recipe, RecipeComponent } from "../../domain/foundry";
 import type { CatalogItem } from "../../domain/relics";
-import type { MarketEntry, PartValue, PrimeSet, SetValue } from "../../domain/market";
+import type { MarketEntry, PartValue, PrimeSet, SetCounts, SetValue } from "../../domain/market";
 
 type Fixtures = { [C in CommandName]: Fixture<CommandResult<C>, CommandArgs<C>> };
 
@@ -372,8 +372,28 @@ function mockPrimeSets(): PrimeSet[] {
       has_spares: parts.some((p) => p.spare > 0),
       ducats: parts.reduce((t, p) => t + (p.ducats ?? 0) * p.owned, 0),
       spare_ducats: parts.reduce((t, p) => t + (p.ducats ?? 0) * p.spare, 0),
+      group: setGroup(set.parent.category),
     };
   });
+}
+
+/** The backend's navigator entry of a set (`set_group` in src/backend/crates/data/src/crafting.rs). */
+function setGroup(category: string): string {
+  return ["Warframes", "Primary", "Secondary", "Melee", "Companions", "Archwing"].includes(category) ? category : "other";
+}
+
+/** The backend counts the sets (`set_counts`); here the mock sets do. */
+function mockSetCounts(): SetCounts {
+  const counts = { with_parts: {} as Record<string, number>, total: {} as Record<string, number>, ducats: 0, spare_ducats: 0 };
+  for (const set of mockPrimeSets()) {
+    for (const group of ["all", set.group]) {
+      counts.total[group] = (counts.total[group] ?? 0) + 1;
+      if (set.owned_parts > 0) counts.with_parts[group] = (counts.with_parts[group] ?? 0) + 1;
+    }
+    counts.ducats += set.ducats;
+    counts.spare_ducats += set.spare_ducats;
+  }
+  return counts;
 }
 
 /** Sell-from prices as the backend fills them in when the setting is empty. */
@@ -503,6 +523,7 @@ export const fixtures: Fixtures = {
     default: () => mockPrimeSets(),
     empty: () => [],
   },
+  get_set_counts: { default: () => mockSetCounts(), empty: () => ({ with_parts: {}, total: {}, ducats: 0, spare_ducats: 0 }) },
   get_relic_sources: {
     default: ({ uniqueNames }) => {
       return Object.fromEntries(uniqueNames.map((id) => [id, relicSources(id, relicViews())]));

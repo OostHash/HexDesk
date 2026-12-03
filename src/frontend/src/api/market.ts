@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import type { LivePrice, MarketEntry, MarketMap, PriceMap, SetValue } from "../domain/market";
+import type { LivePrice, MarketEntry, MarketMap, PriceMap, SetCounts, SetValue } from "../domain/market";
 import type { CommandArgs } from "./commands";
 import type { EventMap } from "./events";
 import { invoke } from "./invoke";
@@ -28,6 +28,13 @@ export function useCatalogList() {
 export function usePrimeSets() {
   return useQuery({ queryKey: ["items", "prime-sets"] as const, queryFn: () => invoke("get_prime_sets"), staleTime: Infinity });
 }
+
+/** Prime sets per navigator entry, and the ducats in owned parts; zero while loading. */
+export function useSetCounts(): SetCounts {
+  return useQuery({ queryKey: ["items", "set-counts"] as const, queryFn: () => invoke("get_set_counts"), staleTime: Infinity }).data ?? NO_SET_COUNTS;
+}
+
+const NO_SET_COUNTS: SetCounts = { with_parts: {}, total: {}, ducats: 0, spare_ducats: 0 };
 
 const NO_VALUES: ReadonlyMap<string, SetValue> = new Map();
 

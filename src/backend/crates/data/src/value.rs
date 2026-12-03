@@ -373,6 +373,7 @@ mod tests {
             spare_ducats: 0,
             parts,
             set_market_slug: Some("set".into()),
+            group: "Secondary",
         }
     }
 

@@ -6,7 +6,7 @@ import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
 import type { ChangeEntry, InventoryCounts, ItemSummary, ModGroupCounts, RecentChange } from "../domain/inventory";
 import type { CardMeta, ItemView } from "../domain/items";
-import type { MarketEntry, PrimeSet, SetValue, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
+import type { MarketEntry, PrimeSet, SetCounts, SetValue, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
 import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
 import type { BackendCard } from "../domain/relicReward";
@@ -67,6 +67,8 @@ export interface CommandMap {
   /** The chance of each reward rarity per refinement. */
   get_drop_rates: { args: undefined; result: DropRates };
   get_prime_sets: { args: undefined; result: PrimeSet[] };
+  /** Prime sets per navigator entry, and the ducats in owned parts. */
+  get_set_counts: { args: undefined; result: SetCounts };
   /** What every prime set fetches, by set name. */
   get_set_values: { args: undefined; result: Record<string, SetValue> };
   /** The sell-from prices with defaults filled in, and the range a price may take. */

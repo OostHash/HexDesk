@@ -173,6 +173,7 @@ pub(crate) fn run() {
             commands::items::get_relic_values,
             commands::items::get_drop_rates,
             commands::items::get_prime_sets,
+            commands::items::get_set_counts,
             commands::items::get_set_values,
             commands::items::get_sell_from,
             commands::market::get_market_items,

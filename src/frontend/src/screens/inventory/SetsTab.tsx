@@ -2,13 +2,11 @@ import { Archive, CircleCheck, Copy as CopyIcon, Hammer, PackageOpen } from "luc
 import { useMemo, useState } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
 import { useCrafting } from "../../api/inventory";
-import { useQueueSetPrices } from "../../api/market";
+import { useQueueSetPrices, useSetCounts } from "../../api/market";
 import {
   DEFAULT_SET_FILTERS,
-  ducatTotals,
   SET_GROUPS,
   setPresetCodec,
-  setGroupCounts,
   setValueLoading,
   visibleSets,
   type PrimeSet,
@@ -124,19 +122,18 @@ export function SetsTab() {
   useQueueSetPrices(sets.map((s) => (s.owned_parts > 0 ? "1" : "0")).join(""));
 
   const rows = useMemo(() => visibleSets(sets, filters, ctx), [sets, filters, ctx]);
-  const counts = useMemo(() => setGroupCounts(sets), [sets]);
+  const counts = useSetCounts();
   const [pageSize, setPageSize] = usePageSize("sets");
   const [cardScale, setCardScale] = useCardScale("sets");
   const [showImages, setShowImages] = useShowImages("sets");
   const pager = usePage(rows.length, pageSize, filters);
   const scroller = useScrollTopOn(pager.page);
-  const totals = useMemo(() => ducatTotals(sets), [sets]);
   const set = (patch: Partial<SetFilters>) => {
     setFilters({ ...filters, ...patch });
   };
   const building = (s: PrimeSet) =>
     crafting.some((c) => c.unique_name === s.parent.unique_name || s.parts.some((p) => p.unique_name === c.unique_name));
-  const withParts = counts.withParts[filters.group] ?? 0;
+  const withParts = counts.with_parts[filters.group] ?? 0;
   const total = counts.total[filters.group] ?? 0;
 
   return (
@@ -145,7 +142,7 @@ export function SetsTab() {
         <nav aria-label="Prime set categories" className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-e border-border p-2">
           <ul className="flex flex-col gap-0.5">
             {SET_GROUPS.map((g) => {
-              const owned = counts.withParts[g.id] ?? 0;
+              const owned = counts.with_parts[g.id] ?? 0;
               const all = counts.total[g.id] ?? 0;
               return (
                 <li key={g.id}>
@@ -165,13 +162,13 @@ export function SetsTab() {
             <div className="flex items-center justify-between gap-2">
               <dt>In owned parts</dt>
               <dd>
-                <DucatBadge value={totals.total} />
+                <DucatBadge value={counts.ducats} />
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">
               <dt>From dupes</dt>
               <dd>
-                <DucatBadge value={totals.dupes} />
+                <DucatBadge value={counts.spare_ducats} />
               </dd>
             </div>
           </dl>

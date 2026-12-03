@@ -36,7 +36,10 @@ mod trade_report;
 mod value;
 mod view;
 
-pub use crafting::{recipe, set_summaries, Recipe, RecipeNode, Relics, SetPart, SetSummary};
+pub use crafting::{
+    recipe, set_counts, set_group, set_summaries, Recipe, RecipeNode, Relics, SetCounts, SetPart,
+    SetSummary,
+};
 pub use needs::{Need, NodeStatus, PartStatus, TrackedStatus};
 
 pub use hexdesk_model::Fetched;

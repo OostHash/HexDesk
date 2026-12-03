@@ -2,12 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SET_FILTERS,
   DEFAULT_MOD_FILTERS,
-  ducatTotals,
   median48h,
   prefillPrice,
   matchSet,
-  setGroup,
-  setGroupCounts,
   setParts,
   sparkline,
   setValueLoading,
@@ -82,6 +79,8 @@ describe("prime sets", () => {
     has_spares: false,
     ducats: 0,
     spare_ducats: 0,
+    // As the backend groups these: Ash Prime builds a warframe, Aksomati Prime a secondary.
+    group: parent.unique_name === "/ash" ? "Warframes" : parent.unique_name === "/aks" ? "Secondary" : "other",
   });
   const sets: PrimeSet[] = [
     asSet("Ash Prime", item("/ash"), [item("/ash/bp"), { ...item("/ash/chassisbp"), ducats: 15 }, item("/ash/systemsbp")]),
@@ -186,7 +185,6 @@ describe("prime sets", () => {
   it("counts duplicates against the recipe (two barrels are not a dupe)", () => {
     const c = ctx({ "/aks/barrel": 2, "/ash/bp": 2 });
     expect(names(visible(sets, f({ dupes: true }), c))).toEqual(["Ash Prime"]);
-    expect(ducatTotals(owning(sets, c.quantities))).toEqual({ total: 2 * 45 + 2 * 45, dupes: 45 });
   });
 
   it("filters on the built item, parts, complete sets and vault status", () => {
@@ -215,14 +213,9 @@ describe("prime sets", () => {
     expect(activeSetFilterCount(ducats)).toBe(1);
   });
 
-  it("groups sets by the built item's category, else Other", () => {
-    expect(setGroup(ashSet())).toBe("Warframes");
-    const collar = { unique_name: "/kavasa", name: "Kavasa Prime Kubrow Collar", category: "Skins" };
-    expect(setGroup(asSet("Kavasa Prime Kubrow Collar", collar, []))).toBe("other");
+  it("filters on the set's navigator group", () => {
     expect(names(visible(sets, f({ group: "Secondary" }), ctx({})))).toEqual(["Aksomati Prime"]);
-    const counts = setGroupCounts(owning(sets, { "/ash/bp": 1 }));
-    expect(counts.total).toEqual({ all: 2, Warframes: 1, Secondary: 1 });
-    expect(counts.withParts).toEqual({ all: 1, Warframes: 1 });
+    expect(names(visible(sets, f({ group: "other" }), ctx({})))).toEqual([]);
   });
 
   it("sorts by best value, set price, ducats and name", () => {
