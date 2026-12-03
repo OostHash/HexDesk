@@ -276,6 +276,16 @@ pub fn prime_set_prefix(name: &str) -> Option<String> {
     Some(name[..pos + 5].to_string()) // 5 = "prime".len()
 }
 
+/// Riven mods: the game keeps every riven type under this path.
+pub fn is_riven(unique_name: &str) -> bool {
+    unique_name.contains("/Upgrades/Mods/Randomized/")
+}
+
+/// A veiled riven placeholder in the catalogue (".../Randomized/Raw...").
+pub fn is_veiled_riven(unique_name: &str) -> bool {
+    is_riven(unique_name) && unique_name.contains("/Randomized/Raw")
+}
+
 /// WFCD marks all Amp components as `masterable: false`, but Prisms (barrels)
 /// DO grant mastery XP. Path-based overrides run first so they beat WFCD's value.
 pub fn resolve_masterable(wfcd: Option<bool>, path: &str) -> Option<bool> {

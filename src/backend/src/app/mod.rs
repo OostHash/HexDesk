@@ -50,6 +50,7 @@ pub(crate) fn run() {
             commands::items::get_item_summaries,
             commands::items::get_listed_items,
             commands::items::get_inventory_counts,
+            commands::items::get_mod_group_counts,
             commands::items::get_relic_sources,
             commands::items::get_card_meta,
             commands::items::get_items_by_paths,

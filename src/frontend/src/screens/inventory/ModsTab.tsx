@@ -2,13 +2,13 @@ import { PackageOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useImageBaseUrl } from "../../api/catalog";
 import { prioritisePrice, useLivePrices, useQueuePrices } from "../../api/market";
-import { DEFAULT_MOD_FILTERS, modGroupCounts, modPresetCodec, priceOf, visibleMods, type ModFilters } from "../../domain/market";
+import { DEFAULT_MOD_FILTERS, modPresetCodec, priceOf, visibleMods, type ModFilters } from "../../domain/market";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
 import { cardSubline, limitRows, MOD_GROUPS, modDisplayName, rankRows } from "../../domain/items";
-import { summariesOf, useCardMeta, useInventoryCounts, useItemSummaries } from "../../api/items";
+import { summariesOf, useCardMeta, useInventoryCounts, useItemSummaries, useModGroupCounts } from "../../api/items";
 import { useOwnedRivens } from "../../api/rivens";
-import { ownRivenCards, rivenGroupCount, rivenRows, visibleRivens, type RivenEntry } from "../../domain/rivenCards";
+import { ownRivenCards, rivenRows, visibleRivens, type RivenEntry } from "../../domain/rivenCards";
 import type { OwnedRivens } from "../../domain/rivens";
 import type { CatalogItem } from "../../domain/relics";
 import { openRiven } from "../../state/navigation";
@@ -16,7 +16,7 @@ import { useSaveSettings, useSettings } from "../../api/settings";
 import { openItemInfo } from "../../state/itemInfo";
 import { ItemCard } from "./ItemCard";
 import { ModFiltersPopover } from "./ModFiltersPopover";
-import { type ItemSummary } from "../../domain/inventory";
+import { type ItemSummary, type ModGroupCounts } from "../../domain/inventory";
 import { matchMod } from "../../domain/modSearch";
 import { Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
 import { SearchInput, Select } from "../../primitives/forms";
@@ -28,7 +28,7 @@ import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/Pag
 import { fmt } from "../../patterns/MarketBadges";
 import type { MarketTarget } from "../../domain/market";
 
-const NO_RIVENS: OwnedRivens = { rivens: [], veiled: {} };
+const NO_RIVENS: OwnedRivens = { rivens: [], veiled: {}, counts: { owned: 0, total: 0 } };
 
 const SECTION_LABEL = { all: "All mods and arcanes", mods: "Mods", arcanes: "Arcanes" } as const;
 
@@ -94,11 +94,15 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
     [isRivens, all, rivenCards, veiled, filters, rivenCtx, prices, cardMeta],
   );
   const ranks = useInventoryCounts().ranks;
-  const counts = useMemo((): { owned: Record<string, number>; total: Record<string, number> } => {
-    const out = modGroupCounts(all, cardMeta);
-    const rivens = rivenGroupCount(visibleRivens(all, rivenCards, veiled, { ...DEFAULT_MOD_FILTERS, group: RIVEN_GROUP }, rivenCtx));
-    return { owned: { ...out.owned, [RIVEN_GROUP]: rivens.owned }, total: { ...out.total, [RIVEN_GROUP]: rivens.total } };
-  }, [all, cardMeta, rivenCards, veiled, rivenCtx]);
+  const modCounts = useModGroupCounts();
+  const rivenCounts = (ownedRivens.data ?? NO_RIVENS).counts;
+  const counts = useMemo(
+    (): ModGroupCounts => ({
+      owned: { ...modCounts.owned, [RIVEN_GROUP]: rivenCounts.owned },
+      total: { ...modCounts.total, [RIVEN_GROUP]: rivenCounts.total },
+    }),
+    [modCounts, rivenCounts],
+  );
   const ownedCount = counts.owned[filters.group] ?? 0;
   const totalCount = counts.total[filters.group] ?? 0;
   const pageCount = Math.ceil(rows.length / pageSize);

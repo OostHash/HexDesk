@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use hexdesk_catalogue::rules::prime_set_prefix;
 use hexdesk_catalogue::CatalogItem;
-use hexdesk_data::{Copies, Holdings, InventoryCounts, ItemSummary, ItemView};
+use hexdesk_data::{Copies, Holdings, InventoryCounts, ItemSummary, ItemView, ModGroupCounts};
 use hexdesk_items::CardMeta;
 use hexdesk_market::entries;
 use hexdesk_model::ItemId;
@@ -153,6 +153,15 @@ pub(crate) fn get_inventory_counts(state: State<'_, AppState>) -> InventoryCount
 
 fn all_summaries(state: &AppState) -> Vec<ItemSummary> {
     hexdesk_data::item_summaries(listed_items(state), &holdings(state), &market_slugs(state))
+}
+
+/// Owned and total items per Mods & Arcanes navigator entry.
+#[tauri::command]
+pub(crate) fn get_mod_group_counts(state: State<'_, AppState>) -> ModGroupCounts {
+    hexdesk_data::mod_group_counts(
+        &all_summaries(&state),
+        &state.catalogue.current().details.card_metas(),
+    )
 }
 
 /// Every craftable item with what the player owns of it.

@@ -229,6 +229,8 @@ export const OWNED_RIVENS: OwnedRivens = {
   veiled: {
     "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod": 3,
   },
+  // Three revealed or unlocked cards, and the Rifle and Shotgun placeholders of the market fixture, one of them owned.
+  counts: { owned: 4, total: 5 },
 };
 
 export const rivenFixtures = {
@@ -261,6 +263,9 @@ export const rivenFixtures = {
       return null;
     },
   } satisfies Fixture<null, { id: string; label: string }>,
-  get_rivens: { default: () => OWNED_RIVENS, empty: () => ({ rivens: [], veiled: {} }) } satisfies Fixture<OwnedRivens>,
+  get_rivens: {
+    default: () => OWNED_RIVENS,
+    empty: () => ({ rivens: [], veiled: {}, counts: { owned: 0, total: 0 } }),
+  } satisfies Fixture<OwnedRivens>,
   wfm_create_riven_auction: { alwaysDefault: true, default: () => ({ id: "auction-new" }) } satisfies Fixture<unknown, { params: unknown }>,
 };

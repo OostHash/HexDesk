@@ -1,7 +1,7 @@
 import { decodeFields, isBool, isString, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
 import type { ItemSummary, ModRankFilter } from "./inventory.ts";
 import { matchMod } from "./modSearch.ts";
-import { inModGroup, isExilusMod, isIncomplete, modDisplayName, modGroups, type CardMeta } from "./items.ts";
+import { inModGroup, isExilusMod, isIncomplete, modDisplayName, type CardMeta } from "./items.ts";
 import type { CatalogItem } from "./relics.ts";
 import { matchesTerms, splitSearchTerms } from "./relics.ts";
 
@@ -427,24 +427,6 @@ export const activeModFilterCount = (f: ModFilters) => f.rarity.length + f.polar
 
 /** A mod or arcane the Mods & Arcanes screen lists. */
 export const isModOrArcane = (i: CatalogItem) => i.category === "Mods" || i.category === "Arcanes";
-
-/** Owned and total items per navigator entry of Mods & Arcanes. */
-export function modGroupCounts(
-  catalog: readonly ItemSummary[],
-  meta: Readonly<Record<string, CardMeta>>,
-): { owned: Record<string, number>; total: Record<string, number> } {
-  const owned: Record<string, number> = {};
-  const total: Record<string, number> = {};
-  for (const i of catalog) {
-    if (!isModOrArcane(i)) continue;
-    const has = i.owned > 0;
-    for (const key of modGroups(i, meta[i.unique_name])) {
-      total[key] = (total[key] ?? 0) + 1;
-      if (has) owned[key] = (owned[key] ?? 0) + 1;
-    }
-  }
-  return { owned, total };
-}
 
 export function visibleMods(
   catalog: readonly ItemSummary[],

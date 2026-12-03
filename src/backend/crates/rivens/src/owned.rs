@@ -119,6 +119,15 @@ pub struct RivenView {
     pub veiled_slug: Option<&'static str>,
 }
 
+/// How many rivens the Rivens navigator entry shows and how many you own.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct RivenCounts {
+    /// Revealed and unlocked cards, plus veiled types you have.
+    pub owned: u32,
+    /// Every riven card and veiled placeholder the entry lists.
+    pub total: u32,
+}
+
 /// The rivens the player owns, and how many unrevealed rivens of each type.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct OwnedRivens {
@@ -126,6 +135,30 @@ pub struct OwnedRivens {
     pub rivens: Vec<RivenView>,
     /// Unrevealed rivens per riven type.
     pub veiled: HashMap<String, u32>,
+    /// The Rivens navigator entry, once the catalogue placeholders are known.
+    pub counts: RivenCounts,
+}
+
+impl OwnedRivens {
+    /// The Rivens navigator entry: your revealed and unlocked cards, plus the
+    /// veiled `placeholders` in the catalogue, with how many of each you have.
+    pub fn counts_for<'a>(&self, placeholders: impl IntoIterator<Item = &'a str>) -> RivenCounts {
+        let cards = self
+            .rivens
+            .iter()
+            .filter(|r| r.stage != RivenStage::Unrevealed)
+            .count() as u32;
+        let (owned, total) = placeholders
+            .into_iter()
+            .fold((0u32, 0u32), |(owned, total), name| {
+                let has = self.veiled.get(name).copied().unwrap_or(0) > 0;
+                (owned + u32::from(has), total + 1)
+            });
+        RivenCounts {
+            owned: cards + owned,
+            total: cards + total,
+        }
+    }
 }
 
 /// The weapon class a riven type is for.
@@ -181,7 +214,18 @@ pub fn owned_rivens(list: Vec<OwnedRiven>) -> OwnedRivens {
             rivens.push(riven_view(riven));
         }
     }
-    OwnedRivens { rivens, veiled }
+    let cards = rivens
+        .iter()
+        .filter(|r| r.stage != RivenStage::Unrevealed)
+        .count() as u32;
+    OwnedRivens {
+        rivens,
+        veiled,
+        counts: RivenCounts {
+            owned: cards,
+            total: cards,
+        },
+    }
 }
 
 fn riven_view(r: &OwnedRiven) -> RivenView {
@@ -907,6 +951,31 @@ mod tests {
         assert_eq!(
             owned.veiled["/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare"],
             6
+        );
+    }
+
+    #[test]
+    fn counts_cover_cards_and_owned_veiled_placeholders() {
+        let unlocked = soma();
+        let mut revealed = soma();
+        revealed.stage = RivenStage::Revealed;
+        revealed.weapon = None;
+        let rifle = "/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare";
+        let pistol = "/Lotus/Upgrades/Mods/Randomized/RawPistolRandomMod";
+        let shotgun = "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod";
+        let mut veiled_rifle = soma();
+        veiled_rifle.stage = RivenStage::Unrevealed;
+        veiled_rifle.weapon = None;
+        veiled_rifle.count = 3;
+        let mut veiled_pistol = soma();
+        veiled_pistol.item_type = pistol.into();
+        veiled_pistol.stage = RivenStage::Unrevealed;
+        veiled_pistol.weapon = None;
+        let owned = owned_rivens(vec![unlocked, revealed, veiled_rifle, veiled_pistol]);
+
+        assert_eq!(
+            owned.counts_for([rifle, pistol, shotgun]),
+            RivenCounts { owned: 4, total: 5 }
         );
     }
 

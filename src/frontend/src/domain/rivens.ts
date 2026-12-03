@@ -47,7 +47,10 @@ export type RivenView = {
 };
 
 /** The rivens the player owns (get_rivens), unlocked first, and how many unrevealed rivens of each type. */
-export type OwnedRivens = { rivens: RivenView[]; veiled: Record<string, number> };
+/** How many rivens the Rivens entry of Mods & Arcanes lists and how many you own. */
+export type RivenCounts = { owned: number; total: number };
+
+export type OwnedRivens = { rivens: RivenView[]; veiled: Record<string, number>; counts: RivenCounts };
 
 export type RivenAlternative = { label: string; matched: string[]; missing: string[]; score: number; verdict: string };
 export type RivenAnalysis = {

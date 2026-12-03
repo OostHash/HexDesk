@@ -13,7 +13,6 @@ import {
   setValueLoading,
   summarizeSet,
   visibleMods,
-  modGroupCounts,
   activeModFilterCount,
   activeSetFilterCount,
   visibleSets,
@@ -316,15 +315,12 @@ describe("mods", () => {
     expect(activeModFilterCount({ ...DEFAULT_MOD_FILTERS, rarity: ["Rare"], ranks: [10, "unranked"] })).toBe(3);
   });
 
-  it("lists rivens in their own group and counts each navigator group", () => {
+  it("lists rivens in their own group", () => {
     const riven = { unique_name: "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod", name: "Rifle Riven Mod", category: "Mods" };
     const withRiven = [...summaries, summarize(riven)];
     const names = (group: string) => visibleMods(withRiven, { ...DEFAULT_MOD_FILTERS, group }, ctx).map((i) => i.name);
     expect(names("mod-riven")).toEqual(["Rifle Riven Mod"]);
     expect(names("mod-primary")).toEqual(["Serration"]);
-    const counts = modGroupCounts(withRiven, ctx.meta);
-    expect(counts.total).toEqual({ all: 3, mods: 2, "mod-primary": 1, "mod-riven": 1, arcanes: 1, "arcane-warframe": 1 });
-    expect(counts.owned).toEqual({ all: 1, mods: 1, "mod-primary": 1 });
   });
 });
 

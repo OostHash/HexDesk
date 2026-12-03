@@ -130,6 +130,12 @@ export type InventoryCounts = {
   ranks: readonly number[];
 };
 
+/** Owned and total items per Mods & Arcanes navigator entry (get_mod_group_counts); an entry without items is absent. */
+export type ModGroupCounts = {
+  owned: Readonly<Record<string, number>>;
+  total: Readonly<Record<string, number>>;
+};
+
 /** How an item changed within the "Changed recently" window (get_recent_changes). */
 export type RecentChange = { delta: number; last_changed: number };
 

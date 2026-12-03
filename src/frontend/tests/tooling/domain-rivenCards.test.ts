@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MOD_FILTERS, type ModFilters } from "../../src/domain/market.ts";
-import { ownRivenCards, rivenGroupCount, rivenRows, visibleRivens, type RivenEntry } from "../../src/domain/rivenCards.ts";
+import { ownRivenCards, rivenRows, visibleRivens, type RivenEntry } from "../../src/domain/rivenCards.ts";
 import type { CatalogItem } from "../../src/domain/relics.ts";
 import type { OwnedRivens, RivenView } from "../../src/domain/rivens.ts";
 
@@ -39,6 +39,7 @@ const OWNED: OwnedRivens = {
     riven({ item_type: `${BASE}RawShotgunRandomMod`, category: "Shotgun", name: "Shotgun Riven Mod", stage: "unrevealed", count: 3 }),
   ],
   veiled: { [`${BASE}RawShotgunRandomMod`]: 3 },
+  counts: { owned: 4, total: 5 },
 };
 
 const CATALOG: CatalogItem[] = [
@@ -78,7 +79,6 @@ describe("riven cards", () => {
       "Soma Acri-visitis",
       "Unknown Crita-tis",
     ]);
-    expect(rivenGroupCount(visibleRivens(CATALOG, cards, veiled, f({}), ctx))).toEqual({ owned: 4, total: 5 });
   });
 
   it("applies owned, incomplete, rank, polarity and search", () => {

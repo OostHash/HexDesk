@@ -25,6 +25,7 @@ import { debugFixtures } from "./debug";
 import { currentMockSettings, loadSettings, ocrModelStatus, redownloadOcrModels, removeOcrModels, saveSettings, setOcrModels } from "./settings";
 import { worldstate } from "./worldstate";
 import { watchesFrom, type WatchedFissure } from "../../domain/fissures";
+import { modGroups } from "../../domain/items";
 import type { FissureVariant, WsFissure, WsStorm } from "../../domain/worldstate.types";
 import {
   REFINEMENTS,
@@ -110,6 +111,21 @@ function inventoryCounts() {
     for (const [rank, count] of Object.entries(item.copies?.by_rank ?? {})) if (Number(rank) > 0 && count > 0) ranks.add(Number(rank));
   }
   return { owned, total, ranks: [...ranks].sort((a, b) => a - b) };
+}
+
+/** The backend counts the Mods & Arcanes groups; here the summaries do, with the frontend's group rule. */
+function modGroupCounts() {
+  const owned: Record<string, number> = {};
+  const total: Record<string, number> = {};
+  const meta = cardMeta.default(undefined);
+  for (const item of itemSummaries()) {
+    if (item.category !== "Mods" && item.category !== "Arcanes") continue;
+    for (const group of modGroups(item, meta[item.unique_name])) {
+      total[group] = (total[group] ?? 0) + 1;
+      if (item.owned > 0) owned[group] = (owned[group] ?? 0) + 1;
+    }
+  }
+  return { owned, total };
 }
 
 function summarize<T extends CatalogItem>(items: readonly T[]): Array<T & ItemSummary> {
@@ -471,6 +487,7 @@ export const fixtures: Fixtures = {
   get_item_summaries: { default: () => itemSummaries(), empty: () => [] },
   get_listed_items: { default: () => listedItemSummaries(), empty: () => [] },
   get_inventory_counts: { default: () => inventoryCounts(), empty: () => ({ owned: { all: 0 }, total: { all: 0 }, ranks: [] }) },
+  get_mod_group_counts: { default: () => modGroupCounts(), empty: () => ({ owned: {}, total: {} }) },
   get_item_view: {
     default: ({ uniqueName }) => itemView(uniqueName),
     empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [], usedIn: [] }),

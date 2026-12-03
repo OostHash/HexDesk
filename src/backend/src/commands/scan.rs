@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 use std::sync::atomic::Ordering;
 
+use hexdesk_catalogue::rules::is_veiled_riven;
 use hexdesk_persist::load_player_state;
 use tauri::State;
 
@@ -51,12 +52,22 @@ pub(crate) async fn get_rivens(
             .iter()
             .map(|i| (i.unique_name.as_str(), i.name.as_str()))
             .collect();
+        let veiled_placeholders: Vec<&str> = catalogue
+            .list
+            .iter()
+            .filter(|i| {
+                matches!(i.category.as_str(), "Mods" | "Arcanes") && is_veiled_riven(&i.unique_name)
+            })
+            .map(|i| i.unique_name.as_str())
+            .collect();
         let rivens = load_player_state(&path)
             .rivens
             .into_iter()
             .map(|r| owned_riven(r, &names, &catalogue.weapon_dispositions))
             .collect();
-        hexdesk_rivens::owned_rivens(rivens)
+        let mut owned = hexdesk_rivens::owned_rivens(rivens);
+        owned.counts = owned.counts_for(veiled_placeholders);
+        owned
     })
     .await
     .map_err(|error| error.to_string())

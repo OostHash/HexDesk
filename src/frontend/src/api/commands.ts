@@ -4,7 +4,7 @@ import type { FoundryItem, Recipe } from "../domain/foundry";
 import type { CacheStatuses } from "../domain/cache";
 import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
-import type { ChangeEntry, InventoryCounts, ItemSummary, RecentChange } from "../domain/inventory";
+import type { ChangeEntry, InventoryCounts, ItemSummary, ModGroupCounts, RecentChange } from "../domain/inventory";
 import type { CardMeta, ItemView } from "../domain/items";
 import type { MarketEntry, PrimeSet, SetValue, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
 import type { SellFromTable } from "../domain/inventory";
@@ -57,6 +57,8 @@ export interface CommandMap {
   get_listed_items: { args: undefined; result: ItemSummary[] };
   /** Owned and total listed items per category, and the ranks owned mods have. */
   get_inventory_counts: { args: undefined; result: InventoryCounts };
+  /** Owned and total items per Mods & Arcanes navigator entry; the Rivens entry comes from get_rivens. */
+  get_mod_group_counts: { args: undefined; result: ModGroupCounts };
   get_relic_sources: { args: { uniqueNames: string[] }; result: Record<string, RelicSource[]> };
   /** Raw drop tables JSON; force re-downloads. */
   get_relics: { args: undefined; result: RelicDrop[] };

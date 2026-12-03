@@ -2,8 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use hexdesk_catalogue::rules::mastery_cap;
+use hexdesk_catalogue::rules::{is_riven, mastery_cap};
 use hexdesk_catalogue::CatalogItem;
+use hexdesk_items::CardMeta;
 use serde::Serialize;
 
 use crate::{Copies, Holdings};
@@ -140,6 +141,107 @@ pub fn inventory_counts(items: &[ItemSummary]) -> InventoryCounts {
         total,
         ranks: ranks.into_iter().collect(),
     }
+}
+
+/// Owned and total items per Mods & Arcanes navigator entry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ModGroupCounts {
+    /// Owned items per group id; absent when the group has no items.
+    pub owned: BTreeMap<String, u32>,
+    /// Items per group id; absent when the group has no items.
+    pub total: BTreeMap<String, u32>,
+}
+
+/// WFCD's mod and arcane types to the navigator's group ids.
+const MOD_TYPE_GROUP: &[(&str, &str)] = &[
+    ("Warframe Mod", "mod-warframe"),
+    ("Primary Mod", "mod-primary"),
+    ("Shotgun Mod", "mod-primary"),
+    ("Secondary Mod", "mod-secondary"),
+    ("Melee Mod", "mod-melee"),
+    ("Stance Mod", "mod-stance"),
+    ("Companion Mod", "mod-companion"),
+    ("Archwing Mod", "mod-archwing"),
+    ("Arch-Gun Mod", "mod-archgun"),
+    ("Arch-Melee Mod", "mod-archmelee"),
+    ("Necramech Mod", "mod-necramech"),
+    ("Parazon Mod", "mod-parazon"),
+    ("K-Drive Mod", "mod-kdrive"),
+    ("Plexus Mod", "mod-railjack"),
+    ("Railjack Mod", "mod-railjack"),
+    ("Warframe Arcane", "arcane-warframe"),
+    ("Primary Arcane", "arcane-weapon"),
+    ("Secondary Arcane", "arcane-weapon"),
+    ("Melee Arcane", "arcane-weapon"),
+    ("Shotgun Arcane", "arcane-weapon"),
+    ("Bow Arcane", "arcane-weapon"),
+    ("Zaw Arcane", "arcane-weapon"),
+    ("Kitgun Arcane", "arcane-weapon"),
+    ("Operator Arcane", "arcane-operator"),
+    ("Amp Arcane", "arcane-operator"),
+];
+
+/// The navigator entry of a mod or arcane's type; an unknown type is "Other"
+/// of its kind. Auras are warframe mods in WFCD but keep their own entry.
+fn mod_group(category: &str, unique_name: &str, meta: Option<&CardMeta>) -> &'static str {
+    if is_riven(unique_name) {
+        return "mod-riven";
+    }
+    if unique_name.contains("/Upgrades/Mods/Aura/") {
+        return "mod-aura";
+    }
+    if let Some(meta) = meta {
+        if let Some((_, group)) = MOD_TYPE_GROUP
+            .iter()
+            .find(|(name, _)| *name == meta.type_name.as_str())
+        {
+            return group;
+        }
+    }
+    if category == "Arcanes" {
+        "arcane-other"
+    } else {
+        "mod-other"
+    }
+}
+
+/// Every navigator entry an item is in: "all", its kind, its type, and Exilus
+/// where it fits.
+fn mod_groups(item: &CatalogItem, meta: Option<&CardMeta>) -> Vec<&'static str> {
+    let mut groups = vec![
+        "all",
+        if item.category == "Arcanes" {
+            "arcanes"
+        } else {
+            "mods"
+        },
+        mod_group(&item.category, &item.unique_name, meta),
+    ];
+    if item.category == "Mods" && matches!(meta, Some(m) if m.utility || m.exilus) {
+        groups.push("mod-exilus");
+    }
+    groups
+}
+
+/// Owned and total items per Mods & Arcanes navigator entry. The Rivens entry
+/// here counts the catalogue's riven items; the app shows the owned rivens'
+/// count from `hexdesk_rivens::OwnedRivens` instead.
+pub fn mod_group_counts(items: &[ItemSummary], meta: &HashMap<String, CardMeta>) -> ModGroupCounts {
+    let mut owned = BTreeMap::new();
+    let mut total = BTreeMap::new();
+    for item in items {
+        if !matches!(item.item.category.as_str(), "Mods" | "Arcanes") {
+            continue;
+        }
+        let has = item.owned > 0;
+        for group in mod_groups(&item.item, meta.get(&item.item.unique_name)) {
+            *total.entry(group.to_string()).or_insert(0u32) += 1;
+            if has {
+                *owned.entry(group.to_string()).or_insert(0u32) += 1;
+            }
+        }
+    }
+    ModGroupCounts { owned, total }
 }
 
 #[cfg(test)]
@@ -295,5 +397,93 @@ mod tests {
         assert_eq!(counts.owned["Mods"], 1);
         assert_eq!(counts.ranks, [10], "rank 0 is not offered as a filter");
         assert_eq!(inventory_counts(&[]).total["all"], 0);
+    }
+
+    #[test]
+    fn mod_group_counts_group_mods_arcanes_and_exilus() {
+        let warframe = named("/wf", "Vitality", "Mods");
+        let primary = named("/primary", "Serration", "Mods");
+        let aura = named(
+            "/Lotus/Upgrades/Mods/Aura/GrowingPower",
+            "Growing Power",
+            "Mods",
+        );
+        let exilus = named("/exilus", "Handspring", "Mods");
+        let arcane = named("/arcane", "Arcane Energize", "Arcanes");
+        let riven = named(
+            "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod",
+            "Rifle Riven Mod",
+            "Mods",
+        );
+        let resource = named("/ferrite", "Ferrite", "Resources");
+        let holdings = Holdings {
+            quantities: HashMap::from([
+                (warframe.unique_name.clone(), 1),
+                (primary.unique_name.clone(), 1),
+                (aura.unique_name.clone(), 1),
+                (arcane.unique_name.clone(), 1),
+                (resource.unique_name.clone(), 1),
+            ]),
+            ..Holdings::default()
+        };
+        let meta = HashMap::from([
+            (
+                warframe.unique_name.clone(),
+                CardMeta {
+                    type_name: "Warframe Mod".into(),
+                    ..CardMeta::default()
+                },
+            ),
+            (
+                primary.unique_name.clone(),
+                CardMeta {
+                    type_name: "Primary Mod".into(),
+                    ..CardMeta::default()
+                },
+            ),
+            (
+                aura.unique_name.clone(),
+                CardMeta {
+                    type_name: "Warframe Mod".into(),
+                    ..CardMeta::default()
+                },
+            ),
+            (
+                exilus.unique_name.clone(),
+                CardMeta {
+                    type_name: "Warframe Mod".into(),
+                    utility: true,
+                    ..CardMeta::default()
+                },
+            ),
+            (
+                arcane.unique_name.clone(),
+                CardMeta {
+                    type_name: "Warframe Arcane".into(),
+                    ..CardMeta::default()
+                },
+            ),
+        ]);
+        let items: Vec<ItemSummary> = [warframe, primary, aura, exilus, arcane, riven, resource]
+            .into_iter()
+            .map(|item| summarize(item, &holdings, &HashMap::new()))
+            .collect();
+
+        let counts = mod_group_counts(&items, &meta);
+        assert_eq!(counts.total["all"], 6);
+        assert_eq!(counts.owned["all"], 4);
+        assert_eq!(counts.total["mods"], 5);
+        assert_eq!(counts.owned["mods"], 3);
+        assert_eq!(counts.total["arcanes"], 1);
+        assert_eq!(counts.owned["arcanes"], 1);
+        assert_eq!(counts.total["mod-warframe"], 2);
+        assert_eq!(counts.owned["mod-warframe"], 1);
+        assert_eq!(counts.total["mod-primary"], 1);
+        assert_eq!(counts.total["mod-aura"], 1);
+        assert_eq!(counts.total["mod-exilus"], 1);
+        assert_eq!(counts.owned.get("mod-exilus").copied().unwrap_or(0), 0);
+        assert_eq!(counts.total["arcane-warframe"], 1);
+        assert_eq!(counts.total["mod-riven"], 1);
+        assert_eq!(counts.owned.get("mod-riven").copied().unwrap_or(0), 0);
     }
 }

@@ -22,6 +22,6 @@ pub use analysis::{analyze, AlternativeResult, RivenAnalysis};
 pub use database::{check_tabs, Database, TabsError};
 pub use owned::{
     challenge_text, owned_rivens, riven_category, riven_weapon_slug, OwnedRiven, OwnedRivens,
-    RawStat, RivenStage, RivenView, StatView, WfmAttribute,
+    RawStat, RivenCounts, RivenStage, RivenView, StatView, WfmAttribute,
 };
 pub use parse::{parse_tab, RivenEntry};

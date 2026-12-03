@@ -114,8 +114,3 @@ export function visibleRivens(
     return byName(a, b);
   });
 }
-
-/** Owned and total for the Rivens entry of the navigator. */
-export function rivenGroupCount(entries: readonly RivenEntry[]): { owned: number; total: number } {
-  return { owned: entries.filter((e) => countOf(e) > 0).length, total: entries.length };
-}
