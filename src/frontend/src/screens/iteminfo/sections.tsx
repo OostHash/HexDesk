@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import {
+  craftingOf,
   dropsOf,
   formatChance,
   formatDrain,
@@ -15,6 +16,7 @@ import {
   type Drop,
   type FrameDetails,
   type ModDetails,
+  type UseView,
   type WeaponDetails,
 } from "../../domain/items";
 import { REFINEMENT_LABEL, REFINEMENTS, type RelicSource } from "../../domain/relics";
@@ -82,6 +84,26 @@ const keyFacts: InfoSection = {
           ["Aura", details.kind === "frame" ? polarityList(details.aura) : null],
           ["Polarities", polarityList(details.polarities)],
           ["Exilus polarity", details.kind === "weapon" ? maybe(details.exilus_polarity, polarityName) : null],
+        ]}
+      />
+    );
+  },
+};
+
+/** What a plain item is and where to find it. */
+const itemFacts: InfoSection = {
+  id: "item-facts",
+  title: "Overview",
+  tab: "info",
+  wide: true,
+  appliesTo: ({ details }) => details?.kind === "item" && (details.type_name !== "" || details.location !== null),
+  render: ({ details }) => {
+    if (details?.kind !== "item") return null;
+    return (
+      <FactList
+        rows={[
+          ["Type", details.type_name || null],
+          ["Location", details.location],
         ]}
       />
     );
@@ -208,8 +230,8 @@ const about: InfoSection = {
   title: "About",
   tab: "info",
   wide: true,
-  appliesTo: ({ details }) => isGear(details) && details.description !== null,
-  render: ({ details }) => (isGear(details) ? <InfoText>{details.description}</InfoText> : null),
+  appliesTo: ({ details }) => (isGear(details) || details?.kind === "item") && details.description !== null,
+  render: ({ details }) => (isGear(details) || details?.kind === "item" ? <InfoText>{details.description}</InfoText> : null),
 };
 
 const abilities: InfoSection = {
@@ -292,13 +314,45 @@ const crafting: InfoSection = {
   title: "Crafting",
   tab: "info",
   wide: true,
-  appliesTo: ({ details }) => isGear(details) && details.crafting !== null,
-  render: ({ details, components }) =>
-    isGear(details) && details.crafting ? <CraftingTable crafting={details.crafting} components={components} /> : null,
+  appliesTo: ({ details }) => craftingOf(details) !== null,
+  render: ({ details, components }) => {
+    const recipe = craftingOf(details);
+    return recipe ? <CraftingTable crafting={recipe} components={components} /> : null;
+  },
 };
 
 /** Tall lists scroll inside the table, so the window keeps its header and tabs. */
 const LIST_TABLE = "max-h-[60vh]";
+
+const useColumns: Array<TableColumn<UseView>> = [
+  {
+    id: "name",
+    header: "Item",
+    sortValue: (u) => u.name,
+    cell: (u) => (
+      <button
+        type="button"
+        onClick={() => {
+          openItemInfo({ uniqueName: u.uniqueName, name: u.name, imageName: u.imageName, category: u.category });
+        }}
+        className="rounded-sm text-start hover:text-accent hover:underline"
+      >
+        {u.name}
+      </button>
+    ),
+  },
+  { id: "category", header: "Category", width: "md", sortValue: (u) => u.category, cell: (u) => u.category },
+  { id: "count", header: "Needed", width: "sm", align: "end", sortValue: (u) => u.count, cell: (u) => fmt(u.count) },
+];
+
+const usedIn: InfoSection = {
+  id: "used-in",
+  title: "Used in",
+  tab: "info",
+  wide: true,
+  appliesTo: ({ usedIn }) => usedIn.length > 0,
+  render: ({ usedIn }) => <Table label="Used in" columns={useColumns} data={usedIn} getRowId={(u) => u.uniqueName} className={LIST_TABLE} />,
+};
 
 const dropColumns: Array<TableColumn<Drop & { key: string }>> = [
   {
@@ -378,6 +432,7 @@ const relics: InfoSection = {
 export const SECTIONS: readonly InfoSection[] = [
   overview,
   keyFacts,
+  itemFacts,
   rankStats,
   weaponStats,
   bodyStats,
@@ -386,6 +441,7 @@ export const SECTIONS: readonly InfoSection[] = [
   about,
   abilities,
   crafting,
+  usedIn,
   relics,
   drops,
 ];

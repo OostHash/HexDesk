@@ -83,6 +83,16 @@ export type ComponentView = {
   owned: number;
 };
 
+/** An item that takes another item to craft. */
+export type UseView = {
+  uniqueName: string;
+  name: string;
+  imageName: string | null;
+  category: string;
+  /** How many one build takes, its parts included. */
+  count: number;
+};
+
 /** One item as the item window shows it, composed by the backend. */
 export type ItemView = {
   uniqueName: string;
@@ -95,6 +105,8 @@ export type ItemView = {
   relics: RelicSource[];
   /** What crafting the item takes, with how many of each are owned. */
   components: ComponentView[];
+  /** What the item is used to craft, by name. */
+  usedIn: UseView[];
 };
 
 export type Crafting = {
@@ -184,8 +196,23 @@ export type CompanionDetails = {
   wiki_url: string | null;
 };
 
+/** Any other item, such as a resource or a fish. */
+export type PlainDetails = {
+  kind: "item";
+  unique_name: string;
+  name: string;
+  /** "Resource", "Fish", "Railjack Turret", ... */
+  type_name: string;
+  description: string | null;
+  /** Where to find it, as the game's description says. */
+  location: string | null;
+  drops: Drop[];
+  crafting: Crafting | null;
+  wiki_url: string | null;
+};
+
 /** Details of one item (in get_item_view); null for items without details. */
-export type ItemDetails = ModDetails | ArcaneDetails | WeaponDetails | FrameDetails | CompanionDetails;
+export type ItemDetails = ModDetails | ArcaneDetails | WeaponDetails | FrameDetails | CompanionDetails | PlainDetails;
 
 /** Mods and arcanes: the items with ranks, rarity and drop tables. */
 export const isRanked = (d: ItemDetails | null): d is ModDetails | ArcaneDetails => d?.kind === "mod" || d?.kind === "arcane";
@@ -194,7 +221,13 @@ export const isRanked = (d: ItemDetails | null): d is ModDetails | ArcaneDetails
 export const maxRankOf = (d: ItemDetails | null): number => (isRanked(d) ? d.max_rank : 0);
 
 /** Where the item drops; empty for items without a drop table. */
-export const dropsOf = (d: ItemDetails | null): readonly Drop[] => (isRanked(d) ? d.drops : []);
+export const dropsOf = (d: ItemDetails | null): readonly Drop[] => (isRanked(d) || d?.kind === "item" ? d.drops : []);
+
+/** What crafting the item takes; null for mods, arcanes and items without a blueprint. */
+export const craftingOf = (d: ItemDetails | null): Crafting | null => (d === null || isRanked(d) ? null : d.crafting);
+
+/** False when the details say the item cannot be traded; plain items do not say. */
+export const isTradable = (d: ItemDetails | null): boolean => d === null || d.kind === "item" || d.tradable;
 
 /** A fraction as a percentage: 0.3 is "30%", 0.125 is "12.5%". */
 export function formatPercent(fraction: number): string {

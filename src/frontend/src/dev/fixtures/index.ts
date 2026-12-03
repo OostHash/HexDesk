@@ -27,7 +27,7 @@ import { statisticsFixtures } from "./statistics";
 import { tradingFixtures } from "./trading";
 import { changeLog, INVENTORY_ITEMS, INVENTORY_MASTERY, INVENTORY_QUANTITIES, itemListStatus, itemPrices, MOD_COUNTS } from "./inventory";
 import { appFixtures } from "./app";
-import { cardMeta, itemDetails } from "./items";
+import { cardMeta, itemDetails, USED_IN } from "./items";
 import { overlayFixtures } from "./overlays";
 import { debugFixtures } from "./debug";
 import { loadSettings, ocrModelStatus, redownloadOcrModels, removeOcrModels, saveSettings, setOcrModels } from "./settings";
@@ -187,6 +187,7 @@ function itemView(uniqueName: string): ItemView {
         owned: QUANTITIES[c.unique_name] ?? 0,
       };
     }),
+    usedIn: USED_IN[uniqueName] ?? [],
   };
 }
 
@@ -213,7 +214,7 @@ export const fixtures: Fixtures = {
   get_item_summaries: { default: () => itemSummaries(), empty: () => [] },
   get_item_view: {
     default: ({ uniqueName }) => itemView(uniqueName),
-    empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [] }),
+    empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [], usedIn: [] }),
   },
   get_relics: { default: () => relicViews(), empty: () => [] },
   get_prime_sets: {

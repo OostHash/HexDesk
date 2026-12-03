@@ -1,5 +1,6 @@
 //! Reading WFCD's category files into [`ItemDetails`]: mods and arcanes here,
-//! weapons, warframes and companions through [`crate::gear`].
+//! weapons, warframes and companions through [`crate::gear`], other items
+//! through [`crate::plain`].
 //!
 //! Field names follow warframe-items
 //! (<https://github.com/WFCD/warframe-items/blob/master/index.d.ts>).
@@ -15,6 +16,7 @@ use crate::details::{
     drain_at, stats_by_rank, ArcaneDetails, CardMeta, Drop, ItemDetails, ModDetails,
 };
 use crate::gear::{GearKind, RawGear};
+use crate::plain::{is_plain_category, RawPlain};
 use crate::text;
 
 #[derive(Deserialize)]
@@ -52,7 +54,7 @@ struct RawLevel {
 }
 
 #[derive(Deserialize)]
-struct RawDrop {
+pub(crate) struct RawDrop {
     #[serde(default)]
     location: String,
     #[serde(rename = "type")]
@@ -65,6 +67,22 @@ struct RawDrop {
 enum Kind {
     Mod,
     Arcane,
+}
+
+/// The drops of the item `name`, highest chance first.
+pub(crate) fn drops_of(raw: &[RawDrop], name: &str) -> Vec<Drop> {
+    let mut drops: Vec<Drop> = raw
+        .iter()
+        .filter(|d| !d.location.is_empty())
+        .map(|d| Drop {
+            location: d.location.clone(),
+            variant: d.variant.clone().filter(|v| v != name),
+            chance: d.chance.unwrap_or(0.0),
+            rarity: d.rarity.clone(),
+        })
+        .collect();
+    drops.sort_by(|a, b| b.chance.total_cmp(&a.chance));
+    drops
 }
 
 impl RawItem {
@@ -83,19 +101,7 @@ impl RawItem {
     }
 
     fn drops(&self) -> Vec<Drop> {
-        let mut drops: Vec<Drop> = self
-            .drops
-            .iter()
-            .filter(|d| !d.location.is_empty())
-            .map(|d| Drop {
-                location: d.location.clone(),
-                variant: d.variant.clone().filter(|v| *v != self.name),
-                chance: d.chance.unwrap_or(0.0),
-                rarity: d.rarity.clone(),
-            })
-            .collect();
-        drops.sort_by(|a, b| b.chance.total_cmp(&a.chance));
-        drops
+        drops_of(&self.drops, &self.name)
     }
 
     /// Damage types named anywhere in the per-rank text or the description.
@@ -156,6 +162,20 @@ impl RawItem {
     }
 }
 
+fn gear_details(kind: GearKind, entry: &Value) -> Option<ItemDetails> {
+    let raw = RawGear::deserialize(entry).ok()?;
+    match kind {
+        GearKind::Weapon => Some(ItemDetails::Weapon(raw.into_weapon())),
+        GearKind::Frame => Some(ItemDetails::Frame(raw.into_frame())),
+        GearKind::Companion => raw.into_companion().map(ItemDetails::Companion),
+    }
+}
+
+fn plain_details(entry: &Value) -> Option<ItemDetails> {
+    let raw = RawPlain::deserialize(entry).ok()?;
+    Some(ItemDetails::Item(raw.into_details()))
+}
+
 /// Item details by unique name.
 #[derive(Debug, Clone, Default)]
 pub struct Index {
@@ -191,29 +211,23 @@ impl Index {
         Self::from_values(mods.as_ref(), arcanes.as_ref())
     }
 
-    /// Adds the weapons, warframes or companions of one WFCD category file,
-    /// such as `Primary` or `Warframes`. Other categories add nothing, and an
-    /// item already in the index stays as it is.
+    /// Adds the items of one WFCD category file, such as `Primary`,
+    /// `Warframes` or `Resources`. Other categories add nothing, and an item
+    /// already in the index stays as it is.
     pub fn add_category(&mut self, category: &str, file: &Value) {
-        let (Some(kind), Some(entries)) = (GearKind::of_category(category), file.as_array()) else {
+        let Some(entries) = file.as_array() else {
             return;
         };
+        let kind = GearKind::of_category(category);
+        let plain = is_plain_category(category);
         for entry in entries {
-            let Ok(raw) = RawGear::deserialize(entry) else {
-                continue;
-            };
-            if self.items.contains_key(&raw.unique_name) {
-                continue;
-            }
-            let unique = raw.unique_name.clone();
-            let details = match kind {
-                GearKind::Weapon => Some(ItemDetails::Weapon(raw.into_weapon())),
-                GearKind::Frame => Some(ItemDetails::Frame(raw.into_frame())),
-                GearKind::Companion => raw.into_companion().map(ItemDetails::Companion),
-            };
-            if let Some(details) = details {
-                self.items.insert(unique, details);
-            }
+            let details = kind
+                .and_then(|kind| gear_details(kind, entry))
+                .or_else(|| plain.then(|| plain_details(entry)).flatten());
+            let Some(details) = details else { continue };
+            self.items
+                .entry(details.unique_name().to_string())
+                .or_insert(details);
         }
     }
 
@@ -387,7 +401,7 @@ mod tests {
     }
 
     #[test]
-    fn category_files_add_weapons_frames_and_companions() {
+    fn category_files_add_gear_and_plain_items() {
         let mut index = Index::from_values(Some(&json!([serration()])), None);
         index.add_category(
             "Primary",
@@ -411,8 +425,9 @@ mod tests {
         assert!(matches!(index.get("/w"), Some(ItemDetails::Weapon(_))));
         assert!(matches!(index.get("/f"), Some(ItemDetails::Frame(_))));
         assert!(matches!(index.get("/p"), Some(ItemDetails::Companion(_))));
-        assert!(index.get("/r").is_none());
-        assert!(index.get("/x").is_none());
+        // Pet parts and resources are plain items.
+        assert!(matches!(index.get("/r"), Some(ItemDetails::Item(_))));
+        assert!(matches!(index.get("/x"), Some(ItemDetails::Item(_))));
         // Cards keep showing facts for mods and arcanes only.
         assert_eq!(index.card_metas().len(), 1);
     }

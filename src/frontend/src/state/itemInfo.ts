@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ComponentView, ItemDetails } from "../domain/items";
+import type { ComponentView, ItemDetails, UseView } from "../domain/items";
 import type { RelicSource } from "../domain/relics";
 import { closeItemWindow, showItem, type ItemWindowTab } from "./itemWindow";
 
@@ -23,7 +23,7 @@ export const closeItemInfo = closeItemWindow;
 /** What every section gets to work with. */
 export type SectionContext = {
   target: ItemInfoTarget;
-  /** Null for items without details: anything but mods, arcanes, weapons, warframes and companions. */
+  /** Null for items of categories without details, such as glyphs. */
   details: ItemDetails | null;
   rank: number;
   setRank: (rank: number) => void;
@@ -33,6 +33,8 @@ export type SectionContext = {
   relics: readonly RelicSource[];
   /** What crafting the item takes, with how many of each are owned. */
   components: readonly ComponentView[];
+  /** What the item is used to craft; empty for a set. */
+  usedIn: readonly UseView[];
 };
 
 /**

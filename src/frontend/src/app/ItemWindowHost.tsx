@@ -62,25 +62,11 @@ function useResolved(request: ItemWindowRequest | null): { item: ItemInfoTarget 
   }, [request, catalog.data, sets, entries]);
 }
 
-/** What an empty tab says, so a tab never just disappears. */
-function emptyText(tab: ItemWindowTab, name: string): string {
-  switch (tab) {
-    case "market":
-      return `${name} is not traded on warframe.market.`;
-    case "relics":
-      return `${name} does not drop from relics.`;
-    case "drops":
-      return `No drop locations are known for ${name}.`;
-    case "info":
-      return "Nothing more is known about this item.";
-  }
-}
-
 const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm text-muted">{children}</p>;
 
 /**
- * Market, Info, Relics and Drops, the same four for every item, so the window
- * looks alike from every screen. A tab without data says so.
+ * Market, Info, Relics and Drops, in the same order for every item. A tab
+ * the item has nothing for is left out.
  */
 function WindowTabs({
   info,
@@ -100,41 +86,48 @@ function WindowTabs({
   useEffect(() => {
     if (market) prioritisePrice(market.slug);
   }, [market]);
+  if (info?.pending) return <Skeleton lines={5} />;
+
+  const hasContent = (tab: ItemWindowTab): boolean => {
+    if (tab === "market" && tradableTarget) return true;
+    if (tab === "info" && (info?.maxRank ?? 0) > 0) return true;
+    return (info?.byTab[tab].length ?? 0) > 0;
+  };
+  const tabs = ITEM_WINDOW_TABS.filter(hasContent);
+  const [first] = tabs;
+  if (first === undefined) return <Empty>Nothing more is known about this item.</Empty>;
+  // The chosen tab stays chosen for the next item that has it.
+  const selected = tabs.includes(chosen) ? chosen : tabs.includes("info") ? "info" : first;
+
   const panel = (tab: ItemWindowTab): ReactNode => {
-    if (info?.pending) return <Skeleton lines={5} />;
-    if (tab === "market") {
-      const sections = info && info.byTab.market.length > 0 ? <ItemInfoTab data={info} tab="market" /> : null;
-      return (
-        <div className="flex flex-col gap-4">
-          {sections}
-          {tradableTarget ? (
-            <MarketPanel key={`${tradableTarget.slug}-${String(tradableTarget.rank)}`} target={tradableTarget} onClose={closeItemWindow} />
-          ) : (
-            <Empty>{emptyText(tab, name)}</Empty>
-          )}
-        </div>
-      );
-    }
-    const hasRank = tab === "info" && (info?.maxRank ?? 0) > 0;
-    if (!info || (info.byTab[tab].length === 0 && !hasRank)) return <Empty>{emptyText(tab, name)}</Empty>;
-    return <ItemInfoTab data={info} tab={tab} />;
+    if (tab !== "market") return info && <ItemInfoTab data={info} tab={tab} />;
+    return (
+      <div className="flex flex-col gap-4">
+        {info && info.byTab.market.length > 0 && <ItemInfoTab data={info} tab="market" />}
+        {tradableTarget ? (
+          <MarketPanel key={`${tradableTarget.slug}-${String(tradableTarget.rank)}`} target={tradableTarget} onClose={closeItemWindow} />
+        ) : (
+          <Empty>{`${name} is not traded on warframe.market.`}</Empty>
+        )}
+      </div>
+    );
   };
   return (
     <Tabs
-      selectedKey={chosen}
+      selectedKey={selected}
       onSelectionChange={(tab: ItemWindowTab) => {
         setChosen(tab);
         rememberItemWindowTab(tab);
       }}
     >
       <TabList label="Item">
-        {ITEM_WINDOW_TABS.map((tab) => (
+        {tabs.map((tab) => (
           <Tab key={tab} id={tab}>
             {TAB_LABEL[tab]}
           </Tab>
         ))}
       </TabList>
-      {ITEM_WINDOW_TABS.map((tab) => (
+      {tabs.map((tab) => (
         <TabPanel key={tab} id={tab}>
           {panel(tab)}
         </TabPanel>
@@ -191,7 +184,9 @@ function CatalogItemBody({
   extraSections: readonly InfoSection[];
   image: readonly string[];
 } & TableSize) {
-  const info = useItemInfo(item, extraSections);
+  const { sets } = useSetData();
+  const set = item.set === undefined ? sets.find((s) => s.parts.some((p) => p.unique_name === item.uniqueName)) : undefined;
+  const info = useItemInfo(item, extraSections, set ? { uniqueName: set.parent.unique_name, name: set.name } : null);
   return (
     <div className="flex flex-col gap-4">
       <Header info={info} name={item.name} image={image} tableScale={tableScale} onTableScaleChange={onTableScaleChange} />
