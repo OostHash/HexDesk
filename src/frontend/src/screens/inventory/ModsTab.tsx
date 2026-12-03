@@ -6,7 +6,7 @@ import { DEFAULT_MOD_FILTERS, modGroupCounts, modPresetCodec, priceOf, visibleMo
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
 import { cardSubline, limitRows, MOD_GROUPS, modDisplayName, rankRows } from "../../domain/items";
-import { summariesOf, useCardMeta, useItemSummaries } from "../../api/items";
+import { summariesOf, useCardMeta, useInventoryCounts, useItemSummaries } from "../../api/items";
 import { useOwnedRivens } from "../../api/rivens";
 import { ownRivenCards, rivenGroupCount, rivenRows, visibleRivens, type RivenEntry } from "../../domain/rivenCards";
 import type { OwnedRivens } from "../../domain/rivens";
@@ -16,7 +16,7 @@ import { useSaveSettings, useSettings } from "../../api/settings";
 import { openItemInfo } from "../../state/itemInfo";
 import { ItemCard } from "./ItemCard";
 import { ModFiltersPopover } from "./ModFiltersPopover";
-import { availableRanks, type ItemSummary } from "../../domain/inventory";
+import { type ItemSummary } from "../../domain/inventory";
 import { matchMod } from "../../domain/modSearch";
 import { Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
 import { SearchInput, Select } from "../../primitives/forms";
@@ -93,7 +93,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
         : visibleMods(all, filters, { prices, meta: cardMeta }).map((item) => ({ kind: "mod", item })),
     [isRivens, all, rivenCards, veiled, filters, rivenCtx, prices, cardMeta],
   );
-  const ranks = useMemo(() => availableRanks(all), [all]);
+  const ranks = useInventoryCounts().ranks;
   const counts = useMemo((): { owned: Record<string, number>; total: Record<string, number> } => {
     const out = modGroupCounts(all, cardMeta);
     const rivens = rivenGroupCount(visibleRivens(all, rivenCards, veiled, { ...DEFAULT_MOD_FILTERS, group: RIVEN_GROUP }, rivenCtx));

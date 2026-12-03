@@ -1,6 +1,6 @@
 //! Every listed item with what the player owns of it, for the lists.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use hexdesk_catalogue::rules::mastery_cap;
 use hexdesk_catalogue::CatalogItem;
@@ -80,6 +80,65 @@ pub fn summarize(
             owned > 0
         },
         item,
+    }
+}
+
+/// The inventory list: several items can share a display name (a companion
+/// and the resource it is caught as, skin variants). Every one you own is
+/// listed, and of a name you own none of, only the first.
+pub fn listed(items: Vec<ItemSummary>) -> Vec<ItemSummary> {
+    let owned_names: HashSet<String> = items
+        .iter()
+        .filter(|item| item.owned > 0)
+        .map(|item| item.item.name.to_lowercase())
+        .collect();
+    let mut seen = HashSet::new();
+    items
+        .into_iter()
+        .filter(|item| {
+            let name = item.item.name.to_lowercase();
+            if owned_names.contains(&name) {
+                return item.owned > 0;
+            }
+            seen.insert(name)
+        })
+        .collect()
+}
+
+/// Owned and total listed items per category, and the ranks owned mods have.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct InventoryCounts {
+    /// Listed items owned per category; `all` counts every listed item.
+    pub owned: BTreeMap<String, u32>,
+    /// Listed items per category; `all` counts every listed item.
+    pub total: BTreeMap<String, u32>,
+    /// Ranks above 0 that an owned mod has, low to high.
+    pub ranks: Vec<u8>,
+}
+
+/// The counts of [`listed`] items: what the Items and Mods tabs show.
+pub fn inventory_counts(items: &[ItemSummary]) -> InventoryCounts {
+    let mut owned: BTreeMap<String, u32> = BTreeMap::from([("all".to_string(), 0)]);
+    let mut total: BTreeMap<String, u32> = BTreeMap::from([("all".to_string(), 0)]);
+    let mut ranks = BTreeSet::new();
+    for item in items {
+        let category = item.item.category.clone();
+        *total.entry(category.clone()).or_insert(0) += 1;
+        *total.get_mut("all").expect("all is set") += 1;
+        if item.owned > 0 {
+            *owned.entry(category).or_insert(0) += 1;
+            *owned.get_mut("all").expect("all is set") += 1;
+        }
+        for (rank, count) in item.copies.iter().flat_map(|c| &c.by_rank) {
+            if *rank > 0 && *count > 0 {
+                ranks.insert(*rank);
+            }
+        }
+    }
+    InventoryCounts {
+        owned,
+        total,
+        ranks: ranks.into_iter().collect(),
     }
 }
 
@@ -173,5 +232,68 @@ mod tests {
         let mut corrected = item("Serration", "Mods");
         corrected.tradeable_wfm = Some(false);
         assert!(!summary_of(corrected, true).tradeable);
+    }
+
+    fn named(unique_name: &str, name: &str, category: &str) -> CatalogItem {
+        let mut item = item(name, category);
+        item.unique_name = unique_name.to_string();
+        item
+    }
+
+    #[test]
+    fn listed_keeps_every_owned_duplicate_and_one_unowned() {
+        let pet = named("/pet", "Crescent Vulpaphyla", "Companions");
+        let resource = named("/res", "Crescent Vulpaphyla", "Resources");
+        let arcane = named("/a1", "Arcane Steadfast", "Arcanes");
+        let other_arcane = named("/a2", "Arcane Steadfast", "Arcanes");
+        let holdings = Holdings {
+            quantities: HashMap::from([(resource.unique_name.clone(), 2)]),
+            ..Holdings::default()
+        };
+        let items: Vec<ItemSummary> = [pet, resource, arcane, other_arcane]
+            .into_iter()
+            .map(|item| summarize(item, &holdings, &HashMap::new()))
+            .collect();
+
+        let listed = listed(items);
+        let ids: Vec<&str> = listed
+            .iter()
+            .map(|item| item.item.unique_name.as_str())
+            .collect();
+        assert_eq!(ids, ["/res", "/a1"]);
+    }
+
+    #[test]
+    fn inventory_counts_count_listed_items_and_owned_ranks() {
+        let ferrite = named("/ferrite", "Ferrite", "Resources");
+        let serration = named("/serration", "Serration", "Mods");
+        let holdings = Holdings {
+            quantities: HashMap::from([
+                (ferrite.unique_name.clone(), 900),
+                (serration.unique_name.clone(), 3),
+            ]),
+            mods: HashMap::from([(
+                serration.unique_name.clone(),
+                Copies {
+                    total: 3,
+                    by_rank: BTreeMap::from([(0, 1), (10, 2)]),
+                },
+            )]),
+            ..Holdings::default()
+        };
+        let items: Vec<ItemSummary> = [ferrite, serration]
+            .into_iter()
+            .map(|item| summarize(item, &holdings, &HashMap::new()))
+            .collect();
+
+        let counts = inventory_counts(&items);
+        assert_eq!(counts.total["all"], 2);
+        assert_eq!(counts.total["Resources"], 1);
+        assert_eq!(counts.total["Mods"], 1);
+        assert_eq!(counts.owned["all"], 2);
+        assert_eq!(counts.owned["Resources"], 1);
+        assert_eq!(counts.owned["Mods"], 1);
+        assert_eq!(counts.ranks, [10], "rank 0 is not offered as a filter");
+        assert_eq!(inventory_counts(&[]).total["all"], 0);
     }
 }

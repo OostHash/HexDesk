@@ -101,7 +101,7 @@ export type InventoryCatalogItem = CatalogItem & { tradeable_wfm?: boolean | nul
 /** Scanner mod counts: uniqueName → { total, by_rank }. */
 export type ModCounts = Readonly<Record<string, { total: number; by_rank: Readonly<Record<string, number>> }>>;
 
-/** One listed item with what the player owns of it, composed by the backend (get_item_summaries). */
+/** One catalogue item with what the player owns of it, composed by the backend (get_item_summaries). */
 export type ItemSummary = InventoryCatalogItem & {
   /** Copies owned; 0 for a subsumed warframe. */
   owned: number;
@@ -120,6 +120,14 @@ export type ItemSummary = InventoryCatalogItem & {
   mastered: boolean;
   /** Done for the collection: mastered for masterable items, owned for the rest. */
   collected: boolean;
+};
+
+/** Owned and total listed items per category, and the ranks owned mods have (get_inventory_counts). */
+export type InventoryCounts = {
+  owned: Readonly<Record<string, number>>;
+  total: Readonly<Record<string, number>>;
+  /** Ranks above 0 that an owned mod has, low to high. */
+  ranks: readonly number[];
 };
 
 /** How an item changed within the "Changed recently" window (get_recent_changes). */
@@ -146,24 +154,6 @@ const isModLike = (category: string) => category === "Mods" || category === "Arc
 /** Sort used now: price sorts fall back to `fallback` until prices are ready. */
 export function effectiveSort(f: InventoryFilters, pricesReady: boolean, fallback: SortMode): SortMode {
   return needsPrices(f.sortMode) && !pricesReady ? fallback : f.sortMode;
-}
-
-/**
- * The catalogue items the Items tab lists. Several items can share a display
- * name (a companion and the resource it is caught as, skin variants): every
- * one you own is listed, and of a name you own none of, only the first.
- */
-export function listedItems(items: readonly ItemSummary[]): ItemSummary[] {
-  const owned = (item: ItemSummary) => item.owned > 0;
-  const ownedNames = new Set(items.filter(owned).map((i) => i.name.toLowerCase()));
-  const seen = new Set<string>();
-  return items.filter((item) => {
-    const name = item.name.toLowerCase();
-    if (ownedNames.has(name)) return owned(item);
-    if (seen.has(name)) return false;
-    seen.add(name);
-    return true;
-  });
 }
 
 export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbackSort: SortMode = "qty-desc"): { rows: InventoryRow[] } {
@@ -226,28 +216,6 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
     }
   });
   return { rows };
-}
-
-/** Owned and total per category; "all" counts everything. */
-export function categoryCounts(items: readonly ItemSummary[]): { owned: Record<string, number>; total: Record<string, number> } {
-  const owned: Record<string, number> = { all: 0 };
-  const total: Record<string, number> = { all: items.length };
-  for (const item of items) {
-    total[item.category] = (total[item.category] ?? 0) + 1;
-    if (item.owned > 0) {
-      owned.all = (owned.all ?? 0) + 1;
-      owned[item.category] = (owned[item.category] ?? 0) + 1;
-    }
-  }
-  return { owned, total };
-}
-
-/** Ranks above 0 that any owned mod has, for the rank filter. */
-export function availableRanks(items: readonly ItemSummary[]): number[] {
-  const set = new Set<number>();
-  for (const item of items)
-    for (const [rank, count] of Object.entries(item.copies?.by_rank ?? {})) if (Number(rank) > 0 && count > 0) set.add(Number(rank));
-  return [...set].sort((a, b) => a - b);
 }
 
 // ── Changes ─────────────────────────────────────────────────────────────────

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use hexdesk_catalogue::rules::prime_set_prefix;
 use hexdesk_catalogue::CatalogItem;
-use hexdesk_data::{Copies, Holdings, ItemSummary, ItemView};
+use hexdesk_data::{Copies, Holdings, InventoryCounts, ItemSummary, ItemView};
 use hexdesk_items::CardMeta;
 use hexdesk_market::entries;
 use hexdesk_model::ItemId;
@@ -132,15 +132,27 @@ pub(crate) fn get_item_view(unique_name: String, state: State<'_, AppState>) -> 
     hexdesk_data::item_view(&state.catalogue.current(), &holdings(&state), &unique_name)
 }
 
-/// Every item the lists show, with what the player owns of it and its
-/// market slug.
+/// Every item with what the player owns of it and its market slug.
 #[tauri::command]
 pub(crate) fn get_item_summaries(state: State<'_, AppState>) -> Vec<ItemSummary> {
-    hexdesk_data::item_summaries(
-        listed_items(&state),
-        &holdings(&state),
-        &market_slugs(&state),
-    )
+    all_summaries(&state)
+}
+
+/// The Items tab's list: the summaries with only the first of a display name
+/// the player owns none of.
+#[tauri::command]
+pub(crate) fn get_listed_items(state: State<'_, AppState>) -> Vec<ItemSummary> {
+    hexdesk_data::listed(all_summaries(&state))
+}
+
+/// Owned and total listed items per category, and the ranks owned mods have.
+#[tauri::command]
+pub(crate) fn get_inventory_counts(state: State<'_, AppState>) -> InventoryCounts {
+    hexdesk_data::inventory_counts(&hexdesk_data::listed(all_summaries(&state)))
+}
+
+fn all_summaries(state: &AppState) -> Vec<ItemSummary> {
+    hexdesk_data::item_summaries(listed_items(state), &holdings(state), &market_slugs(state))
 }
 
 /// See [`hexdesk_catalogue::weapon_list`].

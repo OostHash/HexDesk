@@ -3,19 +3,16 @@ import { useMemo, useState } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
 import { useBulkPrices, useCrafting, useItemListStatus, useRecentChanges } from "../../api/inventory";
 import { useFilterPresets } from "../../api/presets";
-import { summariesOf, useCardMeta, useItemSummaries } from "../../api/items";
+import { summariesOf, useCardMeta, useInventoryCounts, useListedItems } from "../../api/items";
 import { cardSubline, itemRows, limitRows, rankRows } from "../../domain/items";
 import { openItemInfo } from "../../state/itemInfo";
 import { openItemWindow } from "../../state/itemWindow";
 import { useSaveSettings, useSettings } from "../../api/settings";
 import {
-  availableRanks,
   CATEGORIES,
-  categoryCounts,
   DEFAULT_INVENTORY_FILTERS,
   effectiveSort,
   inventoryPresetCodec,
-  listedItems,
   needsPrices,
   toggleRank,
   visibleItems,
@@ -74,7 +71,7 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 
 /** The Items tab of Inventory: every catalogue item with your quantity, by category. */
 export function ItemsTab() {
-  const summaries = useItemSummaries();
+  const summaries = useListedItems();
   const catalogPending = summaries.isPending;
   const { prices, status: priceStatus } = useBulkPrices();
   const recent = useRecentChanges();
@@ -100,7 +97,7 @@ export function ItemsTab() {
     setFilters({ ...filters, ...patch });
   };
 
-  const items = useMemo(() => listedItems(summariesOf(summaries.data)), [summaries.data]);
+  const items = useMemo(() => summariesOf(summaries.data), [summaries.data]);
   /** An item's recent change with how long ago it was, for its badge. */
   const recentOf = (id: string) => {
     const change = recent.get(id);
@@ -112,8 +109,8 @@ export function ItemsTab() {
   const pager = usePage(rows.length, pageSize, filters);
   const scroller = useScrollTopOn(pager.page);
   const pageRows = useMemo(() => rows.slice(pager.start, pager.end), [rows, pager.start, pager.end]);
-  const counts = useMemo(() => categoryCounts(items), [items]);
-  const ranks = useMemo(() => availableRanks(items), [items]);
+  const counts = useInventoryCounts();
+  const ranks = counts.ranks;
   const favoriteList = settings?.favorites;
   const favorites = useMemo(() => new Set(Array.isArray(favoriteList) ? (favoriteList as string[]) : []), [favoriteList]);
   const buildingByItem = useMemo(() => new Map(crafting.map((c) => [c.unique_name, c.item_name])), [crafting]);

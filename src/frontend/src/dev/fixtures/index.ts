@@ -80,9 +80,44 @@ function marketEntries(): Record<string, MarketEntry> {
 
 const MASTERY_ALL: Record<string, number> = { ...MASTERY, ...RELIC_MASTERY, ...INVENTORY_MASTERY, ...FOUNDRY_MASTERY };
 
+/** The backend lists one of a display name the player owns none of. */
+function listed(items: ItemSummary[]): ItemSummary[] {
+  const ownedNames = new Set(items.filter((i) => i.owned > 0).map((i) => i.name.toLowerCase()));
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const name = item.name.toLowerCase();
+    if (ownedNames.has(name)) return item.owned > 0;
+    if (seen.has(name)) return false;
+    seen.add(name);
+    return true;
+  });
+}
+
 /** The backend joins the list with ownership and market slugs; here the other fixtures do. */
 function itemSummaries(): ItemSummary[] {
   return summarize(CATALOGUE());
+}
+
+/** The backend lists one of a display name the player owns none of. */
+function listedItemSummaries(): ItemSummary[] {
+  return listed(itemSummaries());
+}
+
+/** The backend counts the listed items; here the summaries do. */
+function inventoryCounts() {
+  const owned: Record<string, number> = { all: 0 };
+  const total: Record<string, number> = { all: 0 };
+  const ranks = new Set<number>();
+  for (const item of listedItemSummaries()) {
+    total[item.category] = (total[item.category] ?? 0) + 1;
+    total.all = (total.all ?? 0) + 1;
+    if (item.owned > 0) {
+      owned[item.category] = (owned[item.category] ?? 0) + 1;
+      owned.all = (owned.all ?? 0) + 1;
+    }
+    for (const [rank, count] of Object.entries(item.copies?.by_rank ?? {})) if (Number(rank) > 0 && count > 0) ranks.add(Number(rank));
+  }
+  return { owned, total, ranks: [...ranks].sort((a, b) => a - b) };
 }
 
 function summarize<T extends CatalogItem>(items: readonly T[]): Array<T & ItemSummary> {
@@ -443,6 +478,8 @@ export const fixtures: Fixtures = {
   get_all_items: { default: (args) => [...allItems.default(args), ...INVENTORY_ITEMS, ...FOUNDRY_RELICS, ...MARKET_ITEMS], empty: () => [] },
   get_card_meta: cardMeta,
   get_item_summaries: { default: () => itemSummaries(), empty: () => [] },
+  get_listed_items: { default: () => listedItemSummaries(), empty: () => [] },
+  get_inventory_counts: { default: () => inventoryCounts(), empty: () => ({ owned: { all: 0 }, total: { all: 0 }, ranks: [] }) },
   get_item_view: {
     default: ({ uniqueName }) => itemView(uniqueName),
     empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [], usedIn: [] }),

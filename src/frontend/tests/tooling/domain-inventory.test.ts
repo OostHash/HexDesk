@@ -10,15 +10,12 @@ import {
   togglePin,
 } from "../../src/domain/filterPresets.ts";
 import {
-  availableRanks,
-  categoryCounts,
   DEFAULT_INVENTORY_FILTERS,
   ducatsPerPlat,
   inventoryPresetCodec,
   formatAge,
   recentWindowFrom,
   toggleRank,
-  listedItems,
   visibleItems,
   type InventoryContext,
   type ItemSummary,
@@ -73,14 +70,10 @@ describe("visibleItems", () => {
     expect(names({ category: "Mods", filterRank: [5, 10] })).toEqual(["Serration"]);
     expect(toggleRank([10, "unranked"], 3)).toEqual(["unranked", 3, 10]);
     expect(toggleRank([3, 10], 3)).toEqual([10]);
-    expect(availableRanks(items)).toEqual([10]);
   });
   it("price sorts hide unpriced items and fall back while prices load", () => {
     expect(names({ sortMode: "plat-desc" })).toEqual(["Ash Prime Systems"]);
     expect(names({ sortMode: "plat-desc" }, ctx({ prices: null }))).toEqual(["Ferrite", "Ash Prime Systems", "Braton", "Serration"]);
-  });
-  it("counts per category", () => {
-    expect(categoryCounts(items)).toMatchObject({ owned: { all: 2, Parts: 1, Resources: 1 }, total: { all: 5, Mods: 1 } });
   });
 });
 
@@ -161,22 +154,5 @@ describe("filter presets", () => {
     expect(s.presets.map((p) => p.id)).toEqual(["i1", "i2", "f1", "relics-99"]);
     expect(s.presets.find((p) => p.id === "i2")?.pinned).toBe(true);
     expect(s.presets.find((p) => p.id === "f1")).toEqual(settings.presets[2]);
-  });
-});
-
-describe("listedItems", () => {
-  const listed = (owned: Record<string, number>) =>
-    listedItems(
-      [
-        summary({ unique_name: "/pet", name: "Crescent Vulpaphyla", category: "Companions" }),
-        summary({ unique_name: "/res", name: "Crescent Vulpaphyla", category: "Resources" }),
-        summary({ unique_name: "/a1", name: "Arcane Steadfast", category: "Arcanes" }),
-        summary({ unique_name: "/a2", name: "Arcane Steadfast", category: "Arcanes" }),
-      ].map((i) => ({ ...i, owned: owned[i.unique_name] ?? 0 })),
-    ).map((i) => i.unique_name);
-
-  it("lists every owned item of a shared name and one of a name you own none of", () => {
-    expect(listed({ "/res": 2 })).toEqual(["/res", "/a1"]);
-    expect(listed({ "/pet": 1, "/res": 1, "/a2": 1 })).toEqual(["/pet", "/res", "/a2"]);
   });
 });

@@ -46,7 +46,7 @@ pub use relic_value::{drop_rates, relic_values, MetricValue, Refined, RelicValue
 pub use relics::{relic_views, RelicOwned, RelicView, RewardView};
 pub use status::{Availability, CacheStatus, CacheStatuses, Source};
 pub use stores::{research_lab_stores, syndicate_stores, Store, StoreItem};
-pub use summary::{item_summaries, ItemSummary};
+pub use summary::{inventory_counts, item_summaries, listed, InventoryCounts, ItemSummary};
 pub use trade_report::{
     display_item_name, snapshot_report, trade_category, trade_report, CategoryStat, ItemStat,
     Snapshot, SnapshotReport, Totals, TradeRecord, TradeReport, TradeSession, TradedItem,
