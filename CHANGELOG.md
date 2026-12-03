@@ -67,6 +67,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   a new one arrives. News is fetched every 30 minutes instead of every
   minute. The Data panel shows the worldstate, its names and the news
   separately, and only reports a refresh when new data arrived.
+- The Foundry's Building filter and its count no longer wait until the
+  recipes of every item are loaded.
+- In the Riven Analyzer, the score bar of each stat combination takes the
+  colour of its verdict, so a combination with a harmful negative no longer
+  shows green.
 
 ### Fixed
 
@@ -99,6 +104,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   and the Twitch skin.
 - Fissure watch notifications arrive while HexDesk runs in the tray, also when
   the main window is closed.
+- The Items tab no longer counts the catalogue's nameless "Blueprint" entry,
+  which it did not list, in its totals.
 
 ## [1.3.0] - 2026-11-30
 
