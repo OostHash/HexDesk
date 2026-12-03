@@ -29,12 +29,12 @@ import { modInfo } from "./modInfo";
 import type { FissureVariant, WsFissure, WsStorm } from "../../domain/worldstate.types";
 import {
   REFINEMENTS,
-  relicSources,
   type DropRates,
   type DropReward,
   type MetricValue,
   type Refinement,
   type RelicDrop,
+  type RelicSource,
   type RelicValue,
 } from "../../domain/relics";
 import type { SyndicateItem, SyndicateStore } from "../../domain/completionist";
@@ -294,6 +294,26 @@ function withStatus(stores: readonly RawSyndicateStore[]): SyndicateStore[] {
     // The backend counts the complete items of each store.
     return { ...store, items, complete: items.filter((i) => i.status === "complete").length, total: items.length };
   });
+}
+
+/**
+ * The relics that drop `uniqueName`, in the backend's order (`relic_sources`
+ * in src/backend/crates/data/src/view.rs): owned first, then unvaulted, then
+ * by name.
+ */
+function relicSources(uniqueName: string, drops: readonly RelicDrop[]): RelicSource[] {
+  const sources: RelicSource[] = [];
+  for (const relic of drops) {
+    const reward = relic.rewards.find((r) => r.uniqueName === uniqueName);
+    if (!reward) continue;
+    sources.push({ relic, rarity: reward.rarity, owned: relic.owned, vaulted: relic.vaulted });
+  }
+  return sources.sort(
+    (a, b) =>
+      Number(b.owned.total > 0) - Number(a.owned.total > 0) ||
+      Number(a.vaulted === true) - Number(b.vaulted === true) ||
+      a.relic.fullName.localeCompare(b.relic.fullName),
+  );
 }
 
 /** The backend adds what is owned and the relics that drop each part; here the other fixtures do. */

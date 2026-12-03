@@ -4,7 +4,6 @@ import {
   filterRelics,
   plannerRows,
   relicDone,
-  relicSources,
   rewardDone,
   splitSearchTerms,
   type DropReward,
@@ -71,18 +70,6 @@ const meso = relicOf("Meso", "B2", false, [reward("/w/ash", "Ash Prime Systems B
 const drops = [lith, meso];
 
 describe("ownership", () => {
-  it("lists the relics that drop an item, owned and unvaulted first", () => {
-    const neo = { ...lith, tier: "Neo", relicName: "C3", fullName: "Neo C3", vaulted: false, refinements: ["/r/NeoC3i", null, null, null] };
-    const withNeo = [...drops, neo];
-    const sources = relicSources("/w/bp", [owning(lith, { radiant: 1 }), meso, neo]);
-    expect(sources.map((s) => [s.relic.fullName, s.rarity, s.owned.total, s.vaulted])).toEqual([
-      ["Lith A1", "Rare", 1, true],
-      ["Neo C3", "Rare", 0, false],
-    ]);
-    expect(relicSources("/w/bp", withNeo).map((s) => s.relic.fullName)).toEqual(["Neo C3", "Lith A1"]);
-    expect(relicSources("/nothing", drops)).toEqual([]);
-  });
-
   it("reads complete from the backend, with or without Forma and Kuva", () => {
     const barrel = reward("/w/bp", "Burston Prime Barrel", "Rare", { completeIgnoringFormaKuva: true });
     expect(rewardDone(barrel, false)).toBe(false);

@@ -83,7 +83,7 @@ export type RelicOwned = Record<Refinement, number> & { total: number };
 
 // ── Ownership ───────────────────────────────────────────────────────────────
 
-/** One relic that drops an item, with how many of that relic you own. */
+/** One relic that drops an item, with how many of that relic you own (get_relic_sources). */
 export type RelicSource = {
   relic: RelicDrop;
   /** The item's rarity in this relic. */
@@ -92,25 +92,6 @@ export type RelicSource = {
   /** Null when the catalogue does not know the relic's vault status. */
   vaulted: boolean | null;
 };
-
-/**
- * Every relic that drops the item `uniqueName`: relics you own first, then
- * unvaulted before vaulted, then by name.
- */
-export function relicSources(uniqueName: string, drops: readonly RelicDrop[]): RelicSource[] {
-  const sources: RelicSource[] = [];
-  for (const relic of drops) {
-    const reward = relic.rewards.find((r) => r.uniqueName === uniqueName);
-    if (!reward) continue;
-    sources.push({ relic, rarity: reward.rarity, owned: relic.owned, vaulted: relic.vaulted });
-  }
-  return sources.sort(
-    (a, b) =>
-      Number(b.owned.total > 0) - Number(a.owned.total > 0) ||
-      Number(a.vaulted === true) - Number(b.vaulted === true) ||
-      a.relic.fullName.localeCompare(b.relic.fullName),
-  );
-}
 
 /** Whether a reward counts as done: its prime is done, or with `ignoreFormaKuva` it is Forma or Kuva. */
 export const rewardDone = (reward: DropReward, ignoreFormaKuva: boolean) =>
