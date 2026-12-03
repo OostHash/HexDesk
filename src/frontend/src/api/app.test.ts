@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
-import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { afterEach, expect, it } from "vitest";
-import { appKeys, applyGameState, refreshCatalogue, setPlayerName, type Player } from "./app";
+import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import { afterEach, describe, expect, it } from "vitest";
+import { appKeys, applyGameState, refreshCatalogue, setMainWindowMinHeight, setPlayerName, type Player } from "./app";
 import type { InventoryUpdatePayload } from "./events";
 
 afterEach(() => {
@@ -78,4 +78,38 @@ it("inventory updates set the game state and merge the account", () => {
   applyGameState(client, update({ warframe_running: false }));
   expect(client.getQueryData<Player>(appKeys.player)).toEqual({ name: "Tenno", masteryRank: 28 });
   expect(client.getQueryData(appKeys.game)).toEqual({ running: false, scannedAt: 1000 });
+});
+
+describe("the main window's minimum height", () => {
+  const windowIn = (state: { minimized?: boolean; maximized?: boolean; visible?: boolean }) => {
+    const calls: string[] = [];
+    mockWindows("main");
+    mockIPC((cmd) => {
+      calls.push(cmd);
+      if (cmd === "plugin:window|is_minimized") return state.minimized ?? false;
+      if (cmd === "plugin:window|is_maximized") return state.maximized ?? false;
+      if (cmd === "plugin:window|is_visible") return state.visible ?? true;
+      if (cmd === "plugin:window|current_monitor") return null;
+      return null;
+    });
+    return calls;
+  };
+
+  it("is set while the window has its normal size", async () => {
+    const calls = windowIn({});
+    await expect(setMainWindowMinHeight(700)).resolves.toBe(true);
+    expect(calls).toContain("plugin:window|set_min_size");
+  });
+
+  // Setting a minimum re-applies the window's current size, which is 0 by 0
+  // while minimized: the window would come back at its minimum size.
+  it.each([
+    ["minimized", { minimized: true }],
+    ["maximized", { maximized: true }],
+    ["hidden in the tray", { visible: false }],
+  ])("is left alone while the window is %s", async (_, state) => {
+    const calls = windowIn(state);
+    await expect(setMainWindowMinHeight(700)).resolves.toBe(false);
+    expect(calls).not.toContain("plugin:window|set_min_size");
+  });
 });
