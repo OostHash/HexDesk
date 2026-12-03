@@ -18,7 +18,13 @@ export type SyndicateItem = {
   status: ItemStatus;
 };
 
-export type SyndicateStore = { name: string; items: SyndicateItem[] };
+export type SyndicateStore = {
+  name: string;
+  items: SyndicateItem[];
+  /** Items with the "complete" status. */
+  complete: number;
+  total: number;
+};
 
 // ── Syndicates ──────────────────────────────────────────────────────────────
 
@@ -227,7 +233,7 @@ export const syndicatePresetCodec: PresetCodec<SyndicateFilters> = {
   encode: (f) => f,
 };
 
-export function groupByTier(store: SyndicateStore, filter: { search: string; missingOnly: boolean }): TierGroup[] {
+export function groupByTier(store: Pick<SyndicateStore, "name" | "items">, filter: { search: string; missingOnly: boolean }): TierGroup[] {
   const q = filter.search.trim().toLowerCase();
   const order = SYNDICATE_META[store.name]?.tierOrder ?? [];
   const aliases = SYNDICATE_META[store.name]?.tierAliases ?? {};
@@ -271,8 +277,4 @@ export function rankNumber(storeName: string, rank: string): number | null {
   const i = meta.tierOrder.indexOf(rank);
   if (i === -1) return null;
   return meta.tierOrder[0] === "Neutral" ? i : i + 1;
-}
-
-export function storeProgress(store: SyndicateStore): { complete: number; total: number } {
-  return { complete: store.items.filter((i) => itemStatus(i) === "complete").length, total: store.items.length };
 }

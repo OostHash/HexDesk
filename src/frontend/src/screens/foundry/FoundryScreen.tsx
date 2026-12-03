@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useSyndicateStores } from "../../api/catalog";
 import { useFoundryProgress } from "../../api/foundry";
 import { useQuantities } from "../../api/inventory";
-import { storeProgress, SYNDICATE_GROUPS, syndicateGroup, type SyndicateGroup } from "../../domain/completionist";
+import { SYNDICATE_GROUPS, syndicateGroup, type SyndicateGroup } from "../../domain/completionist";
 import { DEFAULT_FOUNDRY_FILTERS, FOUNDRY_CATEGORIES, patchFilters, percent, type FoundryFilters, type Progress } from "../../domain/foundry";
 import { Button } from "../../primitives/actions";
 import { Alert } from "../../primitives/display";
@@ -33,10 +33,9 @@ export function FoundryScreen() {
     const out: Partial<Record<SyndicateGroup, Progress>> = {};
     for (const s of stores.data ?? []) {
       const g = syndicateGroup(s.name);
-      const p = storeProgress(s);
       const acc = (out[g] ??= { done: 0, total: 0 });
-      acc.done += p.complete;
-      acc.total += p.total;
+      acc.done += s.complete;
+      acc.total += s.total;
     }
     return out;
   }, [stores.data]);

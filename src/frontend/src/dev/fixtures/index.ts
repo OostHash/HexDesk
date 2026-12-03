@@ -272,9 +272,8 @@ function mockRelicValues(): Record<string, RelicValue> {
 function withStatus(stores: readonly RawSyndicateStore[]): SyndicateStore[] {
   const qty = (id: string, fallback: number) => QUANTITIES[id] ?? fallback;
   const subsumed = (id: string) => CONSUMED_SUITS.includes(id);
-  return stores.map((store) => ({
-    ...store,
-    items: store.items.map((item): SyndicateItem => {
+  return stores.map((store) => {
+    const items = store.items.map((item): SyndicateItem => {
       const owned = qty(item.unique_name, item.owned);
       const result = item.result_unique;
       const status: SyndicateItem["status"] = result
@@ -291,8 +290,10 @@ function withStatus(stores: readonly RawSyndicateStore[]): SyndicateStore[] {
             ? "complete"
             : "none";
       return { ...item, status };
-    }),
-  }));
+    });
+    // The backend counts the complete items of each store.
+    return { ...store, items, complete: items.filter((i) => i.status === "complete").length, total: items.length };
+  });
 }
 
 /** The backend adds what is owned and the relics that drop each part; here the other fixtures do. */

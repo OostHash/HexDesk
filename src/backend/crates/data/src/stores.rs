@@ -353,6 +353,10 @@ pub struct StoreItem {
 pub struct Store {
     pub name: String,
     pub items: Vec<StoreItem>,
+    /// Items with [`OfferStatus::Complete`].
+    pub complete: u32,
+    /// Every item of the store.
+    pub total: u32,
 }
 
 /// Every syndicate store: the known syndicates in [`SYNDICATE_ORDER`], then
@@ -389,6 +393,8 @@ fn syndicates(catalog: &HashMap<String, Vec<SyndicateOffer>>, holdings: &Holding
                 status: OfferStatus::None,
             })
             .collect(),
+        complete: 0,
+        total: 0,
     };
     let mut stores: Vec<Store> = SYNDICATE_ORDER
         .iter()
@@ -433,6 +439,8 @@ fn labs(
             Store {
                 name: lab.to_string(),
                 items: lab_items,
+                complete: 0,
+                total: 0,
             }
         })
         .collect();
@@ -531,14 +539,23 @@ fn count(holdings: &Holdings, unique_name: &str) -> u32 {
 }
 
 /// The stores with each item's status from what the player owns.
+/// Fills in each item's status and each store's progress.
 fn with_status(mut stores: Vec<Store>, holdings: &Holdings) -> Vec<Store> {
-    for item in stores.iter_mut().flat_map(|store| store.items.iter_mut()) {
-        item.status = offer_status(
-            holdings,
-            &item.unique_name,
-            item.result_unique.as_deref(),
-            i64::from(item.result_owned),
-        );
+    for store in &mut stores {
+        for item in &mut store.items {
+            item.status = offer_status(
+                holdings,
+                &item.unique_name,
+                item.result_unique.as_deref(),
+                i64::from(item.result_owned),
+            );
+        }
+        store.complete = store
+            .items
+            .iter()
+            .filter(|item| item.status == OfferStatus::Complete)
+            .count() as u32;
+        store.total = store.items.len() as u32;
     }
     stores
 }
@@ -618,6 +635,8 @@ mod tests {
         let veil = &stores[1].items[0];
         assert_eq!(veil.owned, 2);
         assert_eq!(veil.status, OfferStatus::Complete);
+        assert_eq!((stores[1].complete, stores[1].total), (1, 1));
+        assert_eq!((stores[0].complete, stores[0].total), (0, 1));
     }
 
     #[test]
