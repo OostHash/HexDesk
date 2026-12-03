@@ -47,7 +47,7 @@ export function ItemImage({ sources, name, size = "md", className }: Props) {
       onError={() => {
         setIndex(index + 1);
       }}
-      className={cn("shrink-0 rounded-md object-contain", SIZE[size], className)}
+      className={cn("shrink-0 rounded-md object-contain drop-shadow-icon", SIZE[size], className)}
     />
   );
 }

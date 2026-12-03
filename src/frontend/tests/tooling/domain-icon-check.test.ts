@@ -26,20 +26,20 @@ it("calls an almost transparent icon empty", () => {
 
 it("reports findings grouped by problem, in a stable order", () => {
   const findings: IconFinding[] = [
-    { name: "Endo", category: "Resources", uniqueName: "/Endo", imageName: null, problem: "no-image-name" },
-    { name: "Credits", category: "Resources", uniqueName: "/Credits", imageName: null, problem: "no-image-name" },
-    { name: "Void Trace", category: "Resources", uniqueName: "/Trace", imageName: "void-trace.png", problem: "mostly-white" },
+    { name: "Endo", category: "Resources", uniqueName: "/Endo", problem: "not-found" },
+    { name: "Credits", category: "Resources", uniqueName: "/Credits", problem: "not-found" },
+    { name: "Void Trace", category: "Resources", uniqueName: "/Trace", problem: "mostly-white" },
   ];
   expect(formatIconReport(findings, 40)).toBe(
     [
       "Item icon check: 40 items checked, 3 with a problem.",
       "",
-      "No image name in the catalogue (2)",
+      "No icon in any source (2)",
       "- Credits [Resources] /Credits",
       "- Endo [Resources] /Endo",
       "",
       "Image is mostly white (1)",
-      "- Void Trace [Resources] void-trace.png",
+      "- Void Trace [Resources] /Trace",
     ].join("\n"),
   );
 });

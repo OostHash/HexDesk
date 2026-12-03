@@ -52,6 +52,8 @@
   --shadow-2: var(--hex-shadow-2);
   --shadow-3: var(--hex-shadow-3);
   --shadow-dock-up: var(--hex-shadow-dock);
+  /* A rim around item icons: drop-shadow-icon. */
+  --drop-shadow-icon: 0 0 1px var(--hex-icon-outline);
 
   /* Density-sensitive exceptions: h-control-md, px-cell-x, text-list. */
   --spacing-control-sm: var(--hex-control-sm);

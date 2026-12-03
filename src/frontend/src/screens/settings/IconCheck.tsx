@@ -30,9 +30,12 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** The problem with one item's icon, or null when it looks fine. Tries the sources in the order the app does. */
+/**
+ * The problem with one item's icon, or null when it looks fine. The image
+ * server has already skipped blank sources, so "not-found" means no source
+ * has a usable icon.
+ */
 async function checkIcon(item: CatalogItem, baseUrl: string | undefined, canvas: HTMLCanvasElement): Promise<IconProblem | null> {
-  if (!item.image_name) return "no-image-name";
   let img: HTMLImageElement | null = null;
   for (const src of imageSources(item.unique_name, baseUrl)) {
     img = await loadImage(src).catch(() => null);
@@ -55,16 +58,15 @@ const finding = (item: CatalogItem, problem: IconProblem): IconFinding => ({
   name: item.name,
   category: item.category,
   uniqueName: item.unique_name,
-  imageName: item.image_name ?? null,
   problem,
 });
 
 type Run = { scope: string; total: number; done: number; findings: IconFinding[]; finished: boolean };
 
 /**
- * Checks item icons and lists what is missing or hard to see: no image name,
- * no image anywhere, (nearly) empty, nearly all white or all black. Owned
- * items that the catalogue does not know are listed too.
+ * Checks item icons and lists what is missing or hard to see: no icon in any
+ * source, (nearly) empty, nearly all white or all black. Owned items that the
+ * catalogue does not know are listed too.
  */
 const NO_QUANTITIES: Readonly<Record<string, number>> = {};
 
@@ -87,7 +89,6 @@ export function IconCheckGroup() {
               name: unique.split("/").pop() ?? unique,
               category: "?",
               uniqueName: unique,
-              imageName: null,
               problem: "not-in-catalogue" as const,
             }))
         : [];
@@ -122,7 +123,7 @@ export function IconCheckGroup() {
     <SettingsGroup title="Item icons">
       <SettingRow
         label="Check item icons"
-        description="Loads every icon like the app does and lists the ones that are missing, (nearly) empty, or nearly all white or all black."
+        description="Loads every icon like the app does, downloading the ones it does not have yet, and lists the ones that are missing, (nearly) empty, or nearly all white or all black."
         result={
           run && (
             <p role="status" className="text-xs text-muted">
@@ -173,7 +174,7 @@ export function IconCheckGroup() {
                       <ItemImage size="sm" sources={imageSources(f.uniqueName, baseUrl)} name={f.name} />
                       <span className="font-medium">{f.name}</span>
                       <span className="text-xs text-muted">{f.category}</span>
-                      <span className="ms-auto truncate font-mono text-xs text-muted">{f.imageName ?? f.uniqueName}</span>
+                      <span className="ms-auto truncate font-mono text-xs text-muted">{f.uniqueName}</span>
                     </li>
                   ))}
                 </ul>
