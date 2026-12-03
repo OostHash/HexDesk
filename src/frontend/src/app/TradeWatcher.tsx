@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { isTauri } from "../api/env";
 import { onEvent } from "../api/events";
 import { useSettings } from "../api/settings";
-import { addWhisper, handleTradeCompleted, logInGameTrade, pruneWhispers, restoreSession, syncStatus, useItemNames } from "../api/trading";
+import { addWhisper, handleTradeCompleted, pruneWhispers, restoreSession, syncStatus, useItemNames } from "../api/trading";
 import { GHOST_MS } from "../domain/trading";
 import { toast } from "../primitives/overlay";
 
@@ -56,8 +56,6 @@ export function TradeWatcher() {
     );
     keep(
       onEvent("trade-completed", (trade) => {
-        // Every finished trade goes to the trade log, logged in or not.
-        void logInGameTrade(trade);
         handleTradeCompleted(queryClient, trade, names.current)
           .catch((error: unknown) => {
             toast({ title: "Could not update your warframe.market listing", description: String(error), tone: "danger" });

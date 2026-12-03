@@ -14,7 +14,6 @@ import {
   type RevertInfo,
   type SaleAction,
   type SettableStatus,
-  tradeLogRows,
   type TradeCompleted,
   type Whisper,
   type WfmStatus,
@@ -313,20 +312,6 @@ export async function revertListing(info: RevertInfo) {
       modRank: action.modRank,
     });
   }
-}
-
-/**
- * Writes a finished in-game trade to the trade log (Statistics), one row at a
- * time so their order is kept, then tells every window. A failed row is
- * logged and the rest still written.
- */
-export async function logInGameTrade(trade: TradeCompleted): Promise<void> {
-  for (const params of tradeLogRows(trade)) {
-    await invoke("add_trade", { params }).catch((error: unknown) => {
-      console.error("trade log: add_trade failed", error);
-    });
-  }
-  await emitEvent("trades-updated").catch(() => undefined);
 }
 
 /** "Sold" on a whisper logs the trade for Statistics. */

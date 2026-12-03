@@ -348,3 +348,98 @@ mod tests {
         assert_eq!(squad_names(text), ["Ash", "Winter.Mine"]);
     }
 }
+
+/// One row of the trade log: one item that changed hands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TradeRow {
+    /// "sold", "bought", "traded-out" or "traded-in".
+    pub direction: &'static str,
+    pub item_name: String,
+    pub quantity: i64,
+    pub platinum: i64,
+}
+
+/// The trade-log rows of a finished trade. A sale is one "sold" row per
+/// item offered, a purchase one "bought" row per item received, each with
+/// the platinum on the first row only, so a log sums to the platinum that
+/// changed hands. A swap is a "traded-out" row per item offered and a
+/// "traded-in" row per item received, without platinum.
+pub fn trade_rows(trade: &TradeDialog) -> Vec<TradeRow> {
+    let rows = |direction: &'static str, items: &[(String, i64)], platinum: i64| {
+        items
+            .iter()
+            .enumerate()
+            .map(|(i, (name, qty))| TradeRow {
+                direction,
+                item_name: name.clone(),
+                quantity: *qty,
+                platinum: if i == 0 { platinum } else { 0 },
+            })
+            .collect::<Vec<_>>()
+    };
+    match trade.trade_type.as_str() {
+        "sale" => rows("sold", &trade.offered_items, trade.received_plat),
+        "purchase" => rows("bought", &trade.received_items, trade.offered_plat),
+        _ => {
+            let mut out = rows("traded-out", &trade.offered_items, 0);
+            out.extend(rows("traded-in", &trade.received_items, 0));
+            out
+        }
+    }
+}
+
+#[cfg(test)]
+mod trade_row_tests {
+    use super::*;
+
+    fn trade(kind: &str) -> TradeDialog {
+        TradeDialog {
+            with_player: "Someone".into(),
+            trade_type: kind.into(),
+            offered_items: vec![
+                ("Ash Prime Systems".into(), 1),
+                ("Ash Prime Chassis".into(), 2),
+            ],
+            offered_plat: 30,
+            received_items: vec![("Lex Prime Barrel".into(), 1)],
+            received_plat: 75,
+        }
+    }
+
+    fn summary(rows: &[TradeRow]) -> Vec<(&str, &str, i64, i64)> {
+        rows.iter()
+            .map(|r| (r.direction, r.item_name.as_str(), r.quantity, r.platinum))
+            .collect()
+    }
+
+    #[test]
+    fn a_sale_puts_the_platinum_on_the_first_item() {
+        assert_eq!(
+            summary(&trade_rows(&trade("sale"))),
+            vec![
+                ("sold", "Ash Prime Systems", 1, 75),
+                ("sold", "Ash Prime Chassis", 2, 0)
+            ]
+        );
+    }
+
+    #[test]
+    fn a_purchase_lists_what_was_received() {
+        assert_eq!(
+            summary(&trade_rows(&trade("purchase"))),
+            vec![("bought", "Lex Prime Barrel", 1, 30)]
+        );
+    }
+
+    #[test]
+    fn a_swap_lists_both_sides_without_platinum() {
+        assert_eq!(
+            summary(&trade_rows(&trade("trade"))),
+            vec![
+                ("traded-out", "Ash Prime Systems", 1, 0),
+                ("traded-out", "Ash Prime Chassis", 2, 0),
+                ("traded-in", "Lex Prime Barrel", 1, 0)
+            ]
+        );
+    }
+}

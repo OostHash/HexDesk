@@ -25,20 +25,69 @@ pub(crate) fn handle_trade(app: &tauri::AppHandle, buf: &str, trade_buffer: &mut
             "trade completion detected"
         );
         let now = hexdesk_diag::time::now_utc();
+        let session_id = now.strftime("%Y%m%dT%H%M%S%3f").to_string();
+        let timestamp = hexdesk_diag::time::rfc3339(&now);
+        log_trade(app, &trade, &session_id, &timestamp);
         if let Err(error) = app.emit(events::TRADE_COMPLETED, serde_json::json!({
-            "sessionId":     now.strftime("%Y%m%dT%H%M%S%3f").to_string(),
+            "sessionId":     session_id,
             "withPlayer":    trade.with_player,
             "tradeType":     trade.trade_type,
             "offeredItems":  trade.offered_items.iter().map(|(n, q)| serde_json::json!({"name": n, "qty": q})).collect::<Vec<_>>(),
             "offeredPlat":   trade.offered_plat,
             "receivedItems": trade.received_items.iter().map(|(n, q)| serde_json::json!({"name": n, "qty": q})).collect::<Vec<_>>(),
             "receivedPlat":  trade.received_plat,
-            "timestamp":     hexdesk_diag::time::rfc3339(&now),
+            "timestamp":     timestamp,
         })) {
             warn!(%error, "failed to emit trade-completed event");
         }
     } else if completed {
         warn!("trade completion detected, but confirmation dialog could not be parsed");
+    }
+}
+
+/// Writes a finished trade to the trade log, one row per item in the order
+/// of the dialog, and tells every window. A row that fails is logged and the
+/// rest are still written.
+fn log_trade(
+    app: &tauri::AppHandle,
+    trade: &ee_log::TradeDialog,
+    session_id: &str,
+    timestamp: &str,
+) {
+    let state = app.state::<AppState>();
+    let Ok(database) = state.database.lock() else {
+        warn!("trade log: database lock poisoned, trade not logged");
+        return;
+    };
+    let mut saved = 0;
+    for row in ee_log::trade_rows(trade) {
+        let entry = hexdesk_persist::Trade {
+            id: 0,
+            timestamp: timestamp.to_string(),
+            with_player: trade.with_player.clone(),
+            direction: row.direction.to_string(),
+            item_name: row.item_name,
+            item_url: String::new(),
+            quantity: row.quantity,
+            platinum: row.platinum,
+            source: "in-game".to_string(),
+            notes: String::new(),
+            session_id: session_id.to_string(),
+            trade_type: trade.trade_type.clone(),
+        };
+        match database.add_trade(&entry) {
+            Ok(trade_id) => {
+                saved += 1;
+                info!(trade_id, session_id, direction = %entry.direction, item_name = %entry.item_name, "trade saved");
+            }
+            Err(error) => {
+                warn!(%error, session_id, item_name = %entry.item_name, "trade log: row not saved")
+            }
+        }
+    }
+    drop(database);
+    if saved > 0 {
+        let _ = app.emit(events::TRADES_UPDATED, ());
     }
 }
 

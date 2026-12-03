@@ -81,48 +81,6 @@ export type TradeCompleted = {
   timestamp?: string;
 };
 
-export type TradeLogRow = {
-  withPlayer: string;
-  direction: "sold" | "bought" | "traded-out" | "traded-in";
-  itemName: string;
-  itemUrl: string;
-  quantity: number;
-  platinum: number;
-  source: "in-game";
-  notes: string;
-  sessionId?: string;
-  tradeType: TradeCompleted["tradeType"];
-  timestamp?: string;
-};
-
-/**
- * Trade-log rows for a finished in-game trade: a sale
- * is one "sold" row per item with the platinum on the first, a purchase one
- * "bought" row per received item, a swap "traded-out" and "traded-in" rows.
- */
-export function tradeLogRows(t: TradeCompleted): TradeLogRow[] {
-  const base = {
-    withPlayer: t.withPlayer,
-    itemUrl: "",
-    source: "in-game" as const,
-    notes: "",
-    tradeType: t.tradeType,
-    ...(t.sessionId !== undefined ? { sessionId: t.sessionId } : {}),
-    ...(t.timestamp !== undefined ? { timestamp: t.timestamp } : {}),
-  };
-  const row = (direction: TradeLogRow["direction"], item: { name: string; qty: number }, platinum: number): TradeLogRow => ({
-    ...base,
-    direction,
-    itemName: item.name,
-    quantity: item.qty,
-    platinum,
-  });
-  const received = t.receivedItems ?? [];
-  if (t.tradeType === "sale") return t.offeredItems.map((item, i) => row("sold", item, i === 0 ? (t.receivedPlat ?? 0) : 0));
-  if (t.tradeType === "purchase") return received.map((item, i) => row("bought", item, i === 0 ? (t.offeredPlat ?? 0) : 0));
-  return [...t.offeredItems.map((item) => row("traded-out", item, 0)), ...received.map((item) => row("traded-in", item, 0))];
-}
-
 const titleCase = (slug: string) => slug.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
 /** Display name from whichever field the WFM API filled. */

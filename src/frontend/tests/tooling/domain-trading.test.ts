@@ -3,7 +3,6 @@ import {
   activeAuctions,
   auctionName,
   auctionPrice,
-  tradeLogRows,
   completeWhisper,
   GHOST_MS,
   inviteText,
@@ -125,36 +124,5 @@ describe("sales", () => {
 
     const recorded = saleAction({ order: barrel, soldQty: 5, itemName: "x" }, true);
     expect(recorded).toMatchObject({ action: { kind: "close", quantity: 3 }, revert: undefined, newQty: 0 });
-  });
-});
-
-describe("tradeLogRows", () => {
-  const base = { withPlayer: "Tenno", sessionId: "s1", timestamp: "2026-11-12T12:00:00Z" };
-  it("logs a sale as sold rows with the platinum on the first", () => {
-    const rows = tradeLogRows({
-      ...base,
-      tradeType: "sale",
-      offeredItems: [
-        { name: "Serration", qty: 1 },
-        { name: "Ferrite", qty: 10 },
-      ],
-      receivedPlat: 25,
-    });
-    expect(rows.map((r) => [r.direction, r.itemName, r.quantity, r.platinum])).toEqual([
-      ["sold", "Serration", 1, 25],
-      ["sold", "Ferrite", 10, 0],
-    ]);
-    expect(rows[0]).toMatchObject({ source: "in-game", sessionId: "s1", tradeType: "sale", timestamp: "2026-11-12T12:00:00Z" });
-  });
-  it("logs a purchase as bought rows with the platinum paid", () => {
-    const rows = tradeLogRows({ ...base, tradeType: "purchase", offeredItems: [], receivedItems: [{ name: "Vitality", qty: 1 }], offeredPlat: 8 });
-    expect(rows.map((r) => [r.direction, r.itemName, r.platinum])).toEqual([["bought", "Vitality", 8]]);
-  });
-  it("logs a swap as traded-out and traded-in", () => {
-    const rows = tradeLogRows({ ...base, tradeType: "trade", offeredItems: [{ name: "A", qty: 1 }], receivedItems: [{ name: "B", qty: 2 }] });
-    expect(rows.map((r) => [r.direction, r.itemName, r.quantity])).toEqual([
-      ["traded-out", "A", 1],
-      ["traded-in", "B", 2],
-    ]);
   });
 });

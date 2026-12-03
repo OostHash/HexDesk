@@ -36,6 +36,8 @@ pub const WORLDSTATE_UPDATED: &str = "worldstate-updated";
 pub const RIVEN_DB_UPDATED: &str = "riven-db-updated";
 pub const BULK_PRICES_UPDATED: &str = "bulk-prices-updated";
 pub const TRADE_COMPLETED: &str = "trade-completed";
+/// The trade log changed.
+pub const TRADES_UPDATED: &str = "trades-updated";
 
 pub const BLOB_STATUS: &str = "blob-status";
 /// One new log entry for the activity console (main window only).
