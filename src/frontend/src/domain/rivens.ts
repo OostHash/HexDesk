@@ -52,18 +52,31 @@ export type RivenCounts = { owned: number; total: number };
 
 export type OwnedRivens = { rivens: RivenView[]; veiled: Record<string, number>; counts: RivenCounts };
 
-export type RivenAlternative = { label: string; matched: string[]; missing: string[]; score: number; verdict: string };
+/** How good a roll is (`VerdictLevel` in src/backend/crates/rivens/src/analysis.rs). */
+export type VerdictLevel = "great" | "good" | "mediocre" | "bad";
+
+export type RivenAlternative = { label: string; matched: string[]; missing: string[]; score: number; verdict: string; level: VerdictLevel };
 export type RivenAnalysis = {
   weapon: string;
   safe_negatives_present: string[];
   harmful_negatives: string[];
   score: number;
   verdict: string;
+  level: VerdictLevel;
   notes: string;
   alternatives: RivenAlternative[];
 };
 
-export type SavedRiven = { id: string; weapon: string; label: string; stats_json: string; verdict: string; score: number; saved_at: string };
+export type SavedRiven = {
+  id: string;
+  weapon: string;
+  label: string;
+  stats_json: string;
+  verdict: string;
+  level: VerdictLevel;
+  score: number;
+  saved_at: string;
+};
 export type RollStat = { name: string; value: string; positive: boolean; useMultiplier?: boolean };
 // ── Analyzer ────────────────────────────────────────────────────────────────
 
@@ -121,13 +134,6 @@ export const splitSigns = (stats: readonly RollStat[]) => ({
   negatives: stats.filter((s) => !s.positive).map((s) => s.name),
 });
 
-export type VerdictLevel = "great" | "good" | "mediocre" | "bad";
-export function verdictLevel(verdict: string): VerdictLevel {
-  if (verdict.startsWith("GREAT")) return "great";
-  if (verdict.startsWith("GOOD")) return "good";
-  if (verdict.startsWith("MED")) return "mediocre";
-  return "bad";
-}
 /** "GOOD — usable" → "GOOD". */
 export const verdictShort = (verdict: string) => (verdict.split("—")[0] ?? verdict).trim();
 

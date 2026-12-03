@@ -20,8 +20,9 @@ function analyze({ weapon, positives, negatives }: { weapon: string; positives: 
   const alt = (label: string, list: readonly string[]) => {
     const matched = list.filter((w) => positives.includes(w));
     const score = Math.min(1, matched.length / list.length - (negatives.some((n) => HARMFUL.has(n)) ? 0.25 : 0));
-    const verdict = score >= 0.8 ? "GREAT — sell it" : score >= 0.6 ? "GOOD — usable" : score >= 0.3 ? "MEDIOCRE — reroll" : "BAD — reroll";
-    return { label, matched, missing: list.filter((w) => !positives.includes(w)), score: Math.max(0, score), verdict };
+    const level = score >= 0.8 ? "great" : score >= 0.6 ? "good" : score >= 0.3 ? "mediocre" : "bad";
+    const verdict = { great: "GREAT — sell it", good: "GOOD — usable", mediocre: "MEDIOCRE — reroll", bad: "BAD — reroll" }[level];
+    return { label, matched, missing: list.filter((w) => !positives.includes(w)), score: Math.max(0, score), verdict, level } as const;
   };
   const alternatives =
     weapon.includes("prime") || weapon === "soma"
@@ -34,6 +35,7 @@ function analyze({ weapon, positives, negatives }: { weapon: string; positives: 
     harmful_negatives: negatives.filter((n) => HARMFUL.has(n)),
     score: first.score,
     verdict: first.verdict,
+    level: first.level,
     notes: negatives.length === 0 ? "A negative stat you do not use makes a roll better." : "",
     alternatives,
   };
@@ -50,6 +52,7 @@ const initialSaved = (): SavedRiven[] => [
       { name: "Zoom", value: "-34", positive: false },
     ]),
     verdict: "GREAT — sell it",
+    level: "great",
     score: 0.92,
     saved_at: "2026-11-02T18:00:00Z",
   },
@@ -63,6 +66,7 @@ const initialSaved = (): SavedRiven[] => [
       { name: "Fire Rate", value: "-20", positive: false },
     ]),
     verdict: "MEDIOCRE — reroll",
+    level: "mediocre",
     score: 0.42,
     saved_at: "2026-11-05T20:00:00Z",
   },
@@ -245,7 +249,9 @@ export const rivenFixtures = {
     alwaysDefault: true,
     default: ({ weapon, label, statsJson, verdict, score }) => {
       const id = `r${String(seq++)}`;
-      saved = [...saved, { id, weapon, label, stats_json: statsJson, verdict, score, saved_at: "2026-11-12T12:00:00Z" }];
+      // The backend reads the level back from the saved verdict text (`VerdictLevel::from_text`).
+      const level = verdict.startsWith("GREAT") ? "great" : verdict.startsWith("GOOD") ? "good" : verdict.startsWith("MED") ? "mediocre" : "bad";
+      saved = [...saved, { id, weapon, label, stats_json: statsJson, verdict, level, score, saved_at: "2026-11-12T12:00:00Z" }];
       return id;
     },
   } satisfies Fixture<string, { weapon: string; label: string; statsJson: string; verdict: string; score: number }>,

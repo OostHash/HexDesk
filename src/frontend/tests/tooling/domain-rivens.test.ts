@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  auctionPrices,
-  rollLabel,
-  splitSigns,
-  toggleCompare,
-  toggleRollStat,
-  verdictLevel,
-  verdictShort,
-  weaponSuggestions,
-} from "../../src/domain/rivens.ts";
+import { auctionPrices, rollLabel, splitSigns, toggleCompare, toggleRollStat, verdictShort, weaponSuggestions } from "../../src/domain/rivens.ts";
 
 describe("analyzer helpers", () => {
   it("suggests up to eight weapons containing the text", () => {
@@ -30,10 +21,7 @@ describe("analyzer helpers", () => {
     ).toEqual({ positives: ["A"], negatives: ["B"] });
   });
 
-  it("reads verdicts and labels rolls", () => {
-    expect(verdictLevel("GREAT — sell")).toBe("great");
-    expect(verdictLevel("MEDIOCRE — reroll")).toBe("mediocre");
-    expect(verdictLevel("Unknown")).toBe("bad");
+  it("shortens verdicts and labels rolls", () => {
     expect(verdictShort("GOOD — usable")).toBe("GOOD");
     expect(rollLabel("soma prime", new Date(2026, 10, 13))).toBe("Soma prime · 13 Nov 2026");
   });

@@ -115,8 +115,22 @@ it("leads with the combination the roll fits best and lists the others under or 
   const analysis = {
     ...PREVIEW_VIEW.analysis,
     alternatives: [
-      { label: "Option 1", matched: ["Critical Chance"], missing: ["Toxin"], score: 0.5, verdict: "MEDIOCRE — Keep rolling" },
-      { label: "Option 2", matched: ["Critical Chance", "Damage to Grineer"], missing: [], score: 1, verdict: "GREAT ROLL — Consider keeping" },
+      {
+        label: "Option 1",
+        matched: ["Critical Chance"],
+        missing: ["Toxin"],
+        score: 0.5,
+        verdict: "MEDIOCRE — Keep rolling",
+        level: "mediocre" as const,
+      },
+      {
+        label: "Option 2",
+        matched: ["Critical Chance", "Damage to Grineer"],
+        missing: [],
+        score: 1,
+        verdict: "GREAT ROLL — Consider keeping",
+        level: "great" as const,
+      },
     ],
   };
   await show({ ...PREVIEW_VIEW, analysis });

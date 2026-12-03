@@ -18,7 +18,7 @@ mod database;
 mod owned;
 mod parse;
 
-pub use analysis::{analyze, AlternativeResult, RivenAnalysis};
+pub use analysis::{analyze, AlternativeResult, RivenAnalysis, VerdictLevel};
 pub use database::{check_tabs, Database, TabsError};
 pub use owned::{
     challenge_text, owned_rivens, riven_category, riven_weapon_slug, OwnedRiven, OwnedRivens,

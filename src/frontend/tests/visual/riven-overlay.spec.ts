@@ -74,6 +74,7 @@ const combos: RivenView = {
         missing: ["Base Damage / Status Chance / Toxicity"],
         score: 0.5,
         verdict: "MEDIOCRE — Keep rolling",
+        level: "mediocre",
       },
       {
         label: "Option 2",
@@ -81,6 +82,7 @@ const combos: RivenView = {
         missing: ["Multishot"],
         score: 0.67,
         verdict: "GOOD ROLL — Decent for selling",
+        level: "good",
       },
     ],
   },

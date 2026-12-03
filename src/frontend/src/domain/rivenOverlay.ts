@@ -121,9 +121,17 @@ export const PREVIEW_VIEW: RivenView = {
     harmful_negatives: ["Damage to Corpus"],
     score: 0.78,
     verdict: "GOOD — usable",
+    level: "good",
     notes: "Preview",
     alternatives: [
-      { label: "Crit build", matched: ["Critical Chance", "Damage to Grineer"], missing: ["Toxin"], score: 0.78, verdict: "GOOD — usable" },
+      {
+        label: "Crit build",
+        matched: ["Critical Chance", "Damage to Grineer"],
+        missing: ["Toxin"],
+        score: 0.78,
+        verdict: "GOOD — usable",
+        level: "good",
+      },
     ],
   },
   rolledStats: [
