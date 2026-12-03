@@ -117,7 +117,6 @@ pub(crate) fn run() {
             commands::market::wfm_update_auction,
             commands::market::wfm_set_auction_visible,
             commands::scan::get_rivens,
-            commands::rivens::get_weapon_dispositions,
             commands::stores::get_syndicate_stores,
             commands::stores::get_research_lab_stores,
             commands::worldstate::fetch_worldstate,

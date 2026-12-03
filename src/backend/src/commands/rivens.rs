@@ -1,7 +1,5 @@
 //! Thin adapters for the Riven database and the saved riven rolls.
 
-use std::collections::HashMap;
-
 use hexdesk_rivens::RivenAnalysis;
 use tauri::State;
 
@@ -98,11 +96,4 @@ pub(crate) fn analyze_riven(
     negatives: Vec<String>,
 ) -> Option<RivenAnalysis> {
     crate::runtime::rivens::analyze(&weapon, &positives, &negatives)
-}
-
-/// Returns a map of weapon unique_name → riven disposition (omegaAttenuation).
-/// Data comes from All.json (fetched during item load) — no extra HTTP request.
-#[tauri::command]
-pub(crate) fn get_weapon_dispositions(state: State<AppState>) -> HashMap<String, f32> {
-    state.catalogue.current().weapon_dispositions.clone()
 }

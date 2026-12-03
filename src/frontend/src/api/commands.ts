@@ -11,7 +11,7 @@ import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
 import type { BackendCard } from "../domain/relicReward";
 import type { SnapshotPoint, TopItem, TrackedItem, Trade } from "../domain/statistics";
-import type { OwnedRiven, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
+import type { OwnedRivens, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
 import type { OcrModelStatus } from "../domain/settings";
 import type { WfmAuction, WfmManagedOrder } from "../domain/trading";
 import type { WorldState } from "../domain/worldstate.types";
@@ -130,9 +130,8 @@ export interface CommandMap {
   delete_saved_riven_roll: { args: { id: string }; result: null };
   rename_saved_riven_roll: { args: { id: string; label: string }; result: null };
   /** Rivens from the inventory blob. */
-  get_rivens: { args: undefined; result: OwnedRiven[] };
-  /** Weapon uniqueName → riven disposition (omega). */
-  get_weapon_dispositions: { args: undefined; result: Record<string, number> };
+  /** The rivens the player owns, with their stats and how warframe.market lists them. */
+  get_rivens: { args: undefined; result: OwnedRivens };
   /** Posts a riven auction or direct sale on warframe.market. */
   wfm_create_riven_auction: {
     args: {

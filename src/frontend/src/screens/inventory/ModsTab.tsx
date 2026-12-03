@@ -7,8 +7,9 @@ import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
 import { cardSubline, limitRows, MOD_GROUPS, modDisplayName, rankRows } from "../../domain/items";
 import { summariesOf, useCardMeta, useItemSummaries } from "../../api/items";
-import { useOwnedRivens, useWeaponNames } from "../../api/rivens";
-import { ownRivenCards, rivenGroupCount, rivenRows, veiledCounts, visibleRivens, type RivenEntry } from "../../domain/rivenCards";
+import { useOwnedRivens } from "../../api/rivens";
+import { ownRivenCards, rivenGroupCount, rivenRows, visibleRivens, type RivenEntry } from "../../domain/rivenCards";
+import type { OwnedRivens } from "../../domain/rivens";
 import type { CatalogItem } from "../../domain/relics";
 import { openRiven } from "../../state/navigation";
 import { useSaveSettings, useSettings } from "../../api/settings";
@@ -26,6 +27,8 @@ import { useShowImages, ViewControls } from "../../patterns/ViewControls";
 import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 import { fmt } from "../../patterns/MarketBadges";
 import type { MarketTarget } from "../../domain/market";
+
+const NO_RIVENS: OwnedRivens = { rivens: [], veiled: {} };
 
 const SECTION_LABEL = { all: "All mods and arcanes", mods: "Mods", arcanes: "Arcanes" } as const;
 
@@ -72,9 +75,8 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   const all = summariesOf(summaries.data);
   const byId = useMemo(() => new Map(all.map((i) => [i.unique_name, i])), [all]);
   const ownedRivens = useOwnedRivens();
-  const weaponNames = useWeaponNames();
-  const rivenCards = useMemo(() => ownRivenCards(ownedRivens.data ?? [], weaponNames), [ownedRivens.data, weaponNames]);
-  const veiled = useMemo(() => veiledCounts(ownedRivens.data ?? []), [ownedRivens.data]);
+  const rivenCards = useMemo(() => ownRivenCards(ownedRivens.data ?? NO_RIVENS), [ownedRivens.data]);
+  const veiled = useMemo(() => new Map(Object.entries(ownedRivens.data?.veiled ?? {})), [ownedRivens.data]);
   const rivenCtx = useMemo(
     () => ({
       meta: cardMeta,

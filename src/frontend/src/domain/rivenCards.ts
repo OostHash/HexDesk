@@ -4,13 +4,13 @@ import type { ModFilters } from "./market.ts";
 import { isModOrArcane } from "./market.ts";
 import { matchMod } from "./modSearch.ts";
 import type { CatalogItem } from "./relics.ts";
-import { groupRivens, polarityName, rivenCategory, rivenModName, titleCase, wfmPolarity, type OwnedRiven } from "./rivens.ts";
+import type { OwnedRivens } from "./rivens.ts";
 
 /**
  * The Rivens entry of Mods & Arcanes. Every riven you own is unique, so it is
- * not a catalogue item: these cards come from the inventory read with
- * `get_rivens`. Veiled rivens only carry their type, so they stay catalogue
- * placeholders with how many you have.
+ * not a catalogue item: these cards come from `get_rivens`. Veiled rivens only
+ * carry their type, so they stay catalogue placeholders with how many you
+ * have.
  */
 
 /** A riven reaches rank 8 at most. */
@@ -36,35 +36,24 @@ export type RivenEntry = { kind: "riven"; riven: RivenCard } | { kind: "veiled";
 /** Veiled rivens sit under ".../Randomized/Raw..." in the catalogue. */
 const isVeiledPlaceholder = (i: CatalogItem) => isModOrArcane(i) && isRiven(i.unique_name) && i.unique_name.includes("/Randomized/Raw");
 
-/** The weapon's name, or the last part of its path when the catalogue does not know it. */
-const weaponName = (compat: string, names: ReadonlyMap<string, string>) => names.get(compat) ?? compat.split("/").pop() ?? compat;
-
-/** Cards for the rivens you own, except veiled ones. `names` maps a weapon uniqueName to its name. */
-export function ownRivenCards(list: readonly OwnedRiven[], names: ReadonlyMap<string, string>): RivenCard[] {
-  const { unlocked, revealed } = groupRivens(list);
-  const card = (r: OwnedRiven, state: RivenCard["state"]): RivenCard => {
-    const category = rivenCategory(r.item_type);
-    const polarity = polarityName(r.polarity);
-    const name = state === "unlocked" && r.compat ? `${weaponName(r.compat, names)} ${titleCase(rivenModName(r))}`.trim() : `${category} Riven Mod`;
-    return {
-      id: r.item_id,
-      itemType: r.item_type,
-      name,
-      subline: [`${category} riven`, polarity].filter((p): p is string => !!p).join(" · "),
-      state,
-      rank: r.mod_rank,
-      rerolls: r.rerolls,
-      polarity: r.polarity ? wfmPolarity(r.polarity) : null,
-    };
-  };
-  return [...unlocked.map((r) => card(r, "unlocked")), ...revealed.map((r) => card(r, "revealed"))];
-}
-
-/** Veiled rivens you have, per catalogue type. */
-export function veiledCounts(list: readonly OwnedRiven[]): ReadonlyMap<string, number> {
-  const out = new Map<string, number>();
-  for (const r of groupRivens(list).unrevealed) out.set(r.item_type, (out.get(r.item_type) ?? 0) + r.count);
-  return out;
+/** Cards for the rivens you own, except veiled ones. */
+export function ownRivenCards(owned: OwnedRivens): RivenCard[] {
+  return owned.rivens.flatMap((r): RivenCard[] =>
+    r.stage === "unrevealed"
+      ? []
+      : [
+          {
+            id: r.item_id,
+            itemType: r.item_type,
+            name: r.name,
+            subline: [`${r.category} riven`, r.polarity].filter((p): p is string => !!p).join(" · "),
+            state: r.stage,
+            rank: r.rank,
+            rerolls: r.rerolls,
+            polarity: r.polarity ? r.wfm_polarity : null,
+          },
+        ],
+  );
 }
 
 /** The small table of a riven card. */

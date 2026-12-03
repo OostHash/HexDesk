@@ -1,79 +1,53 @@
 import { Gem } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useDispositions, useOwnedRivens, usePostAuction, usePostVeiled, useWeaponNames } from "../../api/rivens";
+import { useOwnedRivens, usePostAuction, usePostVeiled } from "../../api/rivens";
 import { useSession } from "../../api/trading";
-import {
-  auctionAttributes,
-  auctionPrices,
-  challengeText,
-  groupRivens,
-  polarityName,
-  rivenCategory,
-  rivenModName,
-  statContext,
-  statLabel,
-  titleCase,
-  toWfmSlug,
-  veiledSlug,
-  wfmPolarity,
-  type AuctionForm,
-  type OwnedRiven,
-} from "../../domain/rivens";
+import { auctionPrices, titleCase, type AuctionForm, type RivenView } from "../../domain/rivens";
 import { Button } from "../../primitives/actions";
 import { Alert, Badge, Card, EmptyState, Skeleton } from "../../primitives/display";
 import { FormField, Input, RadioGroup, Switch, Textarea } from "../../primitives/forms";
 import { Modal, toast } from "../../primitives/overlay";
 
-type Named = { riven: OwnedRiven; weapon: string; disposition: number };
+/** The name an unlocked riven's weapon has on screen. */
+const weaponOf = (r: RivenView) => r.weapon ?? "Unknown weapon";
 
-function Stats({ item }: { item: Named }) {
-  const ctx = statContext(item.riven, item.disposition);
+function Stats({ item }: { item: RivenView }) {
   return (
     <ul aria-label="Stats" className="flex flex-wrap gap-1">
-      {item.riven.buffs.map((b) => (
-        <li key={`b-${b.tag}`}>
-          <Badge tone="success">{statLabel(b, true, ctx)}</Badge>
-        </li>
-      ))}
-      {item.riven.curses.map((c) => (
-        <li key={`c-${c.tag}`}>
-          <Badge tone="danger">{statLabel(c, false, ctx)}</Badge>
+      {item.stats.map((s, i) => (
+        <li key={`${s.positive ? "b" : "c"}-${String(i)}`}>
+          <Badge tone={s.positive ? "success" : "danger"}>{s.label}</Badge>
         </li>
       ))}
     </ul>
   );
 }
 
-function Meta({ item }: { item: Named }) {
-  const r = item.riven;
-  const polarity = polarityName(r.polarity);
+function Meta({ item: r }: { item: RivenView }) {
   const parts = [
-    rivenCategory(r.item_type),
+    r.category,
     `MR ${r.lvl_req === null ? "?" : String(r.lvl_req)}`,
-    `Rank ${String(r.mod_rank)}`,
-    `${item.disposition.toFixed(2)}x disposition`,
+    `Rank ${String(r.rank)}`,
+    `${r.disposition.toFixed(2)}x disposition`,
     `${String(r.rerolls)} roll${r.rerolls === 1 ? "" : "s"}`,
-    ...(polarity ? [`${polarity} polarity`] : []),
+    ...(r.polarity ? [`${r.polarity} polarity`] : []),
   ];
   return <p className="text-xs text-muted">{parts.join(" · ")}</p>;
 }
 
-const RivenTitle = ({ item }: { item: Named }) => {
-  const mod = rivenModName(item.riven);
-  return (
-    <>
-      {item.weapon} {mod && <em className="font-normal text-muted">{titleCase(mod)}</em>}
-    </>
-  );
-};
+const RivenTitle = ({ item }: { item: RivenView }) => (
+  <>
+    {weaponOf(item)} {item.mod_name && <em className="font-normal text-muted">{titleCase(item.mod_name)}</em>}
+  </>
+);
 
-function AuctionModal({ item, onClose }: { item: Named; onClose: () => void }) {
+function AuctionModal({ item, onClose }: { item: RivenView; onClose: () => void }) {
   const [form, setForm] = useState<AuctionForm>({ type: "auction", start: "100", buyout: "", direct: "100", minRep: "0" });
   const [note, setNote] = useState("");
   const [visible, setVisible] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const post = usePostAuction();
-  const { attributes, unmapped } = auctionAttributes(item.riven, item.disposition);
+  const { attributes, unmapped } = item;
   const set = (patch: Partial<AuctionForm>) => {
     setForm({ ...form, ...patch });
   };
@@ -91,15 +65,14 @@ function AuctionModal({ item, onClose }: { item: Named; onClose: () => void }) {
             return;
           }
           setError(null);
-          const r = item.riven;
           post.mutate(
             {
-              weaponUrlName: toWfmSlug(item.weapon),
-              rivenName: rivenModName(r),
-              masteryLevel: r.lvl_req ?? 0,
-              modRank: r.mod_rank,
-              reRolls: r.rerolls,
-              polarity: wfmPolarity(r.polarity),
+              weaponUrlName: item.weapon_slug ?? "",
+              rivenName: item.mod_name,
+              masteryLevel: item.lvl_req ?? 0,
+              modRank: item.rank,
+              reRolls: item.rerolls,
+              polarity: item.wfm_polarity,
               attributes,
               startingPrice: prices.start,
               buyoutPrice: prices.buyout,
@@ -216,9 +189,8 @@ function AuctionModal({ item, onClose }: { item: Named; onClose: () => void }) {
   );
 }
 
-function VeiledModal({ riven, onClose }: { riven: OwnedRiven; onClose: () => void }) {
-  const category = rivenCategory(riven.item_type);
-  const slug = veiledSlug(category);
+function VeiledModal({ riven, onClose }: { riven: RivenView; onClose: () => void }) {
+  const { category, veiled_slug: slug } = riven;
   const [price, setPrice] = useState("20");
   const [quantity, setQuantity] = useState("1");
   const [visible, setVisible] = useState(true);
@@ -324,30 +296,26 @@ function Section({ title, count, children }: { title: string; count: number; chi
 /** The rivens you own. `focusId` is the item id of a riven to scroll to and mark. */
 export function MyRivensTab({ focusId = null }: { focusId?: string | null }) {
   const owned = useOwnedRivens();
-  const dispositions = useDispositions();
-  const names = useWeaponNames();
   const session = useSession();
   const loggedIn = Boolean(session.data);
-  const [auction, setAuction] = useState<Named | null>(null);
-  const [veiled, setVeiled] = useState<OwnedRiven | null>(null);
+  const [auction, setAuction] = useState<RivenView | null>(null);
+  const [veiled, setVeiled] = useState<RivenView | null>(null);
   const focusRef = useRef<HTMLLIElement>(null);
-  const hasFocus = focusId !== null && (owned.data ?? []).some((r) => r.item_id === focusId);
+  const hasFocus = focusId !== null && (owned.data?.rivens ?? []).some((r) => r.item_id === focusId);
   useEffect(() => {
     if (hasFocus) focusRef.current?.scrollIntoView({ block: "center" });
   }, [hasFocus, focusId]);
-  const focusProps = (r: OwnedRiven) =>
+  const focusProps = (r: RivenView) =>
     hasFocus && r.item_id === focusId ? { ref: focusRef, "aria-current": true as const, className: "rounded-md ring-2 ring-accent" } : {};
 
   if (owned.isPending) return <Skeleton lines={6} />;
-  const { unlocked, revealed, unrevealed } = groupRivens(owned.data ?? []);
+  const rivens = owned.data?.rivens ?? [];
+  const unlocked = rivens.filter((r) => r.stage === "unlocked");
+  const revealed = rivens.filter((r) => r.stage === "revealed");
+  const unrevealed = rivens.filter((r) => r.stage === "unrevealed");
   if (unlocked.length + revealed.length + unrevealed.length === 0) {
     return <EmptyState icon={Gem} title="No rivens found." description="The inventory has to be captured once while Warframe is running." />;
   }
-  const named = (r: OwnedRiven): Named => ({
-    riven: r,
-    weapon: r.compat ? (names.get(r.compat) ?? r.compat.split("/").pop() ?? r.compat) : "Unknown weapon",
-    disposition: r.compat ? (dispositions[r.compat] ?? 1) : 1,
-  });
   const notLoggedIn = () => toast({ title: "Log in to warframe.market first", description: "Market → Trading.", tone: "info" });
 
   return (
@@ -355,10 +323,9 @@ export function MyRivensTab({ focusId = null }: { focusId?: string | null }) {
       {!loggedIn && <Alert tone="info">Log in to warframe.market (Market → Trading) to sell rivens.</Alert>}
       {unlocked.length > 0 && (
         <Section title="Rivens" count={unlocked.length}>
-          {unlocked.map((r) => {
-            const item = named(r);
+          {unlocked.map((item) => {
             return (
-              <li key={r.item_id || item.weapon} {...focusProps(r)}>
+              <li key={item.item_id || weaponOf(item)} {...focusProps(item)}>
                 <Card as="article" padding="sm" className="flex flex-col gap-1.5">
                   <header className="flex items-center gap-2">
                     <h4 className="flex-1 text-sm font-semibold">
@@ -370,7 +337,7 @@ export function MyRivensTab({ focusId = null }: { focusId?: string | null }) {
                         if (loggedIn) setAuction(item);
                         else notLoggedIn();
                       }}
-                      aria-label={`Sell ${item.weapon} riven`}
+                      aria-label={`Sell ${weaponOf(item)} riven`}
                     >
                       Sell
                     </Button>
@@ -388,8 +355,8 @@ export function MyRivensTab({ focusId = null }: { focusId?: string | null }) {
           {revealed.map((r, i) => (
             <li key={r.item_id || String(i)} {...focusProps(r)}>
               <Card as="article" padding="sm">
-                <h4 className="text-sm font-semibold">{rivenCategory(r.item_type)} Riven Mod</h4>
-                <p className="text-xs text-muted italic">Challenge: {challengeText(r.challenge_type, r.challenge_complication)}</p>
+                <h4 className="text-sm font-semibold">{r.name}</h4>
+                <p className="text-xs text-muted italic">Challenge: {r.challenge ?? "Unknown challenge"}</p>
               </Card>
             </li>
           ))}
@@ -402,7 +369,7 @@ export function MyRivensTab({ focusId = null }: { focusId?: string | null }) {
               <Card as="article" padding="sm">
                 <div className="flex items-center gap-2">
                   <h4 className="flex-1 text-sm font-semibold">
-                    {rivenCategory(r.item_type)} Riven Mod {r.count > 1 && <span className="font-normal text-muted">×{r.count}</span>}
+                    {r.name} {r.count > 1 && <span className="font-normal text-muted">×{r.count}</span>}
                   </h4>
                   <Button
                     size="sm"
@@ -410,7 +377,7 @@ export function MyRivensTab({ focusId = null }: { focusId?: string | null }) {
                       if (loggedIn) setVeiled(r);
                       else notLoggedIn();
                     }}
-                    aria-label={`Sell unrevealed ${rivenCategory(r.item_type)} riven`}
+                    aria-label={`Sell unrevealed ${r.category} riven`}
                   >
                     Sell
                   </Button>

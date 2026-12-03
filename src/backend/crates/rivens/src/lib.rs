@@ -9,12 +9,19 @@
 //! - [`Database`]: the recommended stats per weapon, built only from every tab.
 //! - [`check_tabs`]: whether a fetch may replace the last valid database.
 //! - [`analyze`]: how a roll compares with the recommendations.
+//! - [`owned_rivens`]: the rivens the player owns, with their stats and how
+//!   warframe.market lists them.
 
 mod analysis;
 pub mod api;
 mod database;
+mod owned;
 mod parse;
 
 pub use analysis::{analyze, AlternativeResult, RivenAnalysis};
 pub use database::{check_tabs, Database, TabsError};
+pub use owned::{
+    challenge_text, owned_rivens, riven_category, riven_weapon_slug, OwnedRiven, OwnedRivens,
+    RawStat, RivenStage, RivenView, StatView, WfmAttribute,
+};
 pub use parse::{parse_tab, RivenEntry};
