@@ -15,6 +15,7 @@ name = "hexdesk_image"
 # uses; its JPEG and WebP decoders are the only packages it adds, to check
 # downloaded images before they are cached.
 [dependencies]
+hexdesk-export = { path = "../export" }
 hexdesk-net = { path = "../net" }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 hexdesk-persist = { path = "../persist" }

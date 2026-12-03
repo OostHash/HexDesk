@@ -51,6 +51,12 @@ impl ContentHash {
         ContentHash(md5(bytes))
     }
 
+    /// The hash as 32 lowercase hex digits: unlike the export's base64, safe
+    /// as a file name on a file system that ignores case.
+    pub fn to_hex(&self) -> String {
+        self.0.iter().map(|byte| format!("{byte:02x}")).collect()
+    }
+
     /// Whether `bytes` have this hash.
     pub fn matches(&self, bytes: &[u8]) -> bool {
         md5(bytes) == self.0
@@ -185,6 +191,10 @@ mod tests {
         assert_eq!(
             ContentHash::of(b"abc").to_string(),
             "00_kAFQmDzST7DWlj99KOF-cg"
+        );
+        assert_eq!(
+            ContentHash::of(b"abc").to_hex(),
+            "900150983cd24fb0d6963f7d28e17f72"
         );
         assert!(ContentHash::parse("00_kAFQmDzST7DWlj99KOF-cg")
             .unwrap()

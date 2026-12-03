@@ -59,6 +59,12 @@ impl Manifest {
         self.textures.get(unique_name)
     }
 
+    /// The icon at `path`, whichever item uses it: for things HexDesk shows
+    /// that are no item in the export, such as Endo as a currency.
+    pub fn texture_at(&self, path: &str) -> Option<&Texture> {
+        self.textures.values().find(|texture| texture.path == path)
+    }
+
     /// How many items have an icon.
     pub fn len(&self) -> usize {
         self.textures.len()
@@ -202,6 +208,11 @@ mod tests {
         let texture = manifest.texture("/Lotus/Types/Items/Item7").unwrap();
         assert_eq!(texture.path(), "/Lotus/Interface/Icons/Item7.png");
         assert_eq!(texture.extension(), "png");
+        assert_eq!(
+            manifest.texture_at("/Lotus/Interface/Icons/Item7.png"),
+            Some(texture)
+        );
+        assert_eq!(manifest.texture_at("/Lotus/Interface/Icons/None.png"), None);
         assert_eq!(
             texture.url(),
             "https://content.warframe.com/PublicExport/Lotus/Interface/Icons/Item7.png!00_kAFQmDzST7DWlj99KOF-cg"
