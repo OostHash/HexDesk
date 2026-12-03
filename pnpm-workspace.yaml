@@ -11,6 +11,9 @@ overrides:
   baseline-browser-mapping: 2.11.0
   browserslist: 4.28.7
   playwright-core: 1.65.0
+  # Optional Vite peer that the build does not use. Versions below 5.51.3
+  # leak input source map contents (GHSA-6jpm-p5cq-9q44).
+  "terser@<5.51.3": ^5.51.3
 
 # eslint-plugin-jsx-a11y has not declared ESLint 10 support yet. The frontend
 # lint fixture exercises this integration until its peer range is widened.
