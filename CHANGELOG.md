@@ -64,6 +64,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- The main window comes back from the tray or the taskbar at the size and
+  place it had. It sometimes came back at its smallest size, and the next
+  start could open it small as well.
 - The Riven database is refreshed every day and kept on disk, so the Rivens
   screen and the riven overlay also have it when HexDesk starts offline. A
   refresh that misses part of the sheet keeps the last complete database

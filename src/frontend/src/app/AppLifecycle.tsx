@@ -1,17 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  appKeys,
-  checkForUpdate,
-  hideMainWindow,
-  onCloseRequested,
-  quitApp,
-  onWindowMovedOrResized,
-  readWindowGeometry,
-  refreshCatalogue,
-  setBlobStatus,
-  setScanner,
-} from "../api/app";
+import { appKeys, checkForUpdate, hideMainWindow, onCloseRequested, quitApp, refreshCatalogue, setBlobStatus, setScanner } from "../api/app";
 import { isTauri } from "../api/env";
 import { onEvent } from "../api/events";
 import { invoke } from "../api/invoke";
@@ -26,14 +15,13 @@ import { CloseDialog } from "./CloseDialog";
 export const BLOB_DONE_MS = 4000;
 /** Closing waits at most this long for warframe.market. */
 export const CLOSE_INVISIBLE_TIMEOUT_MS = 8000;
-const GEOMETRY_DEBOUNCE_MS = 400;
 
 const withTimeout = (work: Promise<unknown>, ms: number) => Promise.race([work, new Promise<void>((resolve) => window.setTimeout(resolve, ms))]);
 
 /**
  * The app core of the main window: memory scanner,
  * catalogue at start, updater, blob status, warframe.market auto-invisible,
- * closing, the tray menu and window geometry. Renders only the close dialog;
+ * closing and the tray menu. Renders only the close dialog;
  * the header and Settings show and drive the state it keeps in the query
  * cache.
  */
@@ -152,32 +140,6 @@ export function AppLifecycle() {
       for (const fn of unlisteners) fn();
     };
   }, [queryClient, quit]);
-
-  // ── Window position and size ──────────────────────────────────────────────
-  // Saved straight to the file: the window moving is not a settings change
-  // the UI needs to see.
-  useEffect(() => {
-    if (!isTauri()) return;
-    let disposed = false;
-    let unlisten: (() => void) | undefined;
-    let pending: number | undefined;
-    void onWindowMovedOrResized(() => {
-      window.clearTimeout(pending);
-      pending = window.setTimeout(() => {
-        readWindowGeometry()
-          .then((geometry) => invoke("save_settings", { json: JSON.stringify(geometry) }))
-          .catch(() => undefined);
-      }, GEOMETRY_DEBOUNCE_MS);
-    }).then((fn) => {
-      if (disposed) fn();
-      else unlisten = fn;
-    });
-    return () => {
-      disposed = true;
-      window.clearTimeout(pending);
-      unlisten?.();
-    };
-  }, []);
 
   return (
     <CloseDialog
