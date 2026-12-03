@@ -61,6 +61,47 @@ pub(crate) fn remove_tracked_item(
         .map_err(|e| e.to_string())
 }
 
+/// Every item that changed within the window the `recentWindow` setting
+/// chooses, with its net change and when it last changed. Items the
+/// corrections ignore are left out.
+#[tauri::command]
+pub(crate) fn get_recent_changes(
+    state: State<AppState>,
+) -> Result<std::collections::HashMap<String, hexdesk_player::RecentChange>, String> {
+    let settings = state.settings.snapshot();
+    let window = hexdesk_player::RecentWindow::from_setting(
+        settings
+            .get("recentWindow")
+            .and_then(serde_json::Value::as_str),
+    );
+    let now = crate::app::clock::now_unix() as i64;
+    let since = window.since(now, crate::app::clock::app_started() as i64);
+    let changes = {
+        let database = state.database.lock().map_err(|e| e.to_string())?;
+        database
+            .quantity_changes_since(since)
+            .map_err(|e| e.to_string())?
+    };
+    let ignored: std::collections::HashSet<&str> = state
+        .catalogue
+        .corrections
+        .iter()
+        .filter(|(_, correction)| correction.category.as_deref() == Some("Ignored"))
+        .map(|(path, _)| path.as_str())
+        .collect();
+    let logged: Vec<hexdesk_player::LoggedChange> = changes
+        .into_iter()
+        .filter(|c| !ignored.contains(c.unique_name.as_str()))
+        .map(|c| hexdesk_player::LoggedChange {
+            unique_name: c.unique_name,
+            delta: c.delta,
+            timestamp: c.timestamp,
+            rank: c.rank,
+        })
+        .collect();
+    Ok(hexdesk_player::recent_changes(&logged, since))
+}
+
 /// The trade report of the last `days` days, or of every trade.
 #[tauri::command]
 pub(crate) fn get_trade_report(

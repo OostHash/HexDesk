@@ -133,6 +133,26 @@ export function useQueuePrices(slugs: readonly string[]) {
   }, [key, queryClient]);
 }
 
+/**
+ * Queues the prices of every prime set and its parts in the backend's order
+ * (owned sets first). Asks again when `key` changes, such as when the sets
+ * change.
+ */
+export function useQueueSetPrices(key: string) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    void invoke("start_wfm_queue").catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    if (key === "") return;
+    void invoke("wfm_queue_set_prices")
+      .then((slugs) => {
+        awaitPrices(queryClient, slugs);
+      })
+      .catch(() => undefined);
+  }, [key, queryClient]);
+}
+
 /** Moves one slug to the front of the queue (opening its window). */
 export function prioritisePrice(slug: string) {
   void invoke("wfm_queue_price_priority", { urlName: slug }).catch(() => undefined);

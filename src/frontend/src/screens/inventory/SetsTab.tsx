@@ -2,11 +2,10 @@ import { Archive, CircleCheck, Copy as CopyIcon, Hammer, PackageOpen } from "luc
 import { useMemo, useState } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
 import { useCrafting } from "../../api/inventory";
-import { useQueuePrices } from "../../api/market";
+import { useQueueSetPrices } from "../../api/market";
 import {
   DEFAULT_SET_FILTERS,
   ducatTotals,
-  queueOrder,
   SET_GROUPS,
   setPresetCodec,
   setGroupCounts,
@@ -121,9 +120,8 @@ export function SetsTab() {
   const [filters, setFilters] = useState<SetFilters>(DEFAULT_SET_FILTERS);
   const presets = useFilterPresets(setPresetCodec, filters, setFilters, DEFAULT_SET_FILTERS);
 
-  // Re-queues only when the slug order changes (useQueuePrices compares the joined list).
-  const queue = useMemo(() => queueOrder(sets), [sets]);
-  useQueuePrices(queue);
+  // Queues again when which sets have parts owned changes, as that changes the order.
+  useQueueSetPrices(sets.map((s) => (s.owned_parts > 0 ? "1" : "0")).join(""));
 
   const rows = useMemo(() => visibleSets(sets, filters, ctx), [sets, filters, ctx]);
   const counts = useMemo(() => setGroupCounts(sets), [sets]);

@@ -5,7 +5,6 @@ import {
   ducatTotals,
   median48h,
   prefillPrice,
-  queueOrder,
   matchSet,
   setGroup,
   setGroupCounts,
@@ -68,6 +67,8 @@ describe("prime sets", () => {
     subsumed: false,
     copies: null,
     market_slug: market.get(i.unique_name)?.item?.slug ?? null,
+    prime: false,
+    tradeable: false,
   });
   // As get_prime_sets returns them: the relic parts of each prime's recipe, with their slugs.
   const asSet = (name: string, parent: CatalogItem, parts: CatalogItem[]): PrimeSet => ({
@@ -243,12 +244,6 @@ describe("prime sets", () => {
     const c = ctx({});
     expect(visible(sets, f({ search: "barrel" }), c).map((r) => [r.set.name, r.reason])).toEqual([["Aksomati Prime", "Part: Barrel"]]);
   });
-
-  it("queues owned sets first, set slug before parts", () => {
-    const order = queueOrder(owning(sets, { "/aks/bp": 1 }));
-    expect(order[0]).toBe("aksomati_prime_set");
-    expect(order.indexOf("ash_prime_set")).toBeGreaterThan(order.indexOf("aksomati_prime_blueprint"));
-  });
 });
 
 describe("mods", () => {
@@ -260,6 +255,8 @@ describe("mods", () => {
     subsumed: false,
     copies: i.unique_name === "/serration" ? mods["/serration"] : null,
     market_slug: i.unique_name === "/grace" ? "arcane_grace" : null,
+    prime: false,
+    tradeable: false,
   });
   const summaries = catalog.map(summarize);
   const ctx = {

@@ -369,22 +369,6 @@ export function ducatTotals(sets: readonly PrimeSet[]): { total: number; dupes: 
   return sets.reduce((t, s) => ({ total: t.total + s.ducats, dupes: t.dupes + s.spare_ducats }), { total: 0, dupes: 0 });
 }
 
-/** Slugs to queue: owned sets first, each set's slug before its parts. */
-export function queueOrder(sets: readonly PrimeSet[]): string[] {
-  const owned: string[] = [];
-  const unowned: string[] = [];
-  const seen = new Set<string>();
-  for (const s of sets) {
-    const target = s.owned_parts > 0 ? owned : unowned;
-    for (const slug of [s.set_market_slug, ...s.parts.map((p) => p.market_slug)]) {
-      if (slug === null || seen.has(slug)) continue;
-      seen.add(slug);
-      target.push(slug);
-    }
-  }
-  return [...owned, ...unowned];
-}
-
 // ── Mods & Arcanes ──────────────────────────────────────────────────────────
 
 export type ModFilters = {

@@ -116,7 +116,6 @@ export function effectiveMaxCap(item: FoundryItem): number | null {
 }
 
 export const isLichWeapon = (item: { name: string }) => item.name.startsWith("Kuva ") || item.name.startsWith("Tenet ");
-const isPrime = (item: FoundryItem) => item.name.includes("Prime") || item.vaulted != null;
 
 export function isMastered(item: FoundryItem): boolean {
   const cap = effectiveMaxCap(item);
@@ -129,8 +128,8 @@ export function filterItems(items: readonly FoundryItem[], f: FoundryFilters): F
   return items.filter((i) => {
     if (f.activeCat !== "All" && i.category !== f.activeCat) return false;
     if (!matchesTerms(terms, i.name)) return false;
-    if (f.filterPrime && !isPrime(i)) return false;
-    if (f.filterNonPrime && isPrime(i)) return false;
+    if (f.filterPrime && !i.prime) return false;
+    if (f.filterNonPrime && i.prime) return false;
     if (f.filterVaulted && i.vaulted !== true) return false;
     if (f.filterUnvaulted && i.vaulted !== false) return false;
     if (f.filterMastered || f.filterUnmastered) {

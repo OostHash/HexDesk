@@ -4,7 +4,7 @@ import type { FoundryItem, Recipe } from "../domain/foundry";
 import type { CacheStatuses } from "../domain/cache";
 import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
-import type { ChangeEntry, ItemSummary } from "../domain/inventory";
+import type { ChangeEntry, ItemSummary, RecentChange } from "../domain/inventory";
 import type { CardMeta, ItemView } from "../domain/items";
 import type { MarketEntry, PrimeSet, SetValue, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
 import type { SellFromTable } from "../domain/inventory";
@@ -70,6 +70,8 @@ export interface CommandMap {
   /** Daily platinum prices by lowercase item name. */
   get_item_prices: { args: undefined; result: Record<string, number> };
   get_change_log: { args: { limit: number }; result: ChangeEntry[] };
+  /** Items that changed within the "Changed recently" window, by uniqueName. */
+  get_recent_changes: { args: undefined; result: Record<string, RecentChange> };
   get_item_list_status: { args: undefined; result: { count: number; recipe_count: number } };
   /** Catalogue items that have a recipe. */
   get_craftable_items: { args: undefined; result: FoundryItem[] };
@@ -79,6 +81,8 @@ export interface CommandMap {
   /** Starts the backend price queue (idempotent). */
   start_wfm_queue: { args: undefined; result: null };
   /** Queues price lookups; results arrive as wfm-price-update events. */
+  /** Queues the prices of every prime set and part, owned sets first; returns the slugs that wait for a price. */
+  wfm_queue_set_prices: { args: undefined; result: string[] };
   wfm_queue_prices: { args: { urlNames: string[] }; result: null };
   wfm_queue_price_priority: { args: { urlName: string }; result: null };
   /** [username, status] when logged in to warframe.market. */

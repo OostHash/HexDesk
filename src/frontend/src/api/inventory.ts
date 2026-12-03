@@ -1,5 +1,5 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
-import type { ChangeEntry } from "../domain/inventory";
+import type { ChangeEntry, RecentChange } from "../domain/inventory";
 import type { InventoryUpdatePayload } from "./events";
 import { invoke } from "./invoke";
 
@@ -17,7 +17,24 @@ export const liveKeys = {
   forma: ["live", "forma"] as const,
 };
 export const changeKeys = { all: ["inventory", "changes"] as const };
+export const recentKeys = { all: ["items", "recent-changes"] as const };
 export const bulkPriceKeys = { all: ["prices", "bulk"] as const };
+
+/**
+ * Items that changed within the "Changed recently" window. Under ["items"],
+ * so inventory and catalogue events refresh it; the window moves with time,
+ * so it is asked for again every minute.
+ */
+export function useRecentChanges(): ReadonlyMap<string, RecentChange> {
+  const { data } = useQuery({
+    queryKey: recentKeys.all,
+    queryFn: async () => new Map(Object.entries(await invoke("get_recent_changes"))),
+    refetchInterval: 60_000,
+  });
+  return data ?? NO_RECENT;
+}
+
+const NO_RECENT: ReadonlyMap<string, RecentChange> = new Map();
 
 /** Up to 200 recent quantity changes (newest first). */
 export function useChangeLog() {

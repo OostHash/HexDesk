@@ -112,7 +112,14 @@ export type ItemSummary = InventoryCatalogItem & {
   copies: { total: number; by_rank: Readonly<Record<string, number>> } | null;
   /** Null when warframe.market does not list the item. */
   market_slug: string | null;
+  /** A prime item or part. */
+  prime: boolean;
+  /** Players can trade it. */
+  tradeable: boolean;
 };
+
+/** How an item changed within the "Changed recently" window (get_recent_changes). */
+export type RecentChange = { delta: number; last_changed: number };
 
 export type InventoryRow = {
   item: ItemSummary;
@@ -126,15 +133,11 @@ export type InventoryContext = {
   items: readonly ItemSummary[];
   /** Market prices by unique name; null while loading or unavailable. */
   prices: ReadonlyMap<string, number> | null;
-  /** uniqueName → last change (seconds). */
-  lastChanged: Readonly<Record<string, number>>;
+  /** Items that changed recently, by uniqueName. */
+  recent: ReadonlyMap<string, RecentChange>;
 };
 
 const isModLike = (category: string) => category === "Mods" || category === "Arcanes";
-
-function tradeable(item: InventoryCatalogItem, plat: number | null): boolean {
-  return item.tradeable_wfm ?? (plat !== null || (item.ducats ?? 0) > 0 || isModLike(item.category));
-}
 
 /** Sort used now: price sorts fall back to `fallback` until prices are ready. */
 export function effectiveSort(f: InventoryFilters, pricesReady: boolean, fallback: SortMode): SortMode {
@@ -170,13 +173,13 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
     if (!matchesTerms(terms, item.name)) continue;
     const qty = item.owned;
     if (f.filterOwned && qty === 0) continue;
-    if (f.filterRecent && ctx.lastChanged[item.unique_name] === undefined) continue;
-    if (f.filterPrime && !item.name.includes("Prime") && (item.vaulted ?? null) === null) continue;
+    if (f.filterRecent && !ctx.recent.has(item.unique_name)) continue;
+    if (f.filterPrime && !item.prime) continue;
     if (f.filterVaulted && item.vaulted !== true) continue;
     if (f.filterUnvaulted && item.vaulted !== false) continue;
     const plat = ctx.prices?.get(item.unique_name) ?? null;
     const ducats = item.ducats ?? null;
-    if (f.filterTradeable && !tradeable(item, plat)) continue;
+    if (f.filterTradeable && !item.tradeable) continue;
     if (sort.startsWith("ducat-ratio")) {
       if (!(plat !== null && plat > 0 && ducats !== null && ducats > 0)) continue;
     } else if (sort.startsWith("plat")) {
@@ -273,50 +276,6 @@ export const RECENT_WINDOW_LABEL: Readonly<Record<RecentWindow, string>> = {
 /** The stored setting, or "since HexDesk started" when it is missing or unknown. */
 export const recentWindowFrom = (v: unknown): RecentWindow =>
   typeof v === "string" && (RECENT_WINDOWS as readonly string[]).includes(v) ? (v as RecentWindow) : "session";
-
-const WINDOW_SECONDS: Readonly<Record<"hour" | "day" | "week", number>> = { hour: 3600, day: 86_400, week: 604_800 };
-
-/** Start of the window in unix seconds: changes at or after it count as recent. */
-export function recentSince(window: RecentWindow, nowSec: number, appStartedAt: number): number {
-  switch (window) {
-    case "session":
-      return appStartedAt;
-    case "all":
-      return 0;
-    default:
-      return nowSec - WINDOW_SECONDS[window];
-  }
-}
-
-/**
- * Latest change time per item, counting only changes at or after `since`
- * (unix seconds). Items without such a change are not in the map, so the
- * "Changed recently" filter leaves them out.
- */
-export function lastChangedMap(changes: readonly ChangeEntry[], since: number): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const c of changes) {
-    if (c.timestamp >= since) out[c.unique_name] = Math.max(out[c.unique_name] ?? 0, c.timestamp);
-  }
-  return out;
-}
-
-/** Net change of one item since `since` (unix seconds), and how long ago it last changed; null without changes. */
-export function recentDelta(
-  changes: readonly ChangeEntry[],
-  uniqueName: string,
-  since: number,
-  nowSec: number,
-): { delta: number; minutesAgo: number } | null {
-  const recent = changes.filter((c) => c.unique_name === uniqueName && c.timestamp >= since);
-  const first = recent[0];
-  if (!first) return null;
-  // Whole-item entries carry the quantity change; per-rank entries (mods) only count when there are none.
-  const whole = recent.filter((c) => c.rank === undefined || c.rank === null);
-  const delta = (whole.length > 0 ? whole : recent).reduce((s, c) => s + c.delta, 0);
-  const latest = Math.max(...recent.map((c) => c.timestamp));
-  return { delta, minutesAgo: Math.max(0, Math.floor((nowSec - latest) / 60)) };
-}
 
 /** Short age for a change badge: now, 12m, 3h, 2d. */
 export function formatAge(minutes: number): string {

@@ -27,6 +27,20 @@ pub(crate) fn start_wfm_queue(
 /// Queues uncached slugs for normal-priority price lookup.
 #[tauri::command]
 pub(crate) fn wfm_queue_prices(state: State<'_, AppState>, url_names: Vec<String>) {
+    queue_prices(&state, url_names);
+}
+
+/// Queues the prices of every prime set and its parts, sets with a part
+/// owned first. Returns the slugs that now wait for a price.
+#[tauri::command]
+pub(crate) fn wfm_queue_set_prices(state: State<'_, AppState>) -> Vec<String> {
+    let sets = crate::commands::items::get_prime_sets(state.clone());
+    queue_prices(&state, hexdesk_data::price_queue_order(&sets))
+}
+
+/// Adds the slugs without a current price to the price queue, each once,
+/// and returns the slugs that wait for a price.
+fn queue_prices(state: &AppState, url_names: Vec<String>) -> Vec<String> {
     let mut queue = state
         .market
         .price_queue
@@ -38,12 +52,18 @@ pub(crate) fn wfm_queue_prices(state: State<'_, AppState>, url_names: Vec<String
         .lock()
         .unwrap_or_else(|error| error.into_inner());
     let now = crate::app::clock::now_unix();
-    let already_queued: HashSet<String> = queue.iter().cloned().collect();
+    let mut queued: HashSet<String> = queue.iter().cloned().collect();
+    let mut waiting = Vec::new();
     for slug in url_names {
-        if store.get(&slug, now).is_none() && !already_queued.contains(&slug) {
-            queue.push_back(slug);
+        if store.get(&slug, now).is_some() {
+            continue;
         }
+        if queued.insert(slug.clone()) {
+            queue.push_back(slug.clone());
+        }
+        waiting.push(slug);
     }
+    waiting
 }
 
 /// Forces a fresh lookup for one foreground item.

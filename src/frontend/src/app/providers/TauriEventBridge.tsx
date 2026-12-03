@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { applyGameState, setCacheStatuses, setPlayerName } from "../../api/app";
 import { isTauri } from "../../api/env";
 import { onEvent, type EventName } from "../../api/events";
-import { applyInventoryUpdate, quantitiesKeys } from "../../api/inventory";
+import { applyInventoryUpdate, quantitiesKeys, recentKeys } from "../../api/inventory";
 import { applyPriceUpdate, marketKeys, settlePrices } from "../../api/market";
 import { relicKeys } from "../../api/relics";
 import { setOcrModelProgress } from "../../api/settings";
@@ -23,7 +23,7 @@ export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>
   ],
   "bulk-prices-updated": [["prices"], marketKeys.prices],
   "trades-updated": [["trades"]],
-  "settings-updated": [["settings"], marketKeys.setValues],
+  "settings-updated": [["settings"], marketKeys.setValues, recentKeys.all],
   "riven-roll-saved": [["rivens", "saved"]],
   "test-report-flows": [["testing", "flows"]],
 };

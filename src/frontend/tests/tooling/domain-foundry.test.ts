@@ -57,6 +57,8 @@ const craftable = (o: Partial<FoundryItem> & Pick<FoundryItem, "unique_name" | "
   subsumed: false,
   copies: null,
   market_slug: null,
+  prime: o.name.includes("Prime") || o.vaulted != null,
+  tradeable: false,
   ...o,
 });
 

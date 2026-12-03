@@ -44,7 +44,7 @@ import {
 } from "../../domain/relics";
 import type { SyndicateItem, SyndicateStore } from "../../domain/completionist";
 import type { ItemView } from "../../domain/items";
-import type { ItemSummary, SellFromTable } from "../../domain/inventory";
+import type { ItemSummary, RecentChange, SellFromTable } from "../../domain/inventory";
 import type { Need, Recipe, RecipeComponent } from "../../domain/foundry";
 import type { CatalogItem } from "../../domain/relics";
 import type { MarketEntry, PartValue, PrimeSet, SetValue } from "../../domain/market";
@@ -90,13 +90,19 @@ function summarize<T extends CatalogItem>(items: readonly T[]): Array<T & ItemSu
     const id = item.unique_name;
     const copies = MOD_COUNTS[id];
     const subsumed = CONSUMED_SUITS.includes(id);
+    const slug = market[id]?.item?.slug ?? null;
+    // The backend's rules for these two (`hexdesk-data`), on the fixture items.
+    const listed = item as T & { tradeable_wfm?: boolean | null };
+    const modLike = item.category === "Mods" || item.category === "Arcanes";
     return {
       ...item,
       owned: subsumed ? 0 : Math.max(QUANTITIES[id] ?? 0, copies?.total ?? 0),
       mastery: mastery[id] ?? 0,
       subsumed,
       copies: copies && copies.total > 0 ? { total: copies.total, by_rank: copies.by_rank } : null,
-      market_slug: market[id]?.item?.slug ?? null,
+      market_slug: slug,
+      prime: item.name.includes("Prime") || (item.vaulted ?? null) !== null,
+      tradeable: listed.tradeable_wfm ?? (slug !== null || (item.ducats ?? 0) > 0 || modLike),
     };
   });
 }
@@ -351,6 +357,23 @@ function mockSetValues(): Record<string, SetValue> {
   );
 }
 
+/**
+ * The recent change per item as the backend works it out (`hexdesk-player`),
+ * over the fixture change log, for the last day as the mock settings choose.
+ */
+function mockRecentChanges(): Record<string, RecentChange> {
+  const since = Math.floor(Date.now() / 1000) - 86_400;
+  const out: Record<string, { whole: number | null; ranks: number; last: number }> = {};
+  for (const c of changeLog.default({ limit: 200 })) {
+    if (c.timestamp < since) continue;
+    const sum = (out[c.unique_name] ??= { whole: null, ranks: 0, last: 0 });
+    if (c.rank === undefined || c.rank === null) sum.whole = (sum.whole ?? 0) + c.delta;
+    else sum.ranks += c.delta;
+    sum.last = Math.max(sum.last, c.timestamp);
+  }
+  return Object.fromEntries(Object.entries(out).map(([id, s]) => [id, { delta: s.whole ?? s.ranks, last_changed: s.last }]));
+}
+
 export const fixtures: Fixtures = {
   fetch_worldstate: worldstate,
   load_settings: loadSettings,
@@ -397,6 +420,14 @@ export const fixtures: Fixtures = {
     empty: () => ({}),
   },
   get_change_log: changeLog,
+  get_recent_changes: { default: () => mockRecentChanges(), empty: () => ({}) },
+  // The mock has no price cache, so every set and part slug waits for a price.
+  wfm_queue_set_prices: {
+    alwaysDefault: true,
+    default: () => [
+      ...new Set(mockPrimeSets().flatMap((set) => [set.set_market_slug, ...set.parts.map((p) => p.market_slug)].filter((s) => s !== null))),
+    ],
+  },
   get_item_list_status: itemListStatus,
   get_craftable_items: { default: () => summarize(FOUNDRY_ITEMS), empty: () => [] },
   get_recipes_bulk: {

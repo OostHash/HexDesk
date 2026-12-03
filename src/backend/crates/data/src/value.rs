@@ -164,6 +164,30 @@ pub fn better_deal(
     (from, better)
 }
 
+/// The market slugs to look up prices for, in order: sets with a part
+/// owned first, each set before its parts, every slug once.
+pub fn price_queue_order(sets: &[SetSummary]) -> Vec<String> {
+    let mut owned = Vec::new();
+    let mut rest = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for set in sets {
+        let target = if set.owned_parts > 0 {
+            &mut owned
+        } else {
+            &mut rest
+        };
+        let slugs = std::iter::once(set.set_market_slug.as_ref())
+            .chain(set.parts.iter().map(|p| p.summary.market_slug.as_ref()));
+        for slug in slugs.flatten() {
+            if seen.insert(slug.clone()) {
+                target.push(slug.clone());
+            }
+        }
+    }
+    owned.extend(rest);
+    owned
+}
+
 /// What every set fetches, by set name. `prices` holds the current price
 /// of each market slug; a `None` price is not known.
 pub fn set_values(
@@ -314,6 +338,8 @@ mod tests {
             subsumed: false,
             copies: None,
             market_slug: slug.map(str::to_string),
+            prime: false,
+            tradeable: true,
         }
     }
 
@@ -355,6 +381,21 @@ mod tests {
         set_values(&[set], &prices, &SellFrom::default())
             .remove("Aksomati Prime")
             .unwrap()
+    }
+
+    #[test]
+    fn prices_queue_for_owned_sets_first() {
+        let mut ash = aksomati(0, 0);
+        ash.name = "Ash Prime".into();
+        ash.set_market_slug = Some("ash_set".into());
+        ash.parts[0].summary.market_slug = Some("ash_barrel".into());
+        ash.parts[1].summary.market_slug = Some("bp".into());
+        let owned = aksomati(1, 0);
+        // A slug counts where it first appears: the shared blueprint stays with Ash.
+        assert_eq!(
+            price_queue_order(&[ash, owned]),
+            vec!["set", "barrel", "ash_set", "ash_barrel", "bp"]
+        );
     }
 
     #[test]

@@ -52,7 +52,7 @@ pub use trade_report::{
     Snapshot, SnapshotReport, Totals, TradeRecord, TradeReport, TradeSession, TradedItem,
 };
 pub use value::{
-    better_deal, set_values, Best, Deal, PartValue, SellFrom, SetValue, DUCAT_TIERS,
-    SELL_FROM_RANGE,
+    better_deal, price_queue_order, set_values, Best, Deal, PartValue, SellFrom, SetValue,
+    DUCAT_TIERS, SELL_FROM_RANGE,
 };
 pub use view::{item_view, relic_sources_of, ComponentView, ItemView, RelicSource, UseView};

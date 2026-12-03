@@ -12,6 +12,7 @@ use crate::{commands, runtime, windows::tray};
 
 /// Called once from Tauri's setup hook.
 pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    crate::app::clock::app_started();
     let settings = Arc::clone(&app.state::<AppState>().settings);
     logging::init(settings.snapshot().log_retention_days());
     settings.on_change(|changes, written| {
