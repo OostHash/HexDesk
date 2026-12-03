@@ -247,15 +247,26 @@ export const fixtures: Fixtures = {
   get_prime_sets: {
     default: () => {
       const market = marketEntries();
-      return primeSets.default(undefined).map((set) => ({
-        name: set.name,
-        parent: summarize([set.parent])[0] as ItemSummary,
-        parts: summarize(set.parts).map((part) => {
+      // The backend reads what a set needs of each part from the recipes; the mock sets need one of each.
+      return primeSets.default(undefined).map((set) => {
+        const parts = summarize(set.parts).map((part) => {
           const [node] = recipeNodes([{ unique_name: part.unique_name, name: part.name, count: 1, result_count: 1, components: [] }]);
-          return { ...part, relics: node?.relics ?? [], owned_relics: node?.owned_relics ?? [] };
-        }),
-        set_market_slug: market[set.parent.unique_name]?.set?.slug ?? null,
-      }));
+          const spare = Math.max(0, part.owned - 1);
+          return { ...part, relics: node?.relics ?? [], owned_relics: node?.owned_relics ?? [], required: 1, in_set: Math.min(part.owned, 1), spare };
+        });
+        const ownedParts = parts.filter((p) => p.owned > 0).length;
+        return {
+          name: set.name,
+          parent: summarize([set.parent])[0] as ItemSummary,
+          parts,
+          set_market_slug: market[set.parent.unique_name]?.set?.slug ?? null,
+          owned_parts: ownedParts,
+          complete: ownedParts === parts.length,
+          has_spares: parts.some((p) => p.spare > 0),
+          ducats: parts.reduce((t, p) => t + (p.ducats ?? 0) * p.owned, 0),
+          spare_ducats: parts.reduce((t, p) => t + (p.ducats ?? 0) * p.spare, 0),
+        };
+      });
     },
     empty: () => [],
   },

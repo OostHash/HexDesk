@@ -1,13 +1,10 @@
 import { CircleCheck } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
-import { useRecipes } from "../../api/foundry";
 import { useRelicSources } from "../../api/items";
 import { useLivePrices, usePrimeSets, useQueuedPrices } from "../../api/market";
 import { useSettings } from "../../api/settings";
-import type { Recipe } from "../../domain/foundry";
 import { sellFromSetting } from "../../domain/inventory";
 import {
-  requiredCounts,
   setParts,
   setValue,
   setValueLoading,
@@ -26,8 +23,6 @@ import { openItemInfo, type InfoSection, type ItemInfoTarget } from "../../state
 import { Table, type TableColumn } from "../../primitives/data";
 import { Badge, domainTone, Icon } from "../../primitives/display";
 
-const EMPTY_RECIPES: ReadonlyMap<string, Recipe> = new Map();
-
 const NO_SETS: readonly PrimeSet[] = [];
 
 /** Every prime set, and what the set cards and the set info window need to show them. */
@@ -36,13 +31,10 @@ export function useSetData() {
   const { prices } = useLivePrices();
   const queued = useQueuedPrices();
   const sets = primeSets.data ?? NO_SETS;
-  const parentIds = useMemo(() => sets.map((s) => s.parent.unique_name), [sets]);
-  const recipes = useRecipes(parentIds) ?? EMPTY_RECIPES;
-  const required = useMemo(() => requiredCounts([...recipes.values()].map((r) => r.components)), [recipes]);
   const { data: settings } = useSettings();
   const storedSellFrom = settings?.sellFrom;
   const sellFrom = useMemo(() => sellFromSetting(storedSellFrom), [storedSellFrom]);
-  const ctx: SetContext = useMemo(() => ({ sellFrom, required, prices, queued }), [sellFrom, required, prices, queued]);
+  const ctx: SetContext = useMemo(() => ({ sellFrom, prices, queued }), [sellFrom, prices, queued]);
   return { sets, ctx, isPending: primeSets.isPending };
 }
 

@@ -132,7 +132,7 @@ export function SetsTab() {
   const [showImages, setShowImages] = useShowImages("sets");
   const pager = usePage(rows.length, pageSize, filters);
   const scroller = useScrollTopOn(pager.page);
-  const totals = useMemo(() => ducatTotals(sets, ctx), [sets, ctx]);
+  const totals = useMemo(() => ducatTotals(sets), [sets]);
   const set = (patch: Partial<SetFilters>) => {
     setFilters({ ...filters, ...patch });
   };

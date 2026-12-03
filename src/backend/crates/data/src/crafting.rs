@@ -57,6 +57,14 @@ pub struct Recipe {
 pub struct SetPart {
     #[serde(flatten)]
     pub summary: ItemSummary,
+    /// Copies one set needs, through the whole recipe (Aksomati Prime: 2×
+    /// Barrel). The most any prime's recipe needs, so a part shared between
+    /// primes counts what the hungriest one takes.
+    pub required: i64,
+    /// Owned copies that go into one set: `owned`, at most `required`.
+    pub in_set: i64,
+    /// Owned copies above what one set needs.
+    pub spare: i64,
     /// Every relic that drops it.
     pub relics: Vec<String>,
     /// The relics that drop it that the player owns, in any refinement.
@@ -73,6 +81,16 @@ pub struct SetSummary {
     /// The warframe.market slug of the whole set; `None` when the market
     /// does not list it.
     pub set_market_slug: Option<String>,
+    /// Parts with at least one copy owned.
+    pub owned_parts: usize,
+    /// Every part has at least one copy owned.
+    pub complete: bool,
+    /// Some part has more copies than one set needs.
+    pub has_spares: bool,
+    /// Ducats of every owned copy of the parts.
+    pub ducats: i64,
+    /// Ducats of the copies above what one set needs.
+    pub spare_ducats: i64,
 }
 
 /// The relics that drop each part, named.
@@ -203,25 +221,92 @@ pub fn set_summaries(
     set_slugs: &HashMap<String, String>,
 ) -> Vec<SetSummary> {
     let relics = Relics::new(catalogue);
-    catalogue
-        .prime_sets()
-        .into_iter()
-        .map(|set| SetSummary {
-            name: set.name,
-            set_market_slug: set_slugs.get(&set.parent.unique_name).cloned(),
-            parent: summarize(set.parent, holdings, slugs),
-            parts: set
+    let sets = catalogue.prime_sets();
+    let required = required_counts(
+        sets.iter()
+            .filter_map(|set| catalogue.recipes.get(&set.parent.unique_name))
+            .map(Vec::as_slice),
+    );
+    sets.into_iter()
+        .map(|set| {
+            let parts: Vec<SetPart> = set
                 .parts
                 .into_iter()
                 .map(|part| {
                     let id = part.unique_name.clone();
+                    let summary = summarize(part, holdings, slugs);
+                    let required = required.get(&id).copied().unwrap_or(1);
                     SetPart {
-                        summary: summarize(part, holdings, slugs),
+                        required,
+                        in_set: summary.owned.min(required),
+                        spare: (summary.owned - required).max(0),
+                        summary,
                         relics: relics.all(&id),
                         owned_relics: relics.owned(&id, holdings),
                     }
                 })
-                .collect(),
+                .collect();
+            let ducats_of = |p: &SetPart| i64::from(p.summary.item.ducats.unwrap_or(0));
+            let owned_parts = parts.iter().filter(|p| p.summary.owned > 0).count();
+            SetSummary {
+                name: set.name,
+                set_market_slug: set_slugs.get(&set.parent.unique_name).cloned(),
+                parent: summarize(set.parent, holdings, slugs),
+                owned_parts,
+                complete: owned_parts == parts.len(),
+                has_spares: parts.iter().any(|p| p.spare > 0),
+                ducats: parts.iter().map(|p| ducats_of(p) * p.summary.owned).sum(),
+                spare_ducats: parts.iter().map(|p| ducats_of(p) * p.spare).sum(),
+                parts,
+            }
         })
         .collect()
+}
+
+/// The most of each item that any of `recipes` needs for one craft, through
+/// the whole tree, by unique name.
+fn required_counts<'a>(
+    recipes: impl IntoIterator<Item = &'a [RecipeComponent]>,
+) -> HashMap<String, i64> {
+    fn walk(components: &[RecipeComponent], crafts: i64, out: &mut HashMap<String, i64>) {
+        for c in components {
+            let total = i64::from(c.count) * crafts;
+            let entry = out.entry(c.unique_name.clone()).or_insert(0);
+            *entry = (*entry).max(total);
+            walk(&c.components, total, out);
+        }
+    }
+    let mut out = HashMap::new();
+    for recipe in recipes {
+        walk(recipe, 1, &mut out);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn component(id: &str, count: u32, components: Vec<RecipeComponent>) -> RecipeComponent {
+        RecipeComponent {
+            unique_name: id.to_string(),
+            name: id.to_string(),
+            count,
+            result_count: 1,
+            components,
+        }
+    }
+
+    #[test]
+    fn required_counts_take_the_most_any_recipe_needs() {
+        let a = vec![component(
+            "/barrel",
+            2,
+            vec![component("/barrelBp", 1, vec![])],
+        )];
+        let b = vec![component("/barrel", 1, vec![])];
+        let counts = required_counts([a.as_slice(), b.as_slice()]);
+        assert_eq!(counts["/barrel"], 2);
+        assert_eq!(counts["/barrelBp"], 2);
+    }
 }

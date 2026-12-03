@@ -30,7 +30,7 @@ mod summary;
 mod view;
 
 pub use crafting::{recipe, set_summaries, Recipe, RecipeNode, Relics, SetPart, SetSummary};
-pub use needs::{required_counts, Need, NodeStatus, PartStatus, TrackedStatus};
+pub use needs::{Need, NodeStatus, PartStatus, TrackedStatus};
 
 pub use hexdesk_model::Fetched;
 pub use holdings::{offer_status, Copies, Holdings, OfferStatus};

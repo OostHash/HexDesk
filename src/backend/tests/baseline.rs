@@ -415,6 +415,14 @@ mod item_view {
             .find(|p| p.summary.item.unique_name == part)
             .unwrap();
         assert_eq!(owned.summary.owned, 2);
+        assert_eq!(owned.in_set, owned.required.min(2));
+        assert_eq!(owned.spare, (2 - owned.required).max(0));
+        assert_eq!(set.owned_parts, 1);
+        assert_eq!(set.complete, set.parts.len() == 1);
+        assert_eq!(set.has_spares, owned.spare > 0);
+        let ducats = i64::from(owned.summary.item.ducats.unwrap_or(0));
+        assert_eq!(set.ducats, ducats * 2);
+        assert_eq!(set.spare_ducats, ducats * owned.spare);
     }
 
     #[test]

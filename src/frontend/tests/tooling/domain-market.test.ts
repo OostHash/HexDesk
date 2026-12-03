@@ -6,7 +6,6 @@ import {
   median48h,
   prefillPrice,
   queueOrder,
-  requiredCounts,
   matchSet,
   setGroup,
   setGroupCounts,
@@ -73,8 +72,13 @@ describe("prime sets", () => {
   const asSet = (name: string, parent: CatalogItem, parts: CatalogItem[]): PrimeSet => ({
     name,
     parent: summary(parent),
-    parts: parts.map((p) => ({ ...summary(p), relics: [], owned_relics: [] })),
+    parts: parts.map((p) => ({ ...summary(p), relics: [], owned_relics: [], required: 1, in_set: 0, spare: 0 })),
     set_market_slug: market.get(parent.unique_name)?.set?.slug ?? null,
+    owned_parts: 0,
+    complete: false,
+    has_spares: false,
+    ducats: 0,
+    spare_ducats: 0,
   });
   const sets: PrimeSet[] = [
     asSet("Ash Prime", item("/ash"), [item("/ash/bp"), { ...item("/ash/chassisbp"), ducats: 15 }, item("/ash/systemsbp")]),
@@ -85,36 +89,34 @@ describe("prime sets", () => {
     if (!ash) throw new Error("no Ash Prime set");
     return ash;
   };
+  /** Copies one set needs, where it is more than one (Aksomati Prime: 2× Barrel). */
+  const REQUIRED: Readonly<Record<string, number>> = { "/aks/barrel": 2 };
   /** The sets with what the player owns, as the backend gives them. */
   const owning = (list: readonly PrimeSet[], quantities: Record<string, number>): PrimeSet[] =>
-    list.map((set) => ({
-      ...set,
-      parent: { ...set.parent, owned: quantities[set.parent.unique_name] ?? 0 },
-      parts: set.parts.map((part) => ({ ...part, owned: quantities[part.unique_name] ?? 0 })),
-    }));
+    list.map((set) => {
+      const parts = set.parts.map((part) => {
+        const owned = quantities[part.unique_name] ?? 0;
+        const required = REQUIRED[part.unique_name] ?? 1;
+        return { ...part, owned, required, in_set: Math.min(owned, required), spare: Math.max(0, owned - required) };
+      });
+      const ownedParts = parts.filter((p) => p.owned > 0).length;
+      return {
+        ...set,
+        parent: { ...set.parent, owned: quantities[set.parent.unique_name] ?? 0 },
+        parts,
+        owned_parts: ownedParts,
+        complete: ownedParts === parts.length,
+        has_spares: parts.some((p) => p.spare > 0),
+        ducats: parts.reduce((t, p) => t + (p.ducats ?? 0) * p.owned, 0),
+        spare_ducats: parts.reduce((t, p) => t + (p.ducats ?? 0) * p.spare, 0),
+      };
+    });
 
-  const recipes = [
-    [
-      {
-        unique_name: "/aks/barrel",
-        name: "Barrel",
-        count: 2,
-        result_count: 1,
-        owned: 0,
-        relics: [],
-        owned_relics: [],
-        status: "missing" as const,
-        part: "none" as const,
-        components: [],
-      },
-    ],
-  ];
   /** A set context with the quantities the sets are owned with. */
   type TestCtx = SetContext & { quantities: Record<string, number> };
   const ctx = (quantities: Record<string, number>): TestCtx => ({
     quantities,
     sellFrom: DEFAULT_SELL_FROM,
-    required: requiredCounts(recipes),
     prices: new Map([
       ["ash_prime_set", { sell_median: 80 }],
       ["aksomati_prime_set", { sell_median: 120 }],
@@ -169,7 +171,7 @@ describe("prime sets", () => {
   it("counts duplicates against the recipe (two barrels are not a dupe)", () => {
     const c = ctx({ "/aks/barrel": 2, "/ash/bp": 2 });
     expect(names(visible(sets, f({ dupes: true }), c))).toEqual(["Ash Prime"]);
-    expect(ducatTotals(owning(sets, c.quantities), c)).toEqual({ total: 2 * 45 + 2 * 45, dupes: 45 });
+    expect(ducatTotals(owning(sets, c.quantities))).toEqual({ total: 2 * 45 + 2 * 45, dupes: 45 });
   });
 
   it("filters on the built item, parts, complete sets and vault status", () => {

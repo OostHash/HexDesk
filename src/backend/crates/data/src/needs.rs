@@ -4,8 +4,6 @@
 //! that makes several per craft (`result_count`) is crafted only as often as
 //! the parts above it need.
 
-use std::collections::HashMap;
-
 use serde::Serialize;
 
 use crate::RecipeNode;
@@ -180,26 +178,6 @@ pub(crate) fn tracked_status(
     } else {
         TrackedStatus::None
     }
-}
-
-/// The most of each part that any of `recipes` needs for one craft, through
-/// the whole tree (Aksomati Prime: 2× Barrel), by unique name.
-pub fn required_counts<'a>(
-    recipes: impl IntoIterator<Item = &'a [RecipeNode]>,
-) -> HashMap<String, i64> {
-    fn walk(nodes: &[RecipeNode], crafts: i64, out: &mut HashMap<String, i64>) {
-        for node in nodes {
-            let total = i64::from(node.count) * crafts;
-            let entry = out.entry(node.unique_name.clone()).or_insert(0);
-            *entry = (*entry).max(total);
-            walk(&node.components, total, out);
-        }
-    }
-    let mut out = HashMap::new();
-    for recipe in recipes {
-        walk(recipe, 1, &mut out);
-    }
-    out
 }
 
 fn add(acc: &mut Vec<Need>, node: &RecipeNode, needed: i64) {
@@ -459,14 +437,5 @@ mod tests {
             rows(&shopping(&[plate])),
             vec![("/alloy", 20, 5, 15), ("/plate", 3, 0, 3)]
         );
-    }
-
-    #[test]
-    fn required_counts_take_the_most_any_recipe_needs() {
-        let a = vec![node("Barrel", 2, 0, vec![node("Barrel BP", 1, 0, vec![])])];
-        let b = vec![node("Barrel", 1, 0, vec![])];
-        let counts = required_counts([a.as_slice(), b.as_slice()]);
-        assert_eq!(counts["Barrel"], 2);
-        assert_eq!(counts["Barrel BP"], 2);
     }
 }
