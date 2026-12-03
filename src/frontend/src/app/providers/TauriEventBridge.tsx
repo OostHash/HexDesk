@@ -5,6 +5,7 @@ import { isTauri } from "../../api/env";
 import { onEvent, type EventName } from "../../api/events";
 import { applyInventoryUpdate, quantitiesKeys } from "../../api/inventory";
 import { applyPriceUpdate, marketKeys, settlePrices } from "../../api/market";
+import { relicKeys } from "../../api/relics";
 import { setOcrModelProgress } from "../../api/settings";
 
 /**
@@ -12,7 +13,7 @@ import { setOcrModelProgress } from "../../api/settings";
  * exist are not affected.
  */
 export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>> = {
-  "catalogue-updated": [["catalog"], ["inventory"], ["items"], marketKeys.setValues],
+  "catalogue-updated": [["catalog"], ["inventory"], ["items"], marketKeys.setValues, relicKeys.values],
   "inventory-update": [["items"], marketKeys.setValues],
   "inventory-reward": [["items"], marketKeys.setValues],
   "worldstate-updated": [["worldstate"]],

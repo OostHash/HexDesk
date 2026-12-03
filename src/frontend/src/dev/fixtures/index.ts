@@ -32,7 +32,16 @@ import { overlayFixtures } from "./overlays";
 import { debugFixtures } from "./debug";
 import { loadSettings, ocrModelStatus, redownloadOcrModels, removeOcrModels, saveSettings, setOcrModels } from "./settings";
 import { worldstate } from "./worldstate";
-import { relicSources, type RelicDrop } from "../../domain/relics";
+import {
+  REFINEMENTS,
+  relicSources,
+  type DropRates,
+  type DropReward,
+  type MetricValue,
+  type Refinement,
+  type RelicDrop,
+  type RelicValue,
+} from "../../domain/relics";
 import type { SyndicateItem, SyndicateStore } from "../../domain/completionist";
 import type { ItemView } from "../../domain/items";
 import type { ItemSummary, SellFromTable } from "../../domain/inventory";
@@ -99,16 +108,79 @@ function relicViews(): RelicDrop[] {
   const qty = (id: string | null) => (id ? (QUANTITIES[id] ?? 0) : 0);
   return relicList.default(undefined).map((relic) => {
     const [intact, exceptional, flawless, radiant] = [0, 1, 2, 3].map((i) => qty(relic.refinements[i] ?? null)) as [number, number, number, number];
+    const rewards = relic.rewards.map((r) => {
+      const parentComplete = r.parent !== null && (qty(r.parent) > 0 || (MASTERY_ALL[r.parent] ?? 0) >= 30);
+      const formaOrKuva = r.itemName.includes("Forma") || r.itemName === "Kuva";
+      return { ...r, owned: qty(r.uniqueName) > 0 || qty(r.builds) > 0, parentComplete, completeIgnoringFormaKuva: parentComplete || formaOrKuva };
+    });
+    const all = (done: (r: (typeof rewards)[number]) => boolean) => rewards.length > 0 && rewards.every((r) => r.owned || done(r));
     return {
       ...relic,
-      rewards: relic.rewards.map((r) => ({
-        ...r,
-        owned: qty(r.uniqueName) > 0 || qty(r.builds) > 0,
-        parentComplete: r.parent !== null && (qty(r.parent) > 0 || (MASTERY_ALL[r.parent] ?? 0) >= 30),
-      })),
+      rewards,
       owned: { intact, exceptional, flawless, radiant, total: intact + exceptional + flawless + radiant },
+      complete: all((r) => r.parentComplete),
+      completeIgnoringFormaKuva: all((r) => r.completeIgnoringFormaKuva),
     };
   });
+}
+
+/** The chances the game rolls relic rewards with, as get_drop_rates gives them. */
+const DROP_RATES: DropRates = {
+  intact: { Common: 0.2533, Uncommon: 0.11, Rare: 0.02 },
+  exceptional: { Common: 0.2333, Uncommon: 0.13, Rare: 0.04 },
+  flawless: { Common: 0.2, Uncommon: 0.17, Rare: 0.06 },
+  radiant: { Common: 0.1667, Uncommon: 0.2, Rare: 0.1 },
+};
+
+/**
+ * What every mock relic is worth. The backend works this out (`hexdesk-data`);
+ * the mock follows the same steps so the Planner shows real-looking values.
+ */
+function mockRelicValues(): Record<string, RelicValue> {
+  const prices = itemPrices.default(undefined);
+  // Each player draws one reward; the chance the best is worth at most v is (chance of rewards worth at most v)^squad.
+  const best = (values: readonly number[], probs: readonly number[], squad: number) => {
+    const order = values.map((v, i) => ({ v, p: probs[i] ?? 0 })).sort((a, b) => a.v - b.v);
+    let below = 0;
+    return order.reduce((ev, { v, p }) => {
+      const prev = below;
+      below += p;
+      return ev + v * (below ** squad - prev ** squad);
+    }, 0);
+  };
+  const metric = (rewards: readonly DropReward[], values: number[]): MetricValue => {
+    const squads = [1, 2, 3, 4].map((squad) => {
+      const ev = Object.fromEntries(
+        REFINEMENTS.map((r) => [
+          r,
+          best(
+            values,
+            rewards.map((w) => DROP_RATES[r][w.rarity]),
+            squad,
+          ),
+        ]),
+      ) as Record<Refinement, number>;
+      const top = REFINEMENTS.reduce<Refinement>((b, r) => (ev[r] > ev[b] ? r : b), "intact");
+      return { ev, best: top, gain: ev.radiant - ev.intact };
+    }) as MetricValue["squads"];
+    const intactAverage = rewards.reduce((sum, w, i) => sum + (values[i] ?? 0) * DROP_RATES.intact[w.rarity], 0);
+    return { rewards: values, intact_average: intactAverage, squads };
+  };
+  return Object.fromEntries(
+    relicViews().map((relic) => [
+      relic.uniqueName,
+      {
+        plat: metric(
+          relic.rewards,
+          relic.rewards.map((r) => prices[r.uniqueName] ?? 0),
+        ),
+        ducat: metric(
+          relic.rewards,
+          relic.rewards.map((r) => r.ducats ?? 0),
+        ),
+      },
+    ]),
+  );
 }
 
 /** The backend works out each store item's status; here from the fixture quantities. */
@@ -304,6 +376,8 @@ export const fixtures: Fixtures = {
     empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [], usedIn: [] }),
   },
   get_relics: { default: () => relicViews(), empty: () => [] },
+  get_relic_values: { default: () => mockRelicValues(), empty: () => ({}) },
+  get_drop_rates: { default: () => DROP_RATES },
   get_set_values: { default: () => mockSetValues(), empty: () => ({}) },
   get_sell_from: { default: () => SELL_FROM },
   get_prime_sets: {

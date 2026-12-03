@@ -236,6 +236,23 @@ pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_data::RelicView>
     hexdesk_data::relic_views(&state.catalogue.current(), &holdings(&state))
 }
 
+/// What running every relic is worth at the current market prices, by the
+/// Intact relic's unique name.
+#[tauri::command]
+pub(crate) fn get_relic_values(
+    state: State<AppState>,
+) -> HashMap<String, hexdesk_data::RelicValue> {
+    let catalogue = state.catalogue.current();
+    let prices = state.market.item_prices(&catalogue);
+    hexdesk_data::relic_values(&catalogue.relics(), &prices)
+}
+
+/// The chance of each reward rarity per refinement.
+#[tauri::command]
+pub(crate) fn get_drop_rates() -> HashMap<&'static str, HashMap<&'static str, f64>> {
+    hexdesk_data::drop_rates()
+}
+
 /// The warframe.market slug of every catalogue item the market lists.
 pub(crate) fn market_slugs(state: &AppState) -> HashMap<String, String> {
     market_slugs_of(state).0

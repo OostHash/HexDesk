@@ -71,23 +71,12 @@ pub struct Pick {
     pub relics: usize,
 }
 
-/// Drop rate of a rarity at a refinement.
+/// Drop rate of a rarity at a refinement named in lower case.
 fn relic_drop_rate(rarity: &str, refinement: &str) -> f64 {
-    match (rarity, refinement) {
-        ("Bronze", "intact") => 0.2533,
-        ("Bronze", "exceptional") => 0.2333,
-        ("Bronze", "flawless") => 0.20,
-        ("Bronze", "radiant") => 0.1667,
-        ("Silver", "intact") => 0.11,
-        ("Silver", "exceptional") => 0.13,
-        ("Silver", "flawless") => 0.17,
-        ("Silver", "radiant") => 0.20,
-        ("Gold", "intact") => 0.02,
-        ("Gold", "exceptional") => 0.04,
-        ("Gold", "flawless") => 0.06,
-        ("Gold", "radiant") => 0.10,
-        _ => 0.0,
-    }
+    ["intact", "exceptional", "flawless", "radiant"]
+        .iter()
+        .position(|r| *r == refinement)
+        .map_or(0.0, |i| hexdesk_catalogue::drop_rate(rarity, i))
 }
 
 /// The names of every relic of an era as the relic list shows them, such as

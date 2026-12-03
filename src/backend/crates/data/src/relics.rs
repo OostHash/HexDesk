@@ -25,6 +25,10 @@ pub struct RelicView {
     pub rewards: Vec<RewardView>,
     /// Relics owned per refinement.
     pub owned: RelicOwned,
+    /// The relic has rewards and every one is owned or its prime is done.
+    pub complete: bool,
+    /// The same, with Forma and Kuva counted as done.
+    pub complete_ignoring_forma_kuva: bool,
 }
 
 /// One reward of a relic with what the player owns of it.
@@ -37,6 +41,15 @@ pub struct RewardView {
     pub owned: bool,
     /// The prime it is a part of is owned or mastered.
     pub parent_complete: bool,
+    /// The prime is done, or the reward is Forma or Kuva, which a player
+    /// may choose to count as done.
+    pub complete_ignoring_forma_kuva: bool,
+}
+
+/// Forma and Kuva drop from many relics and are never "done"; the Relics
+/// screen can count them as done so they do not keep a relic incomplete.
+fn is_forma_or_kuva(item_name: &str) -> bool {
+    item_name.contains("Forma") || item_name == "Kuva"
 }
 
 /// Relics owned per refinement.
@@ -76,12 +89,19 @@ fn relic_view(relic: Relic, holdings: &Holdings) -> RelicView {
                     || holdings.mastery.get(parent).copied().unwrap_or(0) >= DONE_RANK
             });
             RewardView {
+                complete_ignoring_forma_kuva: parent_complete
+                    || is_forma_or_kuva(&reward.item_name),
                 reward,
                 owned,
                 parent_complete,
             }
         })
-        .collect();
+        .collect::<Vec<_>>();
+    let all = |done: fn(&RewardView) -> bool| {
+        !rewards.is_empty() && rewards.iter().all(|r| r.owned || done(r))
+    };
+    let complete = all(|r| r.parent_complete);
+    let complete_ignoring_forma_kuva = all(|r| r.complete_ignoring_forma_kuva);
     RelicView {
         unique_name: relic.unique_name,
         tier: relic.tier,
@@ -97,5 +117,81 @@ fn relic_view(relic: Relic, holdings: &Holdings) -> RelicView {
             radiant,
             total: intact + exceptional + flawless + radiant,
         },
+        complete,
+        complete_ignoring_forma_kuva,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use super::*;
+
+    fn reward(id: &str, name: &str, parent: Option<&str>) -> Reward {
+        Reward {
+            unique_name: id.to_string(),
+            item_name: name.to_string(),
+            rarity: "Common",
+            ducats: None,
+            builds: None,
+            parent: parent.map(str::to_string),
+        }
+    }
+
+    fn relic(rewards: Vec<Reward>) -> Relic {
+        Relic {
+            unique_name: "/lith".to_string(),
+            tier: "Lith".to_string(),
+            relic_name: "A1".to_string(),
+            full_name: "Lith A1".to_string(),
+            vaulted: None,
+            refinements: [None, None, None, None],
+            rewards,
+        }
+    }
+
+    fn owning(quantities: &[(&str, i64)], mastery: &[(&str, u32)]) -> Holdings {
+        Holdings {
+            quantities: quantities
+                .iter()
+                .map(|(k, v)| (k.to_string(), *v))
+                .collect(),
+            mastery: mastery
+                .iter()
+                .map(|(k, v)| (k.to_string(), *v))
+                .collect::<HashMap<_, _>>(),
+            ..Holdings::default()
+        }
+    }
+
+    #[test]
+    fn a_relic_is_complete_when_every_reward_is_owned_or_its_prime_done() {
+        let rewards = vec![
+            reward("/bp", "Braton Prime Blueprint", Some("/braton")),
+            reward("/forma", "Forma Blueprint", None),
+        ];
+        let view = relic_view(relic(rewards.clone()), &owning(&[("/braton", 1)], &[]));
+        assert!(!view.complete);
+        assert!(view.complete_ignoring_forma_kuva);
+        assert!(view.rewards[0].parent_complete);
+        assert!(view.rewards[1].complete_ignoring_forma_kuva);
+
+        let mastered = relic_view(
+            relic(rewards.clone()),
+            &owning(&[("/forma", 1)], &[("/braton", 30)]),
+        );
+        assert!(mastered.complete);
+
+        let none = relic_view(relic(rewards), &Holdings::default());
+        assert!(!none.complete && !none.complete_ignoring_forma_kuva);
+        assert!(!relic_view(relic(vec![]), &Holdings::default()).complete_ignoring_forma_kuva);
+    }
+
+    #[test]
+    fn kuva_counts_only_by_its_exact_name() {
+        assert!(is_forma_or_kuva("Kuva"));
+        assert!(is_forma_or_kuva("2X Forma Blueprint"));
+        assert!(!is_forma_or_kuva("Kuva Bramma"));
     }
 }

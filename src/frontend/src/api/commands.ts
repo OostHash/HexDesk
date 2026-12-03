@@ -8,7 +8,7 @@ import type { ChangeEntry, ItemSummary } from "../domain/inventory";
 import type { CardMeta, ItemView } from "../domain/items";
 import type { MarketEntry, PrimeSet, SetValue, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
 import type { SellFromTable } from "../domain/inventory";
-import type { CatalogItem, RelicDrop, RelicSource } from "../domain/relics";
+import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
 import type { BackendCard } from "../domain/relicReward";
 import type { SnapshotPoint, TopItem, TrackedItem, Trade } from "../domain/statistics";
 import type { OwnedRiven, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
@@ -54,6 +54,10 @@ export interface CommandMap {
   get_relic_sources: { args: { uniqueNames: string[] }; result: Record<string, RelicSource[]> };
   /** Raw drop tables JSON; force re-downloads. */
   get_relics: { args: undefined; result: RelicDrop[] };
+  /** What running every relic is worth, by the Intact relic's unique name. */
+  get_relic_values: { args: undefined; result: Record<string, RelicValue> };
+  /** The chance of each reward rarity per refinement. */
+  get_drop_rates: { args: undefined; result: DropRates };
   get_prime_sets: { args: undefined; result: PrimeSet[] };
   /** What every prime set fetches, by set name. */
   get_set_values: { args: undefined; result: Record<string, SetValue> };

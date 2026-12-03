@@ -12,7 +12,7 @@
 //!   owned of every part and the relics that drop it, and what a recipe
 //!   still needs.
 //! - [`RelicView`]: every relic with the refinements owned and what is
-//!   owned of each reward.
+//!   owned of each reward, and [`RelicValue`]: what running it is worth.
 //! - [`Store`]: the syndicate stores and dojo research labs with what is
 //!   owned of each offer.
 //! - [`SetValue`] and [`SellFrom`]: what prime parts and sets fetch, in
@@ -25,6 +25,7 @@ mod crafting;
 mod holdings;
 mod needs;
 mod refresh;
+mod relic_value;
 mod relics;
 mod status;
 mod stores;
@@ -38,6 +39,7 @@ pub use needs::{Need, NodeStatus, PartStatus, TrackedStatus};
 pub use hexdesk_model::Fetched;
 pub use holdings::{offer_status, Copies, Holdings, OfferStatus};
 pub use refresh::{Schedule, Task};
+pub use relic_value::{drop_rates, relic_values, MetricValue, Refined, RelicValue, SquadValue};
 pub use relics::{relic_views, RelicOwned, RelicView, RewardView};
 pub use status::{Availability, CacheStatus, CacheStatuses, Source};
 pub use stores::{research_lab_stores, syndicate_stores, Store, StoreItem};
