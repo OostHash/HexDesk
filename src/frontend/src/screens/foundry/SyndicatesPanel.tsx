@@ -6,7 +6,6 @@ import {
   DEFAULT_SYNDICATE_FILTERS,
   groupByTier,
   itemStatus,
-  rankNumber,
   SYNDICATE_GROUPS,
   SYNDICATE_META,
   syndicateGroup,
@@ -132,13 +131,12 @@ export function SyndicatesPanel({ group, onOpen }: Props) {
   );
   // One grid, no headings: lowest rank first, then merchant (store order), then name.
   const entries = useMemo(() => {
-    const order = active ? (SYNDICATE_META[active.name]?.tierOrder ?? []) : [];
-    const rankIndex = (r: string) => (order.includes(r) ? order.indexOf(r) : order.length);
+    const rankIndex = (t: TierGroup) => t.rankOrder ?? Number.MAX_SAFE_INTEGER;
     return tiers
       .map((tier, t) => ({ tier, t }))
-      .sort((a, b) => rankIndex(a.tier.rank) - rankIndex(b.tier.rank) || a.t - b.t)
+      .sort((a, b) => rankIndex(a.tier) - rankIndex(b.tier) || a.t - b.t)
       .flatMap(({ tier }) => tier.items.map((item) => ({ item, tier })));
-  }, [tiers, active]);
+  }, [tiers]);
   // Pills: merchants (open-world stores only) and ranks, each with collected/total; ranks follow the picked merchant.
   const merchants = useMemo(
     () =>
@@ -259,7 +257,7 @@ export function SyndicatesPanel({ group, onOpen }: Props) {
                     set({ rank: next });
                   }}
                   prefix={(key) => {
-                    const n = rankNumber(store.name, key);
+                    const n = allTiers.find((t) => t.rank === key)?.rankNumber ?? null;
                     return n === null ? null : `R${String(n)}`;
                   }}
                 />
@@ -300,7 +298,7 @@ export function SyndicatesPanel({ group, onOpen }: Props) {
                       status={itemStatus(item)}
                       merchant={tier.merchant}
                       rank={tier.rank}
-                      rankNo={rankNumber(store.name, tier.rank)}
+                      rankNo={tier.rankNumber}
                       craft={craft}
                       tracked={craft ? tracked.has(craft.unique_name) : false}
                       baseUrl={baseUrl}

@@ -270,6 +270,30 @@ function mockRelicValues(): Record<string, RelicValue> {
   );
 }
 
+/**
+ * The ranks of the fixture stores, lowest first, as the backend lists them
+ * (`STORE_RANKS` in src/backend/crates/data/src/stores.rs).
+ */
+const FIXTURE_RANKS: Readonly<Record<string, readonly string[]>> = {
+  "Steel Meridian": ["Brave", "Valiant", "Defender", "Protector", "General"],
+  "Arbiters of Hexis": ["Principled", "Authentic", "Lawful", "Crusader", "Maxim"],
+  Ostron: ["Neutral", "Offworlder", "Visitor", "Trusted", "Surah", "Kin"],
+  "Solaris United": ["Neutral", "Outworlder", "Rapscallion", "Doer", "Cove", "Old Mate"],
+  "Tenno Lab": ["Warframes", "Archwing", "Parts", "Primary", "Secondary", "Melee", "Resources", "Misc", "Blueprints"],
+};
+
+/** The backend's merchant, rank and rank numbers of a store item (`with_ranks`). */
+function ranked(store: string, tier: string, lab: boolean) {
+  const m = /^\((.+?)\),\s*(.+)$/.exec(tier);
+  const merchant = m?.[1] ?? null;
+  const rank = m?.[2] ?? tier;
+  const ranks = FIXTURE_RANKS[store] ?? [];
+  const i = ranks.indexOf(rank);
+  const order = i === -1 ? null : i;
+  const number = order === null || lab ? null : ranks[0] === "Neutral" ? order : order + 1;
+  return { merchant, rank, rank_order: order, rank_number: number };
+}
+
 /** The backend works out each store item's status; here from the fixture quantities. */
 function withStatus(stores: readonly RawSyndicateStore[]): SyndicateStore[] {
   const qty = (id: string, fallback: number) => QUANTITIES[id] ?? fallback;
@@ -291,7 +315,7 @@ function withStatus(stores: readonly RawSyndicateStore[]): SyndicateStore[] {
           : owned > 0
             ? "complete"
             : "none";
-      return { ...item, status };
+      return { ...item, status, ...ranked(store.name, item.tier, store.name.endsWith("Lab")) };
     });
     // The backend counts the complete items of each store.
     return { ...store, items, complete: items.filter((i) => i.status === "complete").length, total: items.length };

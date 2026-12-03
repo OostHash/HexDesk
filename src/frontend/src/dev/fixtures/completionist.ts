@@ -8,8 +8,8 @@ import type { Fixture } from "./scenario";
  * screenshots never depend on the network.
  */
 
-/** A store item as the catalogue lists it; the backend adds its status (see index.ts). */
-export type RawSyndicateItem = Omit<SyndicateItem, "status">;
+/** A store item as the catalogue lists it; the backend adds its status and rank (see index.ts). */
+export type RawSyndicateItem = Omit<SyndicateItem, "status" | "merchant" | "rank" | "rank_order" | "rank_number">;
 export type RawSyndicateStore = { name: string; items: RawSyndicateItem[] };
 
 const item = (unique_name: string, name: string, category: string, tier: string, extra: Partial<RawSyndicateItem> = {}): RawSyndicateItem => ({
