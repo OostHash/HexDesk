@@ -94,7 +94,20 @@ describe("prime sets", () => {
     }));
 
   const recipes = [
-    [{ unique_name: "/aks/barrel", name: "Barrel", count: 2, result_count: 1, owned: 0, relics: [], owned_relics: [], components: [] }],
+    [
+      {
+        unique_name: "/aks/barrel",
+        name: "Barrel",
+        count: 2,
+        result_count: 1,
+        owned: 0,
+        relics: [],
+        owned_relics: [],
+        status: "missing" as const,
+        part: "none" as const,
+        components: [],
+      },
+    ],
   ];
   /** A set context with the quantities the sets are owned with. */
   type TestCtx = SetContext & { quantities: Record<string, number> };

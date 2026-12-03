@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use hexdesk_catalogue::{Catalogue, RecipeComponent};
 use serde::Serialize;
 
+use crate::needs::{self, Need, NodeStatus, PartStatus, TrackedStatus};
 use crate::summary::summarize;
 use crate::{Holdings, ItemSummary};
 
@@ -27,7 +28,28 @@ pub struct RecipeNode {
     pub relics: Vec<String>,
     /// The relics that drop it that the player owns, in any refinement.
     pub owned_relics: Vec<String>,
+    /// How far the player is with it, through its own recipe.
+    pub status: NodeStatus,
+    /// Whether the part itself, or else its blueprint, is owned.
+    pub part: PartStatus,
     pub components: Vec<RecipeNode>,
+}
+
+/// The recipe of an item, with what the player owns and still needs.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Recipe {
+    /// The direct parts; a part listed twice is one part with the counts
+    /// added.
+    pub components: Vec<RecipeNode>,
+    /// The item can be built and is not owned yet: every direct part is
+    /// there.
+    pub ready: bool,
+    /// Everything short across the whole tree, leaves and intermediates.
+    pub shopping: Vec<Need>,
+    /// What the item still takes when tracked: parts owned none of broken
+    /// down into their own recipe.
+    pub tracked: Vec<Need>,
+    pub tracked_status: TrackedStatus,
 }
 
 /// A prime part with what the player owns of it and the relics that drop it.
@@ -119,28 +141,54 @@ impl<'a> Relics<'a> {
     }
 }
 
-/// The recipe of `parent`, every part with what is owned of it.
-pub fn recipe(catalogue: &Catalogue, holdings: &Holdings, parent: &str) -> Vec<RecipeNode> {
+/// The recipe of `parent`, every part with what is owned of it, and what
+/// the item still takes. Empty when the catalogue has no recipe for it.
+pub fn recipe(catalogue: &Catalogue, holdings: &Holdings, parent: &str) -> Recipe {
     let relics = Relics::new(catalogue);
-    catalogue
+    let components = catalogue
         .recipes
         .get(parent)
         .map(|components| nodes(components, holdings, &relics))
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let tracked = needs::tracked(parent, &components);
+    let owned = if holdings.subsumed.contains(parent) {
+        0
+    } else {
+        holdings.owned(parent)
+    };
+    Recipe {
+        ready: owned == 0 && needs::has_all_parts(&components),
+        shopping: needs::shopping(&components),
+        tracked_status: needs::tracked_status(owned, &components, &tracked),
+        tracked,
+        components,
+    }
 }
 
 fn nodes(components: &[RecipeComponent], holdings: &Holdings, relics: &Relics) -> Vec<RecipeNode> {
-    components
-        .iter()
-        .map(|c| RecipeNode {
-            unique_name: c.unique_name.clone(),
-            name: c.name.clone(),
-            count: c.count,
-            result_count: c.result_count,
-            owned: holdings.usable(&c.unique_name),
-            relics: relics.all(&c.unique_name),
-            owned_relics: relics.owned(&c.unique_name, holdings),
-            components: nodes(&c.components, holdings, relics),
+    let merged = needs::merge(
+        components
+            .iter()
+            .map(|c| RecipeNode {
+                unique_name: c.unique_name.clone(),
+                name: c.name.clone(),
+                count: c.count,
+                result_count: c.result_count,
+                owned: holdings.usable(&c.unique_name),
+                relics: relics.all(&c.unique_name),
+                owned_relics: relics.owned(&c.unique_name, holdings),
+                status: NodeStatus::Missing,
+                part: PartStatus::None,
+                components: nodes(&c.components, holdings, relics),
+            })
+            .collect(),
+    );
+    merged
+        .into_iter()
+        .map(|mut node| {
+            node.status = needs::node_status(node.owned, node.count, &node.components);
+            node.part = needs::part_status(node.owned, node.count, &node.components);
+            node
         })
         .collect()
 }

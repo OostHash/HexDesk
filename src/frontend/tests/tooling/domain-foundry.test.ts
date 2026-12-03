@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   applyReadyFilter,
-  componentStatus,
   DEFAULT_FOUNDRY_FILTERS,
   defaultExpanded,
   filterItems,
@@ -10,21 +9,26 @@ import {
   foundryWikiUrl,
   isBuilding,
   isMastered,
-  isReady,
-  mergeComponents,
   pageSizeFrom,
   parseShard,
   patchFilters,
   recipeTree,
-  shoppingList,
   sortItems,
   statusOf,
   withStatus,
   type FoundryItem,
+  type Recipe,
   type RecipeComponent,
+  type RecipeTreeStatus,
 } from "../../src/domain/foundry.ts";
 
-const part = (unique_name: string, count = 1, components: RecipeComponent[] = [], result_count = 1): RecipeComponent => ({
+const part = (
+  unique_name: string,
+  count = 1,
+  components: RecipeComponent[] = [],
+  result_count = 1,
+  status: RecipeTreeStatus = "missing",
+): RecipeComponent => ({
   unique_name,
   name: unique_name.slice(1),
   count,
@@ -32,6 +36,8 @@ const part = (unique_name: string, count = 1, components: RecipeComponent[] = []
   owned: 0,
   relics: [],
   owned_relics: [],
+  status,
+  part: "none",
   components,
 });
 
@@ -57,10 +63,6 @@ const craftable = (o: Partial<FoundryItem> & Pick<FoundryItem, "unique_name" | "
 /** The items with what `o` owns of them. */
 const owning = (list: readonly FoundryItem[], o: Own): FoundryItem[] =>
   list.map((i) => ({ ...i, owned: usable(o, i.unique_name), mastery: o.mastery[i.unique_name] ?? 0, subsumed: o.subsumed.has(i.unique_name) }));
-
-/** The recipe with what `o` owns of every part. */
-const withOwned = (recipe: readonly RecipeComponent[], o: Own): RecipeComponent[] =>
-  recipe.map((c) => ({ ...c, owned: usable(o, c.unique_name), components: withOwned(c.components, o) }));
 
 const items: FoundryItem[] = [
   craftable({ unique_name: "/ash", name: "Ash Prime", category: "Warframes", vaulted: true, masterable: true }),
@@ -154,53 +156,22 @@ describe("foundry sorting", () => {
 });
 
 describe("recipes", () => {
-  const recipe = [part("/bp"), part("/barrel"), part("/barrel"), part("/stock", 2, [part("/stockbp"), part("/ferrite", 100)])];
+  const recipe: Recipe = { components: [], ready: true, shopping: [], tracked: [], tracked_status: "ready" };
 
-  it("merges duplicate components", () => {
-    expect(mergeComponents(recipe).find((c) => c.unique_name === "/barrel")?.count).toBe(2);
+  it("applies the Ready filter with the backend's ready flag", () => {
+    const recipes = new Map([["/braton", recipe]]);
+    expect(names(applyReadyFilter(items, f({ filterReady: true }), recipes))).toEqual(["Braton"]);
+    expect(names(applyReadyFilter(items, f({ filterReady: true }), new Map([["/braton", { ...recipe, ready: false }]])))).toEqual([]);
   });
 
-  it("is ready only when every part is there and the item is not owned", () => {
-    const ready = (o: Own) => {
-      const [braton] = owning([item(1)], o);
-      return braton ? isReady(braton, withOwned(recipe, o)) : false;
-    };
-    expect(ready(own({ "/bp": 1, "/barrel": 2, "/stock": 2 }))).toBe(true);
-    expect(ready(own({ "/bp": 1, "/barrel": 1, "/stock": 2 }))).toBe(false);
-    expect(ready(own({ "/braton": 1, "/bp": 1, "/barrel": 2, "/stock": 2 }))).toBe(false);
-    expect(isReady(item(1), [])).toBe(false);
-  });
-
-  it("applies the Ready filter with the given recipes", () => {
-    const o = own({ "/bp": 1, "/barrel": 2, "/stock": 2 });
-    const recipes = new Map([["/braton", withOwned(recipe, o)]]);
-    expect(names(applyReadyFilter(owning(items, o), f({ filterReady: true }), recipes))).toEqual(["Braton"]);
-  });
-
-  it("knows part, blueprint and missing components", () => {
-    const stock = (o: Own) => {
-      const found = mergeComponents(withOwned(recipe, o))[2];
-      if (!found) throw new Error("no stock");
-      return found;
-    };
-    expect(componentStatus(stock(own({ "/stock": 2 })))).toBe("part");
-    expect(componentStatus(stock(own({ "/stockbp": 1 })))).toBe("blueprint");
-    expect(componentStatus(stock(own({})))).toBe("none");
-  });
-
-  it("builds a tree with all four statuses and opens short nodes", () => {
-    const tree = recipeTree(withOwned(recipe, own({ "/bp": 1, "/barrel": 1, "/stockbp": 1, "/ferrite": 100 })));
-    expect(tree.map((n) => n.status)).toEqual(["owned", "partial", "craftable"]);
-    expect(recipeTree([part("/x", 1, [part("/y")])])[0]?.status).toBe("missing");
-    expect(defaultExpanded(tree)).toEqual(["//stock"]);
-  });
-
-  it("lists everything short across the tree, with result counts", () => {
-    const deep = [part("/plate", 3, [part("/alloy", 10)], 2)];
-    expect(shoppingList(withOwned(deep, own({ "/alloy": 5 })))).toEqual([
-      { unique_name: "/alloy", name: "alloy", needed: 20, owned: 5 },
-      { unique_name: "/plate", name: "plate", needed: 3, owned: 0 },
+  it("builds tree nodes with the backend's statuses and opens short nodes", () => {
+    const tree = recipeTree([
+      part("/bp", 1, [], 1, "owned"),
+      part("/barrel", 2, [], 1, "partial"),
+      part("/stock", 2, [part("/stockbp", 1, [], 1, "owned"), part("/ferrite", 100, [], 1, "owned")], 1, "craftable"),
     ]);
+    expect(tree.map((n) => n.status)).toEqual(["owned", "partial", "craftable"]);
+    expect(defaultExpanded(tree)).toEqual(["//stock"]);
   });
 
   it("matches a building job on the item or its blueprint, wherever the recipe lists the blueprint", () => {

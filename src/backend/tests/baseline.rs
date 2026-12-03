@@ -359,6 +359,7 @@ mod item_view {
 
         let recipe = hexdesk_data::recipe(&catalogue, &holdings, &parent);
         let node = recipe
+            .components
             .iter()
             .find(|n| n.unique_name == part)
             .expect("the part is in the recipe");
@@ -378,6 +379,7 @@ mod item_view {
         );
         let empty = hexdesk_data::recipe(&catalogue, &Holdings::default(), &parent);
         assert!(empty
+            .components
             .iter()
             .all(|n| n.owned == 0 && n.owned_relics.is_empty()));
     }

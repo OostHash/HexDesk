@@ -2,15 +2,13 @@ import { CircleCheck, CircleDashed, FileText, Gem, Hammer, Lock, LockOpen, Skull
 import { imageSources } from "../../api/catalog";
 import { openExternal } from "../../api/links";
 import {
-  componentStatus,
   foundryWikiUrl,
   isLichWeapon,
-  mergeComponents,
   shardLabel,
   type ArchonShard,
   type ComponentStatus,
   type FoundryItem,
-  type RecipeComponent,
+  type Recipe,
 } from "../../domain/foundry";
 import { ItemImage } from "../../patterns/ItemImage";
 import { WikiMenu } from "../../patterns/WikiMenu";
@@ -22,7 +20,7 @@ import { Badge, Card, domainTone, Icon } from "../../primitives/display";
 export type CraftInfo = {
   item: FoundryItem;
   /** null while the recipe loads. */
-  recipe: RecipeComponent[] | null;
+  recipe: Recipe | null;
   owned: boolean;
   ready: boolean;
   mastered: boolean;
@@ -135,11 +133,11 @@ function Parts({ info }: { info: CraftInfo }) {
   const { item, recipe } = info;
   if (item.source_type) return <p className="text-xs text-muted italic">Acquired in-game</p>;
   if (recipe === null) return <p className="text-xs text-muted">Loading parts…</p>;
-  if (recipe.length === 0) return <p className="text-xs text-muted">No recipe</p>;
+  if (recipe.components.length === 0) return <p className="text-xs text-muted">No recipe</p>;
   return (
     <ul aria-label={`Parts of ${item.name}`} className="flex flex-col divide-y divide-border/60 text-xs">
-      {mergeComponents(recipe).map((c) => {
-        const status = PART_STATUS[componentStatus(c)];
+      {recipe.components.map((c) => {
+        const status = PART_STATUS[c.part];
         const relics = c.owned_relics;
         return (
           <li key={c.unique_name} className="flex items-center gap-1.5 py-1">

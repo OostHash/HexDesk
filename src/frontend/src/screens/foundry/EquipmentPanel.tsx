@@ -14,7 +14,6 @@ import {
   FOUNDRY_STATUSES,
   foundrySortFrom,
   foundryPresetCodec,
-  mergeComponents,
   patchFilters,
   percent,
   sortItems,
@@ -24,7 +23,7 @@ import {
   type FoundryItem,
   type FoundrySort,
   type FoundryStatus,
-  type RecipeComponent,
+  type Recipe,
 } from "../../domain/foundry";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
 import { TableScaleProvider, useTableScale } from "../../patterns/TableScale";
@@ -164,7 +163,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   // The page's recipes come first while the recipes of every item still load.
   const pageRecipes = useRecipes(pageIds, allRecipes === null);
 
-  const recipeOf = (id: string): RecipeComponent[] | null => allRecipes?.get(id) ?? pageRecipes?.get(id) ?? null;
+  const recipeOf = (id: string): Recipe | null => allRecipes?.get(id) ?? pageRecipes?.get(id) ?? null;
   const info = (item: FoundryItem) => infoFor(item, recipeOf(item.unique_name));
 
   const collected = `${fmt(catProgress.done)} / ${fmt(catProgress.total)} collected (${String(percent(catProgress))}%)`;
@@ -219,7 +218,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
         ) : r.recipe === null ? (
           <span className="text-muted">…</span>
         ) : (
-          <span className="tabular-nums">{mergeComponents(r.recipe).length}</span>
+          <span className="tabular-nums">{r.recipe.components.length}</span>
         ),
     },
     { id: "actions", header: "Actions", width: "xs", hideHeader: true, cell: (r) => <FoundryWikiMenu name={r.item.name} /> },

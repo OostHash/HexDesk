@@ -36,7 +36,7 @@ import { relicSources, type RelicDrop } from "../../domain/relics";
 import type { SyndicateItem, SyndicateStore } from "../../domain/completionist";
 import type { ItemView } from "../../domain/items";
 import type { ItemSummary } from "../../domain/inventory";
-import type { RecipeComponent } from "../../domain/foundry";
+import type { Need, Recipe, RecipeComponent } from "../../domain/foundry";
 import type { CatalogItem } from "../../domain/relics";
 import type { MarketEntry } from "../../domain/market";
 
@@ -154,14 +154,42 @@ function recipeNodes(parts: readonly RawPart[]): RecipeComponent[] {
       const refinement = REFINEMENT_SUFFIXES.find((r) => usable(`${base}${r}`) > 0);
       return refinement ? [names.get(`${base}${refinement}`) ?? name(relic)] : [];
     });
+    const have = usable(p.unique_name);
+    const components = recipeNodes(p.components);
+    const enough = have >= Math.max(1, p.count);
     return {
       ...p,
-      owned: usable(p.unique_name),
+      owned: have,
       relics: [...new Set(drops.map(name))],
       owned_relics: [...new Set(owned)],
-      components: recipeNodes(p.components),
+      status: enough ? "owned" : have > 0 ? "partial" : "missing",
+      part: enough ? "part" : (components[0]?.owned ?? 0) > 0 ? "blueprint" : "none",
+      components,
     };
   });
+}
+
+/**
+ * The backend works out what a recipe still needs (`hexdesk-data`); for the
+ * mock UI a flat list of every part with its count is close enough.
+ */
+function recipeOf(uniqueName: string): Recipe {
+  const components = recipeNodes(FOUNDRY_RECIPES[uniqueName] ?? []);
+  const flat = (nodes: readonly RecipeComponent[]): Need[] =>
+    nodes.flatMap((n) => [
+      { unique_name: n.unique_name, name: n.name, needed: n.count, owned: n.owned, short: Math.max(0, n.count - n.owned) },
+      ...flat(n.components),
+    ]);
+  const needs = flat(components).sort((a, b) => a.name.localeCompare(b.name));
+  const owned = (QUANTITIES[uniqueName] ?? 0) > 0;
+  const ready = !owned && components.length > 0 && components.every((c) => c.status === "owned");
+  return {
+    components,
+    ready,
+    shopping: needs.filter((n) => n.short > 0),
+    tracked: needs,
+    tracked_status: owned ? "owned" : ready ? "ready" : "none",
+  };
 }
 
 /** The backend composes the view from the catalogue and ownership; here from the other fixtures. */
@@ -247,7 +275,7 @@ export const fixtures: Fixtures = {
   get_item_list_status: itemListStatus,
   get_craftable_items: { default: () => summarize(FOUNDRY_ITEMS), empty: () => [] },
   get_recipes_bulk: {
-    default: ({ uniqueNames }) => Object.fromEntries(uniqueNames.map((id) => [id, recipeNodes(FOUNDRY_RECIPES[id] ?? [])])),
+    default: ({ uniqueNames }) => Object.fromEntries(uniqueNames.map((id) => [id, recipeOf(id)])),
   },
   start_wfm_queue: noResult(),
   wfm_queue_prices: noResult(),

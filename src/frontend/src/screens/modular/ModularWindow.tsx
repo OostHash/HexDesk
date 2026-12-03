@@ -5,7 +5,8 @@ import { summariesOf, useItemSummaries } from "../../api/items";
 import { useModularPrefs } from "../../api/modular";
 import { useWorldState } from "../../api/worldstate";
 import { tierTone } from "../../domain/fissures";
-import { moveItem, trackedNeeds, trackedStatus, VARIANT_LABEL, watchedFissures, type SectionId, type TrackedStatus } from "../../domain/modular";
+import type { TrackedStatus } from "../../domain/foundry";
+import { moveItem, VARIANT_LABEL, watchedFissures, type SectionId } from "../../domain/modular";
 import { formatDuration, untilExpiry } from "../../domain/time";
 import { getTimerInfo, TIMER_LABELS } from "../../domain/timers";
 import { IconButton } from "../../primitives/actions";
@@ -69,9 +70,9 @@ function Tracking({ view }: { view: "missing" | "all" }) {
         if (!item) return null;
         const { name } = item;
         const recipe = recipes?.get(id);
-        const needs = recipe ? trackedNeeds(id, recipe) : [];
-        const status = trackedStatus(item.owned, recipe, needs);
-        const rows = view === "all" ? needs : needs.filter((n) => n.shortage > 0);
+        const needs = recipe?.tracked ?? [];
+        const status = recipe?.tracked_status ?? "none";
+        const rows = view === "all" ? needs : needs.filter((n) => n.short > 0);
         const open = needs.length > 0 && !collapsed.has(id);
         const listId = `needs-${id}`;
         return (
@@ -127,13 +128,13 @@ function Tracking({ view }: { view: "missing" | "all" }) {
                 ) : (
                   rows.map((r) => (
                     <li key={r.unique_name} className="flex items-center justify-between gap-1.5 py-0.5 text-xs">
-                      <span className={cn("min-w-0 flex-1 truncate", r.shortage > 0 ? "text-text" : "text-muted")}>{r.name}</span>
+                      <span className={cn("min-w-0 flex-1 truncate", r.short > 0 ? "text-text" : "text-muted")}>{r.name}</span>
                       <span className="flex shrink-0 items-center gap-1 tabular-nums">
-                        <span className={r.shortage === 0 ? "text-success" : "text-danger"}>{r.owned.toLocaleString()}</span>
+                        <span className={r.short === 0 ? "text-success" : "text-danger"}>{r.owned.toLocaleString()}</span>
                         <span className="text-muted">/ {r.needed.toLocaleString()}</span>
-                        {r.shortage > 0 && (
+                        {r.short > 0 && (
                           <Badge tone="danger">
-                            <span className="sr-only">short </span>−{r.shortage.toLocaleString()}
+                            <span className="sr-only">short </span>−{r.short.toLocaleString()}
                           </Badge>
                         )}
                       </span>

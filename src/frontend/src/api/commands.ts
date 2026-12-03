@@ -1,6 +1,6 @@
 import type { InvokeArgs } from "@tauri-apps/api/core";
 import type { SyndicateStore, WeaponItem } from "../domain/completionist";
-import type { FoundryItem, RecipeComponent } from "../domain/foundry";
+import type { FoundryItem, Recipe } from "../domain/foundry";
 import type { CacheStatuses } from "../domain/cache";
 import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
@@ -64,8 +64,8 @@ export interface CommandMap {
   get_item_list_status: { args: undefined; result: { count: number; recipe_count: number } };
   /** Catalogue items that have a recipe. */
   get_craftable_items: { args: undefined; result: FoundryItem[] };
-  /** Recipe per uniqueName; [] when unknown. */
-  get_recipes_bulk: { args: { uniqueNames: string[] }; result: Record<string, RecipeComponent[]> };
+  /** Recipe per uniqueName; no components when unknown. */
+  get_recipes_bulk: { args: { uniqueNames: string[] }; result: Record<string, Recipe> };
   /** Component uniqueName to the relics (uniqueNames) that drop it. */
   /** Starts the backend price queue (idempotent). */
   start_wfm_queue: { args: undefined; result: null };

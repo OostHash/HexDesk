@@ -163,7 +163,7 @@ pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<ItemSummary> {
 pub(crate) fn get_recipes_bulk(
     state: State<AppState>,
     unique_names: Vec<String>,
-) -> HashMap<String, Vec<hexdesk_data::RecipeNode>> {
+) -> HashMap<String, hexdesk_data::Recipe> {
     let catalogue = state.catalogue.current();
     let holdings = holdings(&state);
     unique_names

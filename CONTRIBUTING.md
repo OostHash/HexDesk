@@ -5,8 +5,8 @@ planned, developed, reviewed and released. Everything in the repository and on
 GitHub — code, comments, commits, issues, pull requests and docs — is written
 in English.
 
-*Still figuring out what works, maybe some parts are overkill. But with AI better 
-safe then sorry*
+_Still figuring out what works, maybe some parts are overkill. But with AI better
+safe then sorry_
 
 ## Setting up
 
@@ -96,6 +96,23 @@ one of three kinds:
 - Async Tauri commands hand blocking work to `spawn_blocking`. Tokio is used
   only where Tauri or a library requires it.
 
+## Backend and frontend
+
+Rules about the player's account and the game data live in a backend domain
+crate, are tested there and leave a trace in the log. The frontend shows what
+the backend worked out.
+
+- **Backend:** ownership, what a recipe still needs, set completion, mastery
+  and collection progress, prices and ducat values, relic values, counts that
+  the player's data decides, and anything that triggers a notification.
+- **Frontend:** filtering, searching and sorting on the fields the backend
+  sends, labels, formatting of numbers and times, layout and saved filter
+  presets.
+- A rule that more than one screen or overlay needs is written once, in the
+  backend, and every screen reads its result.
+- When a filter needs a fact about the account (owned, complete, mastered),
+  the backend sends that fact as a field; the frontend only compares it.
+
 ## Planning
 
 - Work is tracked in GitHub issues. Every change starts with an issue; use the
@@ -112,12 +129,12 @@ one of three kinds:
 
 ## Branches
 
-| Branch           | Purpose                                                    |
-| ---------------- | ---------------------------------------------------------- |
-| `master`         | Released code only. Every commit here is a released version. |
-| `release/x.y`    | Development of the next minor version. One at a time.      |
-| `hotfix/x.y.z`   | Urgent patch on top of a release, branched from `master`.  |
-| `feat/…`, `fix/…`| Short-lived topic branches for an issue or a group of related issues. |
+| Branch            | Purpose                                                               |
+| ----------------- | --------------------------------------------------------------------- |
+| `master`          | Released code only. Every commit here is a released version.          |
+| `release/x.y`     | Development of the next minor version. One at a time.                 |
+| `hotfix/x.y.z`    | Urgent patch on top of a release, branched from `master`.             |
+| `feat/…`, `fix/…` | Short-lived topic branches for an issue or a group of related issues. |
 
 - Topic branches start from the active `release/x.y` branch and are merged
   back into it through a pull request.

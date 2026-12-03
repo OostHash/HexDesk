@@ -8,8 +8,9 @@
 //! - [`ItemView`]: one item with its details, copies, relics and parts.
 //! - [`ItemSummary`]: every listed item with what the player owns, for the
 //!   lists.
-//! - [`RecipeNode`] and [`SetSummary`]: recipes and prime sets with what is
-//!   owned of every part and the relics that drop it.
+//! - [`Recipe`] and [`SetSummary`]: recipes and prime sets with what is
+//!   owned of every part and the relics that drop it, and what a recipe
+//!   still needs.
 //! - [`RelicView`]: every relic with the refinements owned and what is
 //!   owned of each reward.
 //! - [`Store`]: the syndicate stores and dojo research labs with what is
@@ -20,6 +21,7 @@
 
 mod crafting;
 mod holdings;
+mod needs;
 mod refresh;
 mod relics;
 mod status;
@@ -27,7 +29,8 @@ mod stores;
 mod summary;
 mod view;
 
-pub use crafting::{recipe, set_summaries, RecipeNode, Relics, SetPart, SetSummary};
+pub use crafting::{recipe, set_summaries, Recipe, RecipeNode, Relics, SetPart, SetSummary};
+pub use needs::{required_counts, Need, NodeStatus, PartStatus, TrackedStatus};
 
 pub use hexdesk_model::Fetched;
 pub use holdings::{offer_status, Copies, Holdings, OfferStatus};
