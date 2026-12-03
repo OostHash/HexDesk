@@ -326,6 +326,18 @@ pub(crate) fn wfm_delete_order(state: State<AppState>, order_id: String) -> Resu
     state.market.client.delete_order(&order_id)
 }
 
+/// Undoes an automatic change to a sell order after a sale.
+#[tauri::command]
+pub(crate) async fn wfm_revert_listing(
+    state: State<'_, AppState>,
+    revert_info: hexdesk_market::sale::RevertInfo,
+) -> Result<(), DiagError> {
+    let wfm = state.market.client.clone();
+    tokio::task::spawn_blocking(move || crate::runtime::market::sales::revert(&wfm, &revert_info))
+        .await
+        .map_err(internal_error)?
+}
+
 /// Complete part or all of an order and record the transaction on WFM.
 #[tauri::command]
 pub(crate) fn wfm_close_order(

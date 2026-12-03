@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { isTauri } from "../api/env";
 import { onEvent } from "../api/events";
 import { useSettings } from "../api/settings";
-import { addWhisper, handleTradeCompleted, pruneWhispers, restoreSession, syncStatus, useItemNames } from "../api/trading";
+import { addWhisper, applyListingChanges, handleTradeCompleted, pruneWhispers, restoreSession, syncStatus } from "../api/trading";
 import { GHOST_MS } from "../domain/trading";
 import { toast } from "../primitives/overlay";
 
@@ -17,11 +17,6 @@ const STATUS_POLL_MS = 2 * 60_000;
 export function TradeWatcher() {
   const queryClient = useQueryClient();
   const { data: settings, isSuccess: settingsLoaded } = useSettings();
-  const itemNames = useItemNames();
-  const names = useRef(itemNames);
-  useEffect(() => {
-    names.current = itemNames;
-  }, [itemNames]);
   const restored = useRef(false);
 
   useEffect(() => {
@@ -56,15 +51,20 @@ export function TradeWatcher() {
     );
     keep(
       onEvent("trade-completed", (trade) => {
-        handleTradeCompleted(queryClient, trade, names.current)
-          .catch((error: unknown) => {
-            toast({ title: "Could not update your warframe.market listing", description: String(error), tone: "danger" });
-          })
-          .finally(() => {
-            window.setTimeout(() => {
-              pruneWhispers(queryClient);
-            }, GHOST_MS + 1000);
-          });
+        handleTradeCompleted(queryClient, trade);
+        window.setTimeout(() => {
+          pruneWhispers(queryClient);
+        }, GHOST_MS + 1000);
+      }),
+    );
+    keep(
+      onEvent("wfm-listing-changes", (payload) => {
+        applyListingChanges(queryClient, payload);
+      }),
+    );
+    keep(
+      onEvent("wfm-listing-failed", (reason) => {
+        toast({ title: "Could not update your warframe.market listing", description: reason, tone: "danger" });
       }),
     );
     return () => {

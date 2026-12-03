@@ -40,6 +40,7 @@ pub(crate) fn handle_trade(app: &tauri::AppHandle, buf: &str, trade_buffer: &mut
         })) {
             warn!(%error, "failed to emit trade-completed event");
         }
+        crate::runtime::market::sales::trade_finished(app, &trade);
     } else if completed {
         warn!("trade completion detected, but confirmation dialog could not be parsed");
     }
@@ -253,6 +254,10 @@ pub(crate) fn apply_reward(app: &tauri::AppHandle, store_path: String) {
 /// Parse a warframe.market whisper from EE.log and emit it.
 pub(crate) fn handle_whisper(app: &tauri::AppHandle, log_line: &str) {
     let parsed = whisper::whisper(log_line);
+    app.state::<AppState>()
+        .market
+        .whispers
+        .add(&parsed.from, parsed.item.clone());
     let _ = app.emit(
         events::WFM_WHISPER,
         serde_json::json!({

@@ -55,6 +55,9 @@ export type Whisper = {
   revertInfo?: RevertInfo;
 };
 
+/** The order changes of one sale (wfm-listing-changes). */
+export type ListingChanges = { withPlayer: string; changes: ListingChange[] };
+
 export type ListingChange = {
   id: string;
   timestamp: number;
@@ -72,7 +75,7 @@ export type TradeCompleted = {
   withPlayer: string;
   tradeType: "sale" | "purchase" | "trade";
   offeredItems: Array<{ name: string; qty: number }>;
-  /** Present on the real event (EE.log); the WFM handling does not need them. */
+  /** Present on the real event (EE.log); the whisper handling does not need them. */
   sessionId?: string;
   offeredPlat?: number;
   receivedItems?: Array<{ name: string; qty: number }>;
@@ -130,71 +133,7 @@ export function completeWhisper(list: readonly Whisper[], player: string, now: n
   return { list: list.map((w, i) => (i === idx ? whisper : w)), whisper };
 }
 
-// ── Sale → listing update ───────────────────────────────────────────────────
-
-export type SaleMatch = { order: WfmManagedOrder; soldQty: number; itemName: string };
-
-/**
- * Which of my sell orders a finished sale touches. A full set shows up in
- * EE.log as its parts, so the item from the whisper wins (one copy); else
- * each traded item, exact name first, then a substring match.
- */
-export function matchSale(
-  sellOrders: readonly WfmManagedOrder[],
-  itemNames: ReadonlyMap<string, string>,
-  whisperItem: string | undefined,
-  offered: TradeCompleted["offeredItems"],
-): SaleMatch[] {
-  const name = (o: WfmManagedOrder) => orderName(o, itemNames).toLowerCase();
-  const requested = whisperItem?.trim();
-  if (requested) {
-    const order = sellOrders.find((o) => name(o) === requested.toLowerCase());
-    if (order) return [{ order, soldQty: 1, itemName: requested }];
-  }
-  const out: SaleMatch[] = [];
-  for (const sold of offered) {
-    const lower = sold.name.toLowerCase();
-    const order = sellOrders.find((o) => name(o) === lower) ?? sellOrders.find((o) => name(o).includes(lower) || lower.includes(name(o)));
-    if (order) out.push({ order, soldQty: sold.qty, itemName: sold.name });
-  }
-  return out;
-}
-
-export type SaleAction =
-  | { kind: "close"; orderId: string; quantity: number }
-  | { kind: "update"; orderId: string; platinum: number; quantity: number; visible: boolean }
-  | { kind: "delete"; orderId: string };
-
-/** What to send to warframe.market for one matched sale, and how to undo it. */
-export function saleAction(match: SaleMatch, recordSales: boolean): { action: SaleAction; revert: RevertInfo | undefined; newQty: number } {
-  const { order } = match;
-  const closed = Math.min(order.quantity, match.soldQty);
-  const newQty = order.quantity - closed;
-  const revert: RevertInfo = {
-    orderId: order.id,
-    itemId: order.itemId ?? "",
-    platinum: order.platinum,
-    originalQty: order.quantity,
-    newQty,
-    visible: order.visible,
-    ...(order.rank !== undefined ? { modRank: order.rank } : {}),
-  };
-  if (recordSales) return { action: { kind: "close", orderId: order.id, quantity: closed }, revert: undefined, newQty };
-  if (newQty > 0)
-    return { action: { kind: "update", orderId: order.id, platinum: order.platinum, quantity: newQty, visible: order.visible }, revert, newQty };
-  return { action: { kind: "delete", orderId: order.id }, revert, newQty };
-}
-
-/** Undo: restore the quantity, or recreate the deleted listing. */
-export function revertAction(
-  r: RevertInfo,
-):
-  | { kind: "update"; orderId: string; platinum: number; quantity: number; visible: boolean }
-  | { kind: "create"; itemId: string; platinum: number; quantity: number; visible: boolean; modRank: number | null } {
-  return r.newQty > 0
-    ? { kind: "update", orderId: r.orderId, platinum: r.platinum, quantity: r.originalQty, visible: r.visible }
-    : { kind: "create", itemId: r.itemId, platinum: r.platinum, quantity: r.originalQty, visible: r.visible, modRank: r.modRank ?? null };
-}
+// ── Listing updates after a sale (the backend makes them) ──────────────────
 
 export const revertHint = (r: RevertInfo) =>
   r.newQty > 0 ? `WFM quantity ${String(r.originalQty)} → ${String(r.newQty)}` : `WFM listing sold (was ×${String(r.originalQty)})`;

@@ -11,6 +11,7 @@
 //! - [`MarketEntry`]: which market item a catalogue item is, and its set.
 //! - [`PriceStore`]: every price by slug, with where it came from and when.
 //! - [`Session`]: the login state and the auth headers it gives.
+//! - [`sale`]: what a finished sale does to the player's sell orders.
 
 pub mod api;
 pub mod bulk;
@@ -18,6 +19,7 @@ mod catalogue;
 mod identity;
 pub mod parse;
 mod prices;
+pub mod sale;
 mod session;
 mod slug;
 mod types;

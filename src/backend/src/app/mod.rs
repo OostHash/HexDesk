@@ -110,6 +110,7 @@ pub(crate) fn run() {
             commands::market::wfm_update_order,
             commands::market::wfm_delete_order,
             commands::market::wfm_close_order,
+            commands::market::wfm_revert_listing,
             commands::market::wfm_create_riven_auction,
             commands::market::wfm_switch_riven_type,
             commands::market::wfm_get_my_riven_auctions,

@@ -13,7 +13,7 @@ import type { BackendCard } from "../domain/relicReward";
 import type { SnapshotPoint, TopItem, TrackedItem, Trade } from "../domain/statistics";
 import type { OwnedRivens, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
 import type { OcrModelStatus } from "../domain/settings";
-import type { WfmAuction, WfmManagedOrder } from "../domain/trading";
+import type { RevertInfo, WfmAuction, WfmManagedOrder } from "../domain/trading";
 import type { WorldState } from "../domain/worldstate.types";
 
 type CommandSpec = { args: InvokeArgs | undefined; result: unknown };
@@ -109,6 +109,8 @@ export interface CommandMap {
   wfm_update_order: { args: { orderId: string; platinum: number; quantity: number; visible: boolean }; result: unknown };
   wfm_delete_order: { args: { orderId: string }; result: null };
   /** Closes (part of) an order as sold, so warframe.market records the sale. */
+  /** Undoes an automatic change to a sell order after a sale. */
+  wfm_revert_listing: { args: { revertInfo: RevertInfo }; result: null };
   wfm_close_order: { args: { orderId: string; quantity: number }; result: unknown };
   wfm_get_my_riven_auctions: { args: undefined; result: { payload?: { auctions?: WfmAuction[] } } };
   wfm_set_auction_visible: { args: { auctionId: string; visible: boolean }; result: null };
