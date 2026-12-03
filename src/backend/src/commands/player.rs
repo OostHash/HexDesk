@@ -45,6 +45,33 @@ pub(crate) fn time_of_day(at: Millis) -> String {
         .unwrap_or_else(|_| at.to_string())
 }
 
+/// Which Relic Reward card to pick for `priority`, and each card's set
+/// platinum, at the `prices` (by item name) the overlay has so far.
+#[tauri::command]
+pub(crate) fn get_reward_pick(
+    app: tauri::AppHandle,
+    paths: Vec<String>,
+    prices: std::collections::HashMap<String, u32>,
+    priority: hexdesk_player::reward_pick::RewardPriority,
+) -> hexdesk_player::reward_pick::RewardPick {
+    let state = app.state::<AppState>();
+    let catalogue = state.catalogue.for_player();
+    let inventory = state.inventory.for_player();
+    let cards: Vec<_> = paths
+        .iter()
+        .map(|path| hexdesk_player::sets::reward_card(&catalogue, &inventory, path))
+        .collect();
+    let pick = hexdesk_player::reward_pick::reward_pick(&cards, &prices, priority);
+    hexdesk_diag::debug!(
+        relic_reward,
+        "Reward pick for {priority:?}: {}",
+        pick.best
+            .and_then(|i| cards.get(i))
+            .map_or("none", |card| card.name.as_str())
+    );
+    pick
+}
+
 /// The Relic Reward cards for reward paths ("?:text" is OCR text that
 /// matched no reward). Each card's counts and their sources are logged.
 #[tauri::command]

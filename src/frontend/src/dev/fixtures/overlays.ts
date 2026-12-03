@@ -1,5 +1,5 @@
 import type { CatalogItem } from "../../domain/relics";
-import type { BackendCard } from "../../domain/relicReward";
+import type { BackendCard, OverlayPriority, RewardPick } from "../../domain/relicReward";
 import { noResult } from "./market";
 import type { Fixture } from "./scenario";
 
@@ -108,12 +108,57 @@ function rewardCard(path: string): BackendCard {
   return { path, name, unknown: true, category: null, vaulted: null, ducats: null, set_name: null, parts: null, built: null, complete_sets: null };
 }
 
+/** The backend's pick (src/backend/crates/player/src/reward_pick.rs) on the fixture cards. */
+function rewardPick(paths: readonly string[], prices: Readonly<Record<string, number>>, priority: OverlayPriority): RewardPick {
+  const cards = paths.map(rewardCard);
+  const sets = cards.map((c) => {
+    if (!c.set_name || !c.parts) return null;
+    let missing = 0;
+    let total = 0;
+    for (const p of c.parts) {
+      const plat = prices[p.name];
+      if (plat === undefined) continue;
+      total += plat * p.needed;
+      missing += plat * Math.max(0, p.needed - p.owned.total);
+    }
+    return { missing, total };
+  });
+  const short = (name: string, set: string) => (name.startsWith(`${set} `) ? name.slice(set.length + 1) : name);
+  const score = (c: BackendCard, i: number): number => {
+    const plat = prices[c.name] ?? 0;
+    if (priority === "plat") return plat;
+    if (priority === "ducat") return c.ducats ?? 0;
+    if (priority === "setPlat") return sets[i]?.missing ?? plat;
+    if (!c.parts || !c.set_name) return plat;
+    const set = c.set_name;
+    const own = c.parts.find((p) => short(p.name, set) === short(c.name, set));
+    if (!own) return 0;
+    const still = own.needed - own.owned.total;
+    if (still <= 0) return -1;
+    return still * 100 - c.parts.reduce((t, p) => t + Math.max(0, p.needed - p.owned.total), 0);
+  };
+  let best: number | null = null;
+  let top = 0;
+  cards.forEach((c, i) => {
+    const s = score(c, i);
+    if (s > top) {
+      best = i;
+      top = s;
+    }
+  });
+  return { best, sets };
+}
+
 export const overlayFixtures = {
   get_warframe_window_rect: { alwaysDefault: true, default: () => [0, 0, 1920, 1080] } satisfies Fixture<[number, number, number, number]>,
   show_overlay_window: noResult<{ x: number; y: number; w: number; h: number }>(),
   move_overlay_offscreen: noResult(),
   get_pending_relic_rewards: { alwaysDefault: true, default: () => null } satisfies Fixture<{ items: string[]; positions: number[] } | null>,
   get_reward_cards: { default: ({ paths }) => paths.map(rewardCard), empty: () => [] } satisfies Fixture<BackendCard[], { paths: string[] }>,
+  get_reward_pick: {
+    default: ({ paths, prices, priority }) => rewardPick(paths, prices, priority),
+    empty: () => ({ best: null, sets: [] }),
+  } satisfies Fixture<RewardPick, { paths: string[]; prices: Record<string, number>; priority: OverlayPriority }>,
   get_items_by_paths: { default: () => OVERLAY_CATALOG, empty: () => [] } satisfies Fixture<CatalogItem[], { paths: string[] }>,
   get_item_price: { default: ({ itemName }) => OVERLAY_PRICES[itemName] ?? null, empty: () => null } satisfies Fixture<
     number | null,

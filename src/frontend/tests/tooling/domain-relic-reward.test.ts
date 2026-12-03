@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  bestPick,
   cardWidth,
   cardsFrom,
   cellLabel,
@@ -8,10 +7,8 @@ import {
   overlayPriorityFrom,
   PREVIEW_CARDS,
   rewardSummary,
-  setPlatinum,
   stripBounds,
   type BackendCard,
-  type RewardCard,
 } from "../../src/domain/relicReward";
 
 describe("cells", () => {
@@ -19,30 +16,9 @@ describe("cells", () => {
     expect(cellLabel("Rhino Prime Chassis Blueprint", "Rhino Prime")).toBe("Chassis");
     expect(cellLabel("Rhino Prime Blueprint", "Rhino Prime")).toBe("Blueprint");
   });
-  it("add up missing and total platinum from known prices", () => {
-    expect(
-      setPlatinum([
-        { unique_name: "a", name: "A", needed: 2, owned: 1, plat: 10 },
-        { unique_name: "b", name: "B", needed: 1, owned: 0 },
-      ]),
-    ).toEqual({ missing: 10, total: 20 });
-  });
 });
 
-describe("bestPick", () => {
-  const card = (extra: Partial<RewardCard>): RewardCard => ({ key: "k", name: "X", unknown: false, ...extra });
-  it("follows the priority", () => {
-    const cards = [card({ plat: 5, ducats: 100 }), card({ plat: 30, ducats: 15 })];
-    expect(bestPick(cards, "plat")).toBe(1);
-    expect(bestPick(cards, "ducat")).toBe(0);
-    expect(bestPick([card({ plat: 5, missingPlat: 50 }), card({ plat: 30 })], "setPlat")).toBe(0);
-  });
-  it("on completion prefers the part you still need most", () => {
-    expect(bestPick(PREVIEW_CARDS, "completion")).toBe(0);
-  });
-  it("picks nothing when every score is 0 or less", () => {
-    expect(bestPick([card({}), card({ plat: 0 })], "plat")).toBe(-1);
-  });
+describe("priority", () => {
   it("reads the priority setting", () => {
     expect(overlayPriorityFrom("ducat")).toBe("ducat");
     expect(overlayPriorityFrom("bogus")).toBe("completion");
@@ -100,6 +76,7 @@ it("adds prices and set value to the backend's cards", () => {
       ["Rhino Prime Blueprint", 20],
       ["Rhino Prime Chassis", 9],
     ]),
+    [{ missing: 9, total: 29 }, null],
   );
   expect(cards[0]).toMatchObject({
     name: "Rhino Prime Chassis Blueprint",

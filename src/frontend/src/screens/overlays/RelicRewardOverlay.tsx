@@ -11,14 +11,15 @@ import {
   useItemPrices,
   useOverlayPrefs,
   useRewardCards,
+  useRewardPick,
 } from "../../api/overlays";
 import { Circle, CircleCheck, CircleDashed } from "lucide-react";
 import {
   cardsFrom,
-  bestPick,
   cardWidth,
   cellLabel,
   columnCenters,
+  PREVIEW_BEST,
   PREVIEW_CARDS,
   priceNames,
   rewardSummary,
@@ -241,9 +242,10 @@ export function RelicRewardOverlay() {
   const backendCards = useRewardCards(session.paths);
   const names = useMemo(() => priceNames(cardsFrom(backendCards, NO_PRICES)), [backendCards]);
   const prices = useItemPrices(names);
+  const pick = useRewardPick(session.paths, prices, prefs.rewardPriority);
   const live = useMemo(
-    () => cardsFrom(backendCards, prices).map((card, i) => (session.uncertain[i] === true ? { ...card, uncertain: true } : card)),
-    [backendCards, prices, session.uncertain],
+    () => cardsFrom(backendCards, prices, pick?.sets).map((card, i) => (session.uncertain[i] === true ? { ...card, uncertain: true } : card)),
+    [backendCards, prices, pick, session.uncertain],
   );
 
   // Each new set of rewards is a new view for the backend log.
@@ -265,7 +267,7 @@ export function RelicRewardOverlay() {
 
   const cards = session.source === "preview" ? PREVIEW_CARDS : session.source === "live" ? live : [];
   if (cards.length === 0) return null;
-  const best = bestPick(cards, prefs.rewardPriority);
+  const best = session.source === "preview" ? PREVIEW_BEST[prefs.rewardPriority] : (pick?.best ?? -1);
   const centers = columnCenters(width, cards.length);
   const cw = cardWidth(width);
   return (

@@ -169,6 +169,7 @@ pub(crate) fn run() {
             commands::overlays::check_riven,
             commands::windows::show_riven_window,
             commands::player::get_reward_cards,
+            commands::player::get_reward_pick,
             commands::captures::get_capture,
             commands::captures::set_overlay_screenshot,
             commands::items::get_relics,

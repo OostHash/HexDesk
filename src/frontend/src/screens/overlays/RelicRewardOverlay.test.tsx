@@ -62,6 +62,9 @@ function setup(settings: Record<string, unknown> = {}) {
           return JSON.stringify(settings);
         case "get_reward_cards":
           return (args as { paths: string[] }).paths.map(backendCard);
+        // The backend's pick and set values for the three cards at the prices below.
+        case "get_reward_pick":
+          return { best: 1, sets: [{ missing: 9, total: 9 }, { missing: 12, total: 24 }, null] };
         case "get_item_price":
           return (
             ({ "Rhino Prime Chassis Blueprint": 9, "Glaive Prime Disc": 12 } as Record<string, number>)[(args as { itemName: string }).itemName] ??

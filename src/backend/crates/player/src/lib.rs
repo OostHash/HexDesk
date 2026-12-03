@@ -16,6 +16,7 @@ mod changes;
 pub mod ee_log;
 pub mod inventory;
 mod observed;
+pub mod reward_pick;
 pub mod scan;
 pub mod sets;
 pub mod state;

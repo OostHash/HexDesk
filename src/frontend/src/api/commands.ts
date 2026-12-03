@@ -9,7 +9,7 @@ import type { CardMeta, ItemView } from "../domain/items";
 import type { MarketEntry, PrimeSet, SetCounts, SetValue, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
 import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
-import type { BackendCard } from "../domain/relicReward";
+import type { BackendCard, OverlayPriority, RewardPick } from "../domain/relicReward";
 import type { WatchedFissure } from "../domain/fissures";
 import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domain/statistics";
 import type { OwnedRivens, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
@@ -246,6 +246,8 @@ export interface CommandMap {
   get_items_by_paths: { args: { paths: string[] }; result: CatalogItem[] };
   /** Relic Reward cards with set parts and what the player owns of them. */
   get_reward_cards: { args: { paths: string[] }; result: BackendCard[] };
+  /** The card to pick and each card's set platinum, at the prices (by item name) the overlay has. */
+  get_reward_pick: { args: { paths: string[]; prices: Record<string, number>; priority: OverlayPriority }; result: RewardPick };
   /** Cached warframe.market price by item name, or null. */
   get_item_price: { args: { itemName: string }; result: number | null };
   /** Foundry jobs the scanner saw. */
