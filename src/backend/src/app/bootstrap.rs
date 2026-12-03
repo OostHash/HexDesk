@@ -51,7 +51,7 @@ pub(super) fn state() -> AppState {
     let db_path = data_dir.join("data.db");
     let settings_path = config_dir.join("settings.json");
     let settings = Arc::new(hexdesk_persist::Settings::new(&settings_path));
-    let img_cache_dir = cache_dir.join("img_cache");
+    let img_cache_dir = cache_dir.join(runtime::images::CACHE_DIR);
     let _ = std::fs::create_dir_all(&img_cache_dir);
 
     let reset_marker = paths::factory_reset_marker();

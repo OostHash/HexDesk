@@ -24,6 +24,7 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
     commands::diagnostics::forward_entries_to(app.handle().clone());
     single_instance::listen(app.handle());
     hexdesk_diag::diagnostics::remove_old_debug_files(&paths::cache_dir(), &std::env::temp_dir());
+    runtime::images::remove_old_cache(&paths::cache_dir());
 
     match paths::root() {
         Some(root) => info!("app root: {} (dev)", root.display()),

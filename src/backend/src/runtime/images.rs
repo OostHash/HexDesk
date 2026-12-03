@@ -14,6 +14,11 @@ use tauri::{AppHandle, Manager};
 use crate::app::clock;
 use crate::app::state::AppState;
 
+/// The folder in the cache directory that holds the icons the app has shown.
+pub(crate) const CACHE_DIR: &str = "icons";
+/// A folder of item images that no part of the app reads. It can take
+/// hundreds of megabytes, so it is removed at start.
+const OLD_CACHE_DIR: &str = "img_cache";
 /// The last valid image manifest, as the export served it.
 const STORED_FILE: &str = "export_manifest.json";
 /// The name its status is kept under, which the frontend reads.
@@ -63,6 +68,27 @@ pub(crate) fn load_stored(cache_dir: &Path) {
     match parse_manifest(&bytes, &hash) {
         Ok((manifest, _)) => publish(manifest, hash),
         Err(e) => warn!(catalogue, error = %e, "The stored image manifest is not used"),
+    }
+}
+
+/// Removes [`OLD_CACHE_DIR`] from `cache_dir` on a thread of its own, since
+/// it can hold thousands of files. An icon that was in it is downloaded
+/// again when it is shown.
+pub(crate) fn remove_old_cache(cache_dir: &Path) {
+    let old = cache_dir.join(OLD_CACHE_DIR);
+    if !old.is_dir() {
+        return;
+    }
+    let spawned = std::thread::Builder::new()
+        .name("remove-old-image-cache".into())
+        .spawn(move || match std::fs::remove_dir_all(&old) {
+            Ok(()) => info!(catalogue, path = %old.display(), "Old image cache removed"),
+            Err(e) => {
+                warn!(catalogue, path = %old.display(), error = %e, "Old image cache could not be removed")
+            }
+        });
+    if let Err(e) = spawned {
+        warn!(catalogue, error = %e, "Old image cache removal could not be started");
     }
 }
 
@@ -198,5 +224,34 @@ impl hexdesk_image::Icons for AppIcons {
 
     fn fetch(&self, source: &Source) -> Result<Vec<u8>, String> {
         hexdesk_image::download(crate::app::net::client(), &source.url())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_old_image_cache_is_removed_and_the_new_one_kept() {
+        let dir = std::env::temp_dir().join(format!("hexdesk-old-icons-{}", std::process::id()));
+        let old = dir.join(OLD_CACHE_DIR);
+        let new = dir.join(CACHE_DIR);
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::create_dir_all(&new).unwrap();
+        std::fs::write(old.join("Aeolak.webp"), b"x").unwrap();
+        std::fs::write(new.join("icon.png"), b"x").unwrap();
+
+        remove_old_cache(&dir);
+        for _ in 0..200 {
+            if !old.exists() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(!old.exists());
+        assert!(new.join("icon.png").exists());
+        // Nothing to remove the next time.
+        remove_old_cache(&dir);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }
