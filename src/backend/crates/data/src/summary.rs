@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use hexdesk_catalogue::rules::{is_riven, mastery_cap};
+use hexdesk_catalogue::rules::{is_riven, is_veiled_riven, mastery_cap};
 use hexdesk_catalogue::CatalogItem;
 use hexdesk_items::CardMeta;
 use serde::Serialize;
@@ -33,6 +33,27 @@ pub struct ItemSummary {
     /// Done for the collection: mastered for a masterable item, owned for the
     /// rest.
     pub collected: bool,
+    /// How Mods & Arcanes files and filters a mod or arcane; `None` for
+    /// other items and until [`with_mod_info`] runs.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mod_info: Option<ModInfo>,
+}
+
+/// How Mods & Arcanes files and filters one mod or arcane.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ModInfo {
+    /// Every navigator entry it is in: "all", its kind, its type, and
+    /// "mod-exilus" where it fits.
+    pub groups: Vec<&'static str>,
+    /// Fits an exilus slot. WFCD calls that "utility"; its own exilus flag
+    /// covers warframe mods only.
+    pub exilus: bool,
+    /// Owned, with no copy at the max rank yet. False when the max rank is
+    /// unknown.
+    pub incomplete: bool,
+    /// A veiled riven placeholder: the catalogue names it like the unveiled
+    /// riven of the same type.
+    pub veiled_riven: bool,
 }
 
 /// The summary of every item in `list`. `slugs` holds the market slug of
@@ -80,6 +101,7 @@ pub fn summarize(
         } else {
             owned > 0
         },
+        mod_info: None,
         item,
     }
 }
@@ -205,6 +227,11 @@ fn mod_group(category: &str, unique_name: &str, meta: Option<&CardMeta>) -> &'st
     }
 }
 
+/// Fits an exilus slot: a mod WFCD marks as utility or exilus.
+fn is_exilus(category: &str, meta: Option<&CardMeta>) -> bool {
+    category == "Mods" && matches!(meta, Some(m) if m.utility || m.exilus)
+}
+
 /// Every navigator entry an item is in: "all", its kind, its type, and Exilus
 /// where it fits.
 fn mod_groups(item: &CatalogItem, meta: Option<&CardMeta>) -> Vec<&'static str> {
@@ -217,27 +244,59 @@ fn mod_groups(item: &CatalogItem, meta: Option<&CardMeta>) -> Vec<&'static str> 
         },
         mod_group(&item.category, &item.unique_name, meta),
     ];
-    if item.category == "Mods" && matches!(meta, Some(m) if m.utility || m.exilus) {
+    if is_exilus(&item.category, meta) {
         groups.push("mod-exilus");
     }
     groups
 }
 
-/// Owned and total items per Mods & Arcanes navigator entry. The Rivens entry
-/// here counts the catalogue's riven items; the app shows the owned rivens'
-/// count from `hexdesk_rivens::OwnedRivens` instead.
-pub fn mod_group_counts(items: &[ItemSummary], meta: &HashMap<String, CardMeta>) -> ModGroupCounts {
+/// Owned, with no copy at `max_rank` yet; false when the max rank is 0, as
+/// it is for an item without card facts.
+fn is_incomplete(copies: Option<&Copies>, max_rank: u32) -> bool {
+    if max_rank == 0 {
+        return false;
+    }
+    let mut ranks = copies
+        .into_iter()
+        .flat_map(|c| &c.by_rank)
+        .filter(|(_, count)| **count > 0)
+        .map(|(rank, _)| u32::from(*rank))
+        .peekable();
+    ranks.peek().is_some() && ranks.all(|rank| rank < max_rank)
+}
+
+/// Fills in [`ItemSummary::mod_info`] for every mod and arcane, from its card
+/// facts in `meta`.
+pub fn with_mod_info(items: &mut [ItemSummary], meta: &HashMap<String, CardMeta>) {
+    for summary in items {
+        if !matches!(summary.item.category.as_str(), "Mods" | "Arcanes") {
+            continue;
+        }
+        let meta = meta.get(&summary.item.unique_name);
+        summary.mod_info = Some(ModInfo {
+            groups: mod_groups(&summary.item, meta),
+            exilus: is_exilus(&summary.item.category, meta),
+            incomplete: is_incomplete(summary.copies.as_ref(), meta.map_or(0, |m| m.max_rank)),
+            veiled_riven: is_veiled_riven(&summary.item.unique_name),
+        });
+    }
+}
+
+/// Owned and total items per Mods & Arcanes navigator entry, from the groups
+/// [`with_mod_info`] filled in. The Rivens entry here counts the catalogue's
+/// riven items; the app shows the owned rivens' count from
+/// `hexdesk_rivens::OwnedRivens` instead.
+pub fn mod_group_counts(items: &[ItemSummary]) -> ModGroupCounts {
     let mut owned = BTreeMap::new();
     let mut total = BTreeMap::new();
     for item in items {
-        if !matches!(item.item.category.as_str(), "Mods" | "Arcanes") {
+        let Some(info) = &item.mod_info else {
             continue;
-        }
-        let has = item.owned > 0;
-        for group in mod_groups(&item.item, meta.get(&item.item.unique_name)) {
-            *total.entry(group.to_string()).or_insert(0u32) += 1;
-            if has {
-                *owned.entry(group.to_string()).or_insert(0u32) += 1;
+        };
+        for group in &info.groups {
+            *total.entry((*group).to_string()).or_insert(0u32) += 1;
+            if item.owned > 0 {
+                *owned.entry((*group).to_string()).or_insert(0u32) += 1;
             }
         }
     }
@@ -464,12 +523,18 @@ mod tests {
                 },
             ),
         ]);
-        let items: Vec<ItemSummary> = [warframe, primary, aura, exilus, arcane, riven, resource]
-            .into_iter()
-            .map(|item| summarize(item, &holdings, &HashMap::new()))
-            .collect();
+        let mut items: Vec<ItemSummary> =
+            [warframe, primary, aura, exilus, arcane, riven, resource]
+                .into_iter()
+                .map(|item| summarize(item, &holdings, &HashMap::new()))
+                .collect();
+        with_mod_info(&mut items, &meta);
+        assert!(items[6].mod_info.is_none(), "a resource has no mod info");
+        let handspring = items[3].mod_info.as_ref().expect("a mod has mod info");
+        assert!(handspring.exilus);
+        assert!(items[5].mod_info.as_ref().is_some_and(|i| i.veiled_riven));
 
-        let counts = mod_group_counts(&items, &meta);
+        let counts = mod_group_counts(&items);
         assert_eq!(counts.total["all"], 6);
         assert_eq!(counts.owned["all"], 4);
         assert_eq!(counts.total["mods"], 5);
@@ -485,5 +550,40 @@ mod tests {
         assert_eq!(counts.total["arcane-warframe"], 1);
         assert_eq!(counts.total["mod-riven"], 1);
         assert_eq!(counts.owned.get("mod-riven").copied().unwrap_or(0), 0);
+    }
+
+    #[test]
+    fn mod_types_map_to_their_navigator_entry() {
+        let of = |category: &str, type_name: &str| {
+            let meta = CardMeta {
+                type_name: type_name.into(),
+                ..CardMeta::default()
+            };
+            mod_group(category, "/x", Some(&meta))
+        };
+        assert_eq!(of("Mods", "Shotgun Mod"), "mod-primary");
+        assert_eq!(of("Mods", "Stance Mod"), "mod-stance");
+        assert_eq!(of("Mods", "Plexus Mod"), "mod-railjack");
+        assert_eq!(of("Arcanes", "Amp Arcane"), "arcane-operator");
+        assert_eq!(of("Mods", "Focus Way"), "mod-other", "unknown type");
+        assert_eq!(mod_group("Arcanes", "/x", None), "arcane-other");
+        let unveiled = "/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare";
+        assert_eq!(mod_group("Mods", unveiled, None), "mod-riven");
+    }
+
+    #[test]
+    fn a_mod_is_incomplete_until_a_copy_reaches_the_max_rank() {
+        let copies = |ranks: &[(u8, i64)]| Copies {
+            total: ranks.iter().map(|(_, n)| n).sum(),
+            by_rank: ranks.iter().copied().collect(),
+        };
+        assert!(is_incomplete(Some(&copies(&[(0, 3), (5, 1)])), 10));
+        assert!(!is_incomplete(Some(&copies(&[(0, 3), (10, 1)])), 10));
+        assert!(!is_incomplete(Some(&copies(&[(5, 0)])), 10), "no copies");
+        assert!(!is_incomplete(None, 10), "not owned");
+        assert!(
+            !is_incomplete(Some(&copies(&[(0, 1)])), 0),
+            "max rank unknown"
+        );
     }
 }

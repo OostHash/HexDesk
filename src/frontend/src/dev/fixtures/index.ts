@@ -25,7 +25,7 @@ import { debugFixtures } from "./debug";
 import { currentMockSettings, loadSettings, ocrModelStatus, redownloadOcrModels, removeOcrModels, saveSettings, setOcrModels } from "./settings";
 import { worldstate } from "./worldstate";
 import { watchesFrom, type WatchedFissure } from "../../domain/fissures";
-import { modGroups } from "../../domain/items";
+import { modInfo } from "./modInfo";
 import type { FissureVariant, WsFissure, WsStorm } from "../../domain/worldstate.types";
 import {
   REFINEMENTS,
@@ -113,14 +113,12 @@ function inventoryCounts() {
   return { owned, total, ranks: [...ranks].sort((a, b) => a - b) };
 }
 
-/** The backend counts the Mods & Arcanes groups; here the summaries do, with the frontend's group rule. */
+/** The backend counts the Mods & Arcanes groups; here the summaries' mod info does. */
 function modGroupCounts() {
   const owned: Record<string, number> = {};
   const total: Record<string, number> = {};
-  const meta = cardMeta.default(undefined);
   for (const item of itemSummaries()) {
-    if (item.category !== "Mods" && item.category !== "Arcanes") continue;
-    for (const group of modGroups(item, meta[item.unique_name])) {
+    for (const group of item.mod_info?.groups ?? []) {
       total[group] = (total[group] ?? 0) + 1;
       if (item.owned > 0) owned[group] = (owned[group] ?? 0) + 1;
     }
@@ -132,6 +130,7 @@ function summarize<T extends CatalogItem>(items: readonly T[]): Array<T & ItemSu
   const mastery = MASTERY_ALL;
   const market = marketEntries();
   const levelable = new Set(["Warframes", "Primary", "Secondary", "Melee", "Companions", "Archwing", "Operator Weapons"]);
+  const meta = cardMeta.default(undefined);
   return items.map((item) => {
     const id = item.unique_name;
     const copies = MOD_COUNTS[id];
@@ -144,17 +143,20 @@ function summarize<T extends CatalogItem>(items: readonly T[]): Array<T & ItemSu
     const rank = mastery[id] ?? 0;
     const cap = item.max_level_cap != null && item.max_level_cap > 0 ? item.max_level_cap : levelable.has(item.category) ? 30 : null;
     const mastered = cap !== null && rank >= cap;
+    const owns = copies && copies.total > 0 ? { total: copies.total, by_rank: copies.by_rank } : null;
+    const info = modInfo({ ...item, copies: owns }, meta[id]);
     return {
       ...item,
       owned,
       mastery: rank,
       subsumed,
-      copies: copies && copies.total > 0 ? { total: copies.total, by_rank: copies.by_rank } : null,
+      copies: owns,
       market_slug: slug,
       prime: item.name.includes("Prime") || (item.vaulted ?? null) !== null,
       tradeable: listed.tradeable_wfm ?? (slug !== null || (item.ducats ?? 0) > 0 || modLike),
       mastered,
       collected: item.masterable === true ? mastered : owned > 0,
+      ...(info ? { mod_info: info } : {}),
     };
   });
 }

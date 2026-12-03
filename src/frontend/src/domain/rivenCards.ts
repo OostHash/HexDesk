@@ -1,7 +1,7 @@
 import type { CardMeta, CardRow } from "./items.ts";
-import { isRiven, modDisplayName } from "./items.ts";
+import { modDisplayName } from "./items.ts";
+import type { ModInfo } from "./inventory.ts";
 import type { ModFilters } from "./market.ts";
-import { isModOrArcane } from "./market.ts";
 import { matchMod } from "./modSearch.ts";
 import type { CatalogItem } from "./relics.ts";
 import type { OwnedRivens } from "./rivens.ts";
@@ -31,10 +31,12 @@ export type RivenCard = {
   polarity: string | null;
 };
 
-export type RivenEntry = { kind: "riven"; riven: RivenCard } | { kind: "veiled"; item: CatalogItem; count: number };
+export type RivenEntry = { kind: "riven"; riven: RivenCard } | { kind: "veiled"; item: RivenCatalogItem; count: number };
 
-/** Veiled rivens sit under ".../Randomized/Raw..." in the catalogue. */
-const isVeiledPlaceholder = (i: CatalogItem) => isModOrArcane(i) && isRiven(i.unique_name) && i.unique_name.includes("/Randomized/Raw");
+/** A catalogue item with how Mods & Arcanes files it, as get_item_summaries gives it. */
+export type RivenCatalogItem = CatalogItem & { mod_info?: ModInfo };
+
+const isVeiledPlaceholder = (i: RivenCatalogItem) => i.mod_info?.veiled_riven === true;
 
 /** Cards for the rivens you own, except veiled ones. */
 export function ownRivenCards(owned: OwnedRivens): RivenCard[] {
@@ -74,7 +76,7 @@ const countOf = (e: RivenEntry) => (e.kind === "riven" ? 1 : e.count);
  * platinum; your own rivens have no market price.
  */
 export function visibleRivens(
-  catalog: readonly CatalogItem[],
+  catalog: readonly RivenCatalogItem[],
   rivens: readonly RivenCard[],
   veiled: ReadonlyMap<string, number>,
   f: ModFilters,

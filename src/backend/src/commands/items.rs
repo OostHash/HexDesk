@@ -151,17 +151,22 @@ pub(crate) fn get_inventory_counts(state: State<'_, AppState>) -> InventoryCount
     hexdesk_data::inventory_counts(&hexdesk_data::listed(all_summaries(&state)))
 }
 
+/// Every catalogue item with what the player owns, and how Mods & Arcanes
+/// files each mod and arcane.
 fn all_summaries(state: &AppState) -> Vec<ItemSummary> {
-    hexdesk_data::item_summaries(listed_items(state), &holdings(state), &market_slugs(state))
+    let mut summaries =
+        hexdesk_data::item_summaries(listed_items(state), &holdings(state), &market_slugs(state));
+    hexdesk_data::with_mod_info(
+        &mut summaries,
+        &state.catalogue.current().details.card_metas(),
+    );
+    summaries
 }
 
 /// Owned and total items per Mods & Arcanes navigator entry.
 #[tauri::command]
 pub(crate) fn get_mod_group_counts(state: State<'_, AppState>) -> ModGroupCounts {
-    hexdesk_data::mod_group_counts(
-        &all_summaries(&state),
-        &state.catalogue.current().details.card_metas(),
-    )
+    hexdesk_data::mod_group_counts(&all_summaries(&state))
 }
 
 /// Every craftable item with what the player owns of it.

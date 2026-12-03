@@ -249,6 +249,17 @@ describe("prime sets", () => {
 
 describe("mods", () => {
   const mods = { "/serration": { total: 3, by_rank: { "0": 1, "10": 2 } } };
+  /** The mod info the backend gives these items. */
+  const modInfo: Record<string, NonNullable<ItemSummary["mod_info"]>> = {
+    "/serration": { groups: ["all", "mods", "mod-primary"], exilus: false, incomplete: false, veiled_riven: false },
+    "/grace": { groups: ["all", "arcanes", "arcane-warframe"], exilus: false, incomplete: false, veiled_riven: false },
+    "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod": {
+      groups: ["all", "mods", "mod-riven"],
+      exilus: false,
+      incomplete: false,
+      veiled_riven: true,
+    },
+  };
   const summarize = (i: CatalogItem): ItemSummary => ({
     ...i,
     owned: i.unique_name === "/serration" ? 3 : 0,
@@ -260,6 +271,7 @@ describe("mods", () => {
     tradeable: false,
     mastered: false,
     collected: false,
+    ...(modInfo[i.unique_name] ? { mod_info: modInfo[i.unique_name] } : {}),
   });
   const summaries = catalog.map(summarize);
   const ctx = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MOD_FILTERS, type ModFilters } from "../../src/domain/market.ts";
-import { ownRivenCards, rivenRows, visibleRivens, type RivenEntry } from "../../src/domain/rivenCards.ts";
+import { ownRivenCards, rivenRows, visibleRivens, type RivenCatalogItem, type RivenEntry } from "../../src/domain/rivenCards.ts";
 import type { CatalogItem } from "../../src/domain/relics.ts";
 import type { OwnedRivens, RivenView } from "../../src/domain/rivens.ts";
 
@@ -42,10 +42,13 @@ const OWNED: OwnedRivens = {
   counts: { owned: 4, total: 5 },
 };
 
-const CATALOG: CatalogItem[] = [
-  { unique_name: `${BASE}LotusRifleRandomModRare`, name: "Rifle Riven Mod", category: "Mods" },
-  { unique_name: `${BASE}RawRifleRandomMod`, name: "Rifle Riven Mod", category: "Mods" },
-  { unique_name: `${BASE}RawShotgunRandomMod`, name: "Shotgun Riven Mod", category: "Mods" },
+/** The mod info the backend gives a riven type. */
+const rivenInfo = (veiled_riven: boolean) => ({ groups: ["all", "mods", "mod-riven"], exilus: false, incomplete: false, veiled_riven });
+
+const CATALOG: RivenCatalogItem[] = [
+  { unique_name: `${BASE}LotusRifleRandomModRare`, name: "Rifle Riven Mod", category: "Mods", mod_info: rivenInfo(false) },
+  { unique_name: `${BASE}RawRifleRandomMod`, name: "Rifle Riven Mod", category: "Mods", mod_info: rivenInfo(true) },
+  { unique_name: `${BASE}RawShotgunRandomMod`, name: "Shotgun Riven Mod", category: "Mods", mod_info: rivenInfo(true) },
   { unique_name: "/Mods/Serration", name: "Serration", category: "Mods" },
 ];
 

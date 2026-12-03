@@ -1,7 +1,7 @@
 import { decodeFields, isBool, isString, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
 import type { ItemSummary, ModRankFilter } from "./inventory.ts";
 import { matchMod } from "./modSearch.ts";
-import { inModGroup, isExilusMod, isIncomplete, modDisplayName, type CardMeta } from "./items.ts";
+import { modDisplayName, type CardMeta } from "./items.ts";
 import type { CatalogItem } from "./relics.ts";
 import { matchesTerms, splitSearchTerms } from "./relics.ts";
 
@@ -440,17 +440,17 @@ export function visibleMods(
     .filter((i) => {
       if (!isModOrArcane(i)) return false;
       const meta = ctx.meta[i.unique_name];
-      if (!inModGroup(f.group, i, meta)) return false;
+      if (!i.mod_info?.groups.includes(f.group)) return false;
       if (q && !matchMod(q, modDisplayName(i), meta).matched) return false;
       if (f.rarity.length > 0 && !f.rarity.includes(meta?.rarity ?? "")) return false;
       if (f.polarity.length > 0 && !f.polarity.includes(meta?.polarity ?? "")) return false;
-      if (f.traits.length > 0 && !f.traits.some((t) => (t === "exilus" ? isExilusMod(meta) : meta?.augment === true))) return false;
+      if (f.traits.length > 0 && !f.traits.some((t) => (t === "exilus" ? i.mod_info?.exilus === true : meta?.augment === true))) return false;
       if (f.ranks.length > 0) {
         const byRank = i.copies?.by_rank ?? {};
         if (!f.ranks.some((r) => (byRank[r === "unranked" ? "0" : String(r)] ?? 0) > 0)) return false;
       }
       if (f.owned && count(i) === 0) return false;
-      if (f.incomplete && !isIncomplete(i.copies?.by_rank, meta?.max_rank)) return false;
+      if (f.incomplete && !i.mod_info.incomplete) return false;
       return true;
     })
     .sort((a, b) => {

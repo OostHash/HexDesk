@@ -342,6 +342,7 @@ mod tests {
             tradeable: true,
             mastered: false,
             collected: owned > 0,
+            mod_info: None,
         }
     }
 

@@ -120,6 +120,20 @@ export type ItemSummary = InventoryCatalogItem & {
   mastered: boolean;
   /** Done for the collection: mastered for masterable items, owned for the rest. */
   collected: boolean;
+  /** How Mods & Arcanes files and filters a mod or arcane; absent for other items. */
+  mod_info?: ModInfo;
+};
+
+/** How Mods & Arcanes files and filters one mod or arcane (`hexdesk-data`). */
+export type ModInfo = {
+  /** Every navigator entry it is in: ids from MOD_GROUPS (src/frontend/src/domain/items.ts). */
+  groups: readonly string[];
+  /** Fits an exilus slot. */
+  exilus: boolean;
+  /** Owned, with no copy at the max rank yet. */
+  incomplete: boolean;
+  /** A veiled riven placeholder. */
+  veiled_riven: boolean;
 };
 
 /** Owned and total listed items per category, and the ranks owned mods have (get_inventory_counts). */
