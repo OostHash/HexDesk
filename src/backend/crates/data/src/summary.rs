@@ -108,7 +108,8 @@ pub fn summarize(
 
 /// The inventory list: several items can share a display name (a companion
 /// and the resource it is caught as, skin variants). Every one you own is
-/// listed, and of a name you own none of, only the first.
+/// listed, and of a name you own none of, only the first. The catalogue's
+/// item named only "Blueprint" is not a real item and is left out.
 pub fn listed(items: Vec<ItemSummary>) -> Vec<ItemSummary> {
     let owned_names: HashSet<String> = items
         .iter()
@@ -118,6 +119,7 @@ pub fn listed(items: Vec<ItemSummary>) -> Vec<ItemSummary> {
     let mut seen = HashSet::new();
     items
         .into_iter()
+        .filter(|item| item.item.name != "Blueprint")
         .filter(|item| {
             let name = item.item.name.to_lowercase();
             if owned_names.contains(&name) {
@@ -411,7 +413,8 @@ mod tests {
             quantities: HashMap::from([(resource.unique_name.clone(), 2)]),
             ..Holdings::default()
         };
-        let items: Vec<ItemSummary> = [pet, resource, arcane, other_arcane]
+        let blueprint = named("/bp", "Blueprint", "Blueprints");
+        let items: Vec<ItemSummary> = [pet, resource, arcane, other_arcane, blueprint]
             .into_iter()
             .map(|item| summarize(item, &holdings, &HashMap::new()))
             .collect();
@@ -421,7 +424,7 @@ mod tests {
             .iter()
             .map(|item| item.item.unique_name.as_str())
             .collect();
-        assert_eq!(ids, ["/res", "/a1"]);
+        assert_eq!(ids, ["/res", "/a1"], "the generic Blueprint is left out");
     }
 
     #[test]

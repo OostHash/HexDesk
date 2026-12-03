@@ -78,6 +78,7 @@ function listed(items: ItemSummary[]): ItemSummary[] {
   const ownedNames = new Set(items.filter((i) => i.owned > 0).map((i) => i.name.toLowerCase()));
   const seen = new Set<string>();
   return items.filter((item) => {
+    if (item.name === "Blueprint") return false;
     const name = item.name.toLowerCase();
     if (ownedNames.has(name)) return item.owned > 0;
     if (seen.has(name)) return false;

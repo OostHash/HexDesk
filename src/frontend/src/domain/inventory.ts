@@ -182,7 +182,6 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
   const sort = effectiveSort(f, ready, fallbackSort);
   const rows: InventoryRow[] = [];
   for (const item of ctx.items) {
-    if (item.name === "Blueprint") continue;
     if (f.category !== "all" && item.category !== f.category) continue;
     if (!matchesTerms(terms, item.name)) continue;
     const qty = item.owned;

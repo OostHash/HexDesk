@@ -41,7 +41,6 @@ const items: ItemSummary[] = [
   summary({ unique_name: "/b", name: "Braton", category: "Primary", mastery: 30 }),
   summary({ unique_name: "/c", name: "Ferrite", category: "Resources", owned: 900 }),
   summary({ unique_name: "/m", name: "Serration", category: "Mods", copies: { total: 3, by_rank: { "0": 1, "10": 2 } }, tradeable: true }),
-  summary({ unique_name: "/g", name: "Blueprint", category: "Blueprints" }),
 ];
 const ctx = (o: Partial<InventoryContext> = {}): InventoryContext => ({
   items,
@@ -53,7 +52,7 @@ const f = (o: Partial<InventoryFilters>): InventoryFilters => ({ ...DEFAULT_INVE
 const names = (o: Partial<InventoryFilters>, c = ctx()) => visibleItems(f(o), c).rows.map((r) => r.item.name);
 
 describe("visibleItems", () => {
-  it("skips the generic Blueprint and lists owned items first by quantity", () => {
+  it("lists owned items first by quantity", () => {
     expect(names({})).toEqual(["Ferrite", "Ash Prime Systems", "Braton", "Serration"]);
   });
   it("filters by category, search, owned, recent, vault and tradeable", () => {
