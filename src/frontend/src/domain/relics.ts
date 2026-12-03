@@ -52,8 +52,6 @@ export type DropReward = {
   itemName: string;
   rarity: Rarity;
   ducats: number | null;
-  /** The item's image, else its prime parent's. */
-  imageName: string | null;
   /** For a blueprint: the unique name of what it crafts. */
   builds: string | null;
   /** The prime item the reward is a part of. */
@@ -72,7 +70,6 @@ export type RelicDrop = {
   relicName: string;
   fullName: string;
   vaulted: boolean | null;
-  imageName: string | null;
   /** Unique name per refinement, in REFINEMENTS order; null where unknown. */
   refinements: ReadonlyArray<string | null>;
   rewards: DropReward[];

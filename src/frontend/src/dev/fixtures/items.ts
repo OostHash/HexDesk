@@ -177,7 +177,7 @@ export const cardMeta: Fixture<Record<string, CardMeta>> = { default: () => META
 
 /** What each item is used to craft, from the recipes above. */
 export const USED_IN: Record<string, UseView[]> = {
-  "/Res/Ferrite": [{ uniqueName: "/Weapons/Soma", name: "Soma", imageName: null, category: "Primary", count: 500 }],
+  "/Res/Ferrite": [{ uniqueName: "/Weapons/Soma", name: "Soma", category: "Primary", count: 500 }],
 };
 
 export const itemDetails: Fixture<ItemDetails | null, { uniqueName: string }> = {

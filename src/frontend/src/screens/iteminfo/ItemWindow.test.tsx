@@ -18,7 +18,7 @@ async function renderWindow() {
   );
 }
 
-const serration = { uniqueName: "/Mods/Serration", name: "Serration", imageName: null, category: "Mods" };
+const serration = { uniqueName: "/Mods/Serration", name: "Serration", category: "Mods" };
 const dialog = (name: string) => page.getByRole("dialog", { name });
 
 describe("Item window", () => {
@@ -58,7 +58,7 @@ describe("Item window", () => {
 
   it("shows a weapon's stats, damage and what crafting it takes", async () => {
     await renderWindow();
-    openItemInfo({ uniqueName: "/Weapons/Soma", name: "Soma", imageName: null, category: "Primary" });
+    openItemInfo({ uniqueName: "/Weapons/Soma", name: "Soma", category: "Primary" });
     const window = dialog("Soma");
     await expect.element(window.getByText("Rifle · Mastery rank 6")).toBeVisible();
     await expect.element(window.getByText("Not tradable")).toBeVisible();
@@ -77,7 +77,7 @@ describe("Item window", () => {
 
   it("shows a warframe's stats, passive and abilities", async () => {
     await renderWindow();
-    openItemInfo({ uniqueName: "/Frames/Rhino", name: "Rhino", imageName: null, category: "Warframes" });
+    openItemInfo({ uniqueName: "/Frames/Rhino", name: "Rhino", category: "Warframes" });
     const window = dialog("Rhino");
     await expect.element(window.getByRole("region", { name: "Stats" }).getByText("Armor")).toBeVisible();
     const abilities = window.getByRole("region", { name: "Abilities" });
@@ -88,7 +88,7 @@ describe("Item window", () => {
 
   it("shows a resource's location, what it is used in and where it drops", async () => {
     await renderWindow();
-    openItemInfo({ uniqueName: "/Res/Ferrite", name: "Ferrite", imageName: null, category: "Resources" });
+    openItemInfo({ uniqueName: "/Res/Ferrite", name: "Ferrite", category: "Resources" });
     const window = dialog("Ferrite");
     await expect.element(window.getByRole("region", { name: "About" }).getByText("Alloy pellets used in Grineer manufacturing.")).toBeVisible();
     await expect.element(window.getByRole("region", { name: "Overview" }).getByText("Mercury, Earth, Neptune, and Void")).toBeVisible();
@@ -108,7 +108,7 @@ describe("Item window", () => {
 
   it("leaves out what is not known of a resource", async () => {
     await renderWindow();
-    openItemInfo({ uniqueName: "/Res/Unknown", name: "Unknown", imageName: null, category: "Resources" });
+    openItemInfo({ uniqueName: "/Res/Unknown", name: "Unknown", category: "Resources" });
     const window = dialog("Unknown");
     await expect.element(window.getByRole("button", { name: "Wiki" })).toBeVisible();
     await expect.element(window.getByRole("region", { name: "About" })).not.toBeInTheDocument();
@@ -117,7 +117,7 @@ describe("Item window", () => {
 
   it("shows only the tabs the item has something for", async () => {
     await renderWindow();
-    openItemInfo({ uniqueName: "/Weapons/Soma", name: "Soma", imageName: null, category: "Primary" });
+    openItemInfo({ uniqueName: "/Weapons/Soma", name: "Soma", category: "Primary" });
     const tabs = (name: string) =>
       dialog(name)
         .getByRole("tab")
@@ -125,7 +125,7 @@ describe("Item window", () => {
         .map((t) => t.element().textContent);
     await expect.element(dialog("Soma").getByRole("tab", { name: "Info" })).toBeVisible();
     expect(tabs("Soma")).toEqual(["Info"]);
-    openItemInfo({ uniqueName: "/Res/Ferrite", name: "Ferrite", imageName: null, category: "Resources" });
+    openItemInfo({ uniqueName: "/Res/Ferrite", name: "Ferrite", category: "Resources" });
     await expect.element(dialog("Ferrite").getByRole("tab", { name: "Drops" })).toBeVisible();
     expect(tabs("Ferrite")).toEqual(["Info", "Drops"]);
   });
@@ -134,7 +134,7 @@ describe("Item window", () => {
     await renderWindow();
     openItemInfo(serration);
     await userEvent.click(dialog("Serration").getByRole("tab", { name: "Drops" }));
-    openItemInfo({ uniqueName: "/Weapons/Soma", name: "Soma", imageName: null, category: "Primary" });
+    openItemInfo({ uniqueName: "/Weapons/Soma", name: "Soma", category: "Primary" });
     await expect.element(dialog("Soma").getByRole("tab", { name: "Info" })).toHaveAttribute("aria-selected", "true");
     openItemInfo(serration);
     await expect.element(dialog("Serration").getByRole("tab", { name: "Drops" })).toHaveAttribute("aria-selected", "true");
@@ -142,14 +142,14 @@ describe("Item window", () => {
 
   it("says when nothing is known about an item", async () => {
     await renderWindow();
-    openItemInfo({ uniqueName: "/Res/Unknown", name: "Unknown", imageName: null, category: "Resources" });
+    openItemInfo({ uniqueName: "/Res/Unknown", name: "Unknown", category: "Resources" });
     await expect.element(dialog("Unknown").getByText("Nothing more is known about this item.")).toBeVisible();
     await expect.element(dialog("Unknown").getByRole("tab")).not.toBeInTheDocument();
   });
 
   it("shows the first letter when an item has no image", async () => {
     await renderWindow();
-    openItemInfo({ uniqueName: "/Frames/Rhino", name: "Rhino", imageName: null, category: "Warframes" });
+    openItemInfo({ uniqueName: "/Frames/Rhino", name: "Rhino", category: "Warframes" });
     await expect.element(dialog("Rhino").getByText("R", { exact: true })).toBeInTheDocument();
   });
 
@@ -173,7 +173,7 @@ describe("Item window", () => {
 
   it("still offers the wiki for an item without details", async () => {
     await renderWindow();
-    openItemInfo({ uniqueName: "/Weapons/Soma", name: "Soma", imageName: null, category: "Primary" });
+    openItemInfo({ uniqueName: "/Weapons/Soma", name: "Soma", category: "Primary" });
     const window = dialog("Soma");
     await expect.element(window.getByRole("button", { name: "Wiki" })).toBeVisible();
     await expect.element(window.getByRole("heading", { name: "Stats" })).not.toBeInTheDocument();

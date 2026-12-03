@@ -111,7 +111,6 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
     onEdit({
       slug: slugByName.get(name.toLowerCase()) ?? o.item?.slug ?? o.item?.urlName ?? o.item?.url_name ?? normalizeForWfm(name),
       name,
-      imageName: null,
       rank: o.rank ?? null,
       edit: { orderId: o.id, platinum: o.platinum, quantity: o.quantity, visible: o.visible },
     });

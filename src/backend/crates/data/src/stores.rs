@@ -335,7 +335,6 @@ pub struct StoreItem {
     pub unique_name: String,
     pub name: String,
     pub category: String,
-    pub image_name: Option<String>,
     pub tier: String,
     pub ducats: Option<u32>,
     /// Quantity of the item or blueprint itself.
@@ -379,7 +378,6 @@ fn syndicates(catalog: &HashMap<String, Vec<SyndicateOffer>>, holdings: &Holding
                 unique_name: offer.unique_name.clone(),
                 name: offer.name.clone(),
                 category: offer.category.clone(),
-                image_name: offer.image_name.clone(),
                 tier: offer.tier.clone(),
                 ducats: offer.ducats,
                 owned: count(holdings, &offer.unique_name),
@@ -463,7 +461,6 @@ fn lab_item(
         unique_name: tracked.unique_name.clone(),
         name: name.to_string(),
         category: shown.category.clone(),
-        image_name: shown.image_name.clone(),
         tier: shown.category.clone(),
         ducats: None,
         owned: count(holdings, &tracked.unique_name),

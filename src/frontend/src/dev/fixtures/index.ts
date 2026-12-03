@@ -181,7 +181,6 @@ function itemView(uniqueName: string): ItemView {
       return {
         uniqueName: c.unique_name,
         name: item?.name ?? null,
-        imageName: item?.image_name ?? null,
         category: item?.category ?? null,
         count: c.count,
         owned: QUANTITIES[c.unique_name] ?? 0,

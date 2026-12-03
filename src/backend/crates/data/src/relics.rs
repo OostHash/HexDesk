@@ -19,7 +19,6 @@ pub struct RelicView {
     pub relic_name: String,
     pub full_name: String,
     pub vaulted: Option<bool>,
-    pub image_name: Option<String>,
     /// The unique name of each refinement, Intact first; `None` where the
     /// catalogue lacks one.
     pub refinements: [Option<String>; 4],
@@ -89,7 +88,6 @@ fn relic_view(relic: Relic, holdings: &Holdings) -> RelicView {
         relic_name: relic.relic_name,
         full_name: relic.full_name,
         vaulted: relic.vaulted,
-        image_name: relic.image_name,
         refinements: relic.refinements,
         rewards,
         owned: RelicOwned {

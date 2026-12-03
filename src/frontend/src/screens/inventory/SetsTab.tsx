@@ -104,7 +104,7 @@ function SetCard({
           set={set}
           ctx={ctx}
           onOpenPart={(part) => {
-            openPartInfo(set, part);
+            openPartInfo(part);
           }}
         />
         <SetValueLine value={value} complete={summary.complete} loading={setValueLoading(set, summary, ctx)} name={set.name} />

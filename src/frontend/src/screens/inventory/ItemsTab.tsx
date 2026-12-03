@@ -128,7 +128,7 @@ export function ItemsTab() {
     saveSettings.mutate({ favorites: next });
   };
   const openInfo = (item: ItemSummary) => {
-    openItemInfo({ uniqueName: item.unique_name, name: item.name, imageName: item.image_name ?? null, category: item.category });
+    openItemInfo({ uniqueName: item.unique_name, name: item.name, category: item.category });
   };
   const cardFor = (row: InventoryRow): ItemCardProps => {
     const { item, qty, plat, ducats, mastery } = row;
@@ -150,7 +150,7 @@ export function ItemsTab() {
       ducats,
       onOpenMarket: slug
         ? () => {
-            openItemWindow({ slug, name: item.name, imageName: item.image_name ?? null, rank: null });
+            openItemWindow({ slug, name: item.name, rank: null });
           }
         : undefined,
       onOpen: () => {

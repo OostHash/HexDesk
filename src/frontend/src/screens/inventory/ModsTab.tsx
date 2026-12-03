@@ -254,7 +254,6 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                   const price = priceOf(prices, slug);
                   const count = entry.kind === "veiled" ? Math.max(entry.count, summary?.owned ?? 0) : (summary?.owned ?? 0);
                   const meta = cardMeta[item.unique_name];
-                  const imageName = item.image_name ?? null;
                   return (
                     <ItemCard
                       key={item.unique_name}
@@ -273,11 +272,11 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                         slug === null
                           ? undefined
                           : () => {
-                              open({ slug, name: item.name, imageName, rank: null });
+                              open({ slug, name: item.name, rank: null });
                             }
                       }
                       onOpen={() => {
-                        openItemInfo({ uniqueName: item.unique_name, name: item.name, imageName, category: item.category });
+                        openItemInfo({ uniqueName: item.unique_name, name: item.name, category: item.category });
                       }}
                       favorite={favorites.has(item.unique_name)}
                       onToggleFavorite={() => {

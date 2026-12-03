@@ -9,7 +9,6 @@ export type SyndicateItem = {
   unique_name: string;
   name: string;
   category: string;
-  image_name?: string;
   tier: string;
   ducats?: number;
   owned: number;

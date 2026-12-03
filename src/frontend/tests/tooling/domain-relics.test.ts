@@ -20,7 +20,7 @@ const reward = (uniqueName: string, itemName: string, rarity: Rarity, extra: Par
   itemName,
   rarity,
   ducats: null,
-  imageName: null,
+
   builds: null,
   parent: null,
   owned: false,
@@ -41,7 +41,7 @@ const relicOf = (tier: string, relicName: string, vaulted: boolean, rewards: Dro
   relicName,
   fullName: `${tier} ${relicName}`,
   vaulted,
-  imageName: null,
+
   refinements: [`/r/${tier}${relicName}i`, null, null, `/r/${tier}${relicName}r`],
   rewards,
   owned: NONE,

@@ -186,13 +186,10 @@ function MissingPart({ part }: { part: SetPartItem }) {
 
 export type SetPart = ReturnType<typeof setParts>[number];
 
-export const setImage = (set: PrimeSet) => set.parent.image_name ?? set.parts[0]?.image_name ?? null;
-
 /** The item window target of a set; its name is the set's market name ("Ash Prime Set"). */
 export const setTarget = (set: PrimeSet): ItemInfoTarget => ({
   uniqueName: set.parent.unique_name,
   name: `${set.name} Set`,
-  imageName: setImage(set),
   category: "Prime set",
   set: set.name,
 });
@@ -203,11 +200,10 @@ export function openSetInfo(set: PrimeSet) {
 }
 
 /** Opens the item window on one part of a set: the relics that drop it and its market. */
-export function openPartInfo(set: PrimeSet, part: SetPart) {
+export function openPartInfo(part: SetPart) {
   openItemInfo({
     uniqueName: part.item.unique_name,
     name: part.item.name,
-    imageName: part.item.image_name ?? setImage(set),
     category: part.item.category,
   });
 }
@@ -421,7 +417,7 @@ export function SetPartStrip({ target }: { target: ItemInfoTarget }) {
             aria-pressed={current}
             className={chip(current)}
             onClick={() => {
-              openPartInfo(set, part);
+              openPartInfo(part);
             }}
           >
             {part.label}
