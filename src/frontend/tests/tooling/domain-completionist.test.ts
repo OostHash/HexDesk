@@ -1,16 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  groupByTier,
-  itemStatus,
-  maxRank,
-  rankNumber,
-  splitTier,
-  SYNDICATE_META,
-  weaponGroup,
-  weaponView,
-  type SyndicateItem,
-  type WeaponItem,
-} from "../../src/domain/completionist.ts";
+import { groupByTier, itemStatus, rankNumber, splitTier, SYNDICATE_META, type SyndicateItem } from "../../src/domain/completionist.ts";
 import { domainColors } from "../../src/theme/domain.ts";
 
 const item = (i: Partial<SyndicateItem>): SyndicateItem => ({
@@ -95,29 +84,5 @@ describe("rankNumber", () => {
 describe("syndicate tones", () => {
   it("every syndicate colour exists as a domain colour", () => {
     for (const meta of Object.values(SYNDICATE_META)) expect(Object.hasOwn(domainColors, meta.tone), meta.tone).toBe(true);
-  });
-});
-
-const weapon = (w: Partial<WeaponItem>): WeaponItem => ({ unique_name: "/w", name: "Braton", category: "Primary", ...w });
-
-describe("weapons", () => {
-  it("groups by family", () => {
-    expect(weaponGroup(weapon({ name: "Kuva Bramma" }))).toBe("Kuva");
-    expect(weaponGroup(weapon({ name: "Braton Prime" }))).toBe("Prime");
-    expect(weaponGroup(weapon({ name: "Plague Kripath", unique_name: "/Lotus/Weapons/Ostron/Melee/Tip" }))).toBe("Zaw");
-    expect(weaponGroup(weapon({ name: "MK1-Braton" }))).toBe("MK1");
-  });
-
-  it("uses the catalogue cap, else 30", () => {
-    expect(maxRank(weapon({ max_level_cap: 40 }))).toBe(40);
-    expect(maxRank(weapon({}))).toBe(30);
-    expect(maxRank(weapon({ category: "Arch-Gun" }))).toBe(0);
-  });
-
-  it("counts progress before filtering", () => {
-    const list = [weapon({ unique_name: "/a", name: "Braton" }), weapon({ unique_name: "/b", name: "Kuva Bramma", max_level_cap: 40 })];
-    const view = weaponView(list, "Primary", { "/a": 30, "/b": 30 }, { search: "", unmasteredOnly: true });
-    expect(view).toMatchObject({ mastered: 1, total: 2 });
-    expect(view.groups.map((g) => g.group)).toEqual(["Kuva"]);
   });
 });

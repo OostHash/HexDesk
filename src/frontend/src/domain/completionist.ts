@@ -1,5 +1,5 @@
 /**
- * Completionist logic: syndicate/lab item status and weapon mastery.
+ * Completionist logic: syndicate/lab item status.
  * Pure functions.
  */
 
@@ -19,15 +19,6 @@ export type SyndicateItem = {
 };
 
 export type SyndicateStore = { name: string; items: SyndicateItem[] };
-
-export type WeaponItem = {
-  unique_name: string;
-  name: string;
-  category: string;
-  image_name?: string;
-  mastery_req?: number;
-  max_level_cap?: number;
-};
 
 // ── Syndicates ──────────────────────────────────────────────────────────────
 
@@ -284,75 +275,4 @@ export function rankNumber(storeName: string, rank: string): number | null {
 
 export function storeProgress(store: SyndicateStore): { complete: number; total: number } {
   return { complete: store.items.filter((i) => itemStatus(i) === "complete").length, total: store.items.length };
-}
-
-// ── Weapons ─────────────────────────────────────────────────────────────────
-
-export const WEAPON_TABS = ["Primary", "Secondary", "Melee", "Operator"] as const;
-export type WeaponTab = (typeof WEAPON_TABS)[number];
-
-const TAB_CATEGORY: Readonly<Record<WeaponTab, string>> = {
-  Primary: "Primary",
-  Secondary: "Secondary",
-  Melee: "Melee",
-  Operator: "Operator Weapons",
-};
-
-const GROUP_ORDER = ["Standard", "Zaw", "Prime", "Kuva", "Tenet", "Coda", "Wraith", "Vandal", "Prisma", "MK1"];
-const LEVELABLE = new Set(Object.values(TAB_CATEGORY));
-
-export function weaponGroup(item: WeaponItem): string {
-  if (item.unique_name.includes("/Ostron/Melee/")) return "Zaw";
-  const n = item.name;
-  if (n.startsWith("MK1-")) return "MK1";
-  if (n.startsWith("Kuva ")) return "Kuva";
-  if (n.startsWith("Tenet ")) return "Tenet";
-  if (n.startsWith("Coda ")) return "Coda";
-  if (n.includes("Prime")) return "Prime";
-  if (n.includes("Wraith")) return "Wraith";
-  if (n.includes("Vandal")) return "Vandal";
-  if (n.includes("Prisma")) return "Prisma";
-  return "Standard";
-}
-
-/** Maximum rank: the catalogue's cap, else 30 for levelable categories, else 0. */
-export function maxRank(item: WeaponItem): number {
-  if (item.max_level_cap !== undefined && item.max_level_cap > 0) return item.max_level_cap;
-  return LEVELABLE.has(item.category) ? 30 : 0;
-}
-
-export type WeaponEntry = { item: WeaponItem; rank: number; max: number; mastered: boolean };
-export type WeaponGroup = { group: string; entries: WeaponEntry[] };
-
-/** Weapons of a tab, grouped and filtered, with the tab's mastery progress (before filtering). */
-export function weaponView(
-  weapons: readonly WeaponItem[],
-  tab: WeaponTab,
-  mastery: Readonly<Record<string, number>>,
-  filter: { search: string; unmasteredOnly: boolean },
-): { groups: WeaponGroup[]; mastered: number; total: number } {
-  const q = filter.search.trim().toLowerCase();
-  const byGroup = new Map<string, WeaponEntry[]>();
-  let mastered = 0;
-  let total = 0;
-  for (const item of weapons) {
-    if (item.category !== TAB_CATEGORY[tab]) continue;
-    const rank = mastery[item.unique_name] ?? 0;
-    const max = maxRank(item);
-    const isMastered = max > 0 && rank >= max;
-    total++;
-    if (isMastered) mastered++;
-    if (filter.unmasteredOnly && isMastered) continue;
-    if (q && !item.name.toLowerCase().includes(q)) continue;
-    const group = weaponGroup(item);
-    const list = byGroup.get(group) ?? [];
-    list.push({ item, rank, max, mastered: isMastered });
-    byGroup.set(group, list);
-  }
-  const order = [...GROUP_ORDER.filter((g) => byGroup.has(g)), ...[...byGroup.keys()].filter((g) => !GROUP_ORDER.includes(g))];
-  const groups = order.map((group) => ({
-    group,
-    entries: (byGroup.get(group) ?? []).sort((a, b) => a.item.name.localeCompare(b.item.name)),
-  }));
-  return { groups, mastered, total };
 }

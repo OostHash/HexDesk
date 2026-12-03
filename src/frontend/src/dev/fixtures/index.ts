@@ -1,14 +1,6 @@
 import type { CommandArgs, CommandName, CommandResult } from "../../api/commands";
 import { resolveFixture, type Fixture, type Scenario } from "./scenario";
-import {
-  CONSUMED_SUITS,
-  MASTERY,
-  OWNED_QUANTITIES,
-  researchLabStores,
-  syndicateStores,
-  weaponCatalog,
-  type RawSyndicateStore,
-} from "./completionist";
+import { CONSUMED_SUITS, MASTERY, OWNED_QUANTITIES, researchLabStores, syndicateStores, type RawSyndicateStore } from "./completionist";
 import { allItems, primeSets, RELIC_MASTERY, RELIC_QUANTITIES, relicList, wfmItems, wfmPrices } from "./relics";
 import { FOUNDRY_ITEMS, FOUNDRY_MASTERY, FOUNDRY_QUANTITIES, FOUNDRY_RECIPES, FOUNDRY_RELICS, RELIC_DROPS, type RawPart } from "./foundry";
 import {
@@ -472,7 +464,6 @@ export const fixtures: Fixtures = {
   },
   get_syndicate_stores: { default: () => withStatus(syndicateStores.default(undefined)), empty: () => [] },
   get_research_lab_stores: { default: () => withStatus(researchLabStores.default(undefined)), empty: () => [] },
-  get_weapon_catalog: weaponCatalog,
   // No image server in mock mode: images use their fallback, so screenshots never hit the network.
   get_img_cache_dir: { default: () => "" },
   get_all_items: { default: (args) => [...allItems.default(args), ...INVENTORY_ITEMS, ...FOUNDRY_RELICS, ...MARKET_ITEMS], empty: () => [] },

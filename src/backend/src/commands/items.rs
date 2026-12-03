@@ -155,12 +155,6 @@ fn all_summaries(state: &AppState) -> Vec<ItemSummary> {
     hexdesk_data::item_summaries(listed_items(state), &holdings(state), &market_slugs(state))
 }
 
-/// See [`hexdesk_catalogue::weapon_list`].
-#[tauri::command]
-pub(crate) fn get_weapon_catalog(state: State<AppState>) -> Vec<CatalogItem> {
-    state.catalogue.current().weapons()
-}
-
 /// Every craftable item with what the player owns of it.
 #[tauri::command]
 pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<ItemSummary> {

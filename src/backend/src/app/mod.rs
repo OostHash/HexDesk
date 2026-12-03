@@ -73,7 +73,6 @@ pub(crate) fn run() {
             commands::settings::remove_ocr_models,
             commands::settings::redownload_ocr_models,
             commands::system::force_quit,
-            commands::items::get_weapon_catalog,
             commands::items::get_craftable_items,
             commands::items::get_recipes_bulk,
             commands::market::fetch_wfm_items,

@@ -4,7 +4,6 @@ import { invoke } from "./invoke";
 /** The stores hold ownership, so they are under ["items"], which catalogue and inventory events refresh. */
 export const catalogKeys = {
   syndicates: ["items", "syndicates"] as const,
-  weapons: ["catalog", "weapons"] as const,
 };
 
 /** Syndicate stores and dojo research labs in one list (backend order, labs last). */
@@ -15,14 +14,6 @@ export function useSyndicateStores() {
       const [syndicates, labs] = await Promise.all([invoke("get_syndicate_stores"), invoke("get_research_lab_stores")]);
       return [...syndicates, ...labs];
     },
-    staleTime: Infinity,
-  });
-}
-
-export function useWeaponCatalog() {
-  return useQuery({
-    queryKey: catalogKeys.weapons,
-    queryFn: () => invoke("get_weapon_catalog"),
     staleTime: Infinity,
   });
 }

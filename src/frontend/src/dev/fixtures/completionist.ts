@@ -1,4 +1,4 @@
-import type { SyndicateItem, WeaponItem } from "../../domain/completionist";
+import type { SyndicateItem } from "../../domain/completionist";
 import type { Fixture } from "./scenario";
 
 /**
@@ -89,22 +89,8 @@ const labs: RawSyndicateStore[] = [
   },
 ];
 
-const weapons: WeaponItem[] = [
-  { unique_name: "/Weapons/Primary/Braton", name: "Braton", category: "Primary" },
-  { unique_name: "/Weapons/Primary/BratonPrime", name: "Braton Prime", category: "Primary", mastery_req: 8 },
-  { unique_name: "/Weapons/Primary/KuvaBramma", name: "Kuva Bramma", category: "Primary", mastery_req: 13, max_level_cap: 40 },
-  { unique_name: "/Weapons/Primary/Soma", name: "Soma", category: "Primary", mastery_req: 6 },
-  { unique_name: "/Weapons/Primary/Tenet", name: "Tenet Arca Plasmor", category: "Primary", mastery_req: 14, max_level_cap: 40 },
-  { unique_name: "/Weapons/Secondary/Lato", name: "Lato", category: "Secondary" },
-  { unique_name: "/Weapons/Secondary/LatoVandal", name: "Lato Vandal", category: "Secondary" },
-  { unique_name: "/Weapons/Ostron/Melee/Plague", name: "Plague Kripath", category: "Melee" },
-  { unique_name: "/Weapons/Melee/Skana", name: "Skana", category: "Melee" },
-  { unique_name: "/Weapons/Operator/Amp", name: "Sirocco", category: "Operator Weapons" },
-];
-
 export const syndicateStores: Fixture<RawSyndicateStore[]> = { default: () => syndicates, empty: () => [] };
 export const researchLabStores: Fixture<RawSyndicateStore[]> = { default: () => labs, empty: () => [] };
-export const weaponCatalog: Fixture<WeaponItem[]> = { default: () => weapons, empty: () => [] };
 export const savedInventory: Fixture<{ consumedSuits: string[] }> = {
   default: () => ({ consumedSuits: CONSUMED_SUITS }),
   empty: () => ({ consumedSuits: [] }),

@@ -1,5 +1,5 @@
 import type { InvokeArgs } from "@tauri-apps/api/core";
-import type { SyndicateStore, WeaponItem } from "../domain/completionist";
+import type { SyndicateStore } from "../domain/completionist";
 import type { FoundryItem, Recipe } from "../domain/foundry";
 import type { CacheStatuses } from "../domain/cache";
 import type { LogEntry } from "../domain/console";
@@ -45,7 +45,6 @@ export interface CommandMap {
   /** Cached companion-API inventory; only consumedSuits (Helminth) is used so far. */
   get_syndicate_stores: { args: undefined; result: SyndicateStore[] };
   get_research_lab_stores: { args: undefined; result: SyndicateStore[] };
-  get_weapon_catalog: { args: undefined; result: WeaponItem[] };
   /** Base URL of the local image server, e.g. "http://127.0.0.1:51234". */
   get_img_cache_dir: { args: undefined; result: string };
   get_all_items: { args: undefined; result: CatalogItem[] };
