@@ -73,6 +73,8 @@ pub struct SetPart {
     pub name: String,
     pub needed: u32,
     pub owned: Count,
+    /// The player has as many as the set needs.
+    pub complete: bool,
     pub ducats: Option<u32>,
 }
 
@@ -108,11 +110,13 @@ pub fn copies(catalogue: &Catalogue, inventory: &Inventory, path: &str, name: &s
 pub fn set_parts(catalogue: &Catalogue, inventory: &Inventory, set: &str) -> Option<Vec<SetPart>> {
     let part = |path: &str, name: &str, needed: u32| {
         let item = catalogue.item(path);
+        let owned = copies(catalogue, inventory, path, name);
         SetPart {
             path: path.to_string(),
             name: item.map_or(name, |i| i.name.as_str()).to_string(),
             needed,
-            owned: copies(catalogue, inventory, path, name),
+            complete: owned.total >= i64::from(needed),
+            owned,
             ducats: item.and_then(|i| i.ducats),
         }
     };
@@ -181,6 +185,8 @@ pub struct RewardCard {
     /// The built item of the set, when the catalogue has one.
     pub built: Option<Count>,
     pub complete_sets: Option<u32>,
+    /// How many of `parts` are complete.
+    pub complete_parts: Option<u32>,
 }
 
 /// The card for a reward path.
@@ -197,6 +203,7 @@ pub fn reward_card(catalogue: &Catalogue, inventory: &Inventory, path: &str) -> 
             parts: None,
             built: None,
             complete_sets: None,
+            complete_parts: None,
         };
     };
     let set = set_name_of(&item.name);
@@ -207,6 +214,9 @@ pub fn reward_card(catalogue: &Catalogue, inventory: &Inventory, path: &str) -> 
     let complete_sets = parts
         .as_ref()
         .map(|p| complete_sets(p, built.as_ref().is_some_and(|b| b.total > 0)));
+    let complete_parts = parts
+        .as_ref()
+        .map(|p| p.iter().filter(|part| part.complete).count() as u32);
     RewardCard {
         path: item.path.clone(),
         name: item.name.clone(),
@@ -218,6 +228,7 @@ pub fn reward_card(catalogue: &Catalogue, inventory: &Inventory, path: &str) -> 
         parts,
         built,
         complete_sets,
+        complete_parts,
     }
 }
 

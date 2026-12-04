@@ -57,6 +57,8 @@ export interface CommandMap {
   get_listed_items: { args: undefined; result: ItemSummary[] };
   /** Owned and total listed items per category, and the ranks owned mods have. */
   get_inventory_counts: { args: undefined; result: InventoryCounts };
+  /** How many relics there are and how many the player owns in any refinement. */
+  get_relic_counts: { args: undefined; result: { owned: number; total: number } };
   /** Owned and total items per Mods & Arcanes navigator entry; the Rivens entry comes from get_rivens. */
   get_mod_group_counts: { args: undefined; result: ModGroupCounts };
   get_relic_sources: { args: { uniqueNames: string[] }; result: Record<string, RelicSource[]> };

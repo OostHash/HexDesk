@@ -50,7 +50,7 @@ pub use hexdesk_model::Fetched;
 pub use holdings::{offer_status, Copies, Holdings, OfferStatus};
 pub use refresh::{Schedule, Task};
 pub use relic_value::{drop_rates, relic_values, MetricValue, Refined, RelicValue, SquadValue};
-pub use relics::{relic_views, RelicOwned, RelicView, RewardView};
+pub use relics::{relic_counts, relic_views, RelicCounts, RelicOwned, RelicView, RewardView};
 pub use status::{Availability, CacheStatus, CacheStatuses, Source};
 pub use stores::{research_lab_stores, syndicate_stores, Store, StoreItem};
 pub use summary::{

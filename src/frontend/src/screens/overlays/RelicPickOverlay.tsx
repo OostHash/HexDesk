@@ -240,8 +240,7 @@ export function RelicPickOverlay() {
                   </header>
                   {pickLines === "estimated" ? (
                     <p className="px-2 py-1 text-muted">
-                      {relic.plat_score.toFixed(0)}p · {relic.ducat_score.toFixed(0)} ducats · {relic.rewards.filter((r) => !r.owned).length}/
-                      {relic.rewards.length} new
+                      {relic.plat_score.toFixed(0)}p · {relic.ducat_score.toFixed(0)} ducats · {relic.new_rewards}/{relic.rewards.length} new
                     </p>
                   ) : (
                     <ul aria-label={`${relic.base_name} rewards`}>

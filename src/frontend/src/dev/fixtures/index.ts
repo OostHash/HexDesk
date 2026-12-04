@@ -620,6 +620,13 @@ export const fixtures: Fixtures = {
     empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [], usedIn: [] }),
   },
   get_relics: { default: () => relicViews(), empty: () => [] },
+  get_relic_counts: {
+    default: () => {
+      const views = relicViews();
+      return { owned: views.filter((v) => v.owned.total > 0).length, total: views.length };
+    },
+    empty: () => ({ owned: 0, total: 0 }),
+  },
   get_relic_values: { default: () => mockRelicValues(), empty: () => ({}) },
   get_drop_rates: { default: () => DROP_RATES },
   get_set_values: { default: () => mockSetValues(), empty: () => ({}) },

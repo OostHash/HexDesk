@@ -50,11 +50,12 @@ it("adds prices and set value to the backend's cards", () => {
       ducats: 45,
       set_name: "Rhino Prime",
       parts: [
-        { path: "/Lotus/Recipes/RhinoPrimeBlueprint", name: "Rhino Prime Blueprint", needed: 1, owned: { total: 1 }, ducats: 15 },
-        { path: "/Lotus/Parts/RhinoPrimeChassis", name: "Rhino Prime Chassis", needed: 1, owned: { total: 0 }, ducats: null },
+        { path: "/Lotus/Recipes/RhinoPrimeBlueprint", name: "Rhino Prime Blueprint", needed: 1, owned: { total: 1 }, complete: true, ducats: 15 },
+        { path: "/Lotus/Parts/RhinoPrimeChassis", name: "Rhino Prime Chassis", needed: 1, owned: { total: 0 }, complete: false, ducats: null },
       ],
       built: { total: 0 },
       complete_sets: 0,
+      complete_parts: 1,
     },
     {
       path: "?:Mystery",
@@ -67,6 +68,7 @@ it("adds prices and set value to the backend's cards", () => {
       parts: null,
       built: null,
       complete_sets: null,
+      complete_parts: null,
     },
   ];
   const cards = cardsFrom(
@@ -84,6 +86,7 @@ it("adds prices and set value to the backend's cards", () => {
     ducats: 45,
     setName: "Rhino Prime",
     completeSets: 0,
+    completeParts: 1,
     totalPlat: 29,
     missingPlat: 9,
   });

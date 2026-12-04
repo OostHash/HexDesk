@@ -57,7 +57,7 @@ function Plat({ value }: { value: number | undefined }) {
 
 /** One set part: owned of needed, with an icon so complete does not rest on colour. */
 function PartRow({ part, setName, isReward }: { part: RewardComponent; setName: string; isReward: boolean }) {
-  const have = part.owned >= part.needed;
+  const have = part.complete;
   const label = cellLabel(part.name, setName);
   return (
     <li
@@ -87,7 +87,7 @@ function Card({ card, left, width, best }: { card: RewardCard; left: number; wid
   const ownedFull = (card.completeSets ?? 0) >= 1;
   const doubtful = card.unknown || card.uncertain === true;
   const rewardPart = setName !== undefined ? shortName(card.name, setName) : undefined;
-  const complete = parts?.filter((p) => p.owned >= p.needed).length ?? 0;
+  const complete = card.completeParts ?? 0;
   const facts = [
     card.ducats !== undefined && card.ducats > 0 ? `${fmt(card.ducats)} ducats` : undefined,
     card.vaulted ? "Vaulted" : undefined,

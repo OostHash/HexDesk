@@ -28,7 +28,7 @@ import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/Pag
 import { fmt } from "../../patterns/MarketBadges";
 import type { MarketTarget } from "../../domain/market";
 
-const NO_RIVENS: OwnedRivens = { rivens: [], veiled: {}, counts: { owned: 0, total: 0 } };
+const NO_RIVENS: OwnedRivens = { rivens: [], veiled: {}, counts: { owned: 0, total: 0 }, unrevealed: 0 };
 
 const SECTION_LABEL = { all: "All mods and arcanes", mods: "Mods", arcanes: "Arcanes" } as const;
 

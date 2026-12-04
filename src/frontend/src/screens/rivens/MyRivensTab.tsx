@@ -363,7 +363,7 @@ export function MyRivensTab({ focusId = null }: { focusId?: string | null }) {
         </Section>
       )}
       {unrevealed.length > 0 && (
-        <Section title="Unrevealed rivens" count={unrevealed.reduce((s, r) => s + r.count, 0)}>
+        <Section title="Unrevealed rivens" count={owned.data?.unrevealed ?? 0}>
           {unrevealed.map((r, i) => (
             <li key={`${r.item_type}-${String(i)}`}>
               <Card as="article" padding="sm">

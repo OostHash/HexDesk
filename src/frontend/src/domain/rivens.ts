@@ -60,7 +60,13 @@ export type VeiledRivens = { count: number; rank: number; incomplete: boolean };
  * The rivens the player owns (get_rivens), unlocked first, and the unrevealed
  * rivens of each type, including every veiled placeholder of the catalogue.
  */
-export type OwnedRivens = { rivens: RivenView[]; veiled: Record<string, VeiledRivens>; counts: RivenCounts };
+export type OwnedRivens = {
+  rivens: RivenView[];
+  veiled: Record<string, VeiledRivens>;
+  counts: RivenCounts;
+  /** Unrevealed rivens in `rivens`, every copy counted. */
+  unrevealed: number;
+};
 
 /** How good a roll is (`VerdictLevel` in src/backend/crates/rivens/src/analysis.rs). */
 export type VerdictLevel = "great" | "good" | "mediocre" | "bad";

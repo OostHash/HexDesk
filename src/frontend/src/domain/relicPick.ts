@@ -12,6 +12,8 @@ export type PickRelic = {
   ducat_score: number;
   plat_score: number;
   rewards: PickReward[];
+  /** How many of `rewards` the player does not have. */
+  new_rewards: number;
   /** The rewards worth showing for each priority, as indices into `rewards`. */
   best_rewards: PerPriority;
 };
@@ -106,6 +108,7 @@ export const PREVIEW_PICK: RelicPick = {
         { name: "Ember Prime Systems Blueprint", rarity: "Silver", drop_rate: 0.11, ducats: 45, plat: 9, vaulted: true, owned: true },
         { name: "Rhino Prime Blueprint", rarity: "Gold", drop_rate: 0.02, ducats: 100, plat: 20, vaulted: true, owned: false },
       ],
+      new_rewards: 3,
       best_rewards: { unowned: [2, 3, 5], ducat: [5], platinum: [5] },
     },
     {
@@ -124,6 +127,7 @@ export const PREVIEW_PICK: RelicPick = {
         { name: "Dual Kamas Prime Handle", rarity: "Silver", drop_rate: 0.11, ducats: 45, plat: 7, vaulted: true, owned: true },
         { name: "Nyx Prime Neuroptics Blueprint", rarity: "Gold", drop_rate: 0.02, ducats: 100, plat: 30, vaulted: true, owned: false },
       ],
+      new_rewards: 2,
       best_rewards: { unowned: [0, 5], ducat: [5], platinum: [5] },
     },
     {
@@ -142,6 +146,7 @@ export const PREVIEW_PICK: RelicPick = {
         { name: "2X Forma Blueprint", rarity: "Silver", drop_rate: 0.11, ducats: 0, plat: 0, vaulted: false, owned: true },
         { name: "Spira Prime Pouch", rarity: "Gold", drop_rate: 0.02, ducats: 100, plat: 35, vaulted: true, owned: false },
       ],
+      new_rewards: 2,
       best_rewards: { unowned: [3, 5], ducat: [5], platinum: [5] },
     },
   ],

@@ -52,6 +52,7 @@ const OWNED: OwnedRivens = {
     [`${BASE}RawShotgunRandomMod`]: { count: 3, rank: 0, incomplete: false },
   },
   counts: { owned: 4, total: 5 },
+  unrevealed: 3,
 };
 
 /** The mod info the backend gives a riven type. */

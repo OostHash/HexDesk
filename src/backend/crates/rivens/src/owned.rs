@@ -145,6 +145,8 @@ pub struct OwnedRivens {
     pub veiled: HashMap<String, VeiledRivens>,
     /// The Rivens navigator entry, once the catalogue placeholders are known.
     pub counts: RivenCounts,
+    /// Unrevealed rivens in `rivens`, every copy counted.
+    pub unrevealed: u32,
 }
 
 /// The unrevealed rivens of one type.
@@ -243,6 +245,11 @@ pub fn owned_rivens(list: Vec<OwnedRiven>) -> OwnedRivens {
         .iter()
         .filter(|r| r.stage != RivenStage::Unrevealed)
         .count() as u32;
+    let unrevealed = rivens
+        .iter()
+        .filter(|r| r.stage == RivenStage::Unrevealed)
+        .map(|r| r.count)
+        .sum();
     OwnedRivens {
         rivens,
         veiled,
@@ -250,6 +257,7 @@ pub fn owned_rivens(list: Vec<OwnedRiven>) -> OwnedRivens {
             owned: cards,
             total: cards,
         },
+        unrevealed,
     }
 }
 
@@ -980,6 +988,7 @@ mod tests {
             owned.veiled["/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare"].count,
             6
         );
+        assert_eq!(owned.unrevealed, 6);
         assert!(owned.rivens[0].incomplete, "a revealed riven is rank 0");
         assert!(
             !owned.rivens[1].incomplete,

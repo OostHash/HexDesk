@@ -38,6 +38,8 @@ pub struct Relic {
     pub ducat_score: f64,
     pub plat_score: f64,
     pub rewards: Vec<Reward>,
+    /// How many of `rewards` the player does not have.
+    pub new_rewards: u32,
     /// The rewards worth showing for each priority, as indices into
     /// `rewards`.
     pub best_rewards: PerPriority,
@@ -377,6 +379,7 @@ pub fn build(input: PickInput<'_>, is_owned: impl Fn(&str) -> bool) -> Pick {
                 .sum();
 
             let best_rewards = best_rewards(&reward_list);
+            let new_rewards = reward_list.iter().filter(|reward| !reward.owned).count() as u32;
             Some(Relic {
                 name: item.name.clone(),
                 base_name,
@@ -387,6 +390,7 @@ pub fn build(input: PickInput<'_>, is_owned: impl Fn(&str) -> bool) -> Pick {
                 ducat_score,
                 plat_score,
                 rewards: reward_list,
+                new_rewards,
                 best_rewards,
             })
         })
@@ -484,6 +488,7 @@ mod tests {
             ducat_score: scores.1,
             plat_score: scores.2,
             rewards: Vec::new(),
+            new_rewards: 0,
             best_rewards: PerPriority::default(),
         }
     }

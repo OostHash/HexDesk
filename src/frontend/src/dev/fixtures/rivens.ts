@@ -244,6 +244,7 @@ export const OWNED_RIVENS: OwnedRivens = {
   },
   // Three revealed or unlocked cards, and the Rifle and Shotgun placeholders of the market fixture, one of them owned.
   counts: { owned: 4, total: 5 },
+  unrevealed: 3,
 };
 
 export const rivenFixtures = {
@@ -280,7 +281,7 @@ export const rivenFixtures = {
   } satisfies Fixture<null, { id: string; label: string }>,
   get_rivens: {
     default: () => OWNED_RIVENS,
-    empty: () => ({ rivens: [], veiled: {}, counts: { owned: 0, total: 0 } }),
+    empty: () => ({ rivens: [], veiled: {}, counts: { owned: 0, total: 0 }, unrevealed: 0 }),
   } satisfies Fixture<OwnedRivens>,
   wfm_create_riven_auction: { alwaysDefault: true, default: () => ({ id: "auction-new" }) } satisfies Fixture<unknown, { params: unknown }>,
 };

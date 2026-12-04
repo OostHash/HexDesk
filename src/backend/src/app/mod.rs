@@ -174,6 +174,7 @@ pub(crate) fn run() {
             commands::captures::get_capture,
             commands::captures::set_overlay_screenshot,
             commands::items::get_relics,
+            commands::items::get_relic_counts,
             commands::items::get_relic_values,
             commands::items::get_drop_rates,
             commands::items::get_prime_sets,

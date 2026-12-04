@@ -11,7 +11,8 @@ export const OVERLAY_PRIORITY_LABEL: Readonly<Record<OverlayPriority, string>> =
   ducat: "Most ducats",
 };
 
-export type RewardComponent = { unique_name: string; name: string; needed: number; owned: number; plat?: number; ducats?: number };
+/** One set part; `complete` when the player has as many as the set needs, from the backend. */
+export type RewardComponent = { unique_name: string; name: string; needed: number; owned: number; complete: boolean; plat?: number; ducats?: number };
 
 export type RewardCard = {
   /** Path plus slot index: unique per card. */
@@ -27,6 +28,8 @@ export type RewardCard = {
   setName?: string;
   components?: RewardComponent[];
   completeSets?: number;
+  /** How many of `components` are complete. */
+  completeParts?: number;
   missingPlat?: number;
   totalPlat?: number;
 };
@@ -54,9 +57,10 @@ export type BackendCard = {
   vaulted: boolean | null;
   ducats: number | null;
   set_name: string | null;
-  parts: Array<{ path: string; name: string; needed: number; owned: { total: number }; ducats: number | null }> | null;
+  parts: Array<{ path: string; name: string; needed: number; owned: { total: number }; complete: boolean; ducats: number | null }> | null;
   built: { total: number } | null;
   complete_sets: number | null;
+  complete_parts: number | null;
 };
 
 /** Platinum of a reward's set from the part prices known so far (get_reward_pick). */
@@ -92,6 +96,7 @@ export function cardsFrom(cards: readonly BackendCard[], prices: ReadonlyMap<str
         name: p.name,
         needed: p.needed,
         owned: p.owned.total,
+        complete: p.complete,
         ...(price !== undefined ? { plat: price } : {}),
         ...(p.ducats != null ? { ducats: p.ducats } : {}),
       };
@@ -102,6 +107,7 @@ export function cardsFrom(cards: readonly BackendCard[], prices: ReadonlyMap<str
       setName: c.set_name,
       components,
       completeSets: c.complete_sets ?? 0,
+      completeParts: c.complete_parts ?? 0,
       ...(set ? { missingPlat: set.missing, totalPlat: set.total } : {}),
     };
   });
@@ -154,13 +160,14 @@ export const PREVIEW_CARDS: readonly RewardCard[] = [
     ducats: 100,
     setName: "Rhino Prime",
     completeSets: 0,
+    completeParts: 2,
     totalPlat: 48,
     missingPlat: 32,
     components: [
-      { unique_name: "rp-bp", name: "Rhino Prime Blueprint", needed: 1, owned: 0, plat: 20, ducats: 15 },
-      { unique_name: "rp-ch", name: "Rhino Prime Chassis Blueprint", needed: 1, owned: 1, plat: 9, ducats: 45 },
-      { unique_name: "rp-ne", name: "Rhino Prime Neuroptics Blueprint", needed: 1, owned: 0, plat: 12, ducats: 90 },
-      { unique_name: "rp-sy", name: "Rhino Prime Systems Blueprint", needed: 1, owned: 1, plat: 7, ducats: 45 },
+      { unique_name: "rp-bp", name: "Rhino Prime Blueprint", needed: 1, owned: 0, complete: false, plat: 20, ducats: 15 },
+      { unique_name: "rp-ch", name: "Rhino Prime Chassis Blueprint", needed: 1, owned: 1, complete: true, plat: 9, ducats: 45 },
+      { unique_name: "rp-ne", name: "Rhino Prime Neuroptics Blueprint", needed: 1, owned: 0, complete: false, plat: 12, ducats: 90 },
+      { unique_name: "rp-sy", name: "Rhino Prime Systems Blueprint", needed: 1, owned: 1, complete: true, plat: 7, ducats: 45 },
     ],
   },
   {
@@ -173,13 +180,14 @@ export const PREVIEW_CARDS: readonly RewardCard[] = [
     ducats: 100,
     setName: "Nyx Prime",
     completeSets: 1,
+    completeParts: 4,
     totalPlat: 56,
     missingPlat: 0,
     components: [
-      { unique_name: "nx-bp", name: "Nyx Prime Blueprint", needed: 1, owned: 1, plat: 9, ducats: 15 },
-      { unique_name: "nx-ch", name: "Nyx Prime Chassis Blueprint", needed: 1, owned: 1, plat: 9, ducats: 45 },
-      { unique_name: "nx-ne", name: "Nyx Prime Neuroptics Blueprint", needed: 1, owned: 1, plat: 30, ducats: 100 },
-      { unique_name: "nx-sy", name: "Nyx Prime Systems Blueprint", needed: 1, owned: 1, plat: 8, ducats: 45 },
+      { unique_name: "nx-bp", name: "Nyx Prime Blueprint", needed: 1, owned: 1, complete: true, plat: 9, ducats: 15 },
+      { unique_name: "nx-ch", name: "Nyx Prime Chassis Blueprint", needed: 1, owned: 1, complete: true, plat: 9, ducats: 45 },
+      { unique_name: "nx-ne", name: "Nyx Prime Neuroptics Blueprint", needed: 1, owned: 1, complete: true, plat: 30, ducats: 100 },
+      { unique_name: "nx-sy", name: "Nyx Prime Systems Blueprint", needed: 1, owned: 1, complete: true, plat: 8, ducats: 45 },
     ],
   },
   {
@@ -192,13 +200,14 @@ export const PREVIEW_CARDS: readonly RewardCard[] = [
     ducats: 45,
     setName: "Glaive Prime",
     completeSets: 0,
+    completeParts: 1,
     totalPlat: 36,
     missingPlat: 21,
     // A part the set needs twice: one copy is not enough.
     components: [
-      { unique_name: "gp-bp", name: "Glaive Prime Blueprint", needed: 1, owned: 1, plat: 6, ducats: 15 },
-      { unique_name: "gp-bl", name: "Glaive Prime Blade", needed: 1, owned: 0, plat: 12, ducats: 45 },
-      { unique_name: "gp-di", name: "Glaive Prime Disc", needed: 2, owned: 1, plat: 9, ducats: 45 },
+      { unique_name: "gp-bp", name: "Glaive Prime Blueprint", needed: 1, owned: 1, complete: true, plat: 6, ducats: 15 },
+      { unique_name: "gp-bl", name: "Glaive Prime Blade", needed: 1, owned: 0, complete: false, plat: 12, ducats: 45 },
+      { unique_name: "gp-di", name: "Glaive Prime Disc", needed: 2, owned: 1, complete: false, plat: 9, ducats: 45 },
     ],
   },
   { key: "preview-3", name: "Spira Prime Pouch", unknown: false, category: "Parts", vaulted: true, plat: 35, ducats: 100 },
