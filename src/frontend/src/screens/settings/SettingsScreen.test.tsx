@@ -249,12 +249,12 @@ it("disables status automation while logged out", async () => {
 it("clamps the auto-invisible minutes when the field is left", async () => {
   const { client, saved } = setup({ settings: { wfmAutoInvisible: true }, session: ["tenno", "online"] });
   await mount(client, "market");
-  const field = page.getByRole("spinbutton", { name: "Minutes before going invisible" });
+  const field = page.getByRole("spinbutton", { name: "Minutes before the status ends" });
   await expect.element(field).toBeEnabled();
   await field.fill("900");
   await userEvent.tab();
-  await expect.element(field).toHaveValue(480);
-  expect(saved().wfmAutoInvisibleMins).toBe(480);
+  await expect.element(field).toHaveValue(360);
+  expect(saved().wfmAutoInvisibleMins).toBe(360);
 });
 
 it("saves what Changed recently counts, defaulting to since HexDesk started", async () => {

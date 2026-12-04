@@ -13,7 +13,7 @@
 //! - [`PriceStore`]: every price by slug, with where it came from and when.
 //! - [`Session`]: the login state and the auth headers it gives.
 //! - [`sale`]: what a finished sale does to the player's sell orders.
-//! - [`presence`]: when HexDesk changes the player's status on its own.
+//! - [`presence`]: how HexDesk sets the player's status.
 //! - [`WhisperInbox`]: the trade whispers, which trade answers which and how
 //!   long an answered one stays.
 

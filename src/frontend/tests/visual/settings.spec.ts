@@ -94,10 +94,10 @@ test("console, an entry opened and the export", async ({ page }) => {
 test("market, logged in", async ({ page }) => {
   await open(page);
   await tab(page, "Market").click();
-  const auto = page.getByRole("switch", { name: "Go invisible after a while" });
+  const auto = page.getByRole("switch", { name: "End Online and In game after a while" });
   await auto.click();
   await expect(auto).toBeChecked();
-  await expect(page.getByRole("spinbutton", { name: "Minutes before going invisible" })).toBeEnabled();
+  await expect(page.getByRole("spinbutton", { name: "Minutes before the status ends" })).toBeEnabled();
   await axe(page);
   await expect(page).toHaveScreenshot("settings-market.png");
 });

@@ -46,8 +46,6 @@ pub(crate) struct Market {
     pub auction_ids_path: PathBuf,
     /// The trade whispers of this run.
     pub whispers: whispers::Whispers,
-    /// The timers of the warframe.market session.
-    pub presence: presence::Presence,
 }
 
 impl Market {
@@ -71,7 +69,6 @@ impl Market {
             auction_ids: Mutex::new(auction_ids),
             auction_ids_path,
             whispers: whispers::Whispers::default(),
-            presence: presence::Presence::default(),
         }
     }
 

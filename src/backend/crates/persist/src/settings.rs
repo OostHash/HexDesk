@@ -40,8 +40,9 @@ pub const DEFAULT_LOG_RETENTION_DAYS: u64 = 1;
 pub const MAX_LOG_RETENTION_DAYS: u64 = 5;
 
 /// The minutes Settings offers for going invisible on warframe.market, and
-/// what a missing or unreadable value means.
-pub const AUTO_INVISIBLE_MINUTES: std::ops::RangeInclusive<u32> = 1..=480;
+/// what a missing or unreadable value means. warframe.market keeps a status
+/// at most six hours.
+pub const AUTO_INVISIBLE_MINUTES: std::ops::RangeInclusive<u32> = 1..=360;
 pub const DEFAULT_AUTO_INVISIBLE_MINUTES: u32 = 30;
 
 /// How often opt-in testing asks for feedback. The stored values match
@@ -187,8 +188,8 @@ impl Snapshot {
         self.flag(keys::WFM_INVISIBLE_ON_CLOSE)
     }
 
-    /// After how many minutes of a session HexDesk goes invisible on
-    /// warframe.market; `None` when that is off. Kept within
+    /// After how many minutes of being online or in game the player goes
+    /// invisible on warframe.market; `None` when that is off. Kept within
     /// [`AUTO_INVISIBLE_MINUTES`].
     pub fn wfm_auto_invisible_minutes(&self) -> Option<u32> {
         if !self.flag(keys::WFM_AUTO_INVISIBLE) {
@@ -389,7 +390,7 @@ mod tests {
         };
         assert_eq!(minutes(serde_json::json!(45)), Some(45));
         assert_eq!(minutes(serde_json::json!(0)), Some(1));
-        assert_eq!(minutes(serde_json::json!(9000)), Some(480));
+        assert_eq!(minutes(serde_json::json!(9000)), Some(360));
         assert_eq!(minutes(serde_json::json!("x")), Some(30));
         assert_eq!(Snapshot::default().wfm_auto_invisible_minutes(), None);
     }

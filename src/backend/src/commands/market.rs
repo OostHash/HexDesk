@@ -213,10 +213,9 @@ pub(crate) fn wfm_get_orders(state: State<AppState>) -> Result<serde_json::Value
     state.market.client.my_orders()
 }
 
-/// Set WFM online status via WebSocket.
-/// Connects, authenticates, sends status with 6-hour duration, then disconnects.
-/// The duration means status persists even after the connection closes.
-/// Values: "online" | "ingame" | "invisible"
+/// Sets the status the player chose: "online", "ingame" or "invisible". A
+/// visible status lasts the minutes set for going invisible, after which
+/// warframe.market ends it itself.
 #[tauri::command]
 pub(crate) async fn wfm_set_status(app: tauri::AppHandle, status: String) -> Result<(), DiagError> {
     // The WebSocket round-trip is blocking; run it off the async runtime.

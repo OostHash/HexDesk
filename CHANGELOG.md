@@ -73,10 +73,18 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   colour of its verdict, so a combination with a harmful negative no longer
   shows green.
 - HexDesk itself keeps your warframe.market session: it logs you back in
-  at start, sets your status again when warframe.market drops you to
-  offline, and goes invisible after the set minutes or when you quit, also
-  while the main window is hidden in the tray. Your sign-in token no longer
-  passes through the app window.
+  at start, also while the main window is hidden in the tray, and your
+  sign-in token no longer passes through the app window.
+- HexDesk follows warframe.market's rules for setting your status: it
+  shows the status warframe.market reports and no longer sets it again
+  when warframe.market drops you to offline, and logging in no longer
+  makes you invisible. "Go invisible on start" and "on close" only act
+  when warframe.market shows you Online or In game.
+- "Go invisible after a while" is now "End Online and In game after a
+  while": warframe.market itself ends Online or In game the set minutes
+  after you choose it, at most 6 hours (360 minutes). Without it, a status
+  lasts 6 hours, so HexDesk no longer keeps you visible after you stop
+  playing.
 
 ### Fixed
 
