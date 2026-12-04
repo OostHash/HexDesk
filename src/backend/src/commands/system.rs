@@ -82,9 +82,14 @@ pub(crate) async fn install_update(app: tauri::AppHandle) -> Result<(), DiagErro
     app.restart();
 }
 
-/// Hard-exit the process. Called from the frontend close handler when destroy()
-/// is unreliable (e.g. after a Promise.race timeout on a hanging WFM API call).
+/// Quits HexDesk: goes invisible on warframe.market first when the setting
+/// asks for it, then exits the process. The quit path of the main window
+/// and of the tray ends here.
 #[tauri::command]
-pub(crate) fn force_quit() {
+pub(crate) async fn force_quit(app: tauri::AppHandle) {
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        crate::runtime::market::presence::before_quit(&app);
+    })
+    .await;
     crate::app::exit();
 }

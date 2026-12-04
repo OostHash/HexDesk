@@ -45,7 +45,6 @@ function AuctionModal({ item, onClose }: { item: RivenView; onClose: () => void 
   const [form, setForm] = useState<AuctionForm>({ type: "auction", start: "100", buyout: "", direct: "100", minRep: "0" });
   const [note, setNote] = useState("");
   const [visible, setVisible] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const post = usePostAuction();
   const { attributes, unmapped } = item;
   const set = (patch: Partial<AuctionForm>) => {
@@ -60,11 +59,6 @@ function AuctionModal({ item, onClose }: { item: RivenView; onClose: () => void 
         onSubmit={(event) => {
           event.preventDefault();
           const prices = auctionPrices(form);
-          if ("error" in prices) {
-            setError(prices.error);
-            return;
-          }
-          setError(null);
           post.mutate(
             {
               weaponUrlName: item.weapon_slug ?? "",
@@ -171,9 +165,9 @@ function AuctionModal({ item, onClose }: { item: RivenView; onClose: () => void 
         <Switch checked={visible} onCheckedChange={setVisible}>
           Visible on warframe.market
         </Switch>
-        {(error ?? post.error) && (
+        {post.error && (
           <Alert tone="danger" title="The listing was not posted.">
-            {error ?? post.error?.message}
+            {post.error.message}
           </Alert>
         )}
         <div className="flex justify-end gap-2">
@@ -363,7 +357,7 @@ export function MyRivensTab({ focusId = null }: { focusId?: string | null }) {
         </Section>
       )}
       {unrevealed.length > 0 && (
-        <Section title="Unrevealed rivens" count={unrevealed.reduce((s, r) => s + r.count, 0)}>
+        <Section title="Unrevealed rivens" count={owned.data?.unrevealed ?? 0}>
           {unrevealed.map((r, i) => (
             <li key={`${r.item_type}-${String(i)}`}>
               <Card as="article" padding="sm">

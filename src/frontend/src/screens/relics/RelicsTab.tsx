@@ -2,7 +2,7 @@ import { CheckCheck, Lock, RefreshCw, SearchX } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl } from "../../api/catalog";
 import { useFilterPresets } from "../../api/presets";
-import { useDropData, useDropRates } from "../../api/relics";
+import { useDropData, useDropRates, useRelicCounts } from "../../api/relics";
 import {
   DEFAULT_RELIC_FILTERS,
   ERAS,
@@ -86,7 +86,7 @@ export function RelicsTab({ values }: Props) {
 
   const ctx = useMemo(() => ({ values }), [values]);
   const visible = useMemo(() => filterRelics(drops.data ?? [], filters, ctx), [drops.data, filters, ctx]);
-  const ownedCount = useMemo(() => (drops.data ?? []).filter((d) => d.owned.total > 0).length, [drops.data]);
+  const ownedCount = useRelicCounts().owned;
   const highlight = highlightTerms(splitSearchTerms(filters.search));
   const rewardMatches = highlight.length > 0 && visible.some((d) => d.rewards.some((r) => matchesTerms(highlight, r.itemName)));
   const pageCount = Math.ceil(visible.length / pageSize);

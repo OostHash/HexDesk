@@ -16,6 +16,8 @@ const update = (extra: Partial<InventoryUpdatePayload>): InventoryUpdatePayload 
   crafting: [],
   changes: [],
   warframe_running: true,
+  socketed_shards: {},
+  forma_counts: {},
   ...extra,
 });
 

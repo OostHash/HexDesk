@@ -1,9 +1,11 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
+import type { ItemUpgrades } from "../domain/foundry";
 import type { ChangeEntry, RecentChange } from "../domain/inventory";
 import type { InventoryUpdatePayload } from "./events";
 import { invoke } from "./invoke";
 
 export const quantitiesKeys = { all: ["inventory", "quantities"] as const };
+export const upgradesKeys = { all: ["inventory", "upgrades"] as const };
 /**
  * Mastery is pushed by the backend (inventory-update), never pulled: there is
  * no command for it. It lives outside the ["inventory"] prefix so an
@@ -13,8 +15,6 @@ export const quantitiesKeys = { all: ["inventory", "quantities"] as const };
 export const liveKeys = {
   mods: ["live", "mods"] as const,
   crafting: ["live", "crafting"] as const,
-  shards: ["live", "shards"] as const,
-  forma: ["live", "forma"] as const,
 };
 export const changeKeys = { all: ["inventory", "changes"] as const };
 export const recentKeys = { all: ["items", "recent-changes"] as const };
@@ -44,13 +44,9 @@ export function useChangeLog() {
 const pushedOnly = <T>(key: readonly unknown[], empty: T) =>
   ({ queryKey: key, queryFn: () => empty, staleTime: Infinity, gcTime: Infinity }) as const;
 
-export type ShardMap = Readonly<Record<string, ReadonlyArray<{ upgrade_type: string; color: string }>>>;
-export function useShards() {
-  return useQuery(pushedOnly<ShardMap>(liveKeys.shards, {})).data ?? EMPTY_SHARDS;
-}
-
-export function useFormaCounts() {
-  return useQuery(pushedOnly<Readonly<Record<string, number>>>(liveKeys.forma, {})).data ?? EMPTY_FORMA;
+/** Archon Shards and Forma per item: the backend's snapshot, replaced by every inventory-update. */
+export function useItemUpgrades(): ItemUpgrades {
+  return useQuery({ queryKey: upgradesKeys.all, queryFn: () => invoke("get_item_upgrades") }).data ?? NO_UPGRADES;
 }
 
 export function useCrafting() {
@@ -75,15 +71,7 @@ export function useItemListStatus() {
 
 type InventoryUpdateCrafting = InventoryUpdatePayload["crafting"];
 const EMPTY_CRAFTING: InventoryUpdateCrafting = [];
-const EMPTY_SHARDS: ShardMap = {};
-const EMPTY_FORMA: Readonly<Record<string, number>> = {};
-
-/** A full pass replaces; any other update merges only what is not empty. */
-function replaceOrMerge<T>(queryClient: QueryClient, key: readonly unknown[], incoming: Record<string, T> | undefined, full: boolean) {
-  if (!incoming) return;
-  if (full) queryClient.setQueryData(key, incoming);
-  else if (Object.keys(incoming).length > 0) queryClient.setQueryData<Record<string, T>>(key, (previous) => ({ ...previous, ...incoming }));
-}
+const NO_UPGRADES: ItemUpgrades = { socketed_shards: {}, forma_counts: {} };
 
 /** Owned quantity per uniqueName. */
 export function useQuantities() {
@@ -101,8 +89,7 @@ export function useQuantities() {
 export function applyInventoryUpdate(queryClient: QueryClient, payload: InventoryUpdatePayload) {
   queryClient.setQueryData(quantitiesKeys.all, payload.quantities);
   queryClient.setQueryData(liveKeys.crafting, payload.crafting);
-  replaceOrMerge(queryClient, liveKeys.shards, payload.socketed_shards, payload.is_full_pass === true);
-  replaceOrMerge(queryClient, liveKeys.forma, payload.forma_counts, payload.is_full_pass === true);
+  queryClient.setQueryData<ItemUpgrades>(upgradesKeys.all, { socketed_shards: payload.socketed_shards, forma_counts: payload.forma_counts });
   if (payload.changes.length > 0) {
     queryClient.setQueryData<ChangeEntry[]>(changeKeys.all, (previous) => [...payload.changes, ...(previous ?? [])].slice(0, 200));
   }
@@ -116,14 +103,12 @@ export async function refreshBulkPrices(queryClient: QueryClient): Promise<void>
 
 /**
  * Clears the scanned inventory in the backend, then empties what the app
- * holds of it: pushed data (crafting, shards, Forma) is reset here
- * because no command would refill it; the rest is fetched again.
+ * holds of it: crafting is reset here because no command would refill it;
+ * the rest, shards and Forma included, is fetched again.
  */
 export async function clearInventoryCache(queryClient: QueryClient): Promise<void> {
   await invoke("clear_cache");
   queryClient.setQueryData(liveKeys.crafting, []);
-  queryClient.setQueryData(liveKeys.shards, {});
-  queryClient.setQueryData(liveKeys.forma, {});
   await queryClient.invalidateQueries({ queryKey: ["inventory"] });
   await queryClient.invalidateQueries({ queryKey: ["items"] });
 }

@@ -123,7 +123,7 @@ export function ItemsTab() {
     openItemInfo({ uniqueName: item.unique_name, name: item.name, category: item.category });
   };
   const cardFor = (row: InventoryRow): ItemCardProps => {
-    const { item, qty, plat, ducats, mastery } = row;
+    const { item, qty, plat, ducats } = row;
     const meta = cardMeta[item.unique_name];
     const building = buildingByItem.has(item.unique_name);
     const change = recentOf(item.unique_name);
@@ -154,7 +154,7 @@ export function ItemsTab() {
       },
       badges: change ? <ChangeBadge recent={change} /> : undefined,
       recent: change,
-      rows: limitRows(ranked ? rankRows(item.copies?.by_rank, meta?.max_rank) : itemRows(item, mastery, building)),
+      rows: limitRows(ranked ? rankRows(item.copies?.by_rank, meta?.max_rank) : itemRows(item, building)),
     };
   };
 
@@ -197,7 +197,7 @@ export function ItemsTab() {
           >
             {r.item.name}
           </button>
-          <MasteryBadge rank={r.mastery} />
+          <MasteryBadge rank={r.mastery} mastered={r.item.mastered} />
           {buildingByItem.has(r.item.unique_name) && (
             <Badge tone="info" icon={Hammer}>
               Building

@@ -57,6 +57,22 @@ pub struct RelicOwned {
     pub total: i64,
 }
 
+/// How many relics the catalogue has and how many of them the player owns,
+/// in any refinement.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct RelicCounts {
+    pub owned: u32,
+    pub total: u32,
+}
+
+/// The owned and total relics among `views`.
+pub fn relic_counts(views: &[RelicView]) -> RelicCounts {
+    RelicCounts {
+        owned: views.iter().filter(|v| v.owned.total > 0).count() as u32,
+        total: views.len() as u32,
+    }
+}
+
 /// Every relic with what the player owns of it and of its rewards.
 pub fn relic_views(catalogue: &Catalogue, holdings: &Holdings) -> Vec<RelicView> {
     catalogue
@@ -181,5 +197,18 @@ mod tests {
         let none = relic_view(relic(rewards), &Holdings::default());
         assert!(!none.complete && !none.complete_ignoring_forma_kuva);
         assert!(!relic_view(relic(vec![]), &Holdings::default()).complete_ignoring_forma_kuva);
+    }
+
+    #[test]
+    fn relic_counts_hold_relics_owned_in_any_refinement() {
+        let mut radiant = relic(Vec::new());
+        radiant.refinements[3] = Some("/lith/radiant".to_string());
+        let holdings = owning(&[("/lith/radiant", 2)], &[]);
+        let views = [
+            relic_view(radiant, &holdings),
+            relic_view(relic(Vec::new()), &holdings),
+        ];
+
+        assert_eq!(relic_counts(&views), RelicCounts { owned: 1, total: 2 });
     }
 }

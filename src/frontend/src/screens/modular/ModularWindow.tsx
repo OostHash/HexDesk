@@ -192,7 +192,7 @@ function Timers() {
     <ul className="flex flex-col">
       {prefs.timerFavorites.map((id, index) => {
         const label = TIMER_LABELS[id];
-        const info = ws ? getTimerInfo(id, ws, now) : null;
+        const info = ws ? getTimerInfo(id, ws) : null;
         return (
           <li key={id} className="flex items-center gap-1 border-b border-border/35 px-1 py-0.5 last:border-b-0 hover:bg-hover">
             <MoveButtons items={prefs.timerFavorites} index={index} name={label} onMove={setTimerFavorites} />

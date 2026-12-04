@@ -20,6 +20,8 @@ const riven = (patch: Partial<RivenView>): RivenView => ({
   wfm_polarity: "madurai",
   lvl_req: null,
   rank: 0,
+  max_rank: 8,
+  incomplete: false,
   rerolls: 0,
   count: 1,
   disposition: 1,
@@ -34,12 +36,23 @@ const riven = (patch: Partial<RivenView>): RivenView => ({
 const OWNED: OwnedRivens = {
   rivens: [
     riven({ item_id: "a", name: "Soma Acri-visitis", polarity: "Madurai", rank: 8, rerolls: 14 }),
-    riven({ item_id: "b", item_type: `${BASE}LotusPistolRandomModRare`, category: "Pistol", name: "Unknown Crita-tis", rank: 3 }),
-    riven({ item_id: "c", item_type: `${BASE}LotusMeleeRandomModRare`, category: "Melee", name: "Melee Riven Mod", stage: "revealed" }),
+    riven({ item_id: "b", item_type: `${BASE}LotusPistolRandomModRare`, category: "Pistol", name: "Unknown Crita-tis", rank: 3, incomplete: true }),
+    riven({
+      item_id: "c",
+      item_type: `${BASE}LotusMeleeRandomModRare`,
+      category: "Melee",
+      name: "Melee Riven Mod",
+      stage: "revealed",
+      incomplete: true,
+    }),
     riven({ item_type: `${BASE}RawShotgunRandomMod`, category: "Shotgun", name: "Shotgun Riven Mod", stage: "unrevealed", count: 3 }),
   ],
-  veiled: { [`${BASE}RawShotgunRandomMod`]: 3 },
+  veiled: {
+    [`${BASE}RawRifleRandomMod`]: { count: 0, rank: 0, incomplete: false },
+    [`${BASE}RawShotgunRandomMod`]: { count: 3, rank: 0, incomplete: false },
+  },
   counts: { owned: 4, total: 5 },
+  unrevealed: 3,
 };
 
 /** The mod info the backend gives a riven type. */

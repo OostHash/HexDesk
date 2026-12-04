@@ -9,7 +9,6 @@ import {
   foundrySortFrom,
   foundryWikiUrl,
   pageSizeFrom,
-  parseShard,
   patchFilters,
   recipeTree,
   sortItems,
@@ -196,17 +195,7 @@ describe("recipes", () => {
   });
 });
 
-describe("mastery, shards, wiki and presets", () => {
-  it("decodes shard colours from names and numbers", () => {
-    expect(parseShard({ upgrade_type: "/X/ArchonCrystalUpgradeWarframeAbilityStrength", color: "ACC_RED" })).toEqual({
-      type: "Crimson",
-      tauforged: false,
-      boost: "Ability Strength",
-    });
-    expect(parseShard({ upgrade_type: "/X/Y", color: "ACC_YELLOW_MYTHIC" })).toMatchObject({ type: "Amber", tauforged: true });
-    expect(parseShard({ upgrade_type: "/X/Y", color: "6" })).toMatchObject({ type: "Azure", tauforged: true });
-  });
-
+describe("mastery, wiki and presets", () => {
   it("links the wiki page without the Blueprint suffix", () => {
     expect(foundryWikiUrl("Braton Prime Blueprint")).toBe("https://wiki.warframe.com/w/Braton_Prime");
   });

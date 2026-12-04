@@ -58,13 +58,20 @@ describe("card rows", () => {
   });
 
   it("shows mastery, required rank and the Foundry for levelled items", () => {
-    expect(itemRows({ masterable: true, mastery_req: 8 }, 30, true)).toEqual([
+    expect(itemRows({ masterable: true, mastery_req: 8, mastery: 30, mastered: true }, true)).toEqual([
       { label: "Mastery", value: "Mastered" },
       { label: "Requires", value: "MR 8" },
       { label: "Foundry", value: "Building" },
     ]);
-    expect(itemRows({ masterable: true }, 12, false)).toEqual([{ label: "Mastery", value: "Rank 12" }]);
-    expect(itemRows({ masterable: null, mastery_req: 0 }, 0, false)).toEqual([]);
+    expect(itemRows({ masterable: true, mastery: 12, mastered: false }, false)).toEqual([{ label: "Mastery", value: "Rank 12" }]);
+    expect(itemRows({ masterable: true, mastery: 0, mastered: false }, false)).toEqual([{ label: "Mastery", value: "Not levelled" }]);
+    expect(itemRows({ masterable: null, mastery_req: 0, mastery: 0, mastered: false }, false)).toEqual([]);
+  });
+
+  it("calls an item mastered only when the backend says so", () => {
+    // A rank 40 item is not mastered at rank 30.
+    expect(itemRows({ masterable: true, mastery: 30, mastered: false }, false)).toEqual([{ label: "Mastery", value: "Rank 30" }]);
+    expect(itemRows({ masterable: true, mastery: 40, mastered: true }, false)).toEqual([{ label: "Mastery", value: "Mastered" }]);
   });
 });
 

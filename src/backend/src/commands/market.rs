@@ -9,12 +9,9 @@ use tauri::State;
 use crate::app::state::AppState;
 use crate::runtime::market::client::{to_wfm_slug, WfmItem, WfmRivenAttribute, WfmTopItem};
 use hexdesk_diag::{DiagError, Kind, Source};
-use hexdesk_market::{entries, entry_of, MarketEntry};
+use hexdesk_market::{check_auction_prices, entries, entry_of, MarketEntry};
 use hexdesk_model::{ItemId, NameMatch};
 use hexdesk_persist::atomic_write;
-use hexdesk_platform::{CredentialStore, Platform};
-
-const WFM_TARGET: &str = "HexDesk_WFM";
 
 #[tauri::command]
 pub(crate) fn start_wfm_queue(
@@ -115,20 +112,6 @@ pub(crate) async fn get_wfm_top_items(app: tauri::AppHandle) -> Result<Vec<WfmTo
     crate::runtime::market::top::list(app).await
 }
 
-#[tauri::command]
-pub(crate) fn wfm_save_credentials(email: String, token: String) -> Result<(), String> {
-    Platform::save_credentials(WFM_TARGET, &email, &token)
-}
-
-#[tauri::command]
-pub(crate) fn wfm_load_credentials() -> Result<Option<(String, String)>, String> {
-    Platform::load_credentials(WFM_TARGET)
-}
-
-async fn wfm_delete_credentials() -> Result<(), String> {
-    Platform::delete_credentials(WFM_TARGET)
-}
-
 /// A failure inside HexDesk itself: a worker task that stopped or a poisoned
 /// lock.
 fn internal_error<E: std::fmt::Display>(e: E) -> DiagError {
@@ -173,28 +156,21 @@ pub(crate) fn wfm_refresh_token(state: State<AppState>) -> Result<(), DiagError>
     state.market.client.refresh()
 }
 
-/// Restore a session from saved token data (JSON string).
-/// Returns (username, status) so the frontend can set both in one step.
+/// Logs in to warframe.market and starts invisible; with `remember` the
+/// session is saved for the next start. Returns the player and status. The
+/// token never leaves the backend.
 #[tauri::command]
-pub(crate) fn wfm_set_jwt(
-    state: State<AppState>,
-    jwt: String,
-) -> Result<(String, String), DiagError> {
-    // `jwt` is the JSON bundle saved by wfm_save_credentials (or, for old saves,
-    // a bare access token — restore_from_json handles both).
-    state.market.client.restore_from_json(&jwt)
-}
-
-/// Log in via v1 signin (current recommended method per WFM Discord).
-/// Token is returned in the set-cookie header: "JWT=eyJ...; Path=/; ..."
-/// Use it as: Authorization: Bearer <token>
-#[tauri::command]
-pub(crate) fn wfm_login(
-    state: State<AppState>,
+pub(crate) async fn wfm_login(
+    app: tauri::AppHandle,
     email: String,
     password: String,
-) -> Result<String, DiagError> {
-    state.market.client.login(&email, &password)
+    remember: bool,
+) -> Result<(String, String), DiagError> {
+    tokio::task::spawn_blocking(move || {
+        crate::runtime::market::presence::login(&app, &email, &password, remember)
+    })
+    .await
+    .map_err(internal_error)?
 }
 
 /// Fetch current in-game buy and sell orders for an item, sorted by price.
@@ -217,24 +193,12 @@ pub(crate) fn wfm_get_item_statistics(
     state.market.client.item_statistics(&url_name)
 }
 
-/// Clear the stored WFM session.
-///
-/// A saved token outlives the in-memory session: the next launch restores it
-/// before the user sees anything, so a logout that only cleared memory would
-/// appear not to have happened. The delete sits here rather than at the call
-/// site so every route to a logout inherits it.
+/// Logs out of warframe.market and forgets the saved session.
 #[tauri::command]
-pub(crate) async fn wfm_logout(state: State<'_, AppState>) -> Result<(), DiagError> {
-    state.market.client.clear_session();
-    wfm_delete_credentials().await.map_err(|e| {
-        DiagError::new(
-            Source::Market,
-            Kind::Io,
-            "Signed out, but the saved warframe.market sign-in could not be removed",
-        )
-        .caused_by_text(e)
-        .log()
-    })
+pub(crate) async fn wfm_logout(app: tauri::AppHandle) -> Result<(), DiagError> {
+    tokio::task::spawn_blocking(move || crate::runtime::market::presence::logout(&app))
+        .await
+        .map_err(internal_error)?
 }
 
 /// Return (username, status) for the current session, or None if not logged in.
@@ -243,39 +207,19 @@ pub(crate) fn wfm_get_session(state: State<AppState>) -> Option<(String, String)
     state.market.client.identity()
 }
 
-/// Fetch the user's actual current status from WFM (`/v2/me`).
-/// Returns one of: "online" | "ingame" | "invisible" | "offline".
-/// Call this after session restore so the UI reflects what WFM actually has,
-/// not just the hardcoded default.
-#[tauri::command]
-pub(crate) fn wfm_fetch_status(state: State<AppState>) -> Result<String, DiagError> {
-    state.market.client.fetch_status()
-}
-
-/// Return the current session token data as JSON for saving.
-#[tauri::command]
-pub(crate) fn wfm_get_jwt(state: State<AppState>) -> Option<String> {
-    state.market.client.token_json()
-}
-
 /// Fetch the authenticated user's active buy + sell orders.
 #[tauri::command]
 pub(crate) fn wfm_get_orders(state: State<AppState>) -> Result<serde_json::Value, DiagError> {
     state.market.client.my_orders()
 }
 
-/// Set WFM online status via WebSocket.
-/// Connects, authenticates, sends status with 6-hour duration, then disconnects.
-/// The duration means status persists even after the connection closes.
-/// Values: "online" | "ingame" | "invisible"
+/// Sets the status the player chose: "online", "ingame" or "invisible". A
+/// visible status lasts the minutes set for going invisible, after which
+/// warframe.market ends it itself.
 #[tauri::command]
-pub(crate) async fn wfm_set_status(
-    state: State<'_, AppState>,
-    status: String,
-) -> Result<(), DiagError> {
+pub(crate) async fn wfm_set_status(app: tauri::AppHandle, status: String) -> Result<(), DiagError> {
     // The WebSocket round-trip is blocking; run it off the async runtime.
-    let wfm = state.market.client.clone();
-    tokio::task::spawn_blocking(move || wfm.set_status(&status))
+    tokio::task::spawn_blocking(move || crate::runtime::market::presence::set_status(&app, &status))
         .await
         .map_err(internal_error)?
 }
@@ -358,6 +302,36 @@ pub(crate) async fn wfm_revert_listing(
         .map_err(internal_error)?
 }
 
+/// The trade whispers of this run, oldest first.
+#[tauri::command]
+pub(crate) fn get_whispers(state: State<'_, AppState>) -> Vec<hexdesk_market::TradeWhisper> {
+    state.market.whispers.list()
+}
+
+/// Removes one whisper from the inbox.
+#[tauri::command]
+pub(crate) fn dismiss_whisper(app: tauri::AppHandle, id: u64) {
+    crate::runtime::market::whispers::update(&app, |inbox| inbox.dismiss(id));
+}
+
+/// Removes every whisper from `player`, as after a sale logged by hand.
+#[tauri::command]
+pub(crate) fn dismiss_player_whispers(app: tauri::AppHandle, player: String) {
+    crate::runtime::market::whispers::update(&app, |inbox| inbox.dismiss_from(&player));
+}
+
+/// Empties the inbox.
+#[tauri::command]
+pub(crate) fn clear_whispers(app: tauri::AppHandle) {
+    crate::runtime::market::whispers::update(&app, |inbox| inbox.clear());
+}
+
+/// The order change of whisper `id` was undone, so it has nothing left to undo.
+#[tauri::command]
+pub(crate) fn clear_whisper_revert(app: tauri::AppHandle, id: u64) {
+    crate::runtime::market::whispers::update(&app, |inbox| inbox.clear_revert(id));
+}
+
 /// Complete part or all of an order and record the transaction on WFM.
 #[tauri::command]
 pub(crate) fn wfm_close_order(
@@ -374,6 +348,11 @@ pub(crate) fn wfm_create_riven_auction(
     state: State<AppState>,
     params: RivenAuctionParams,
 ) -> Result<serde_json::Value, DiagError> {
+    auction_prices(
+        params.starting_price,
+        params.buyout_price,
+        params.is_direct_sell,
+    )?;
     let json = state.market.client.create_riven_auction(
         &params.weapon_url_name,
         &params.riven_name,
@@ -454,6 +433,7 @@ pub(crate) fn wfm_switch_riven_type(
     buyout_price: Option<u32>,
     visible: bool,
 ) -> Result<serde_json::Value, DiagError> {
+    auction_prices(starting_price, buyout_price, new_is_direct_sell)?;
     let json = state.market.client.switch_riven_type(
         &auction_id,
         new_is_direct_sell,
@@ -500,10 +480,20 @@ pub(crate) fn wfm_update_auction(
     buyout_price: Option<u32>,
     visible: bool,
 ) -> Result<(), DiagError> {
+    // A direct sale is saved with its price as both prices, which the
+    // auction rule accepts too.
+    auction_prices(starting_price, buyout_price, false)?;
     state
         .market
         .client
         .update_auction(&auction_id, starting_price, buyout_price, visible)
+}
+
+/// Refuses prices warframe.market should not get, with the reason the form
+/// shows.
+fn auction_prices(starting: u32, buyout: Option<u32>, direct: bool) -> Result<(), DiagError> {
+    check_auction_prices(starting, buyout, direct)
+        .map_err(|error| DiagError::new(Source::Market, Kind::Invalid, error.message()))
 }
 
 /// Toggle visibility of a riven auction (visible / hidden).

@@ -591,6 +591,35 @@ pub struct Store {
     pub complete: u32,
     /// Every item of the store.
     pub total: u32,
+    /// Progress per open-world merchant, in the order the store lists them;
+    /// empty for a store without merchants.
+    pub merchants: Vec<Progress>,
+    /// Progress per rank, lowest rank first and unknown ranks last. The
+    /// entries without a merchant count every item of the store; an
+    /// open-world store also has entries for each merchant.
+    pub ranks: Vec<RankProgress>,
+}
+
+/// Complete and total items under one merchant.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Progress {
+    pub key: String,
+    pub complete: u32,
+    pub total: u32,
+}
+
+/// Complete and total items of one rank, for one merchant or for the whole
+/// store.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RankProgress {
+    /// The merchant these items come from; `None` counts every merchant.
+    pub merchant: Option<String>,
+    pub rank: String,
+    /// The in-game standing rank it needs; `None` in a research lab and for
+    /// an unknown rank.
+    pub rank_number: Option<u32>,
+    pub complete: u32,
+    pub total: u32,
 }
 
 /// Every syndicate store: the known syndicates in [`SYNDICATE_ORDER`], then
@@ -633,6 +662,8 @@ fn syndicates(catalog: &HashMap<String, Vec<SyndicateOffer>>, holdings: &Holding
             .collect(),
         complete: 0,
         total: 0,
+        merchants: Vec::new(),
+        ranks: Vec::new(),
     };
     let mut stores: Vec<Store> = SYNDICATE_ORDER
         .iter()
@@ -679,6 +710,8 @@ fn labs(
                 items: lab_items,
                 complete: 0,
                 total: 0,
+                merchants: Vec::new(),
+                ranks: Vec::new(),
             }
         })
         .collect();
@@ -798,8 +831,73 @@ fn with_status(mut stores: Vec<Store>, holdings: &Holdings) -> Vec<Store> {
             .filter(|item| item.status == OfferStatus::Complete)
             .count() as u32;
         store.total = store.items.len() as u32;
+        store.merchants = merchant_progress(&store.items);
+        store.ranks = std::iter::once(None)
+            .chain(store.merchants.iter().map(|m| Some(m.key.as_str())))
+            .flat_map(|merchant| rank_progress(&store.items, merchant))
+            .collect();
     }
     stores
+}
+
+/// Groups items by `key` in first-seen order: the first item of each group
+/// with its complete and total count.
+fn tally<'a>(
+    items: impl Iterator<Item = &'a StoreItem>,
+    key: impl Fn(&'a StoreItem) -> &'a str,
+) -> Vec<(&'a StoreItem, u32, u32)> {
+    let mut groups: Vec<(&str, &StoreItem, u32, u32)> = Vec::new();
+    for item in items {
+        let k = key(item);
+        let done = u32::from(item.status == OfferStatus::Complete);
+        match groups.iter_mut().find(|(g, ..)| *g == k) {
+            Some((_, _, complete, total)) => {
+                *complete += done;
+                *total += 1;
+            }
+            None => groups.push((k, item, done, 1)),
+        }
+    }
+    groups
+        .into_iter()
+        .map(|(_, first, complete, total)| (first, complete, total))
+        .collect()
+}
+
+fn merchant_progress(items: &[StoreItem]) -> Vec<Progress> {
+    tally(items.iter().filter(|i| i.merchant.is_some()), |i| {
+        i.merchant.as_deref().unwrap_or_default()
+    })
+    .into_iter()
+    .map(|(first, complete, total)| Progress {
+        key: first.merchant.clone().unwrap_or_default(),
+        complete,
+        total,
+    })
+    .collect()
+}
+
+/// The ranks of one merchant's items, or of every item for `None`.
+fn rank_progress(items: &[StoreItem], merchant: Option<&str>) -> Vec<RankProgress> {
+    let mut ranks = tally(
+        items
+            .iter()
+            .filter(|i| merchant.is_none() || i.merchant.as_deref() == merchant),
+        |i| i.rank.as_str(),
+    );
+    // Stable, so ranks the store's list does not have keep the order they
+    // were first seen in.
+    ranks.sort_by_key(|(first, ..)| first.rank_order.unwrap_or(u32::MAX));
+    ranks
+        .into_iter()
+        .map(|(first, complete, total)| RankProgress {
+            merchant: merchant.map(str::to_string),
+            rank: first.rank.clone(),
+            rank_number: first.rank_number,
+            complete,
+            total,
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -1013,5 +1111,88 @@ mod tests {
         assert_eq!(loka[0].rank_number, Some(5));
         let veil = ranked("Red Veil", &["Exalted"], false);
         assert_eq!(veil[0].rank, "Exalted", "only New Loka's tier is wrong");
+    }
+
+    #[test]
+    fn progress_counts_every_item_of_a_merchant_and_a_rank() {
+        let offer = |unique_name: &str, tier: &str| SyndicateOffer {
+            unique_name: unique_name.to_string(),
+            name: unique_name.to_string(),
+            category: "Mods".to_string(),
+            image_name: None,
+            tier: tier.to_string(),
+            ducats: None,
+            result_unique: None,
+        };
+        let catalog = HashMap::from([(
+            "Ostron".to_string(),
+            vec![
+                offer("/HokTrusted", "(Hok), Trusted"),
+                offer("/HaiLukNeutral", "(Fisher Hai-Luk), Neutral"),
+                offer("/HokNeutral", "(Hok), Neutral"),
+                offer("/HokNeutral2", "(Hok), Neutral"),
+            ],
+        )]);
+
+        let stores = syndicates(
+            &catalog,
+            &holdings(&[("/HokNeutral", 1), ("/HaiLukNeutral", 1)]),
+        );
+        let ostron = &stores[0];
+
+        let merchants: Vec<_> = ostron
+            .merchants
+            .iter()
+            .map(|m| (m.key.as_str(), m.complete, m.total))
+            .collect();
+        assert_eq!(merchants, [("Hok", 1, 3), ("Fisher Hai-Luk", 1, 1)]);
+        let ranks: Vec<_> = ostron
+            .ranks
+            .iter()
+            .map(|r| {
+                (
+                    r.merchant.as_deref(),
+                    r.rank.as_str(),
+                    r.rank_number,
+                    r.complete,
+                    r.total,
+                )
+            })
+            .collect();
+        assert_eq!(
+            ranks,
+            [
+                (None, "Neutral", Some(0), 2, 3),
+                (None, "Trusted", Some(3), 0, 1),
+                (Some("Hok"), "Neutral", Some(0), 1, 2),
+                (Some("Hok"), "Trusted", Some(3), 0, 1),
+                (Some("Fisher Hai-Luk"), "Neutral", Some(0), 1, 1),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_store_without_merchants_counts_its_ranks_once() {
+        let stores = labs(
+            &[
+                item("Dera Blueprint", "/Dera/Blueprint", "Misc"),
+                item("Dera", "/Dera", "Primary"),
+            ],
+            &HashMap::new(),
+            &holdings(&[("/Dera", 1)]),
+        );
+        let energy = lab(&stores, "Energy Lab");
+
+        assert!(energy.merchants.is_empty());
+        assert_eq!(
+            energy.ranks,
+            [RankProgress {
+                merchant: None,
+                rank: "Primary".to_string(),
+                rank_number: None,
+                complete: 1,
+                total: 1,
+            }]
+        );
     }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MISSION_TYPES_BY_VARIANT, sortByTier } from "../../src/domain/fissures.ts";
-import { duviriCycle, formatDuration, nextUtcMidnight, nextWeeklyReset } from "../../src/domain/time.ts";
+import { formatDuration } from "../../src/domain/time.ts";
 import { getTimerInfo, normalizeFavorites, normalizeTimerId } from "../../src/domain/timers.ts";
 import type { WsFissure } from "../../src/domain/worldstate.types.ts";
 
@@ -16,36 +16,23 @@ describe("formatDuration", () => {
   });
 });
 
-describe("resets", () => {
-  const wednesday = Date.UTC(2026, 10, 11, 15, 30); // Wed 2026-11-11 15:30 UTC
-  it("daily reset is the next UTC midnight", () => {
-    expect(nextUtcMidnight(wednesday)).toBe("2026-11-12T00:00:00.000Z");
-  });
-  it("weekly reset is the next Monday 00:00 UTC", () => {
-    expect(nextWeeklyReset(wednesday)).toBe("2026-11-16T00:00:00.000Z");
-    const sunday = Date.UTC(2026, 10, 15, 23);
-    expect(nextWeeklyReset(sunday)).toBe("2026-11-16T00:00:00.000Z");
-  });
-});
-
-describe("duviriCycle", () => {
-  it("starts with Joy at the epoch and changes every 2 hours", () => {
-    const epoch = Date.UTC(2023, 2, 22, 2);
-    expect(duviriCycle(epoch)).toEqual({ mood: "Joy", next: "Anger", expiry: "2023-03-22T04:00:00.000Z" });
-    expect(duviriCycle(epoch + 5 * 7_200_000).mood).toBe("Neutral");
-    expect(duviriCycle(epoch + 6 * 7_200_000).mood).toBe("Joy");
-  });
-});
-
 describe("timer ids", () => {
   it("maps the old duviri-cycle id to duviri-spiral", () => {
     expect(normalizeTimerId("duviri-cycle")).toBe("duviri-spiral");
     expect(normalizeFavorites(["duviri-cycle", "duviri-spiral", "sortie", "unknown"])).toEqual(["duviri-spiral", "sortie"]);
   });
 
-  it("returns timer info for the Duviri spiral without worldstate data", () => {
-    expect(getTimerInfo("duviri-spiral", {}, Date.UTC(2023, 2, 22, 2))?.state).toBe("Joy");
-    expect(getTimerInfo("sortie", {}, 0)).toBeNull();
+  it("reads the clock timers from the backend's worldstate", () => {
+    const ws = {
+      duviri: { mood: "Joy", next: "Anger", expiry: "2023-03-22T04:00:00.000Z" },
+      dailyReset: { expiry: "2026-11-12T00:00:00.000Z" },
+      weeklyReset: { expiry: "2026-11-16T00:00:00.000Z" },
+    };
+    expect(getTimerInfo("duviri-spiral", ws)).toEqual({ state: "Joy", expiry: "2023-03-22T04:00:00.000Z" });
+    expect(getTimerInfo("daily-reset", ws)).toEqual({ state: "UTC 00:00", expiry: "2026-11-12T00:00:00.000Z" });
+    expect(getTimerInfo("weekly-reset", ws)).toEqual({ state: "Monday", expiry: "2026-11-16T00:00:00.000Z" });
+    expect(getTimerInfo("duviri-spiral", {})).toBeNull();
+    expect(getTimerInfo("sortie", {})).toBeNull();
   });
 });
 

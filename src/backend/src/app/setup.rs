@@ -89,5 +89,6 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
     }
 
     runtime::refresh::spawn(app.handle().clone());
+    runtime::market::presence::start(app.handle());
     Ok(())
 }

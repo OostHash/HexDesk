@@ -99,6 +99,12 @@ pub(crate) async fn reload_riven_database(app: tauri::AppHandle) -> Result<usize
         .map_err(|e| e.to_string())?
 }
 
+/// Every stat the analyzer offers for a roll.
+#[tauri::command]
+pub(crate) fn get_riven_roll_stats() -> Vec<hexdesk_rivens::RollStat> {
+    hexdesk_rivens::ROLL_STATS.to_vec()
+}
+
 /// The roll rated against the weapon's recommendations; None when the
 /// weapon is not in the database. Stats are full names, such as
 /// "Critical Damage".

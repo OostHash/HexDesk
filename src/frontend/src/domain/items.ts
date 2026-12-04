@@ -290,10 +290,14 @@ export function rankRows(byRank: Readonly<Record<string, number>> | undefined, m
 }
 
 /** Mastery facts of a levelled item: mastery state, required rank, Foundry. */
-export function itemRows(item: { mastery_req?: number | null; masterable?: boolean | null }, mastery: number, building: boolean): CardRow[] {
+export function itemRows(
+  item: { mastery_req?: number | null; masterable?: boolean | null; mastery: number; mastered: boolean },
+  building: boolean,
+): CardRow[] {
   const rows: CardRow[] = [];
+  const { mastery, mastered } = item;
   const levelled = item.masterable === true || mastery > 0;
-  if (levelled) rows.push({ label: "Mastery", value: mastery >= 30 ? "Mastered" : mastery > 0 ? `Rank ${String(mastery)}` : "Not levelled" });
+  if (levelled) rows.push({ label: "Mastery", value: mastered ? "Mastered" : mastery > 0 ? `Rank ${String(mastery)}` : "Not levelled" });
   if (item.mastery_req != null && item.mastery_req > 0) rows.push({ label: "Requires", value: `MR ${String(item.mastery_req)}` });
   if (building) rows.push({ label: "Foundry", value: "Building" });
   return rows;

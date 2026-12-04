@@ -2,7 +2,17 @@ import type { CommandArgs, CommandName, CommandResult } from "../../api/commands
 import { resolveFixture, type Fixture, type Scenario } from "./scenario";
 import { CONSUMED_SUITS, MASTERY, OWNED_QUANTITIES, researchLabStores, syndicateStores, type RawSyndicateStore } from "./completionist";
 import { allItems, primeSets, RELIC_MASTERY, RELIC_QUANTITIES, relicList, wfmItems, wfmPrices } from "./relics";
-import { FOUNDRY_ITEMS, FOUNDRY_MASTERY, FOUNDRY_QUANTITIES, FOUNDRY_RECIPES, FOUNDRY_RELICS, RELIC_DROPS, type RawPart } from "./foundry";
+import {
+  FOUNDRY_FORMA,
+  FOUNDRY_ITEMS,
+  FOUNDRY_MASTERY,
+  FOUNDRY_QUANTITIES,
+  FOUNDRY_RECIPES,
+  FOUNDRY_RELICS,
+  FOUNDRY_SHARDS,
+  RELIC_DROPS,
+  type RawPart,
+} from "./foundry";
 import {
   createOrder,
   itemInfo,
@@ -37,7 +47,7 @@ import {
   type RelicSource,
   type RelicValue,
 } from "../../domain/relics";
-import type { SyndicateItem, SyndicateStore } from "../../domain/completionist";
+import type { RankProgress, SyndicateItem, SyndicateStore } from "../../domain/completionist";
 import type { ItemView } from "../../domain/items";
 import type { ItemSummary, RecentChange, SellFromTable } from "../../domain/inventory";
 import type { Need, Recipe, RecipeComponent } from "../../domain/foundry";
@@ -317,9 +327,28 @@ function withStatus(stores: readonly RawSyndicateStore[]): SyndicateStore[] {
             : "none";
       return { ...item, status, ...ranked(store.name, item.tier, store.name.endsWith("Lab")) };
     });
-    // The backend counts the complete items of each store.
-    return { ...store, items, complete: items.filter((i) => i.status === "complete").length, total: items.length };
+    // The backend counts the complete items of each store, per merchant and per rank.
+    const merchantNames = [...new Set(items.flatMap((i) => (i.merchant === null ? [] : [i.merchant])))];
+    return {
+      ...store,
+      items,
+      ...progress(items),
+      merchants: merchantNames.map((key) => ({ key, ...progress(items.filter((i) => i.merchant === key)) })),
+      ranks: [null, ...merchantNames].flatMap((merchant) => rankProgress(items, merchant)),
+    };
   });
+}
+
+function progress(items: readonly SyndicateItem[]): { complete: number; total: number } {
+  return { complete: items.filter((i) => i.status === "complete").length, total: items.length };
+}
+
+function rankProgress(items: readonly SyndicateItem[], merchant: string | null): RankProgress[] {
+  const mine = items.filter((i) => merchant === null || i.merchant === merchant);
+  const ranks = [...new Map(mine.map((i) => [i.rank, i])).values()];
+  return ranks
+    .sort((a, b) => (a.rank_order ?? Number.MAX_SAFE_INTEGER) - (b.rank_order ?? Number.MAX_SAFE_INTEGER))
+    .map((first) => ({ merchant, rank: first.rank, rank_number: first.rank_number, ...progress(mine.filter((i) => i.rank === first.rank)) }));
 }
 
 /**
@@ -572,6 +601,10 @@ export const fixtures: Fixtures = {
     default: () => ({ ...QUANTITIES }),
     empty: () => ({}),
   },
+  get_item_upgrades: {
+    default: () => ({ socketed_shards: FOUNDRY_SHARDS, forma_counts: FOUNDRY_FORMA }),
+    empty: () => ({ socketed_shards: {}, forma_counts: {} }),
+  },
   get_syndicate_stores: { default: () => withStatus(syndicateStores.default(undefined)), empty: () => [] },
   get_research_lab_stores: { default: () => withStatus(researchLabStores.default(undefined)), empty: () => [] },
   // No image server in mock mode: images use their fallback, so screenshots never hit the network.
@@ -587,6 +620,13 @@ export const fixtures: Fixtures = {
     empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [], usedIn: [] }),
   },
   get_relics: { default: () => relicViews(), empty: () => [] },
+  get_relic_counts: {
+    default: () => {
+      const views = relicViews();
+      return { owned: views.filter((v) => v.owned.total > 0).length, total: views.length };
+    },
+    empty: () => ({ owned: 0, total: 0 }),
+  },
   get_relic_values: { default: () => mockRelicValues(), empty: () => ({}) },
   get_drop_rates: { default: () => DROP_RATES },
   get_set_values: { default: () => mockSetValues(), empty: () => ({}) },

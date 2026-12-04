@@ -28,6 +28,7 @@ pub(crate) fn handle_trade(app: &tauri::AppHandle, buf: &str, trade_buffer: &mut
         let session_id = now.strftime("%Y%m%dT%H%M%S%3f").to_string();
         let timestamp = hexdesk_diag::time::rfc3339(&now);
         log_trade(app, &trade, &session_id, &timestamp);
+        let answered = crate::runtime::market::sales::trade_finished(app, &trade);
         if let Err(error) = app.emit(events::TRADE_COMPLETED, serde_json::json!({
             "sessionId":     session_id,
             "withPlayer":    trade.with_player,
@@ -37,10 +38,10 @@ pub(crate) fn handle_trade(app: &tauri::AppHandle, buf: &str, trade_buffer: &mut
             "receivedItems": trade.received_items.iter().map(|(n, q)| serde_json::json!({"name": n, "qty": q})).collect::<Vec<_>>(),
             "receivedPlat":  trade.received_plat,
             "timestamp":     timestamp,
+            "whisper":       answered,
         })) {
             warn!(%error, "failed to emit trade-completed event");
         }
-        crate::runtime::market::sales::trade_finished(app, &trade);
     } else if completed {
         warn!("trade completion detected, but confirmation dialog could not be parsed");
     }
@@ -251,21 +252,7 @@ pub(crate) fn apply_reward(app: &tauri::AppHandle, store_path: String) {
     );
 }
 
-/// Parse a warframe.market whisper from EE.log and emit it.
+/// Parse a warframe.market whisper from EE.log and put it in the inbox.
 pub(crate) fn handle_whisper(app: &tauri::AppHandle, log_line: &str) {
-    let parsed = whisper::whisper(log_line);
-    app.state::<AppState>()
-        .market
-        .whispers
-        .add(&parsed.from, parsed.item.clone());
-    let _ = app.emit(
-        events::WFM_WHISPER,
-        serde_json::json!({
-            "from": parsed.from,
-            "message": log_line.trim(),
-            "item": parsed.item,
-            "price": parsed.price,
-            "timestamp": jiff::ZonedDateTime::now().strftime("%H:%M:%S").to_string(),
-        }),
-    );
+    crate::runtime::market::whispers::received(app, whisper::whisper(log_line), log_line);
 }

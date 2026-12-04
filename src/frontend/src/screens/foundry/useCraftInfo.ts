@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { useImageBaseUrl } from "../../api/catalog";
-import { useCrafting, useFormaCounts, useShards } from "../../api/inventory";
+import { useCrafting, useItemUpgrades } from "../../api/inventory";
 import { useSaveSettings, useSettings } from "../../api/settings";
 import { useBuildingItems } from "../../api/foundry";
-import { parseShard, type FoundryItem, type Recipe } from "../../domain/foundry";
+import type { FoundryItem, Recipe } from "../../domain/foundry";
 import type { CraftContext, CraftInfo } from "./CraftCard";
 
 const EMPTY_TRACKED: string[] = [];
@@ -12,8 +12,7 @@ const EMPTY_TRACKED: string[] = [];
 export function useCraftInfo(onOpen: (item: FoundryItem) => void) {
   const crafting = useCrafting();
   const building = useBuildingItems(useMemo(() => crafting.map((job) => job.unique_name), [crafting]));
-  const rawShards = useShards();
-  const forma = useFormaCounts();
+  const { socketed_shards: shards, forma_counts: forma } = useItemUpgrades();
   const baseUrl = useImageBaseUrl();
   const { data: settings } = useSettings();
   const saveSettings = useSaveSettings();
@@ -33,7 +32,7 @@ export function useCraftInfo(onOpen: (item: FoundryItem) => void) {
       building: building.has(id),
       subsumed: item.category === "Warframes" && item.subsumed,
       forma: forma[id] ?? 0,
-      shards: item.category === "Warframes" ? (rawShards[id] ?? []).map(parseShard) : [],
+      shards: item.category === "Warframes" ? (shards[id] ?? []) : [],
       tracked: tracked.has(id),
     };
   };

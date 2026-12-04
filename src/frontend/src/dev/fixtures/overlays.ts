@@ -59,6 +59,7 @@ const part = (path: string, name: string, owned: number, ducats: number | null =
   name,
   needed,
   owned: { total: owned },
+  complete: owned >= needed,
   ducats,
 });
 
@@ -87,6 +88,7 @@ const REWARD_CARDS: Record<string, Omit<BackendCard, "path">> = {
     parts: RHINO_PRIME_PARTS,
     built: { total: 0 },
     complete_sets: 0,
+    complete_parts: 3,
   },
   "/Lotus/StoreItems/Weapons/Tenno/Melee/Glaive/PrimeGlaive/PrimeGlaiveDisc": {
     name: "Glaive Prime Disc",
@@ -98,6 +100,7 @@ const REWARD_CARDS: Record<string, Omit<BackendCard, "path">> = {
     parts: GLAIVE_PRIME_PARTS,
     built: { total: 1 },
     complete_sets: 1,
+    complete_parts: 1,
   },
 };
 
@@ -105,7 +108,19 @@ function rewardCard(path: string): BackendCard {
   const known = REWARD_CARDS[path];
   if (known) return { path, ...known };
   const name = path.startsWith("?:") ? path.slice(2) : (path.split("/").pop() ?? path);
-  return { path, name, unknown: true, category: null, vaulted: null, ducats: null, set_name: null, parts: null, built: null, complete_sets: null };
+  return {
+    path,
+    name,
+    unknown: true,
+    category: null,
+    vaulted: null,
+    ducats: null,
+    set_name: null,
+    parts: null,
+    built: null,
+    complete_sets: null,
+    complete_parts: null,
+  };
 }
 
 /** The backend's pick (src/backend/crates/player/src/reward_pick.rs) on the fixture cards. */

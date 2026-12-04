@@ -190,13 +190,9 @@ export function onCloseRequested(onClose: () => Promise<void>): Promise<() => vo
   });
 }
 
-/** Runs beforeQuit, then ends the process (force_quit), also when beforeQuit fails. */
-export async function quitApp(beforeQuit: () => Promise<void>): Promise<void> {
-  try {
-    await beforeQuit();
-  } finally {
-    await invoke("force_quit").catch(() => undefined);
-  }
+/** Quits HexDesk; the backend goes invisible on warframe.market first when the setting asks for it. */
+export async function quitApp(): Promise<void> {
+  await invoke("force_quit").catch(() => undefined);
 }
 
 /** Hides the main window in the tray; the app keeps running. */

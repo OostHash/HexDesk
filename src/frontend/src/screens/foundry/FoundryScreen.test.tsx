@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../theme/index.css";
-import { liveKeys } from "../../api/inventory";
+import { liveKeys, upgradesKeys } from "../../api/inventory";
 import { FOUNDRY_CRAFTING, FOUNDRY_FORMA, FOUNDRY_SHARDS } from "../../dev/fixtures/foundry";
 import { installMocks } from "../../dev/installMocks";
 import { FoundryScreen } from "./FoundryScreen";
@@ -12,10 +12,9 @@ import { FoundryScreen } from "./FoundryScreen";
 async function renderScreen(search = "") {
   installMocks(search);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  // Pushed-only data normally arrives by the inventory-update event.
+  // Crafting normally arrives by the inventory-update event; shards and Forma are set too, so no command is needed.
   client.setQueryData(liveKeys.crafting, FOUNDRY_CRAFTING);
-  client.setQueryData(liveKeys.shards, FOUNDRY_SHARDS);
-  client.setQueryData(liveKeys.forma, FOUNDRY_FORMA);
+  client.setQueryData(upgradesKeys.all, { socketed_shards: FOUNDRY_SHARDS, forma_counts: FOUNDRY_FORMA });
   return render(
     <QueryClientProvider client={client}>
       <FoundryScreen />

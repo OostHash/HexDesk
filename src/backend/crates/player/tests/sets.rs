@@ -138,6 +138,34 @@ fn complete_sets_count_with_an_owned_built_item_as_at_least_one() {
 }
 
 #[test]
+fn a_part_is_complete_once_the_set_has_as_many_as_it_needs() {
+    let recipes = HashMap::from([(
+        FRAME.to_string(),
+        vec![
+            line(BP, "Rhino Prime Blueprint", 1),
+            line(CHASSIS, "Rhino Prime Chassis", 2),
+        ],
+    )]);
+    let catalogue = Catalogue::new(items(), recipes);
+    let inv = inventory(&[(BP, 1), (CHASSIS, 1)], &[]);
+
+    let parts = set_parts(&catalogue, &inv, "Rhino Prime").unwrap();
+    let complete: Vec<(&str, bool)> = parts
+        .iter()
+        .map(|p| (p.name.as_str(), p.complete))
+        .collect();
+    assert_eq!(
+        complete,
+        [
+            ("Rhino Prime Blueprint", true),
+            ("Rhino Prime Chassis", false)
+        ]
+    );
+    let card = reward_card(&catalogue, &inv, BP);
+    assert_eq!(card.complete_parts, Some(1));
+}
+
+#[test]
 fn a_part_used_up_in_a_built_item_counts_as_had() {
     let recipes = HashMap::from([(
         FRAME.to_string(),

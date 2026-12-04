@@ -1,6 +1,6 @@
 import type { InvokeArgs } from "@tauri-apps/api/core";
 import type { SyndicateStore } from "../domain/completionist";
-import type { FoundryItem, Progress, Recipe } from "../domain/foundry";
+import type { FoundryItem, ItemUpgrades, Progress, Recipe } from "../domain/foundry";
 import type { CacheStatuses } from "../domain/cache";
 import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
@@ -12,9 +12,9 @@ import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from 
 import type { BackendCard, OverlayPriority, RewardPick } from "../domain/relicReward";
 import type { WatchedFissure } from "../domain/fissures";
 import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domain/statistics";
-import type { OwnedRivens, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
+import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
 import type { OcrModelStatus } from "../domain/settings";
-import type { RevertInfo, WfmAuction, WfmManagedOrder } from "../domain/trading";
+import type { RevertInfo, WfmAuction, WfmManagedOrder, Whisper } from "../domain/trading";
 import type { WorldState } from "../domain/worldstate.types";
 
 type CommandSpec = { args: InvokeArgs | undefined; result: unknown };
@@ -57,6 +57,8 @@ export interface CommandMap {
   get_listed_items: { args: undefined; result: ItemSummary[] };
   /** Owned and total listed items per category, and the ranks owned mods have. */
   get_inventory_counts: { args: undefined; result: InventoryCounts };
+  /** How many relics there are and how many the player owns in any refinement. */
+  get_relic_counts: { args: undefined; result: { owned: number; total: number } };
   /** Owned and total items per Mods & Arcanes navigator entry; the Rivens entry comes from get_rivens. */
   get_mod_group_counts: { args: undefined; result: ModGroupCounts };
   get_relic_sources: { args: { uniqueNames: string[] }; result: Record<string, RelicSource[]> };
@@ -110,24 +112,21 @@ export interface CommandMap {
     result: unknown;
   };
   wfm_refresh_token: { args: undefined; result: null };
-  /** Saved [email, token] for auto-login, or null. */
-  wfm_load_credentials: { args: undefined; result: [string, string] | null };
-  /** Restores a session from a saved token; returns [username, status]. */
-  wfm_set_jwt: { args: { jwt: string }; result: [string, string] };
-  /** Current token as JSON (includes the CSRF token), to save it again. */
-  wfm_get_jwt: { args: undefined; result: string | null };
-  wfm_save_credentials: { args: { email: string; token: string }; result: null };
-  /** Returns the username. */
-  wfm_login: { args: { email: string; password: string }; result: string };
+  /** Logs in and starts invisible; `remember` saves the session in the backend. Returns [username, status]. */
+  wfm_login: { args: { email: string; password: string; remember: boolean }; result: [string, string] };
   wfm_logout: { args: undefined; result: null };
-  /** "online" | "ingame" | "invisible" | "offline" as warframe.market sees it. */
-  wfm_fetch_status: { args: undefined; result: string };
   wfm_set_status: { args: { status: "online" | "ingame" | "invisible" }; result: null };
   wfm_get_orders: { args: undefined; result: WfmManagedOrder[] };
   wfm_update_order: { args: { orderId: string; platinum: number; quantity: number; visible: boolean }; result: unknown };
   wfm_delete_order: { args: { orderId: string }; result: null };
   /** Closes (part of) an order as sold, so warframe.market records the sale. */
   /** Undoes an automatic change to a sell order after a sale. */
+  /** The trade whispers of this run, oldest first; whispers-updated sends every change. */
+  get_whispers: { args: undefined; result: Whisper[] };
+  dismiss_whisper: { args: { id: number }; result: null };
+  dismiss_player_whispers: { args: { player: string }; result: null };
+  clear_whispers: { args: undefined; result: null };
+  clear_whisper_revert: { args: { id: number }; result: null };
   wfm_revert_listing: { args: { revertInfo: RevertInfo }; result: null };
   wfm_close_order: { args: { orderId: string; quantity: number }; result: unknown };
   wfm_get_my_riven_auctions: { args: undefined; result: { payload?: { auctions?: WfmAuction[] } } };
@@ -143,6 +142,8 @@ export interface CommandMap {
   get_riven_weapons: { args: undefined; result: string[] };
   /** Re-downloads the riven database; returns the number of weapons. */
   reload_riven_database: { args: undefined; result: number };
+  /** Every stat the analyzer offers, with whether the game shows it as a multiplier. */
+  get_riven_roll_stats: { args: undefined; result: RollStatInfo[] };
   analyze_riven: { args: { weapon: string; positives: string[]; negatives: string[] }; result: RivenAnalysis | null };
   get_saved_riven_rolls: { args: undefined; result: SavedRiven[] };
   /** Returns the new id. */
@@ -152,6 +153,8 @@ export interface CommandMap {
   /** Rivens from the inventory blob. */
   /** The rivens the player owns, with their stats and how warframe.market lists them. */
   get_rivens: { args: undefined; result: OwnedRivens };
+  /** The Archon Shards and Forma of the last scan; inventory-update replaces them. */
+  get_item_upgrades: { args: undefined; result: ItemUpgrades };
   /** Posts a riven auction or direct sale on warframe.market. */
   wfm_create_riven_auction: {
     args: {

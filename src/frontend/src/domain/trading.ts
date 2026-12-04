@@ -43,16 +43,21 @@ export type RevertInfo = {
   modRank?: number;
 };
 
+/** One trade whisper in the backend's inbox (`TradeWhisper` in src/backend/crates/market/src/inbox.rs). */
 export type Whisper = {
-  /** Local id (the backend sends none). */
-  id: string;
+  id: number;
   from: string;
   message: string;
-  item?: string;
-  price?: number;
+  item: string | null;
+  price: number | null;
+  /** When it arrived, as the clock showed it. */
   timestamp: string;
-  completedAt?: number;
-  revertInfo?: RevertInfo;
+  /** When a finished trade answered it (Unix ms). */
+  completedAt: number | null;
+  /** When the backend takes it out of the inbox (Unix ms). */
+  expiresAt: number | null;
+  /** What undoes the order change its sale made. */
+  revertInfo: RevertInfo | null;
 };
 
 /** The order changes of one sale (wfm-listing-changes). */
@@ -82,6 +87,8 @@ export type TradeCompleted = {
   receivedPlat?: number;
   /** RFC 3339. */
   timestamp?: string;
+  /** The whisper this trade answered, if any. */
+  whisper?: Whisper | null;
 };
 
 const titleCase = (slug: string) => slug.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -117,21 +124,7 @@ export const auctionPrice = (a: WfmAuction) => (a.is_direct_sell ? (a.buyout_pri
 // ── Whisper texts ───────────────────────────────────────────────────────────
 
 export const inviteText = (from: string) => `/w ${from} Hi! I'm online, come to my orbiter.`;
-export const soldText = (from: string, item?: string) => (item ? `/w ${from} ${item} sold! Thank you.` : `/w ${from} Sold! Thank you.`);
-
-/** Completed whispers stay as a "ghost" for five minutes. */
-export const GHOST_MS = 5 * 60_000;
-export const pruneGhosts = (list: readonly Whisper[], now: number) =>
-  list.filter((w) => w.completedAt === undefined || now - w.completedAt < GHOST_MS);
-
-/** Marks the first open whisper from this player completed; returns null if none. */
-export function completeWhisper(list: readonly Whisper[], player: string, now: number): { list: Whisper[]; whisper: Whisper } | null {
-  const idx = list.findIndex((w) => w.completedAt === undefined && w.from.toLowerCase() === player.toLowerCase());
-  const found = list[idx];
-  if (!found) return null;
-  const whisper = { ...found, completedAt: now };
-  return { list: list.map((w, i) => (i === idx ? whisper : w)), whisper };
-}
+export const soldText = (from: string, item?: string | null) => (item ? `/w ${from} ${item} sold! Thank you.` : `/w ${from} Sold! Thank you.`);
 
 // ── Listing updates after a sale (the backend makes them) ──────────────────
 

@@ -10,6 +10,8 @@
 //! [`ScanState`] keeps what each section of the account blob last said, so a
 //! blob that lacks a section updates every other section and keeps that one.
 //! [`PlayerState`] is what the player owns, kept between runs.
+//! [`ItemUpgrades`] is the Archon Shards and Forma it holds, as the screens
+//! show them.
 
 pub mod catalogue;
 mod changes;
@@ -20,6 +22,7 @@ pub mod reward_pick;
 pub mod scan;
 pub mod sets;
 pub mod state;
+mod upgrades;
 
 pub use catalogue::{Catalogue, Item, RecipeLine};
 pub use changes::{
@@ -31,6 +34,7 @@ pub use observed::{apply_blob_inventory, crafting_jobs, CraftingJob, ObservedSta
 pub use scan::{SavedScan, SavedSection, ScanOutcome, ScanState, SectionOutcome, EMPTY_AFTER};
 pub use sets::{RewardCard, SetPart};
 pub use state::{is_unique_path, modular_component_path, ModularPart, OwnedItem, PlayerState};
+pub use upgrades::{shard_view, ItemUpgrades, ShardView};
 
 /// Milliseconds since the Unix epoch.
 pub type Millis = i64;

@@ -126,7 +126,7 @@ impl Wfm {
     }
 
     /// Overwrite the in-memory status so `identity()` reflects a status change.
-    fn set_cached_status(&self, status: String) {
+    pub(crate) fn set_cached_status(&self, status: String) {
         if let Some(s) = self
             .session
             .lock()
@@ -217,9 +217,9 @@ impl Wfm {
     }
 
     /// Set WFM online status via WebSocket. Connects, authenticates, sends the
-    /// status with a 6-hour duration (so it persists after disconnect), then
+    /// status with `duration_s` (so it persists after disconnect), then
     /// closes. Values: "online" | "ingame" | "invisible".
-    pub fn set_status(&self, status: &str) -> Result<(), DiagError> {
+    pub fn set_status(&self, status: &str, duration_s: u32) -> Result<(), DiagError> {
         if !["online", "ingame", "invisible"].contains(&status) {
             return Err(invalid("Status must be online, ingame or invisible"));
         }
@@ -279,7 +279,11 @@ impl Wfm {
             serde_json::json!({ "token": token }),
         )?;
         wait_for(&mut ws, api::SOCKET_SIGN_IN)?;
-        send(&mut ws, api::SOCKET_SET_STATUS, api::status_payload(status))?;
+        send(
+            &mut ws,
+            api::SOCKET_SET_STATUS,
+            api::status_payload(status, duration_s),
+        )?;
         wait_for(&mut ws, api::SOCKET_SET_STATUS)?;
 
         ws.close();

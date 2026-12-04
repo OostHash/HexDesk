@@ -288,6 +288,15 @@ pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_data::RelicView>
     hexdesk_data::relic_views(&state.catalogue.current(), &holdings(&state))
 }
 
+/// How many relics there are and how many the player owns.
+#[tauri::command]
+pub(crate) fn get_relic_counts(state: State<AppState>) -> hexdesk_data::RelicCounts {
+    hexdesk_data::relic_counts(&hexdesk_data::relic_views(
+        &state.catalogue.current(),
+        &holdings(&state),
+    ))
+}
+
 /// What running every relic is worth at the current market prices, by the
 /// Intact relic's unique name.
 #[tauri::command]

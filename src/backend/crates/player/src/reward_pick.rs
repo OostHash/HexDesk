@@ -131,6 +131,7 @@ mod tests {
                 total: owned,
                 from: Vec::new(),
             },
+            complete: owned >= i64::from(needed),
             ducats: None,
         }
     }
@@ -151,6 +152,7 @@ mod tests {
             parts,
             built: None,
             complete_sets: None,
+            complete_parts: None,
         }
     }
 

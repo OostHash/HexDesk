@@ -52,7 +52,7 @@ function MinutesField({ value, disabled, onCommit }: { value: number; disabled: 
   // The parent keys this field by value, so a saved value resets the draft.
   const [draft, setDraft] = useState(String(value));
   return (
-    <FormField layout="row" label="Minutes before going invisible" description="Between 1 and 480.">
+    <FormField layout="row" label="Minutes before the status ends" description="Between 1 and 360. warframe.market keeps a status at most 6 hours.">
       <Input
         type="number"
         size="sm"
@@ -96,7 +96,7 @@ export function MarketTab() {
         )}
         <SwitchRow
           label="Go invisible on start"
-          description="When HexDesk opens, set your warframe.market status to Invisible."
+          description="When HexDesk opens and warframe.market shows you Online or In game, set your status to Invisible."
           checked={settings.wfmInvisibleOnStart === true}
           disabled={!loggedIn}
           onCheckedChange={(on) => {
@@ -105,7 +105,7 @@ export function MarketTab() {
         />
         <SwitchRow
           label="Go invisible on close"
-          description="Before HexDesk exits, set your warframe.market status to Invisible."
+          description="Before HexDesk exits, set your status to Invisible when warframe.market shows you Online or In game."
           checked={settings.wfmInvisibleOnClose === true}
           disabled={!loggedIn}
           onCheckedChange={(on) => {
@@ -113,8 +113,8 @@ export function MarketTab() {
           }}
         />
         <SwitchRow
-          label="Go invisible after a while"
-          description={`After ${String(minutes)} minutes, set your status to Invisible.`}
+          label="End Online and In game after a while"
+          description={`When you choose Online or In game, warframe.market ends it after ${String(minutes)} minutes. Without this it lasts 6 hours.`}
           checked={autoInvisible}
           disabled={!loggedIn}
           onCheckedChange={(on) => {

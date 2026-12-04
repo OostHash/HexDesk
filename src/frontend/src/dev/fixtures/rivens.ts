@@ -1,4 +1,4 @@
-import type { OwnedRivens, RivenAnalysis, SavedRiven } from "../../domain/rivens";
+import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven } from "../../domain/rivens";
 import type { Fixture } from "./scenario";
 
 /**
@@ -80,6 +80,40 @@ export function resetMockRivens() {
   seq = 3;
 }
 
+/** The analyzer stats as get_riven_roll_stats gives them (`ROLL_STATS` in src/backend/crates/rivens/src/analysis.rs). */
+const ROLL_STATS: RollStatInfo[] = [
+  { name: "Critical Damage", multiplier: false },
+  { name: "Critical Chance", multiplier: false },
+  { name: "Multishot", multiplier: false },
+  { name: "Base Damage", multiplier: false },
+  { name: "Fire Rate", multiplier: false },
+  { name: "Status Chance", multiplier: false },
+  { name: "Toxicity", multiplier: false },
+  { name: "Heat", multiplier: false },
+  { name: "Electricity", multiplier: false },
+  { name: "Cold", multiplier: false },
+  { name: "Punch Through", multiplier: false },
+  { name: "Reload Speed", multiplier: false },
+  { name: "Magazine Size", multiplier: false },
+  { name: "Projectile Flight Speed", multiplier: false },
+  { name: "Status Duration", multiplier: false },
+  { name: "Damage to Infested", multiplier: true },
+  { name: "Damage to Grineer", multiplier: true },
+  { name: "Damage to Corpus", multiplier: true },
+  { name: "Attack Speed", multiplier: false },
+  { name: "Range", multiplier: false },
+  { name: "Combo Count Chance", multiplier: false },
+  { name: "Initial Combo", multiplier: false },
+  { name: "Heavy Attack Efficiency", multiplier: false },
+  { name: "Slide Critical Chance", multiplier: false },
+  { name: "Zoom", multiplier: false },
+  { name: "Recoil", multiplier: false },
+  { name: "Puncture", multiplier: false },
+  { name: "Impact", multiplier: false },
+  { name: "Slash", multiplier: false },
+  { name: "Ammo Maximum", multiplier: false },
+];
+
 /** The rivens as get_rivens gives them; the stats as `hexdesk-rivens` works them out for these rolls. */
 export const OWNED_RIVENS: OwnedRivens = {
   rivens: [
@@ -96,6 +130,8 @@ export const OWNED_RIVENS: OwnedRivens = {
       wfm_polarity: "madurai",
       lvl_req: 12,
       rank: 8,
+      max_rank: 8,
+      incomplete: false,
       rerolls: 14,
       count: 1,
       disposition: 0.65,
@@ -147,6 +183,8 @@ export const OWNED_RIVENS: OwnedRivens = {
       wfm_polarity: "naramon",
       lvl_req: 9,
       rank: 8,
+      max_rank: 8,
+      incomplete: false,
       rerolls: 0,
       count: 1,
       disposition: 1.45,
@@ -198,6 +236,8 @@ export const OWNED_RIVENS: OwnedRivens = {
       wfm_polarity: "madurai",
       lvl_req: null,
       rank: 0,
+      max_rank: 8,
+      incomplete: true,
       rerolls: 0,
       count: 1,
       disposition: 1.0,
@@ -220,6 +260,8 @@ export const OWNED_RIVENS: OwnedRivens = {
       wfm_polarity: "madurai",
       lvl_req: null,
       rank: 0,
+      max_rank: 8,
+      incomplete: false,
       rerolls: 0,
       count: 3,
       disposition: 1.0,
@@ -231,14 +273,17 @@ export const OWNED_RIVENS: OwnedRivens = {
     },
   ],
   veiled: {
-    "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod": 3,
+    "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod": { count: 0, rank: 0, incomplete: false },
+    "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod": { count: 3, rank: 0, incomplete: false },
   },
   // Three revealed or unlocked cards, and the Rifle and Shotgun placeholders of the market fixture, one of them owned.
   counts: { owned: 4, total: 5 },
+  unrevealed: 3,
 };
 
 export const rivenFixtures = {
   get_riven_weapons: { default: () => WEAPONS, empty: () => [] } satisfies Fixture<string[]>,
+  get_riven_roll_stats: { default: () => ROLL_STATS, empty: () => [] } satisfies Fixture<RollStatInfo[]>,
   reload_riven_database: { default: () => WEAPONS.length } satisfies Fixture<number>,
   analyze_riven: { alwaysDefault: true, default: analyze } satisfies Fixture<
     RivenAnalysis | null,
@@ -271,7 +316,7 @@ export const rivenFixtures = {
   } satisfies Fixture<null, { id: string; label: string }>,
   get_rivens: {
     default: () => OWNED_RIVENS,
-    empty: () => ({ rivens: [], veiled: {}, counts: { owned: 0, total: 0 } }),
+    empty: () => ({ rivens: [], veiled: {}, counts: { owned: 0, total: 0 }, unrevealed: 0 }),
   } satisfies Fixture<OwnedRivens>,
   wfm_create_riven_auction: { alwaysDefault: true, default: () => ({ id: "auction-new" }) } satisfies Fixture<unknown, { params: unknown }>,
 };

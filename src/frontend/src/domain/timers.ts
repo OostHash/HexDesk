@@ -1,4 +1,3 @@
-import { duviriCycle, nextUtcMidnight, nextWeeklyReset } from "./time.ts";
 import type { WorldState } from "./worldstate.types.ts";
 
 /**
@@ -54,7 +53,7 @@ export function normalizeFavorites(ids: readonly string[]): TimerId[] {
 export type TimerInfo = { state: string; expiry: string };
 
 /** State text and expiry for a timer id, or null when the worldstate has no data for it. */
-export function getTimerInfo(id: TimerId, ws: WorldState, now: number): TimerInfo | null {
+export function getTimerInfo(id: TimerId, ws: WorldState): TimerInfo | null {
   const bounty = (key: string): TimerInfo | null => {
     const b = ws.bounties?.[key];
     return b ? { state: `${String(b.jobCount)} jobs`, expiry: b.expiry } : null;
@@ -68,10 +67,8 @@ export function getTimerInfo(id: TimerId, ws: WorldState, now: number): TimerInf
       return ws.cambion ? { state: "Active", expiry: ws.cambion.expiry } : null;
     case "zariman-cycle":
       return ws.zariman ? { state: "Active", expiry: ws.zariman.expiry } : null;
-    case "duviri-spiral": {
-      const d = duviriCycle(now);
-      return { state: d.mood, expiry: d.expiry };
-    }
+    case "duviri-spiral":
+      return ws.duviri ? { state: ws.duviri.mood, expiry: ws.duviri.expiry } : null;
     case "bounty-cetus":
       return bounty("cetus");
     case "bounty-vallis":
@@ -87,9 +84,9 @@ export function getTimerInfo(id: TimerId, ws: WorldState, now: number): TimerInf
     case "archon-hunt":
       return ws.archonHunt ? { state: ws.archonHunt.boss, expiry: ws.archonHunt.expiry } : null;
     case "daily-reset":
-      return { state: "UTC 00:00", expiry: nextUtcMidnight(now) };
+      return ws.dailyReset ? { state: "UTC 00:00", expiry: ws.dailyReset.expiry } : null;
     case "weekly-reset":
-      return { state: "Monday", expiry: nextWeeklyReset(now) };
+      return ws.weeklyReset ? { state: "Monday", expiry: ws.weeklyReset.expiry } : null;
     case "void-trader":
       return ws.voidTrader
         ? { state: ws.voidTrader.active ? "Here" : "Away", expiry: ws.voidTrader.active ? ws.voidTrader.expiry : ws.voidTrader.activation }

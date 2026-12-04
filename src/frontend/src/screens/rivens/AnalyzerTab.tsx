@@ -4,9 +4,8 @@ import { isTauri } from "../../api/env";
 import { onEvent } from "../../api/events";
 import { openExternal } from "../../api/links";
 import { requestRivenCheck } from "../../api/overlays";
-import { useRivenAnalysis, useRivenWeapons, useRollActions } from "../../api/rivens";
+import { useRivenAnalysis, useRivenWeapons, useRollActions, useRollStats } from "../../api/rivens";
 import {
-  ALL_STATS,
   filledStats,
   rollLabel,
   splitSigns,
@@ -134,6 +133,7 @@ function AnalysisView({ analysis }: { analysis: RivenAnalysis }) {
 /** Rate a riven roll for a weapon and keep the good ones. */
 export function AnalyzerTab() {
   const weapons = useRivenWeapons();
+  const rollStats = useRollStats();
   const actions = useRollActions();
   const [typed, setTyped] = useState("");
   const [weapon, setWeapon] = useState("");
@@ -238,15 +238,15 @@ export function AnalyzerTab() {
           <div role="group" aria-label="Stats rolled" className="flex flex-col gap-2">
             <p className="text-xs text-muted">Stats rolled — choose them here, then set + or − and the value below.</p>
             <div className="flex flex-wrap gap-1">
-              {ALL_STATS.map((name) => (
+              {rollStats.map((stat) => (
                 <Chip
-                  key={name}
-                  active={stats.some((s) => s.name === name)}
+                  key={stat.name}
+                  active={stats.some((s) => s.name === stat.name)}
                   onActiveChange={() => {
-                    setStats(toggleRollStat(stats, name));
+                    setStats(toggleRollStat(stats, stat));
                   }}
                 >
-                  {name}
+                  {stat.name}
                 </Chip>
               ))}
             </div>

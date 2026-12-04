@@ -72,9 +72,40 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - In the Riven Analyzer, the score bar of each stat combination takes the
   colour of its verdict, so a combination with a harmful negative no longer
   shows green.
+- HexDesk itself keeps your warframe.market session: it logs you back in
+  at start, also while the main window is hidden in the tray, and your
+  sign-in token no longer passes through the app window.
+- HexDesk follows warframe.market's rules for setting your status: it
+  shows the status warframe.market reports and no longer sets it again
+  when warframe.market drops you to offline, and logging in no longer
+  makes you invisible. "Go invisible on start" and "on close" only act
+  when warframe.market shows you Online or In game.
+- "Go invisible after a while" is now "End Online and In game after a
+  while": warframe.market itself ends Online or In game the set minutes
+  after you choose it, at most 6 hours (360 minutes). Without it, a status
+  lasts 6 hours, so HexDesk no longer keeps you visible after you stop
+  playing.
 
 ### Fixed
 
+- Items with a rank cap above 30, such as Kuva and Tenet weapons, are no
+  longer shown as Mastered in Inventory at rank 30. The card and its badge
+  now show Mastered only once the item reaches its own cap.
+- The Rivens entry of Mods & Arcanes counts veiled rivens the same way on
+  the cards, in the Owned filter and in the owned total. A veiled riven
+  right after a scan could show as owned on its card and still be left out
+  by the filter.
+- Archon Shards and Forma in the Foundry follow each scan: a shard you take
+  out or a warframe you no longer have no longer keeps showing until
+  HexDesk restarts, and a window that opens or reloads shows them at once
+  instead of after the next scan. Clearing the inventory cache also clears
+  the mastery and Helminth state of the last scan.
+- Trade whispers in Market → Trading stay when the window reloads. A
+  whisper you mark Sold or Ignore is also closed for the automatic listing
+  update, so a later trade with the same player no longer lowers the
+  listing of that earlier whisper's item.
+- Editing a riven auction refuses a buyout below the starting price, or a
+  price of 0, and says why, instead of sending it to warframe.market.
 - Blueprints, Credits, Endo and Platinum show their icon again. An icon that
   is only a white square or empty in one source is taken from the next one,
   and items without any icon show their first letter.

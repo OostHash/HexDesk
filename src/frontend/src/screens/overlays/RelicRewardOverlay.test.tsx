@@ -13,7 +13,7 @@ afterEach(async () => {
 
 /** The backend's cards for the paths the tests send. */
 function backendCard(path: string) {
-  const none = { vaulted: null, ducats: null, set_name: null, parts: null, built: null, complete_sets: null };
+  const none = { vaulted: null, ducats: null, set_name: null, parts: null, built: null, complete_sets: null, complete_parts: null };
   if (path.startsWith("?:")) return { path, name: path.slice(2), unknown: true, category: null, ...none };
   if (path.endsWith("GlaivePrimeDisc"))
     return {
@@ -26,11 +26,12 @@ function backendCard(path: string) {
       set_name: "Glaive Prime",
       // The set needs two discs; one owned copy is not enough.
       parts: [
-        { path: "/Lotus/Recipes/GlaivePrimeBlueprint", name: "Glaive Prime Blueprint", needed: 1, owned: { total: 1 }, ducats: 15 },
-        { path: "/Lotus/Parts/GlaivePrimeDisc", name: "Glaive Prime Disc", needed: 2, owned: { total: 1 }, ducats: 45 },
+        { path: "/Lotus/Recipes/GlaivePrimeBlueprint", name: "Glaive Prime Blueprint", needed: 1, owned: { total: 1 }, complete: true, ducats: 15 },
+        { path: "/Lotus/Parts/GlaivePrimeDisc", name: "Glaive Prime Disc", needed: 2, owned: { total: 1 }, complete: false, ducats: 45 },
       ],
       built: { total: 0 },
       complete_sets: 0,
+      complete_parts: 1,
     };
   return {
     path,
@@ -41,11 +42,19 @@ function backendCard(path: string) {
     ducats: 45,
     set_name: "Rhino Prime",
     parts: [
-      { path: "/Lotus/Recipes/RhinoPrimeBlueprint", name: "Rhino Prime Blueprint", needed: 1, owned: { total: 1 }, ducats: 15 },
-      { path: "/Lotus/Recipes/RhinoPrimeChassisBlueprint", name: "Rhino Prime Chassis Blueprint", needed: 1, owned: { total: 0 }, ducats: 45 },
+      { path: "/Lotus/Recipes/RhinoPrimeBlueprint", name: "Rhino Prime Blueprint", needed: 1, owned: { total: 1 }, complete: true, ducats: 15 },
+      {
+        path: "/Lotus/Recipes/RhinoPrimeChassisBlueprint",
+        name: "Rhino Prime Chassis Blueprint",
+        needed: 1,
+        owned: { total: 0 },
+        complete: false,
+        ducats: 45,
+      },
     ],
     built: { total: 0 },
     complete_sets: 0,
+    complete_parts: 1,
   };
 }
 

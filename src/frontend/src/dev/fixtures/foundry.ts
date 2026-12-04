@@ -1,3 +1,4 @@
+import type { ItemUpgrades } from "../../domain/foundry";
 import type { CatalogItem } from "../../domain/relics";
 
 /**
@@ -132,11 +133,12 @@ export const FOUNDRY_MASTERY: Record<string, number> = { "/Foundry/Volt": 30, "/
 
 export const FOUNDRY_CRAFTING = [{ unique_name: "/Foundry/FormaBlueprint", item_name: "Forma", completion_ms: Date.now() + 23 * 3_600_000 }];
 
-export const FOUNDRY_SHARDS = {
+/** Shards as the backend decodes them. */
+export const FOUNDRY_SHARDS: ItemUpgrades["socketed_shards"] = {
   "/Foundry/Volt": [
-    { upgrade_type: "/Lotus/Upgrades/Invigorations/ArchonCrystalUpgrades/ArchonCrystalUpgradeWarframeAbilityStrength", color: "ACC_RED" },
-    { upgrade_type: "/Lotus/Upgrades/Invigorations/ArchonCrystalUpgrades/ArchonCrystalUpgradeWarframeCastingSpeed", color: "ACC_YELLOW_MYTHIC" },
-    { upgrade_type: "/Lotus/Upgrades/Invigorations/ArchonCrystalUpgrades/ArchonCrystalUpgradeWarframeHealthMax", color: "ACC_BLUE" },
+    { type: "Crimson", tauforged: false, boost: "Ability Strength" },
+    { type: "Amber", tauforged: true, boost: "Casting Speed" },
+    { type: "Azure", tauforged: false, boost: "Health Max" },
   ],
 };
 

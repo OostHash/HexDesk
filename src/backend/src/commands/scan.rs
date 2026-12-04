@@ -46,6 +46,7 @@ pub(crate) async fn get_rivens(
 ) -> Result<hexdesk_rivens::OwnedRivens, String> {
     let path = state.inventory.state_path.clone();
     let catalogue = state.catalogue.current();
+    let holdings = crate::commands::items::holdings(&state);
     tauri::async_runtime::spawn_blocking(move || {
         let names: HashMap<&str, &str> = catalogue
             .list
@@ -66,11 +67,21 @@ pub(crate) async fn get_rivens(
             .map(|r| owned_riven(r, &names, &catalogue.weapon_dispositions))
             .collect();
         let mut owned = hexdesk_rivens::owned_rivens(rivens);
-        owned.counts = owned.counts_for(veiled_placeholders);
+        owned.with_placeholders(veiled_placeholders.into_iter().map(|name| {
+            let quantity = u32::try_from(holdings.owned(name)).unwrap_or(0);
+            (name, quantity)
+        }));
         owned
     })
     .await
     .map_err(|error| error.to_string())
+}
+
+/// The Archon Shards and Forma of the last scan, for a window that opens or
+/// reloads between inventory updates.
+#[tauri::command]
+pub(crate) fn get_item_upgrades(state: State<'_, AppState>) -> hexdesk_player::ItemUpgrades {
+    hexdesk_player::ItemUpgrades::of(&state.inventory.player())
 }
 
 /// One stored riven with its weapon's name and disposition. A weapon the
@@ -150,6 +161,9 @@ pub(crate) fn clear_cache(state: State<AppState>) -> Result<(), String> {
         .lock()
         .map_err(|error| error.to_string())?
         .clear();
+    state
+        .inventory
+        .publish_player(hexdesk_player::PlayerState::default());
 
     let _ = std::fs::remove_file(&state.inventory.quantities_path);
     let _ = std::fs::remove_file(&state.inventory.state_path);

@@ -23,6 +23,9 @@ export const worldstate: Fixture<WorldState> = {
     vallis: { expiry: inMinutes(7), isWarm: false },
     cambion: { expiry: inMinutes(18), active: "vome" },
     zariman: { expiry: inMinutes(95), active: true },
+    duviri: { mood: "Sorrow", next: "Fear", expiry: inMinutes(64) },
+    dailyReset: { expiry: inMinutes(300) },
+    weeklyReset: { expiry: inMinutes(3 * 24 * 60) },
     bounties: {
       cetus: { expiry: inMinutes(80), jobCount: 5 },
       vallis: { expiry: inMinutes(80), jobCount: 5 },

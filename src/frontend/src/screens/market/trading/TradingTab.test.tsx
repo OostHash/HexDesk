@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../theme/index.css";
-import { addWhisper, applyListingChanges, handleTradeCompleted } from "../../../api/trading";
-import { resetMockTrading } from "../../../dev/fixtures/trading";
+import { applyListingChanges, applyWhispers, handleTradeCompleted, whisperArrived } from "../../../api/trading";
+import { resetMockTrading, setMockWhispers } from "../../../dev/fixtures/trading";
+import type { Whisper } from "../../../domain/trading";
 import { installMocks } from "../../../dev/installMocks";
 import { ToastRegion } from "../../../primitives/overlay";
 import { closeItemWindow } from "../../../state/itemWindow";
@@ -123,14 +124,29 @@ describe("Trading", () => {
     const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     const screen = await renderScreen();
     await expect.element(listings()).toBeVisible();
-    addWhisper(client, { from: "Buyer1", message: "WTB", item: "Nova Prime Set", price: 180, timestamp: "12:00" });
+    // What the backend sends: the new whisper, then its inbox at each step.
+    const whisper: Whisper = {
+      id: 1,
+      from: "Buyer1",
+      message: "WTB",
+      item: "Nova Prime Set",
+      price: 180,
+      timestamp: "12:00",
+      completedAt: null,
+      expiresAt: null,
+      revertInfo: null,
+    };
+    whisperArrived(client);
+    applyWhispers(client, setMockWhispers([whisper]));
     await expect.element(screen.getByRole("tab", { name: "Trading (1 new)" })).toBeVisible();
     await userEvent.click(screen.getByText("Messages (1 new)"));
     const card = screen.getByRole("article").filter({ hasText: "Buyer1" });
     await expect.element(card.getByText("Nova Prime Set")).toBeVisible();
     await expect.element(screen.getByRole("tab", { name: "Trading", exact: true })).toBeVisible();
 
-    handleTradeCompleted(client, { withPlayer: "buyer1", tradeType: "sale", offeredItems: [{ name: "Nova Prime Blueprint", qty: 1 }] });
+    const answered = { ...whisper, completedAt: 1_000, expiresAt: 301_000 };
+    applyWhispers(client, setMockWhispers([answered]));
+    handleTradeCompleted({ withPlayer: "buyer1", tradeType: "sale", offeredItems: [{ name: "Nova Prime Blueprint", qty: 1 }], whisper: answered });
     await expect.element(card.getByText("Completed in game · closes in 5 min")).toBeVisible();
     // What the backend reports after lowering the Nova Prime Set listing.
     const revertInfo = { orderId: "o1", itemId: "nova_prime_set", platinum: 180, originalQty: 2, newQty: 1, visible: true };
@@ -150,6 +166,7 @@ describe("Trading", () => {
         },
       ],
     });
+    applyWhispers(client, setMockWhispers([{ ...answered, revertInfo }]));
     await expect.element(card.getByText("WFM quantity 2 → 1")).toBeVisible();
     expect(write).toHaveBeenCalledWith("/w Buyer1 Nova Prime Set sold! Thank you.");
 

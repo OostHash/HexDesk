@@ -141,10 +141,10 @@ pub const SOCKET_SIGN_IN: &str = "@wfm|cmd/auth/signIn";
 /// The WebSocket status change.
 pub const SOCKET_SET_STATUS: &str = "@wfm|cmd/status/set";
 
-/// The payload that sets `status` for six hours, so it outlasts the
-/// connection.
-pub fn status_payload(status: &str) -> Value {
-    json!({ "status": status, "duration": 21600 })
+/// The payload that sets `status` for `duration_s` seconds
+/// ([`crate::presence::status_duration`]), so it outlasts the connection.
+pub fn status_payload(status: &str, duration_s: u32) -> Value {
+    json!({ "status": status, "duration": duration_s })
 }
 
 // ── Items and prices ────────────────────────────────────────────────────────

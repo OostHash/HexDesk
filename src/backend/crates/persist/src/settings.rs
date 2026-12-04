@@ -30,10 +30,20 @@ pub mod keys {
     pub const START_MINIMIZED: &str = "startMinimized";
     pub const TRAY_NOTICE_SHOWN: &str = "trayNoticeShown";
     pub const OCR_MODELS: &str = "ocrModels";
+    pub const WFM_INVISIBLE_ON_START: &str = "wfmInvisibleOnStart";
+    pub const WFM_INVISIBLE_ON_CLOSE: &str = "wfmInvisibleOnClose";
+    pub const WFM_AUTO_INVISIBLE: &str = "wfmAutoInvisible";
+    pub const WFM_AUTO_INVISIBLE_MINS: &str = "wfmAutoInvisibleMins";
 }
 
 pub const DEFAULT_LOG_RETENTION_DAYS: u64 = 1;
 pub const MAX_LOG_RETENTION_DAYS: u64 = 5;
+
+/// The minutes Settings offers for going invisible on warframe.market, and
+/// what a missing or unreadable value means. warframe.market keeps a status
+/// at most six hours.
+pub const AUTO_INVISIBLE_MINUTES: std::ops::RangeInclusive<u32> = 1..=360;
+pub const DEFAULT_AUTO_INVISIBLE_MINUTES: u32 = 30;
 
 /// How often opt-in testing asks for feedback. The stored values match
 /// `src/frontend/src/domain/testing.ts`.
@@ -166,6 +176,35 @@ impl Snapshot {
     /// the taskbar. The taskbar unless stored.
     pub fn minimize_to_tray(&self) -> bool {
         self.get(keys::MINIMIZE_ACTION).and_then(Value::as_str) == Some("tray")
+    }
+
+    /// Whether a restored warframe.market session goes invisible at start. Off unless stored.
+    pub fn wfm_invisible_on_start(&self) -> bool {
+        self.flag(keys::WFM_INVISIBLE_ON_START)
+    }
+
+    /// Whether quitting HexDesk sets the warframe.market status to invisible. Off unless stored.
+    pub fn wfm_invisible_on_close(&self) -> bool {
+        self.flag(keys::WFM_INVISIBLE_ON_CLOSE)
+    }
+
+    /// After how many minutes of being online or in game the player goes
+    /// invisible on warframe.market; `None` when that is off. Kept within
+    /// [`AUTO_INVISIBLE_MINUTES`].
+    pub fn wfm_auto_invisible_minutes(&self) -> Option<u32> {
+        if !self.flag(keys::WFM_AUTO_INVISIBLE) {
+            return None;
+        }
+        let stored = self
+            .get(keys::WFM_AUTO_INVISIBLE_MINS)
+            .and_then(Value::as_f64)
+            .filter(|minutes| minutes.is_finite());
+        Some(stored.map_or(DEFAULT_AUTO_INVISIBLE_MINUTES, |minutes| {
+            (minutes.trunc() as i64).clamp(
+                i64::from(*AUTO_INVISIBLE_MINUTES.start()),
+                i64::from(*AUTO_INVISIBLE_MINUTES.end()),
+            ) as u32
+        }))
     }
 
     /// Whether HexDesk starts when the user signs in to Windows. Off unless stored.
@@ -337,6 +376,24 @@ impl Settings {
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[test]
+    fn auto_invisible_minutes_stay_within_the_offered_range() {
+        let minutes = |value: Value| {
+            Snapshot::from(
+                serde_json::json!({ "wfmAutoInvisible": true, "wfmAutoInvisibleMins": value })
+                    .as_object()
+                    .cloned()
+                    .unwrap_or_default(),
+            )
+            .wfm_auto_invisible_minutes()
+        };
+        assert_eq!(minutes(serde_json::json!(45)), Some(45));
+        assert_eq!(minutes(serde_json::json!(0)), Some(1));
+        assert_eq!(minutes(serde_json::json!(9000)), Some(360));
+        assert_eq!(minutes(serde_json::json!("x")), Some(30));
+        assert_eq!(Snapshot::default().wfm_auto_invisible_minutes(), None);
+    }
 
     /// Each test gets its own file so they can run in parallel.
     fn scratch(name: &str) -> Settings {

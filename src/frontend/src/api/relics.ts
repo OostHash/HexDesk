@@ -9,6 +9,7 @@ import { invoke } from "./invoke";
  */
 export const relicKeys = {
   drops: ["items", "relics"] as const,
+  counts: ["items", "relic-counts"] as const,
   catalog: ["catalog", "items"] as const,
   /** Under ["prices"], so bulk price events refresh it. */
   values: ["prices", "relic-values"] as const,
@@ -25,6 +26,13 @@ export function useDropData() {
     },
   };
 }
+
+/** How many relics there are and how many the player owns. */
+export function useRelicCounts(): { owned: number; total: number } {
+  return useQuery({ queryKey: relicKeys.counts, queryFn: () => invoke("get_relic_counts"), staleTime: Infinity }).data ?? NO_RELIC_COUNTS;
+}
+
+const NO_RELIC_COUNTS = { owned: 0, total: 0 };
 
 /** The catalogue by uniqueName (changelog rows). */
 export function useCatalogByUniqueName(): ReadonlyMap<string, CatalogItem> {

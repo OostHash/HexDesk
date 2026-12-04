@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
+import { upgradesKeys } from "../../api/inventory";
 import { setOcrModelProgress } from "../../api/settings";
 import type { OcrModelStatus } from "../../domain/settings";
 import { customAccentStart } from "../../state/preferences";
@@ -248,12 +249,12 @@ it("disables status automation while logged out", async () => {
 it("clamps the auto-invisible minutes when the field is left", async () => {
   const { client, saved } = setup({ settings: { wfmAutoInvisible: true }, session: ["tenno", "online"] });
   await mount(client, "market");
-  const field = page.getByRole("spinbutton", { name: "Minutes before going invisible" });
+  const field = page.getByRole("spinbutton", { name: "Minutes before the status ends" });
   await expect.element(field).toBeEnabled();
   await field.fill("900");
   await userEvent.tab();
-  await expect.element(field).toHaveValue(480);
-  expect(saved().wfmAutoInvisibleMins).toBe(480);
+  await expect.element(field).toHaveValue(360);
+  expect(saved().wfmAutoInvisibleMins).toBe(360);
 });
 
 it("saves what Changed recently counts, defaulting to since HexDesk started", async () => {
@@ -367,7 +368,7 @@ it("stores the accent colour and marks the chosen swatch", async () => {
 
 it("clears the inventory cache only after confirming", async () => {
   const { client, calls } = setup();
-  client.setQueryData(["live", "forma"], { "/a": 3 });
+  client.setQueryData(upgradesKeys.all, { socketed_shards: {}, forma_counts: { "/a": 3 } });
   await mount(client, "data");
   await expect.element(page.getByText("1,200 items · 300 recipes cached")).toBeVisible();
   await page.getByRole("button", { name: "Clear cache" }).click();
@@ -375,7 +376,8 @@ it("clears the inventory cache only after confirming", async () => {
   await page.getByRole("dialog", { name: "Clear the inventory cache?" }).getByRole("button", { name: "Clear cache" }).click();
   await expect.element(page.getByText("Cache cleared.")).toBeVisible();
   expect(calls.some((c) => c.cmd === "clear_cache")).toBe(true);
-  expect(client.getQueryData(["live", "forma"])).toEqual({});
+  // Shards and Forma come from the backend again, which cleared them too.
+  expect(client.getQueryState(upgradesKeys.all)?.isInvalidated).toBe(true);
 });
 
 it("refreshes the catalogue and reports the result", async () => {

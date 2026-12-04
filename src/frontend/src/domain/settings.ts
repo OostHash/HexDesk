@@ -1,8 +1,9 @@
 /** Settings rules that are not owned by one screen. */
 
-export const AUTO_INVISIBLE_RANGE = { min: 1, max: 480, fallback: 30 } as const;
+/** warframe.market keeps a status at most six hours (`AUTO_INVISIBLE_MINUTES` in src/backend/crates/persist/src/settings.rs). */
+export const AUTO_INVISIBLE_RANGE = { min: 1, max: 360, fallback: 30 } as const;
 
-/** Whole minutes within 1–480; anything else falls back to 30. */
+/** Whole minutes within 1–360; anything else falls back to 30. */
 export function clampMinutes(raw: string): number {
   const n = Number.parseInt(raw, 10);
   if (!Number.isFinite(n)) return AUTO_INVISIBLE_RANGE.fallback;

@@ -31,6 +31,10 @@ export type RivenView = {
   wfm_polarity: string;
   lvl_req: number | null;
   rank: number;
+  /** The rank it can reach. */
+  max_rank: number;
+  /** Revealed or unlocked and below its max rank; never for an unrevealed riven. */
+  incomplete: boolean;
   rerolls: number;
   count: number;
   disposition: number;
@@ -46,11 +50,23 @@ export type RivenView = {
   veiled_slug: string | null;
 };
 
-/** The rivens the player owns (get_rivens), unlocked first, and how many unrevealed rivens of each type. */
 /** How many rivens the Rivens entry of Mods & Arcanes lists and how many you own. */
 export type RivenCounts = { owned: number; total: number };
 
-export type OwnedRivens = { rivens: RivenView[]; veiled: Record<string, number>; counts: RivenCounts };
+/** The unrevealed rivens of one type: rank 0 and never incomplete, as they cannot be ranked. */
+export type VeiledRivens = { count: number; rank: number; incomplete: boolean };
+
+/**
+ * The rivens the player owns (get_rivens), unlocked first, and the unrevealed
+ * rivens of each type, including every veiled placeholder of the catalogue.
+ */
+export type OwnedRivens = {
+  rivens: RivenView[];
+  veiled: Record<string, VeiledRivens>;
+  counts: RivenCounts;
+  /** Unrevealed rivens in `rivens`, every copy counted. */
+  unrevealed: number;
+};
 
 /** How good a roll is (`VerdictLevel` in src/backend/crates/rivens/src/analysis.rs). */
 export type VerdictLevel = "great" | "good" | "mediocre" | "bad";
@@ -80,39 +96,8 @@ export type SavedRiven = {
 export type RollStat = { name: string; value: string; positive: boolean; useMultiplier?: boolean };
 // ── Analyzer ────────────────────────────────────────────────────────────────
 
-/** Every stat a roll can have; the sign is chosen per roll. */
-export const ALL_STATS = [
-  "Critical Damage",
-  "Critical Chance",
-  "Multishot",
-  "Base Damage",
-  "Fire Rate",
-  "Status Chance",
-  "Toxicity",
-  "Heat",
-  "Electricity",
-  "Cold",
-  "Punch Through",
-  "Reload Speed",
-  "Magazine Size",
-  "Projectile Flight Speed",
-  "Status Duration",
-  "Damage to Infested",
-  "Damage to Grineer",
-  "Damage to Corpus",
-  "Attack Speed",
-  "Range",
-  "Combo Count Chance",
-  "Initial Combo",
-  "Heavy Attack Efficiency",
-  "Slide Critical Chance",
-  "Zoom",
-  "Recoil",
-  "Puncture",
-  "Impact",
-  "Slash",
-  "Ammo Maximum",
-] as const;
+/** A stat the analyzer offers, named as the riven database names it (get_riven_roll_stats). */
+export type RollStatInfo = { name: string; multiplier: boolean };
 
 export const MAX_SAVED = 50;
 export const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -123,10 +108,10 @@ export function weaponSuggestions(weapons: readonly string[], typed: string): st
   return q ? weapons.filter((w) => w.includes(q)).slice(0, 8) : [];
 }
 
-/** Adds a stat (positive; "Damage to …" as a multiplier) or removes it. */
-export function toggleRollStat(stats: readonly RollStat[], name: string): RollStat[] {
-  if (stats.some((s) => s.name === name)) return stats.filter((s) => s.name !== name);
-  return [...stats, { name, value: "", positive: true, useMultiplier: name.startsWith("Damage to") }];
+/** Adds a stat (positive, as a multiplier when the backend says the game shows it so) or removes it. */
+export function toggleRollStat(stats: readonly RollStat[], stat: RollStatInfo): RollStat[] {
+  if (stats.some((s) => s.name === stat.name)) return stats.filter((s) => s.name !== stat.name);
+  return [...stats, { name: stat.name, value: "", positive: true, useMultiplier: stat.multiplier }];
 }
 
 export const splitSigns = (stats: readonly RollStat[]) => ({
@@ -165,16 +150,14 @@ export function toggleCompare(ids: ReadonlySet<string>, id: string): Set<string>
 
 export type AuctionForm = { type: "auction" | "direct"; start: string; buyout: string; direct: string; minRep: string };
 
-/** Validates the sell form; returns prices or an error message. */
-export function auctionPrices(f: AuctionForm): { start: number; buyout: number | null; minRep: number } | { error: string } {
+/** A number field as whole platinum; empty or unreadable is 0. */
+const wholePlatinum = (text: string) => Math.max(0, Number.parseInt(text, 10) || 0);
+
+/** The sell form's draft as whole platinum. The backend checks the prices and says what is wrong. */
+export function auctionPrices(f: AuctionForm): { start: number; buyout: number | null; minRep: number } {
   if (f.type === "direct") {
-    const p = Number.parseInt(f.direct, 10);
-    if (!p || p < 1) return { error: "Selling price must be at least 1 platinum." };
-    return { start: p, buyout: p, minRep: 0 };
+    const price = wholePlatinum(f.direct);
+    return { start: price, buyout: price, minRep: 0 };
   }
-  const start = Number.parseInt(f.start, 10);
-  if (!start || start < 1) return { error: "Starting price must be at least 1 platinum." };
-  const buyout = f.buyout.trim() ? Number.parseInt(f.buyout, 10) : null;
-  if (buyout !== null && buyout < start) return { error: "Buyout price must be at least the starting price." };
-  return { start, buyout, minRep: Number.parseInt(f.minRep, 10) || 0 };
+  return { start: wholePlatinum(f.start), buyout: f.buyout.trim() ? wholePlatinum(f.buyout) : null, minRep: wholePlatinum(f.minRep) };
 }

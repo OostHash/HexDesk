@@ -3,17 +3,13 @@ import {
   activeAuctions,
   auctionName,
   auctionPrice,
-  completeWhisper,
-  GHOST_MS,
   inviteText,
   isRivenOrder,
   orderName,
-  pruneGhosts,
   revertHint,
   soldText,
   type WfmAuction,
   type WfmManagedOrder,
-  type Whisper,
 } from "../../src/domain/trading.ts";
 
 const order = (id: string, item: WfmManagedOrder["item"], patch: Partial<WfmManagedOrder> = {}): WfmManagedOrder => ({
@@ -60,25 +56,6 @@ describe("order names", () => {
 });
 
 describe("whispers", () => {
-  const w = (id: string, from: string, completedAt?: number): Whisper => ({
-    id,
-    from,
-    message: "",
-    timestamp: "12:00",
-    ...(completedAt !== undefined ? { completedAt } : {}),
-  });
-
-  it("completes the first open whisper of that player, case-insensitive", () => {
-    const done = completeWhisper([w("1", "Tenno", 5), w("2", "tenno"), w("3", "Tenno")], "TENNO", 100);
-    expect(done?.whisper.id).toBe("2");
-    expect(done?.list.map((x) => x.completedAt)).toEqual([5, 100, undefined]);
-    expect(completeWhisper([w("1", "Other")], "Tenno", 1)).toBeNull();
-  });
-
-  it("drops completed whispers after five minutes", () => {
-    expect(pruneGhosts([w("1", "a", 0), w("2", "b")], GHOST_MS).map((x) => x.id)).toEqual(["2"]);
-  });
-
   it("writes the whisper messages", () => {
     expect(inviteText("Tenno")).toBe("/w Tenno Hi! I'm online, come to my orbiter.");
     expect(soldText("Tenno", "Ash Prime Set")).toBe("/w Tenno Ash Prime Set sold! Thank you.");

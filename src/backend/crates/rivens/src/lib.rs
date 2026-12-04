@@ -21,7 +21,7 @@ mod judge;
 mod owned;
 mod parse;
 
-pub use analysis::{analyze, AlternativeResult, RivenAnalysis, VerdictLevel};
+pub use analysis::{analyze, AlternativeResult, RivenAnalysis, RollStat, VerdictLevel, ROLL_STATS};
 pub use database::{check_tabs, Database, TabsError};
 pub use judge::{
     compare_rolls, original_stat_class, rank_alternatives, rolled_stat_class, RollComparison,
@@ -29,6 +29,6 @@ pub use judge::{
 };
 pub use owned::{
     challenge_text, owned_rivens, riven_category, riven_weapon_slug, OwnedRiven, OwnedRivens,
-    RawStat, RivenCounts, RivenStage, RivenView, StatView, WfmAttribute,
+    RawStat, RivenCounts, RivenStage, RivenView, StatView, VeiledRivens, WfmAttribute,
 };
 pub use parse::{parse_tab, RivenEntry};

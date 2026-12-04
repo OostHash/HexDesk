@@ -104,7 +104,7 @@ describe("auto-invisible minutes", () => {
   it.each([
     ["45", 45],
     ["0", 1],
-    ["900", 480],
+    ["900", 360],
     ["", 30],
     ["abc", 30],
   ])("%s → %s", (raw, expected) => {
@@ -112,7 +112,7 @@ describe("auto-invisible minutes", () => {
   });
   it("reads the stored value, or 30", () => {
     expect(autoInvisibleMinutes(15)).toBe(15);
-    expect(autoInvisibleMinutes(1000)).toBe(480);
+    expect(autoInvisibleMinutes(1000)).toBe(360);
     expect(autoInvisibleMinutes("15")).toBe(30);
   });
 });

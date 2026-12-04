@@ -1,3 +1,4 @@
+import type { ItemUpgrades } from "../domain/foundry";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
 import { isTauri } from "./env";
@@ -8,7 +9,7 @@ import type { RelicPick } from "../domain/relicPick";
 import type { RivenView } from "../domain/rivenOverlay";
 import type { OcrModelProgress } from "../domain/settings";
 import type { FlowKind } from "../domain/testing";
-import type { ListingChanges, TradeCompleted } from "../domain/trading";
+import type { ListingChanges, TradeCompleted, Whisper } from "../domain/trading";
 
 /**
  * Backend → frontend events the frontend uses, with payload types. The names
@@ -34,13 +35,7 @@ export type InventoryUpdatePayload = {
   player_name?: string | null;
   /** When this update was scanned (unix seconds). */
   scanned_at?: number;
-  /** Warframe uniqueName to socketed Archon Shards; only frames the scanner saw. */
-  socketed_shards?: Record<string, Array<{ upgrade_type: string; color: string }>>;
-  /** Item uniqueName to Forma applied; only items with at least one. */
-  forma_counts?: Record<string, number>;
-  /** End of a full scanner pass: shards and Forma replace instead of merge. */
-  is_full_pass?: boolean;
-};
+} & ItemUpgrades;
 
 /**
  * Locked relic rewards: uniqueName per slot ("?:text" when OCR did not recognise it), the slot's x (0–1),
@@ -77,7 +72,12 @@ export interface EventMap {
   /** A queued price lookup failed; no price comes for it. */
   "wfm-price-skipped": { url_name: string };
   /** A warframe.market trade whisper from the game log. */
-  "wfm-whisper": { from: string; message: string; item?: string; price?: number; timestamp: string };
+  /** The warframe.market session changed: [username, status], or null when logged out. */
+  "wfm-session": [string, string] | null;
+  /** A trade whisper arrived. */
+  "wfm-whisper": Whisper;
+  /** The backend's trade whisper inbox changed: every whisper, oldest first. */
+  "whispers-updated": Whisper[];
   /** The backend changed sell orders after a sale. */
   "wfm-listing-changes": ListingChanges;
   /** The backend could not update sell orders after a sale; says why. */

@@ -126,6 +126,12 @@ export interface WsCircuit {
 export interface WsSimple {
   expiry: string;
 }
+/** The Duviri Spiral's mood, when it ends and the mood after it. */
+export interface WsDuviri {
+  mood: string;
+  next: string;
+  expiry: string;
+}
 export interface WsBounty {
   expiry: string;
   jobCount: number;
@@ -148,6 +154,11 @@ export interface WorldState {
   vallis?: WsVallis;
   cambion?: WsCambion;
   zariman?: WsZariman;
+  duviri?: WsDuviri;
+  /** Next 00:00 UTC. */
+  dailyReset?: WsSimple;
+  /** Next Monday 00:00 UTC. */
+  weeklyReset?: WsSimple;
   bounties?: Record<string, WsBounty>;
   sortie?: WsSortie;
   archonHunt?: WsArchon;

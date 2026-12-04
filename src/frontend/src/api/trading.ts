@@ -2,10 +2,8 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { useMemo } from "react";
 import {
   activeAuctions,
-  completeWhisper,
   isSettable,
   MAX_CHANGES,
-  pruneGhosts,
   soldText,
   type ListingChange,
   type ListingChanges,
@@ -16,7 +14,7 @@ import {
   type WfmStatus,
 } from "../domain/trading";
 import type { CommandArgs, CommandName, CommandResult } from "./commands";
-import { emitEvent, type EventMap } from "./events";
+import { emitEvent } from "./events";
 import { invoke } from "./invoke";
 import { marketKeys, useWfmItems } from "./market";
 
@@ -59,49 +57,17 @@ export function useSession() {
   return useQuery({ queryKey: marketKeys.session, queryFn: () => invoke("wfm_get_session"), staleTime: 30_000, select: toSession });
 }
 
-/** Saves the current token again (it carries a fresh CSRF token), under `email`. */
-async function resaveToken(email: string) {
-  const token = await invoke("wfm_get_jwt").catch(() => null);
-  if (token) await invoke("wfm_save_credentials", { email, token }).catch(() => undefined);
-}
+/** The backend's session changed (wfm-session). */
+export const applySession = (queryClient: QueryClient, session: [string, string] | null) => queryClient.setQueryData(marketKeys.session, session);
 
-/**
- * Restores a session at app start: an existing backend session, else the
- * saved token. Optionally goes invisible (setting wfmInvisibleOnStart).
- */
-export async function restoreSession(queryClient: QueryClient, invisibleOnStart: boolean): Promise<void> {
-  const existing = await invoke("wfm_get_session").catch(() => null);
-  if (existing) {
-    queryClient.setQueryData(marketKeys.session, existing);
-    return;
-  }
-  const creds = await invoke("wfm_load_credentials").catch(() => null);
-  if (!creds) return;
-  try {
-    const session = await invoke("wfm_set_jwt", { jwt: creds[1] });
-    await resaveToken(creds[0]);
-    queryClient.setQueryData(marketKeys.session, session);
-    if (invisibleOnStart) {
-      await invoke("wfm_set_status", { status: "invisible" }).catch(() => undefined);
-      queryClient.setQueryData<[string, string]>(marketKeys.session, [session[0], "invisible"]);
-    }
-  } catch {
-    // Token expired: Trading shows the login form.
-  }
-}
-
+/** Logs in; the backend saves the session when asked and starts invisible. */
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ email, password, remember }: { email: string; password: string; remember: boolean }) => {
-      const user = await invoke("wfm_login", { email, password });
-      if (remember) await resaveToken(email);
-      // A fresh session starts invisible, so the user decides when to appear.
-      await invoke("wfm_set_status", { status: "invisible" }).catch(() => undefined);
-      return user;
-    },
-    onSuccess: (user) => {
-      queryClient.setQueryData<[string, string]>(marketKeys.session, [user, "invisible"]);
+    mutationFn: ({ email, password, remember }: { email: string; password: string; remember: boolean }) =>
+      invoke("wfm_login", { email, password, remember }),
+    onSuccess: (session) => {
+      applySession(queryClient, session);
     },
   });
 }
@@ -110,7 +76,7 @@ export function useLogout() {
   const queryClient = useQueryClient();
   return () => {
     void invoke("wfm_logout").catch(() => undefined);
-    queryClient.setQueryData(marketKeys.session, null);
+    applySession(queryClient, null);
     queryClient.removeQueries({ queryKey: tradingKeys.orders });
     queryClient.removeQueries({ queryKey: tradingKeys.auctions });
   };
@@ -124,40 +90,6 @@ export function useSetStatus() {
       queryClient.setQueryData<[string, string] | null>(marketKeys.session, (s) => (s ? [s[0], status] : s));
     },
   });
-}
-
-/**
- * Goes invisible on warframe.market when logged in (auto-invisible timer,
- * closing the app). Never throws; true when the status was set.
- */
-export async function goInvisible(queryClient: QueryClient): Promise<boolean> {
-  const session = queryClient.getQueryData<[string, string] | null>(marketKeys.session);
-  if (!session) return false;
-  const ok = await invoke("wfm_set_status", { status: "invisible" })
-    .then(() => true)
-    .catch(() => false);
-  if (ok) queryClient.setQueryData<[string, string]>(marketKeys.session, [session[0], "invisible"]);
-  return ok;
-}
-
-/**
- * The 2-minute poll: warframe.market sometimes drops you to offline; then
- * the status you chose is set again.
- */
-export async function syncStatus(queryClient: QueryClient): Promise<void> {
-  const session = queryClient.getQueryData<[string, string] | null>(marketKeys.session);
-  if (!session) return;
-  const fetched = await invoke("wfm_fetch_status").catch(() => null);
-  if (fetched === null) return;
-  const wanted = session[1];
-  if (fetched === "offline" && isSettable(wanted)) {
-    const ok = await invoke("wfm_set_status", { status: wanted })
-      .then(() => true)
-      .catch(() => false);
-    if (!ok) queryClient.setQueryData<[string, string]>(marketKeys.session, [session[0], "offline"]);
-    return;
-  }
-  queryClient.setQueryData<[string, string]>(marketKeys.session, [session[0], fetched]);
 }
 
 // ── Orders and auctions ─────────────────────────────────────────────────────
@@ -218,56 +150,49 @@ const pushed = <T>(key: readonly unknown[], empty: T) => ({ queryKey: key, query
 const NO_WHISPERS: Whisper[] = [];
 const NO_CHANGES: ListingChange[] = [];
 
-export const useWhispers = () => useQuery(pushed<Whisper[]>(tradingKeys.whispers, [])).data ?? NO_WHISPERS;
+/** The backend's trade whisper inbox; whispers-updated replaces it (applyWhispers). */
+export const useWhispers = () => useQuery({ queryKey: tradingKeys.whispers, queryFn: () => invoke("get_whispers") }).data ?? NO_WHISPERS;
 export const useListingChanges = () => useQuery(pushed<ListingChange[]>(tradingKeys.changes, [])).data ?? NO_CHANGES;
 export const useUnread = () => useQuery(pushed(tradingKeys.unread, 0)).data ?? 0;
 
-export function setWhispers(queryClient: QueryClient, update: (list: Whisper[]) => Whisper[]) {
-  queryClient.setQueryData<Whisper[]>(tradingKeys.whispers, (list) => update(list ?? []));
-}
+/** The backend's inbox changed (whispers-updated). */
+export const applyWhispers = (queryClient: QueryClient, list: Whisper[]) => queryClient.setQueryData(tradingKeys.whispers, list);
+
 export const markRead = (queryClient: QueryClient) => queryClient.setQueryData(tradingKeys.unread, 0);
 
-let whisperSeq = 0;
-
-export function addWhisper(queryClient: QueryClient, payload: EventMap["wfm-whisper"]) {
-  whisperSeq += 1;
-  setWhispers(queryClient, (list) => [...list, { ...payload, id: `w${String(whisperSeq)}` }]);
+/** A whisper arrived (wfm-whisper): the Trading tab counts it as new until it is read. */
+export function whisperArrived(queryClient: QueryClient) {
   queryClient.setQueryData<number>(tradingKeys.unread, (n) => (n ?? 0) + 1);
 }
 
 /**
- * A trade finished in game: the whisper it answers is completed and the
- * thank-you copied. The backend updates the sell orders and reports them
- * with wfm-listing-changes (applyListingChanges).
+ * A trade finished in game: the backend marked the whisper it answers, and
+ * the thank-you for it is copied. The backend updates the sell orders and
+ * reports them with wfm-listing-changes (applyListingChanges).
  */
-export function handleTradeCompleted(queryClient: QueryClient, trade: TradeCompleted, now = Date.now()) {
-  let whisper: Whisper | null = null;
-  setWhispers(queryClient, (list) => {
-    const done = completeWhisper(list, trade.withPlayer, now);
-    whisper = done?.whisper ?? null;
-    return done?.list ?? list;
-  });
-  const matched = whisper as Whisper | null;
-  if (matched?.item) void navigator.clipboard.writeText(soldText(matched.from, matched.item)).catch(() => undefined);
+export function handleTradeCompleted(trade: TradeCompleted) {
+  const whisper = trade.whisper;
+  if (whisper?.item) void navigator.clipboard.writeText(soldText(whisper.from, whisper.item)).catch(() => undefined);
 }
 
-/** Sell orders the backend changed after a sale: listed under Listings, and the first undo goes on the player's whisper. */
-export function applyListingChanges(queryClient: QueryClient, { withPlayer, changes }: ListingChanges) {
+/** Sell orders the backend changed after a sale, listed under Listings. */
+export function applyListingChanges(queryClient: QueryClient, { changes }: ListingChanges) {
   queryClient.setQueryData<ListingChange[]>(tradingKeys.changes, (list) => [...changes, ...(list ?? [])].slice(0, MAX_CHANGES));
-  const revert = changes.find((c) => c.revertInfo)?.revertInfo;
-  if (revert) {
-    setWhispers(queryClient, (list) => {
-      const player = withPlayer.toLowerCase();
-      const index = list.findLastIndex((w) => w.completedAt !== undefined && !w.revertInfo && w.from.toLowerCase() === player);
-      return index < 0 ? list : list.map((w, i) => (i === index ? { ...w, revertInfo: revert } : w));
-    });
-  }
   void queryClient.invalidateQueries({ queryKey: tradingKeys.orders });
 }
 
-export const pruneWhispers = (queryClient: QueryClient, now = Date.now()) => {
-  setWhispers(queryClient, (list) => pruneGhosts(list, now));
-};
+/** Runs an inbox command, then reads the inbox again in case its event was missed. */
+async function changeWhispers(queryClient: QueryClient, change: Promise<null>) {
+  await change;
+  await queryClient.invalidateQueries({ queryKey: tradingKeys.whispers });
+}
+
+export const dismissWhisper = (queryClient: QueryClient, id: number) => changeWhispers(queryClient, invoke("dismiss_whisper", { id }));
+export const dismissPlayerWhispers = (queryClient: QueryClient, player: string) =>
+  changeWhispers(queryClient, invoke("dismiss_player_whispers", { player }));
+export const clearWhispers = (queryClient: QueryClient) => changeWhispers(queryClient, invoke("clear_whispers"));
+/** The sale of whisper `id` was undone, so it has nothing left to undo. */
+export const clearWhisperRevert = (queryClient: QueryClient, id: number) => changeWhispers(queryClient, invoke("clear_whisper_revert", { id }));
 
 /** Undo an automatic listing update (writes to warframe.market). */
 export const revertListing = (revertInfo: RevertInfo) => invoke("wfm_revert_listing", { revertInfo });

@@ -1,4 +1,4 @@
-import type { RevertInfo, WfmAuction, WfmManagedOrder } from "../../domain/trading";
+import type { RevertInfo, WfmAuction, WfmManagedOrder, Whisper } from "../../domain/trading";
 import type { Fixture } from "./scenario";
 
 /**
@@ -61,12 +61,21 @@ const initialAuctions = (): WfmAuction[] => [
 let orders = initialOrders();
 let auctions = initialAuctions();
 let session: [string, string] | null = ["Tenno", "invisible"];
+/** The backend's whisper inbox; mock mode reads no game log, so tests fill it. */
+let whispers: Whisper[] = [];
 
 /** Tests start from the same account. */
 export function resetMockTrading(loggedIn = true) {
   orders = initialOrders();
   auctions = initialAuctions();
   session = loggedIn ? ["Tenno", "invisible"] : null;
+  whispers = [];
+}
+
+/** Puts the inbox in the state the backend would have; returns it for the whispers-updated event. */
+export function setMockWhispers(list: Whisper[]): Whisper[] {
+  whispers = list;
+  return whispers;
 }
 
 const patchOrder = (id: string, patch: Partial<WfmManagedOrder>) => {
@@ -75,18 +84,14 @@ const patchOrder = (id: string, patch: Partial<WfmManagedOrder>) => {
 
 export const tradingFixtures = {
   wfm_get_session: { default: () => session, empty: () => null } satisfies Fixture<[string, string] | null>,
-  wfm_load_credentials: { default: () => null } satisfies Fixture<[string, string] | null>,
-  wfm_set_jwt: { alwaysDefault: true, default: () => ["Tenno", "invisible"] } satisfies Fixture<[string, string], { jwt: string }>,
-  wfm_get_jwt: { alwaysDefault: true, default: () => '{"token":"mock"}' } satisfies Fixture<string | null>,
-  wfm_save_credentials: { alwaysDefault: true, default: () => null } satisfies Fixture<null, { email: string; token: string }>,
   wfm_login: {
     alwaysDefault: true,
     default: ({ password }) => {
       if (password === "wrong") throw new Error("Invalid email or password");
       session = ["Tenno", "invisible"];
-      return "Tenno";
+      return session;
     },
-  } satisfies Fixture<string, { email: string; password: string }>,
+  } satisfies Fixture<[string, string], { email: string; password: string; remember: boolean }>,
   wfm_logout: {
     alwaysDefault: true,
     default: () => {
@@ -94,7 +99,6 @@ export const tradingFixtures = {
       return null;
     },
   } satisfies Fixture<null>,
-  wfm_fetch_status: { alwaysDefault: true, default: () => session?.[1] ?? "offline" } satisfies Fixture<string>,
   wfm_set_status: {
     alwaysDefault: true,
     default: ({ status }) => {
@@ -117,6 +121,35 @@ export const tradingFixtures = {
       return null;
     },
   } satisfies Fixture<null, { orderId: string }>,
+  get_whispers: { default: () => whispers, empty: () => [] } satisfies Fixture<Whisper[]>,
+  dismiss_whisper: {
+    alwaysDefault: true,
+    default: ({ id }) => {
+      whispers = whispers.filter((w) => w.id !== id);
+      return null;
+    },
+  } satisfies Fixture<null, { id: number }>,
+  dismiss_player_whispers: {
+    alwaysDefault: true,
+    default: ({ player }) => {
+      whispers = whispers.filter((w) => w.from.toLowerCase() !== player.toLowerCase());
+      return null;
+    },
+  } satisfies Fixture<null, { player: string }>,
+  clear_whispers: {
+    alwaysDefault: true,
+    default: () => {
+      whispers = [];
+      return null;
+    },
+  } satisfies Fixture<null>,
+  clear_whisper_revert: {
+    alwaysDefault: true,
+    default: ({ id }) => {
+      whispers = whispers.map((w) => (w.id === id ? { ...w, revertInfo: null } : w));
+      return null;
+    },
+  } satisfies Fixture<null, { id: number }>,
   wfm_revert_listing: {
     alwaysDefault: true,
     default: ({ revertInfo: r }) => {

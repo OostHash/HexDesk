@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { RollStat } from "../domain/rivens";
+import type { RollStat, RollStatInfo } from "../domain/rivens";
 import type { CommandArgs } from "./commands";
 import { invoke } from "./invoke";
 import { invokeWfm, tradingKeys } from "./trading";
 
 export const rivenKeys = {
   weapons: ["rivens", "weapons"] as const,
+  rollStats: ["rivens", "roll-stats"] as const,
   analysis: (weapon: string, positives: readonly string[], negatives: readonly string[]) =>
     ["rivens", "analysis", weapon, positives, negatives] as const,
   saved: ["rivens", "saved"] as const,
@@ -26,6 +27,13 @@ export function useRivenWeapons() {
   });
   return { ...query, reload };
 }
+
+/** Every stat the analyzer offers for a roll. */
+export function useRollStats(): readonly RollStatInfo[] {
+  return useQuery({ queryKey: rivenKeys.rollStats, queryFn: () => invoke("get_riven_roll_stats"), staleTime: Infinity }).data ?? NO_ROLL_STATS;
+}
+
+const NO_ROLL_STATS: readonly RollStatInfo[] = [];
 
 /** Analysis of the chosen stats; null without a weapon or stats. */
 export function useRivenAnalysis(weapon: string, positives: readonly string[], negatives: readonly string[]) {
