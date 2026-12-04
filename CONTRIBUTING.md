@@ -102,16 +102,34 @@ Rules about the player's account and the game data live in a backend domain
 crate, are tested there and leave a trace in the log. The frontend shows what
 the backend worked out.
 
-- **Backend:** ownership, what a recipe still needs, set completion, mastery
-  and collection progress, prices and ducat values, relic values, counts that
-  the player's data decides, and anything that triggers a notification.
-- **Frontend:** filtering, searching and sorting on the fields the backend
-  sends, labels, formatting of numbers and times, layout and saved filter
+- **Backend facts:** ownership, what a recipe still needs, set completion,
+  mastery and collection progress, prices and ducat values, relic values,
+  counts that the player's data decides, game rules such as reset times and
+  cycles, and anything that triggers a notification. The backend parses the
+  source data, reconciles full and partial scans and sends typed facts
+  through Tauri commands and events.
+- **Backend runtime:** the application in `src/backend` owns credentials and
+  sessions, requests with side effects, and work that follows the app
+  lifecycle rather than a window, such as going invisible on start, on quit
+  or after a timeout. Tokens stay in the backend; the frontend never receives
+  or sends them.
+- **Frontend:** filtering, searching, sorting and paging on the fields the
+  backend sends, labels, formatting of numbers and times, countdowns to an
+  instant the backend sent, layout, draft values in forms, and saved filter
   presets.
 - A rule that more than one screen or overlay needs is written once, in the
   backend, and every screen reads its result.
-- When a filter needs a fact about the account (owned, complete, mastered),
-  the backend sends that fact as a field; the frontend only compares it.
+- When a filter or label needs a fact about the account (owned, complete,
+  mastered), the backend sends that fact as a field; the frontend only
+  compares or shows it.
+- A total about the account, such as owned items or completed parts in a
+  tier, comes from the backend. A count of the rows the current search,
+  filter or page shows is the frontend's.
+- The backend validates submitted values, such as prices and riven stats,
+  and decides how they are read. The frontend shows the result and may check
+  a draft early to give feedback while typing.
+- A rule that stays in the frontend on purpose says why in a comment next to
+  it.
 
 ## Planning
 

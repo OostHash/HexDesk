@@ -24,8 +24,9 @@ const RARITY_COLOR: Readonly<Record<string, DomainColor>> = {
 /** Domain colour of a mod or arcane rarity; null for an unknown rarity. */
 export const rarityColor = (rarity: string | null | undefined): DomainColor | null => (rarity ? (RARITY_COLOR[rarity] ?? null) : null);
 
-export function MasteryBadge({ rank }: { rank: number }) {
-  if (rank >= 30) {
+/** Mastered, the rank reached, or nothing for an item that is not levelled. */
+export function MasteryBadge({ rank, mastered }: { rank: number; mastered: boolean }) {
+  if (mastered) {
     return (
       <Badge tone="domain" style={domainTone("mastery")} icon={Star}>
         Mastered

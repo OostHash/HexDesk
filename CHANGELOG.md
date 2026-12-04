@@ -75,6 +75,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Items with a rank cap above 30, such as Kuva and Tenet weapons, are no
+  longer shown as Mastered in Inventory at rank 30. The card and its badge
+  now show Mastered only once the item reaches its own cap.
 - Blueprints, Credits, Endo and Platinum show their icon again. An icon that
   is only a white square or empty in one source is taken from the next one,
   and items without any icon show their first letter.
