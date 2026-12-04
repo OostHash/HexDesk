@@ -72,6 +72,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - In the Riven Analyzer, the score bar of each stat combination takes the
   colour of its verdict, so a combination with a harmful negative no longer
   shows green.
+- HexDesk itself keeps your warframe.market session: it logs you back in
+  at start, sets your status again when warframe.market drops you to
+  offline, and goes invisible after the set minutes or when you quit, also
+  while the main window is hidden in the tray. Your sign-in token no longer
+  passes through the app window.
 
 ### Fixed
 

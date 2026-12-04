@@ -57,6 +57,9 @@ pub const TESTING_NOTICE: &str = "testing-notice";
 pub const OCR_MODEL_PROGRESS: &str = "ocr-model-progress";
 pub const PLAYER_NAME: &str = "player-name";
 
+/// The warframe.market session changed; the payload is the player and status,
+/// or null when logged out.
+pub const WFM_SESSION: &str = "wfm-session";
 /// A trade whisper arrived; the payload is the whisper.
 pub const WFM_WHISPER: &str = "wfm-whisper";
 /// The trade whisper inbox changed; the payload is every whisper.

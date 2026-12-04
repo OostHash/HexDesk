@@ -112,18 +112,9 @@ export interface CommandMap {
     result: unknown;
   };
   wfm_refresh_token: { args: undefined; result: null };
-  /** Saved [email, token] for auto-login, or null. */
-  wfm_load_credentials: { args: undefined; result: [string, string] | null };
-  /** Restores a session from a saved token; returns [username, status]. */
-  wfm_set_jwt: { args: { jwt: string }; result: [string, string] };
-  /** Current token as JSON (includes the CSRF token), to save it again. */
-  wfm_get_jwt: { args: undefined; result: string | null };
-  wfm_save_credentials: { args: { email: string; token: string }; result: null };
-  /** Returns the username. */
-  wfm_login: { args: { email: string; password: string }; result: string };
+  /** Logs in and starts invisible; `remember` saves the session in the backend. Returns [username, status]. */
+  wfm_login: { args: { email: string; password: string; remember: boolean }; result: [string, string] };
   wfm_logout: { args: undefined; result: null };
-  /** "online" | "ingame" | "invisible" | "offline" as warframe.market sees it. */
-  wfm_fetch_status: { args: undefined; result: string };
   wfm_set_status: { args: { status: "online" | "ingame" | "invisible" }; result: null };
   wfm_get_orders: { args: undefined; result: WfmManagedOrder[] };
   wfm_update_order: { args: { orderId: string; platinum: number; quantity: number; visible: boolean }; result: unknown };

@@ -102,28 +102,11 @@ it("keeps the blob capture status in the cache", async () => {
   expect(client.getQueryData(appKeys.blob)).toEqual({ stage: "done", detail: "12 unique" });
 });
 
-it("goes invisible on warframe.market before quitting when the setting asks for it", async () => {
+it("quits through the backend, which goes invisible on warframe.market when the setting asks for it", async () => {
   const { client, calls } = setup({ settings: { wfmInvisibleOnClose: true, closeAction: "quit" }, session: ["tenno", "online"] });
   await mount(client);
-  // Wait until settings and session are loaded, then close.
   await vi.waitFor(() => {
-    expect(client.getQueryData(["market", "session"])).toEqual(["tenno", "online"]);
     expect(client.getQueryData(["settings"])).toEqual({ wfmInvisibleOnClose: true, closeAction: "quit" });
-  });
-  await vi.waitFor(async () => {
-    await emit("tauri://close-requested");
-    expect(calls.some((c) => c.cmd === "force_quit")).toBe(true);
-  });
-  const order = calls.map((c) => c.cmd).filter((cmd) => cmd === "wfm_set_status" || cmd === "force_quit");
-  expect(order[0]).toBe("wfm_set_status");
-  expect(calls.find((c) => c.cmd === "wfm_set_status")?.args).toEqual({ status: "invisible" });
-});
-
-it("quits without touching warframe.market when the setting is off", async () => {
-  const { client, calls } = setup({ settings: { closeAction: "quit" }, session: ["tenno", "online"] });
-  await mount(client);
-  await vi.waitFor(() => {
-    expect(client.getQueryData(["settings"])).toEqual({ closeAction: "quit" });
   });
   await vi.waitFor(async () => {
     await emit("tauri://close-requested");

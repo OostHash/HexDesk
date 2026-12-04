@@ -1,12 +1,13 @@
 //! The market capability: shared state, the stored price store and the
 //! warframe.market client, with the item list in `items`, bulk prices in
 //! `bulk`, the live price queue in `queue`, the top-items scan in `top` and
-//! the sell-order updates after a sale in `sales` and the trade whispers in
-//! `whispers`.
+//! the sell-order updates after a sale in `sales`, the trade whispers in
+//! `whispers` and the session and status in `presence`.
 
 pub(crate) mod bulk;
 pub(crate) mod client;
 pub(crate) mod items;
+pub(crate) mod presence;
 pub(crate) mod queue;
 pub(crate) mod sales;
 pub(crate) mod top;
@@ -45,6 +46,8 @@ pub(crate) struct Market {
     pub auction_ids_path: PathBuf,
     /// The trade whispers of this run.
     pub whispers: whispers::Whispers,
+    /// The timers of the warframe.market session.
+    pub presence: presence::Presence,
 }
 
 impl Market {
@@ -68,6 +71,7 @@ impl Market {
             auction_ids: Mutex::new(auction_ids),
             auction_ids_path,
             whispers: whispers::Whispers::default(),
+            presence: presence::Presence::default(),
         }
     }
 

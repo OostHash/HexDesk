@@ -57,49 +57,17 @@ export function useSession() {
   return useQuery({ queryKey: marketKeys.session, queryFn: () => invoke("wfm_get_session"), staleTime: 30_000, select: toSession });
 }
 
-/** Saves the current token again (it carries a fresh CSRF token), under `email`. */
-async function resaveToken(email: string) {
-  const token = await invoke("wfm_get_jwt").catch(() => null);
-  if (token) await invoke("wfm_save_credentials", { email, token }).catch(() => undefined);
-}
+/** The backend's session changed (wfm-session). */
+export const applySession = (queryClient: QueryClient, session: [string, string] | null) => queryClient.setQueryData(marketKeys.session, session);
 
-/**
- * Restores a session at app start: an existing backend session, else the
- * saved token. Optionally goes invisible (setting wfmInvisibleOnStart).
- */
-export async function restoreSession(queryClient: QueryClient, invisibleOnStart: boolean): Promise<void> {
-  const existing = await invoke("wfm_get_session").catch(() => null);
-  if (existing) {
-    queryClient.setQueryData(marketKeys.session, existing);
-    return;
-  }
-  const creds = await invoke("wfm_load_credentials").catch(() => null);
-  if (!creds) return;
-  try {
-    const session = await invoke("wfm_set_jwt", { jwt: creds[1] });
-    await resaveToken(creds[0]);
-    queryClient.setQueryData(marketKeys.session, session);
-    if (invisibleOnStart) {
-      await invoke("wfm_set_status", { status: "invisible" }).catch(() => undefined);
-      queryClient.setQueryData<[string, string]>(marketKeys.session, [session[0], "invisible"]);
-    }
-  } catch {
-    // Token expired: Trading shows the login form.
-  }
-}
-
+/** Logs in; the backend saves the session when asked and starts invisible. */
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ email, password, remember }: { email: string; password: string; remember: boolean }) => {
-      const user = await invoke("wfm_login", { email, password });
-      if (remember) await resaveToken(email);
-      // A fresh session starts invisible, so the user decides when to appear.
-      await invoke("wfm_set_status", { status: "invisible" }).catch(() => undefined);
-      return user;
-    },
-    onSuccess: (user) => {
-      queryClient.setQueryData<[string, string]>(marketKeys.session, [user, "invisible"]);
+    mutationFn: ({ email, password, remember }: { email: string; password: string; remember: boolean }) =>
+      invoke("wfm_login", { email, password, remember }),
+    onSuccess: (session) => {
+      applySession(queryClient, session);
     },
   });
 }
@@ -108,7 +76,7 @@ export function useLogout() {
   const queryClient = useQueryClient();
   return () => {
     void invoke("wfm_logout").catch(() => undefined);
-    queryClient.setQueryData(marketKeys.session, null);
+    applySession(queryClient, null);
     queryClient.removeQueries({ queryKey: tradingKeys.orders });
     queryClient.removeQueries({ queryKey: tradingKeys.auctions });
   };
@@ -122,40 +90,6 @@ export function useSetStatus() {
       queryClient.setQueryData<[string, string] | null>(marketKeys.session, (s) => (s ? [s[0], status] : s));
     },
   });
-}
-
-/**
- * Goes invisible on warframe.market when logged in (auto-invisible timer,
- * closing the app). Never throws; true when the status was set.
- */
-export async function goInvisible(queryClient: QueryClient): Promise<boolean> {
-  const session = queryClient.getQueryData<[string, string] | null>(marketKeys.session);
-  if (!session) return false;
-  const ok = await invoke("wfm_set_status", { status: "invisible" })
-    .then(() => true)
-    .catch(() => false);
-  if (ok) queryClient.setQueryData<[string, string]>(marketKeys.session, [session[0], "invisible"]);
-  return ok;
-}
-
-/**
- * The 2-minute poll: warframe.market sometimes drops you to offline; then
- * the status you chose is set again.
- */
-export async function syncStatus(queryClient: QueryClient): Promise<void> {
-  const session = queryClient.getQueryData<[string, string] | null>(marketKeys.session);
-  if (!session) return;
-  const fetched = await invoke("wfm_fetch_status").catch(() => null);
-  if (fetched === null) return;
-  const wanted = session[1];
-  if (fetched === "offline" && isSettable(wanted)) {
-    const ok = await invoke("wfm_set_status", { status: wanted })
-      .then(() => true)
-      .catch(() => false);
-    if (!ok) queryClient.setQueryData<[string, string]>(marketKeys.session, [session[0], "offline"]);
-    return;
-  }
-  queryClient.setQueryData<[string, string]>(marketKeys.session, [session[0], fetched]);
 }
 
 // ── Orders and auctions ─────────────────────────────────────────────────────

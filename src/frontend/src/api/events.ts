@@ -72,6 +72,8 @@ export interface EventMap {
   /** A queued price lookup failed; no price comes for it. */
   "wfm-price-skipped": { url_name: string };
   /** A warframe.market trade whisper from the game log. */
+  /** The warframe.market session changed: [username, status], or null when logged out. */
+  "wfm-session": [string, string] | null;
   /** A trade whisper arrived. */
   "wfm-whisper": Whisper;
   /** The backend's trade whisper inbox changed: every whisper, oldest first. */

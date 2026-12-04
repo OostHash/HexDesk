@@ -126,7 +126,7 @@ impl Wfm {
     }
 
     /// Overwrite the in-memory status so `identity()` reflects a status change.
-    fn set_cached_status(&self, status: String) {
+    pub(crate) fn set_cached_status(&self, status: String) {
         if let Some(s) = self
             .session
             .lock()

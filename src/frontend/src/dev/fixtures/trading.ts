@@ -84,18 +84,14 @@ const patchOrder = (id: string, patch: Partial<WfmManagedOrder>) => {
 
 export const tradingFixtures = {
   wfm_get_session: { default: () => session, empty: () => null } satisfies Fixture<[string, string] | null>,
-  wfm_load_credentials: { default: () => null } satisfies Fixture<[string, string] | null>,
-  wfm_set_jwt: { alwaysDefault: true, default: () => ["Tenno", "invisible"] } satisfies Fixture<[string, string], { jwt: string }>,
-  wfm_get_jwt: { alwaysDefault: true, default: () => '{"token":"mock"}' } satisfies Fixture<string | null>,
-  wfm_save_credentials: { alwaysDefault: true, default: () => null } satisfies Fixture<null, { email: string; token: string }>,
   wfm_login: {
     alwaysDefault: true,
     default: ({ password }) => {
       if (password === "wrong") throw new Error("Invalid email or password");
       session = ["Tenno", "invisible"];
-      return "Tenno";
+      return session;
     },
-  } satisfies Fixture<string, { email: string; password: string }>,
+  } satisfies Fixture<[string, string], { email: string; password: string; remember: boolean }>,
   wfm_logout: {
     alwaysDefault: true,
     default: () => {
@@ -103,7 +99,6 @@ export const tradingFixtures = {
       return null;
     },
   } satisfies Fixture<null>,
-  wfm_fetch_status: { alwaysDefault: true, default: () => session?.[1] ?? "offline" } satisfies Fixture<string>,
   wfm_set_status: {
     alwaysDefault: true,
     default: ({ status }) => {

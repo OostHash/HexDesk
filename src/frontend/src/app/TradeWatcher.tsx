@@ -1,37 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { isTauri } from "../api/env";
 import { onEvent } from "../api/events";
-import { useSettings } from "../api/settings";
-import { applyListingChanges, applyWhispers, handleTradeCompleted, restoreSession, syncStatus, whisperArrived } from "../api/trading";
+import { applyListingChanges, applySession, applyWhispers, handleTradeCompleted, whisperArrived } from "../api/trading";
 import { toast } from "../primitives/overlay";
 
-const STATUS_POLL_MS = 2 * 60_000;
-
 /**
- * warframe.market in the background (main window only). Screens unmount in
- * this app, so whispers, finished trades, the session restore at start and
- * the status poll live here, not in the Trading tab.
+ * warframe.market events for the main window. Screens unmount in this app,
+ * so the session, whispers and finished trades are followed here, not in
+ * the Trading tab. The backend restores the session and keeps the status.
  */
 export function TradeWatcher() {
   const queryClient = useQueryClient();
-  const { data: settings, isSuccess: settingsLoaded } = useSettings();
-  const restored = useRef(false);
-
-  useEffect(() => {
-    if (!settingsLoaded || restored.current) return;
-    restored.current = true;
-    void restoreSession(queryClient, settings.wfmInvisibleOnStart === true);
-  }, [queryClient, settings, settingsLoaded]);
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      void syncStatus(queryClient);
-    }, STATUS_POLL_MS);
-    return () => {
-      window.clearInterval(id);
-    };
-  }, [queryClient]);
 
   useEffect(() => {
     if (!isTauri()) return;
@@ -43,6 +23,11 @@ export function TradeWatcher() {
         else unlisteners.push(unlisten);
       });
     };
+    keep(
+      onEvent("wfm-session", (session) => {
+        applySession(queryClient, session);
+      }),
+    );
     keep(
       onEvent("wfm-whisper", () => {
         whisperArrived(queryClient);
