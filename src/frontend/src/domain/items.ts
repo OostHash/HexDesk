@@ -3,6 +3,7 @@
  * and the rules for showing them on a card.
  */
 
+import type { ModInfo } from "./inventory";
 import type { RelicSource } from "./relics";
 
 /** Card facts of one mod or arcane (get_card_meta). */
@@ -352,78 +353,7 @@ export const MOD_GROUPS: readonly ModGroup[] = [
   { id: "arcane-other", label: "Other", section: "arcanes" },
 ];
 
-const MOD_TYPE_GROUP: Readonly<Record<string, string>> = {
-  "Warframe Mod": "mod-warframe",
-  "Primary Mod": "mod-primary",
-  "Shotgun Mod": "mod-primary",
-  "Secondary Mod": "mod-secondary",
-  "Melee Mod": "mod-melee",
-  "Stance Mod": "mod-stance",
-  "Companion Mod": "mod-companion",
-  "Archwing Mod": "mod-archwing",
-  "Arch-Gun Mod": "mod-archgun",
-  "Arch-Melee Mod": "mod-archmelee",
-  "Necramech Mod": "mod-necramech",
-  "Parazon Mod": "mod-parazon",
-  "K-Drive Mod": "mod-kdrive",
-  "Plexus Mod": "mod-railjack",
-  "Railjack Mod": "mod-railjack",
-  "Warframe Arcane": "arcane-warframe",
-  "Primary Arcane": "arcane-weapon",
-  "Secondary Arcane": "arcane-weapon",
-  "Melee Arcane": "arcane-weapon",
-  "Shotgun Arcane": "arcane-weapon",
-  "Bow Arcane": "arcane-weapon",
-  "Zaw Arcane": "arcane-weapon",
-  "Kitgun Arcane": "arcane-weapon",
-  "Operator Arcane": "arcane-operator",
-  "Amp Arcane": "arcane-operator",
-};
-
-/** A catalogue item as the navigator sees it. */
-type GroupItem = { category: string; unique_name: string };
-
-/** Auras are warframe mods in WFCD; the game keeps them under this path. */
-const isAura = (uniqueName: string) => uniqueName.includes("/Upgrades/Mods/Aura/");
-
-/** Mods that fit an exilus slot. WFCD calls that "utility"; its own exilus flag covers warframe mods only. */
-export const isExilusMod = (meta: CardMeta | undefined) => meta !== undefined && (meta.utility || meta.exilus);
-
-/** The navigator entry of a mod or arcane's type; an unknown type is "Other" of its kind. */
-export function modGroup(item: GroupItem, meta: CardMeta | undefined): string {
-  if (isRiven(item.unique_name)) return "mod-riven";
-  if (isAura(item.unique_name)) return "mod-aura";
-  const group = meta ? MOD_TYPE_GROUP[meta.type_name] : undefined;
-  if (group) return group;
-  return item.category === "Arcanes" ? "arcane-other" : "mod-other";
-}
-
-/** Every navigator entry an item is in: "all", its kind, its type, and Exilus where it fits. */
-export function modGroups(item: GroupItem, meta: CardMeta | undefined): string[] {
-  const groups = ["all", item.category === "Arcanes" ? "arcanes" : "mods", modGroup(item, meta)];
-  if (item.category === "Mods" && isExilusMod(meta)) groups.push("mod-exilus");
-  return groups;
-}
-
-/** Whether an item belongs in a navigator entry. */
-export function inModGroup(groupId: string, item: GroupItem, meta: CardMeta | undefined): boolean {
-  return modGroups(item, meta).includes(groupId);
-}
-
-/** Riven mods: the game keeps every riven type under this path. */
-export const isRiven = (uniqueName: string): boolean => uniqueName.includes("/Upgrades/Mods/Randomized/");
-
-/**
- * The name a mod card shows. The catalogue names a veiled riven and an
- * unveiled one of the same type alike; veiled ones sit under ".../Randomized/Raw...".
- */
-export function modDisplayName(item: { name: string; unique_name: string }): string {
-  return item.unique_name.includes("/Upgrades/Mods/Randomized/Raw") ? `${item.name} (Veiled)` : item.name;
-}
-
-/** Owned, and no copy at the max rank yet. Unknown without the max rank. */
-export function isIncomplete(byRank: Readonly<Record<string, number>> | undefined, maxRank: number | undefined): boolean {
-  if (maxRank === undefined || maxRank === 0) return false;
-  const ranks = Object.entries(byRank ?? {}).filter(([, n]) => n > 0);
-  return ranks.length > 0 && !ranks.some(([r]) => Number(r) >= maxRank);
+/** The name a mod card shows. The catalogue names a veiled riven and an unveiled one of the same type alike. */
+export function modDisplayName(item: { name: string; mod_info?: ModInfo | undefined }): string {
+  return item.mod_info?.veiled_riven === true ? `${item.name} (Veiled)` : item.name;
 }

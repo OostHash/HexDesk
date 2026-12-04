@@ -2,7 +2,7 @@ import { CheckCheck, Lock, RefreshCw, SearchX } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl } from "../../api/catalog";
 import { useFilterPresets } from "../../api/presets";
-import { useDropData } from "../../api/relics";
+import { useDropData, useDropRates } from "../../api/relics";
 import {
   DEFAULT_RELIC_FILTERS,
   ERAS,
@@ -11,7 +11,8 @@ import {
   matchesTerms,
   REFINEMENTS,
   REFINEMENT_LABEL,
-  relicComplete,
+  relicDone,
+  type RelicValue,
   relicPresetCodec,
   splitSearchTerms,
   type RelicDrop,
@@ -60,9 +61,9 @@ function FilterGroup({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-type Props = { prices: ReadonlyMap<string, number> };
+type Props = { values: ReadonlyMap<string, RelicValue> };
 
-export function RelicsTab({ prices }: Props) {
+export function RelicsTab({ values }: Props) {
   const drops = useDropData();
   const baseUrl = useImageBaseUrl();
   const [filters, setFilters] = useState<RelicFilters>(DEFAULT_RELIC_FILTERS);
@@ -83,7 +84,7 @@ export function RelicsTab({ prices }: Props) {
     setPage(0);
   };
 
-  const ctx = useMemo(() => ({ prices }), [prices]);
+  const ctx = useMemo(() => ({ values }), [values]);
   const visible = useMemo(() => filterRelics(drops.data ?? [], filters, ctx), [drops.data, filters, ctx]);
   const ownedCount = useMemo(() => (drops.data ?? []).filter((d) => d.owned.total > 0).length, [drops.data]);
   const highlight = highlightTerms(splitSearchTerms(filters.search));
@@ -92,7 +93,8 @@ export function RelicsTab({ prices }: Props) {
   const current = Math.min(page, Math.max(0, pageCount - 1));
   const scroller = useScrollTopOn(current);
   const paged = visible.slice(current * pageSize, (current + 1) * pageSize);
-  const shared: RelicCardShared = { baseUrl, ignoreFormaKuva: filters.ignoreFormaKuva, highlight };
+  const rates = useDropRates();
+  const shared: RelicCardShared = { baseUrl, ignoreFormaKuva: filters.ignoreFormaKuva, rates, highlight };
 
   const columns = useMemo<Array<TableColumn<RelicDrop>>>(
     () => [
@@ -127,7 +129,7 @@ export function RelicsTab({ prices }: Props) {
         header: "Status",
         width: "md",
         cell: (d) =>
-          relicComplete(d, filters.ignoreFormaKuva) ? (
+          relicDone(d, filters.ignoreFormaKuva) ? (
             <Badge tone="domain" style={domainTone("ducat")} icon={CheckCheck}>
               All obtained
             </Badge>

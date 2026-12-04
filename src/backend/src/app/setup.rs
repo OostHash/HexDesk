@@ -12,6 +12,7 @@ use crate::{commands, runtime, windows::tray};
 
 /// Called once from Tauri's setup hook.
 pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    crate::app::clock::app_started();
     let settings = Arc::clone(&app.state::<AppState>().settings);
     logging::init(settings.snapshot().log_retention_days());
     settings.on_change(|changes, written| {
@@ -22,6 +23,7 @@ pub(crate) fn run(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>
         }
     });
     commands::diagnostics::forward_entries_to(app.handle().clone());
+    runtime::fissure_alerts::start(app.handle());
     single_instance::listen(app.handle());
     hexdesk_diag::diagnostics::remove_old_debug_files(&paths::cache_dir(), &std::env::temp_dir());
     runtime::images::remove_old_cache(&paths::cache_dir());

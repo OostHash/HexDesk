@@ -1,8 +1,6 @@
 //! Thin adapters for the Riven database and the saved riven rolls.
 
-use std::collections::HashMap;
-
-use hexdesk_rivens::RivenAnalysis;
+use hexdesk_rivens::{RivenAnalysis, VerdictLevel};
 use tauri::State;
 
 use crate::app::state::AppState;
@@ -44,12 +42,25 @@ pub(crate) fn save_riven_roll(
     Ok(id)
 }
 
+/// A saved roll with the level of its verdict.
+#[derive(serde::Serialize)]
+pub(crate) struct SavedRoll {
+    #[serde(flatten)]
+    riven: hexdesk_persist::SavedRiven,
+    level: VerdictLevel,
+}
+
 #[tauri::command]
-pub(crate) fn get_saved_riven_rolls(
-    state: State<'_, AppState>,
-) -> Result<Vec<hexdesk_persist::SavedRiven>, String> {
+pub(crate) fn get_saved_riven_rolls(state: State<'_, AppState>) -> Result<Vec<SavedRoll>, String> {
     let database = state.database.lock().map_err(|e| e.to_string())?;
-    database.saved_rivens().map_err(|e| e.to_string())
+    let rolls = database.saved_rivens().map_err(|e| e.to_string())?;
+    Ok(rolls
+        .into_iter()
+        .map(|riven| SavedRoll {
+            level: VerdictLevel::from_text(&riven.verdict),
+            riven,
+        })
+        .collect())
 }
 
 #[tauri::command]
@@ -98,11 +109,4 @@ pub(crate) fn analyze_riven(
     negatives: Vec<String>,
 ) -> Option<RivenAnalysis> {
     crate::runtime::rivens::analyze(&weapon, &positives, &negatives)
-}
-
-/// Returns a map of weapon unique_name → riven disposition (omegaAttenuation).
-/// Data comes from All.json (fetched during item load) — no extra HTTP request.
-#[tauri::command]
-pub(crate) fn get_weapon_dispositions(state: State<AppState>) -> HashMap<String, f32> {
-    state.catalogue.current().weapon_dispositions.clone()
 }

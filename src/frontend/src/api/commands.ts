@@ -1,18 +1,20 @@
 import type { InvokeArgs } from "@tauri-apps/api/core";
-import type { SyndicateStore, WeaponItem } from "../domain/completionist";
-import type { FoundryItem, RecipeComponent } from "../domain/foundry";
+import type { SyndicateStore } from "../domain/completionist";
+import type { FoundryItem, Progress, Recipe } from "../domain/foundry";
 import type { CacheStatuses } from "../domain/cache";
 import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
-import type { ChangeEntry, ItemSummary } from "../domain/inventory";
+import type { ChangeEntry, InventoryCounts, ItemSummary, ModGroupCounts, RecentChange } from "../domain/inventory";
 import type { CardMeta, ItemView } from "../domain/items";
-import type { MarketEntry, PrimeSet, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
-import type { CatalogItem, RelicDrop, RelicSource } from "../domain/relics";
-import type { BackendCard } from "../domain/relicReward";
-import type { SnapshotPoint, TopItem, TrackedItem, Trade } from "../domain/statistics";
-import type { OwnedRiven, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
+import type { MarketEntry, PrimeSet, SetCounts, SetValue, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
+import type { SellFromTable } from "../domain/inventory";
+import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
+import type { BackendCard, OverlayPriority, RewardPick } from "../domain/relicReward";
+import type { WatchedFissure } from "../domain/fissures";
+import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domain/statistics";
+import type { OwnedRivens, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
 import type { OcrModelStatus } from "../domain/settings";
-import type { WfmAuction, WfmManagedOrder } from "../domain/trading";
+import type { RevertInfo, WfmAuction, WfmManagedOrder } from "../domain/trading";
 import type { WorldState } from "../domain/worldstate.types";
 
 type CommandSpec = { args: InvokeArgs | undefined; result: unknown };
@@ -24,6 +26,8 @@ type CommandSpec = { args: InvokeArgs | undefined; result: unknown };
  */
 export interface CommandMap {
   fetch_worldstate: { args: undefined; result: WorldState };
+  /** Active fissures the saved watches match, Lith first. */
+  get_watched_fissures: { args: undefined; result: WatchedFissure[] };
   /** Whole settings file as JSON text; "" when there is none yet. */
   load_settings: { args: undefined; result: string };
   /** Merges the given top-level keys into the settings file; emits settings-updated. */
@@ -41,7 +45,6 @@ export interface CommandMap {
   /** Cached companion-API inventory; only consumedSuits (Helminth) is used so far. */
   get_syndicate_stores: { args: undefined; result: SyndicateStore[] };
   get_research_lab_stores: { args: undefined; result: SyndicateStore[] };
-  get_weapon_catalog: { args: undefined; result: WeaponItem[] };
   /** Base URL of the local image server, e.g. "http://127.0.0.1:51234". */
   get_img_cache_dir: { args: undefined; result: string };
   get_all_items: { args: undefined; result: CatalogItem[] };
@@ -50,10 +53,26 @@ export interface CommandMap {
   /** Details of one mod or arcane; null for other items. */
   get_item_view: { args: { uniqueName: string }; result: ItemView };
   get_item_summaries: { args: undefined; result: ItemSummary[] };
+  /** The Items tab's list, with only the first of an unowned display name. */
+  get_listed_items: { args: undefined; result: ItemSummary[] };
+  /** Owned and total listed items per category, and the ranks owned mods have. */
+  get_inventory_counts: { args: undefined; result: InventoryCounts };
+  /** Owned and total items per Mods & Arcanes navigator entry; the Rivens entry comes from get_rivens. */
+  get_mod_group_counts: { args: undefined; result: ModGroupCounts };
   get_relic_sources: { args: { uniqueNames: string[] }; result: Record<string, RelicSource[]> };
   /** Raw drop tables JSON; force re-downloads. */
   get_relics: { args: undefined; result: RelicDrop[] };
+  /** What running every relic is worth, by the Intact relic's unique name. */
+  get_relic_values: { args: undefined; result: Record<string, RelicValue> };
+  /** The chance of each reward rarity per refinement. */
+  get_drop_rates: { args: undefined; result: DropRates };
   get_prime_sets: { args: undefined; result: PrimeSet[] };
+  /** Prime sets per navigator entry, and the ducats in owned parts. */
+  get_set_counts: { args: undefined; result: SetCounts };
+  /** What every prime set fetches, by set name. */
+  get_set_values: { args: undefined; result: Record<string, SetValue> };
+  /** The sell-from prices with defaults filled in, and the range a price may take. */
+  get_sell_from: { args: undefined; result: SellFromTable };
   get_market_items: { args: undefined; result: Record<string, MarketEntry> };
   fetch_wfm_items: { args: undefined; result: Array<{ id: string; item_name: string; url_name: string }> };
   /** url_name to cached platinum price (null when unknown). */
@@ -61,15 +80,23 @@ export interface CommandMap {
   /** Daily platinum prices by lowercase item name. */
   get_item_prices: { args: undefined; result: Record<string, number> };
   get_change_log: { args: { limit: number }; result: ChangeEntry[] };
+  /** Items that changed within the "Changed recently" window, by uniqueName. */
+  get_recent_changes: { args: undefined; result: Record<string, RecentChange> };
   get_item_list_status: { args: undefined; result: { count: number; recipe_count: number } };
   /** Catalogue items that have a recipe. */
   get_craftable_items: { args: undefined; result: FoundryItem[] };
-  /** Recipe per uniqueName; [] when unknown. */
-  get_recipes_bulk: { args: { uniqueNames: string[] }; result: Record<string, RecipeComponent[]> };
+  /** Collected and total craftable items per category, and "All". */
+  get_foundry_progress: { args: undefined; result: Record<string, Progress> };
+  /** The items the Foundry jobs (their unique names) are building. */
+  get_building_items: { args: { jobs: string[] }; result: string[] };
+  /** Recipe per uniqueName; no components when unknown. */
+  get_recipes_bulk: { args: { uniqueNames: string[] }; result: Record<string, Recipe> };
   /** Component uniqueName to the relics (uniqueNames) that drop it. */
   /** Starts the backend price queue (idempotent). */
   start_wfm_queue: { args: undefined; result: null };
   /** Queues price lookups; results arrive as wfm-price-update events. */
+  /** Queues the prices of every prime set and part, owned sets first; returns the slugs that wait for a price. */
+  wfm_queue_set_prices: { args: undefined; result: string[] };
   wfm_queue_prices: { args: { urlNames: string[] }; result: null };
   wfm_queue_price_priority: { args: { urlName: string }; result: null };
   /** [username, status] when logged in to warframe.market. */
@@ -100,6 +127,8 @@ export interface CommandMap {
   wfm_update_order: { args: { orderId: string; platinum: number; quantity: number; visible: boolean }; result: unknown };
   wfm_delete_order: { args: { orderId: string }; result: null };
   /** Closes (part of) an order as sold, so warframe.market records the sale. */
+  /** Undoes an automatic change to a sell order after a sale. */
+  wfm_revert_listing: { args: { revertInfo: RevertInfo }; result: null };
   wfm_close_order: { args: { orderId: string; quantity: number }; result: unknown };
   wfm_get_my_riven_auctions: { args: undefined; result: { payload?: { auctions?: WfmAuction[] } } };
   wfm_set_auction_visible: { args: { auctionId: string; visible: boolean }; result: null };
@@ -121,9 +150,8 @@ export interface CommandMap {
   delete_saved_riven_roll: { args: { id: string }; result: null };
   rename_saved_riven_roll: { args: { id: string; label: string }; result: null };
   /** Rivens from the inventory blob. */
-  get_rivens: { args: undefined; result: OwnedRiven[] };
-  /** Weapon uniqueName → riven disposition (omega). */
-  get_weapon_dispositions: { args: undefined; result: Record<string, number> };
+  /** The rivens the player owns, with their stats and how warframe.market lists them. */
+  get_rivens: { args: undefined; result: OwnedRivens };
   /** Posts a riven auction or direct sale on warframe.market. */
   wfm_create_riven_auction: {
     args: {
@@ -145,14 +173,15 @@ export interface CommandMap {
     };
     result: unknown;
   };
-  get_trades: { args: undefined; result: Trade[] };
+  /** The trade report of the last `days` days; days null = all. */
+  get_trade_report: { args: { days: number | null }; result: TradeReport };
+  /** A tracked item's daily quantities with their figures; days null = all. */
+  get_snapshot_report: { args: { uniqueName: string; days: number | null }; result: SnapshotReport };
   /** Most traded warframe.market items of the last 7 days (can take minutes the first time). */
   get_wfm_top_items: { args: undefined; result: TopItem[] };
   get_tracked_items: { args: undefined; result: TrackedItem[] };
   add_tracked_item: { args: { uniqueName: string; displayName: string }; result: null };
   remove_tracked_item: { args: { uniqueName: string }; result: null };
-  /** Daily quantity snapshots; days null = all. */
-  get_item_snapshots: { args: { uniqueName: string; days: number | null }; result: SnapshotPoint[] };
   /** OS regional format, e.g. "nl-NL" (WebView2 may report another language). */
   get_system_locale: { args: undefined; result: string };
   /** Writes one trade to the trade log (Statistics). */
@@ -217,6 +246,8 @@ export interface CommandMap {
   get_items_by_paths: { args: { paths: string[] }; result: CatalogItem[] };
   /** Relic Reward cards with set parts and what the player owns of them. */
   get_reward_cards: { args: { paths: string[] }; result: BackendCard[] };
+  /** The card to pick and each card's set platinum, at the prices (by item name) the overlay has. */
+  get_reward_pick: { args: { paths: string[]; prices: Record<string, number>; priority: OverlayPriority }; result: RewardPick };
   /** Cached warframe.market price by item name, or null. */
   get_item_price: { args: { itemName: string }; result: number | null };
   /** Foundry jobs the scanner saw. */

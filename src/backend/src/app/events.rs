@@ -36,6 +36,8 @@ pub const WORLDSTATE_UPDATED: &str = "worldstate-updated";
 pub const RIVEN_DB_UPDATED: &str = "riven-db-updated";
 pub const BULK_PRICES_UPDATED: &str = "bulk-prices-updated";
 pub const TRADE_COMPLETED: &str = "trade-completed";
+/// The trade log changed.
+pub const TRADES_UPDATED: &str = "trades-updated";
 
 pub const BLOB_STATUS: &str = "blob-status";
 /// One new log entry for the activity console (main window only).
@@ -56,6 +58,10 @@ pub const OCR_MODEL_PROGRESS: &str = "ocr-model-progress";
 pub const PLAYER_NAME: &str = "player-name";
 
 pub const WFM_WHISPER: &str = "wfm-whisper";
+/// Sell orders changed after a sale.
+pub const WFM_LISTING_CHANGES: &str = "wfm-listing-changes";
+/// Sell orders could not be updated after a sale; the payload says why.
+pub const WFM_LISTING_FAILED: &str = "wfm-listing-failed";
 pub const WFM_PRICE_UPDATE: &str = "wfm-price-update";
 /// A queued price lookup failed; carries its slug (`url_name`).
 pub const WFM_PRICE_SKIPPED: &str = "wfm-price-skipped";

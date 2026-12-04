@@ -22,16 +22,11 @@ const meso = relic("Meso N1");
 const lith = relic("Lith S1");
 
 describe("ranking", () => {
-  it("takes the top three for the priority", () => {
+  it("takes the relics the backend recommends for the priority", () => {
     expect(topRelics(PREVIEW_PICK, "unowned").map((r) => r.base_name)).toEqual(["Axi R4", "Meso N1", "Lith S1"]);
     expect(topRelics(PREVIEW_PICK, "ducat").map((r) => r.base_name)).toEqual(["Meso N1", "Axi R4", "Lith S1"]);
     expect(topRelics(PREVIEW_PICK, "platinum").map((r) => r.base_name)).toEqual(["Axi R4", "Lith S1", "Meso N1"]);
-    expect(topRelics({ era: "AXI", relics: [] }, "unowned")).toEqual([]);
-  });
-
-  it("does not recommend relics the complete list did not confirm", () => {
-    const pick = { ...PREVIEW_PICK, relics: PREVIEW_PICK.relics.map((r) => (r.base_name === "Meso N1" ? { ...r, on_screen: false } : r)) };
-    expect(topRelics(pick, "ducat").map((r) => r.base_name)).toEqual(["Axi R4", "Lith S1"]);
+    expect(topRelics({ era: "AXI", relics: [], top: { unowned: [], ducat: [], platinum: [] } }, "unowned")).toEqual([]);
   });
   it("labels the score", () => {
     expect(scoreHeadline(axi, "unowned")).toEqual({ value: "38%", caption: "chance of something new" });
@@ -44,7 +39,7 @@ describe("shown rewards", () => {
   it("lists all rewards Gold first", () => {
     expect(shownRewards(axi, "all", "unowned").map((r) => r.rarity)).toEqual(["Gold", "Silver", "Silver", "Bronze", "Bronze", "Bronze"]);
   });
-  it("shows the best one for platinum and ducats, and every unowned one by drop chance", () => {
+  it("shows the rewards the backend picked for the priority", () => {
     expect(shownRewards(axi, "best", "platinum").map((r) => r.name)).toEqual(["Rhino Prime Blueprint"]);
     expect(shownRewards(meso, "best", "ducat").map((r) => r.name)).toEqual(["Nyx Prime Neuroptics Blueprint"]);
     expect(shownRewards(axi, "best", "unowned").map((r) => r.name)).toEqual([

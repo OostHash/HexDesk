@@ -1,54 +1,66 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_MOD_FILTERS, type ModFilters } from "../../src/domain/market.ts";
-import { ownRivenCards, rivenGroupCount, rivenRows, veiledCounts, visibleRivens, type RivenEntry } from "../../src/domain/rivenCards.ts";
+import { ownRivenCards, rivenRows, visibleRivens, type RivenCatalogItem, type RivenEntry } from "../../src/domain/rivenCards.ts";
 import type { CatalogItem } from "../../src/domain/relics.ts";
-import type { OwnedRiven } from "../../src/domain/rivens.ts";
+import type { OwnedRivens, RivenView } from "../../src/domain/rivens.ts";
 
 const BASE = "/Lotus/Upgrades/Mods/Randomized/";
 
-const riven = (patch: Partial<OwnedRiven>): OwnedRiven => ({
+/** An owned riven as get_rivens gives it. */
+const riven = (patch: Partial<RivenView>): RivenView => ({
   item_id: "",
   item_type: `${BASE}LotusRifleRandomModRare`,
+  stage: "unlocked",
+  category: "Rifle",
+  name: "Rifle Riven Mod",
+  weapon: null,
+  weapon_slug: null,
   mod_name: "",
-  riven_state: "unlocked",
-  compat: null,
-  challenge_type: null,
-  challenge_complication: null,
-  lvl_req: null,
   polarity: null,
-  buffs: [],
-  curses: [],
-  mod_rank: 0,
-  count: 1,
+  wfm_polarity: "madurai",
+  lvl_req: null,
+  rank: 0,
   rerolls: 0,
+  count: 1,
+  disposition: 1,
+  challenge: null,
+  stats: [],
+  attributes: [],
+  unmapped: 0,
+  veiled_slug: null,
   ...patch,
 });
 
-const OWNED: OwnedRiven[] = [
-  riven({ item_id: "a", compat: "/Weapons/Soma", mod_name: "acri-visitis", polarity: "AP_ATTACK", mod_rank: 8, rerolls: 14 }),
-  riven({ item_id: "b", item_type: `${BASE}LotusPistolRandomModRare`, compat: "/Weapons/Unknown", mod_name: "crita-tis", mod_rank: 3 }),
-  riven({ item_id: "c", item_type: `${BASE}LotusMeleeRandomModRare`, riven_state: "revealed" }),
-  riven({ item_type: `${BASE}RawShotgunRandomMod`, riven_state: "unrevealed", count: 2 }),
-  riven({ item_type: `${BASE}RawShotgunRandomMod`, riven_state: "unrevealed", count: 1 }),
-];
+const OWNED: OwnedRivens = {
+  rivens: [
+    riven({ item_id: "a", name: "Soma Acri-visitis", polarity: "Madurai", rank: 8, rerolls: 14 }),
+    riven({ item_id: "b", item_type: `${BASE}LotusPistolRandomModRare`, category: "Pistol", name: "Unknown Crita-tis", rank: 3 }),
+    riven({ item_id: "c", item_type: `${BASE}LotusMeleeRandomModRare`, category: "Melee", name: "Melee Riven Mod", stage: "revealed" }),
+    riven({ item_type: `${BASE}RawShotgunRandomMod`, category: "Shotgun", name: "Shotgun Riven Mod", stage: "unrevealed", count: 3 }),
+  ],
+  veiled: { [`${BASE}RawShotgunRandomMod`]: 3 },
+  counts: { owned: 4, total: 5 },
+};
 
-const CATALOG: CatalogItem[] = [
-  { unique_name: `${BASE}LotusRifleRandomModRare`, name: "Rifle Riven Mod", category: "Mods" },
-  { unique_name: `${BASE}RawRifleRandomMod`, name: "Rifle Riven Mod", category: "Mods" },
-  { unique_name: `${BASE}RawShotgunRandomMod`, name: "Shotgun Riven Mod", category: "Mods" },
+/** The mod info the backend gives a riven type. */
+const rivenInfo = (veiled_riven: boolean) => ({ groups: ["all", "mods", "mod-riven"], exilus: false, incomplete: false, veiled_riven });
+
+const CATALOG: RivenCatalogItem[] = [
+  { unique_name: `${BASE}LotusRifleRandomModRare`, name: "Rifle Riven Mod", category: "Mods", mod_info: rivenInfo(false) },
+  { unique_name: `${BASE}RawRifleRandomMod`, name: "Rifle Riven Mod", category: "Mods", mod_info: rivenInfo(true) },
+  { unique_name: `${BASE}RawShotgunRandomMod`, name: "Shotgun Riven Mod", category: "Mods", mod_info: rivenInfo(true) },
   { unique_name: "/Mods/Serration", name: "Serration", category: "Mods" },
 ];
 
-const names = new Map([["/Weapons/Soma", "Soma"]]);
-const cards = ownRivenCards(OWNED, names);
-const veiled = veiledCounts(OWNED);
+const cards = ownRivenCards(OWNED);
+const veiled = new Map(Object.entries(OWNED.veiled));
 const ctx = { meta: {}, price: (i: CatalogItem) => (i.unique_name.endsWith("RawRifleRandomMod") ? 30 : 0) };
 const f = (patch: Partial<ModFilters>): ModFilters => ({ ...DEFAULT_MOD_FILTERS, group: "mod-riven", ...patch });
 const label = (e: RivenEntry) => (e.kind === "riven" ? e.riven.name : `${e.item.name} (Veiled) ×${String(e.count)}`);
 const shown = (patch: Partial<ModFilters>) => visibleRivens(CATALOG, cards, veiled, f(patch), ctx).map(label);
 
 describe("riven cards", () => {
-  it("names unlocked rivens as the game does and revealed ones by type", () => {
+  it("takes the backend's names and leaves out unrevealed rivens", () => {
     expect(cards.map((c) => c.name)).toEqual(["Soma Acri-visitis", "Unknown Crita-tis", "Melee Riven Mod"]);
     expect(cards[0]?.subline).toBe("Rifle riven · Madurai");
     expect(cards[2]?.subline).toBe("Melee riven");
@@ -62,10 +74,6 @@ describe("riven cards", () => {
     expect(cards[2] && rivenRows(cards[2])).toEqual([{ label: "State", value: "Challenge to complete" }]);
   });
 
-  it("counts veiled rivens per type", () => {
-    expect(veiled.get(`${BASE}RawShotgunRandomMod`)).toBe(3);
-  });
-
   it("lists your rivens and the veiled placeholders, not the unveiled placeholders", () => {
     expect(shown({ sort: "az" })).toEqual([
       "Melee Riven Mod",
@@ -74,7 +82,6 @@ describe("riven cards", () => {
       "Soma Acri-visitis",
       "Unknown Crita-tis",
     ]);
-    expect(rivenGroupCount(visibleRivens(CATALOG, cards, veiled, f({}), ctx))).toEqual({ owned: 4, total: 5 });
   });
 
   it("applies owned, incomplete, rank, polarity and search", () => {

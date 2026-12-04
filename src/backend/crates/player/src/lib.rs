@@ -16,12 +16,16 @@ mod changes;
 pub mod ee_log;
 pub mod inventory;
 mod observed;
+pub mod reward_pick;
 pub mod scan;
 pub mod sets;
 pub mod state;
 
 pub use catalogue::{Catalogue, Item, RecipeLine};
-pub use changes::{mod_rank_changes, quantity_changes, InventoryChange};
+pub use changes::{
+    mod_rank_changes, quantity_changes, recent_changes, InventoryChange, LoggedChange,
+    RecentChange, RecentWindow,
+};
 pub use inventory::{Count, Evidence, Inventory, Source};
 pub use observed::{apply_blob_inventory, crafting_jobs, CraftingJob, ObservedState};
 pub use scan::{SavedScan, SavedSection, ScanOutcome, ScanState, SectionOutcome, EMPTY_AFTER};

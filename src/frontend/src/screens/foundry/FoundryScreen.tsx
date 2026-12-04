@@ -1,18 +1,10 @@
 import { RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSyndicateStores } from "../../api/catalog";
-import { useCraftableItems } from "../../api/foundry";
+import { useFoundryProgress } from "../../api/foundry";
 import { useQuantities } from "../../api/inventory";
-import { storeProgress, SYNDICATE_GROUPS, syndicateGroup, type SyndicateGroup } from "../../domain/completionist";
-import {
-  categoryProgress,
-  DEFAULT_FOUNDRY_FILTERS,
-  FOUNDRY_CATEGORIES,
-  patchFilters,
-  percent,
-  type FoundryFilters,
-  type Progress,
-} from "../../domain/foundry";
+import { SYNDICATE_GROUPS, syndicateGroup, type SyndicateGroup } from "../../domain/completionist";
+import { DEFAULT_FOUNDRY_FILTERS, FOUNDRY_CATEGORIES, patchFilters, percent, type FoundryFilters, type Progress } from "../../domain/foundry";
 import { Button } from "../../primitives/actions";
 import { Alert } from "../../primitives/display";
 import { SidebarItem } from "../../primitives/navigation";
@@ -34,18 +26,16 @@ export function FoundryScreen() {
   const [filters, setFilters] = useState<FoundryFilters>(DEFAULT_FOUNDRY_FILTERS);
   const [openId, setOpenId] = useState<string | null>(null);
   const { isError, refetch } = useQuantities();
-  const craftable = useCraftableItems();
   const stores = useSyndicateStores();
 
-  const equipment = useMemo(() => categoryProgress(craftable.data ?? []), [craftable.data]);
+  const equipment = useFoundryProgress();
   const groups = useMemo(() => {
     const out: Partial<Record<SyndicateGroup, Progress>> = {};
     for (const s of stores.data ?? []) {
       const g = syndicateGroup(s.name);
-      const p = storeProgress(s);
       const acc = (out[g] ??= { done: 0, total: 0 });
-      acc.done += p.complete;
-      acc.total += p.total;
+      acc.done += s.complete;
+      acc.total += s.total;
     }
     return out;
   }, [stores.data]);

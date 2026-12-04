@@ -8,6 +8,20 @@ use crate::types::{RecipeComponent, RelicReward, WfcdItem};
 /// Refinements in the order they end a relic's display name, Intact first.
 const REFINEMENTS: [&str; 4] = ["Intact", "Exceptional", "Flawless", "Radiant"];
 
+/// The chance of one reward of `rarity` at a refinement (0 Intact to 3
+/// Radiant), as the game rolls relic rewards. The rarity is "Common",
+/// "Uncommon" or "Rare", or the game's "Bronze", "Silver" or "Gold"; any
+/// other rarity or refinement has no chance.
+pub fn drop_rate(rarity: &str, refinement: usize) -> f64 {
+    let rates: [f64; 4] = match rarity {
+        "Common" | "Bronze" => [0.2533, 0.2333, 0.2, 0.1667],
+        "Uncommon" | "Silver" => [0.11, 0.13, 0.17, 0.2],
+        "Rare" | "Gold" => [0.02, 0.04, 0.06, 0.1],
+        _ => return 0.0,
+    };
+    rates.get(refinement).copied().unwrap_or(0.0)
+}
+
 /// One relic with its unique names per refinement and its rewards.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]

@@ -1,30 +1,33 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyBuildingFilter,
   applyReadyFilter,
-  componentStatus,
   DEFAULT_FOUNDRY_FILTERS,
   defaultExpanded,
   filterItems,
   foundryPresetCodec,
   foundrySortFrom,
   foundryWikiUrl,
-  isBuilding,
-  isMastered,
-  isReady,
-  mergeComponents,
   pageSizeFrom,
   parseShard,
   patchFilters,
   recipeTree,
-  shoppingList,
   sortItems,
   statusOf,
   withStatus,
   type FoundryItem,
+  type Recipe,
   type RecipeComponent,
+  type RecipeTreeStatus,
 } from "../../src/domain/foundry.ts";
 
-const part = (unique_name: string, count = 1, components: RecipeComponent[] = [], result_count = 1): RecipeComponent => ({
+const part = (
+  unique_name: string,
+  count = 1,
+  components: RecipeComponent[] = [],
+  result_count = 1,
+  status: RecipeTreeStatus = "missing",
+): RecipeComponent => ({
   unique_name,
   name: unique_name.slice(1),
   count,
@@ -32,6 +35,8 @@ const part = (unique_name: string, count = 1, components: RecipeComponent[] = []
   owned: 0,
   relics: [],
   owned_relics: [],
+  status,
+  part: "none",
   components,
 });
 
@@ -51,29 +56,38 @@ const craftable = (o: Partial<FoundryItem> & Pick<FoundryItem, "unique_name" | "
   subsumed: false,
   copies: null,
   market_slug: null,
+  prime: o.name.includes("Prime") || o.vaulted != null,
+  tradeable: false,
+  mastered: false,
+  collected: false,
+  converted_from: null,
+  forma_or_kuva: false,
   ...o,
 });
 
+/** The cap and collection facts the backend works out (`hexdesk-data`). */
+const LEVELABLE = new Set(["Warframes", "Primary", "Secondary", "Melee", "Companions", "Archwing", "Operator Weapons"]);
+const facts = (item: FoundryItem, owned: number, mastery: number) => {
+  const cap = item.max_level_cap != null && item.max_level_cap > 0 ? item.max_level_cap : LEVELABLE.has(item.category) ? 30 : null;
+  const mastered = cap !== null && mastery >= cap;
+  return { mastered, collected: item.masterable === true ? mastered : owned > 0 };
+};
+
 /** The items with what `o` owns of them. */
 const owning = (list: readonly FoundryItem[], o: Own): FoundryItem[] =>
-  list.map((i) => ({ ...i, owned: usable(o, i.unique_name), mastery: o.mastery[i.unique_name] ?? 0, subsumed: o.subsumed.has(i.unique_name) }));
-
-/** The recipe with what `o` owns of every part. */
-const withOwned = (recipe: readonly RecipeComponent[], o: Own): RecipeComponent[] =>
-  recipe.map((c) => ({ ...c, owned: usable(o, c.unique_name), components: withOwned(c.components, o) }));
+  list.map((i) => {
+    const owned = usable(o, i.unique_name);
+    const mastery = o.mastery[i.unique_name] ?? 0;
+    return { ...i, owned, mastery, subsumed: o.subsumed.has(i.unique_name), ...facts(i, owned, mastery) };
+  });
 
 const items: FoundryItem[] = [
   craftable({ unique_name: "/ash", name: "Ash Prime", category: "Warframes", vaulted: true, masterable: true }),
   craftable({ unique_name: "/braton", name: "Braton", category: "Primary", masterable: true }),
-  craftable({ unique_name: "/forma", name: "Forma", category: "Miscellaneous", masterable: false }),
+  craftable({ unique_name: "/forma", name: "Forma", category: "Miscellaneous", masterable: false, forma_or_kuva: true }),
   craftable({ unique_name: "/bramma", name: "Kuva Bramma", category: "Primary", masterable: true, max_level_cap: 40 }),
   craftable({ unique_name: "/rhino", name: "Rhino", category: "Warframes", masterable: true }),
 ];
-const item = (i: number): FoundryItem => {
-  const found = items[i];
-  if (!found) throw new Error(`no item ${String(i)}`);
-  return found;
-};
 const f = (patch: Partial<typeof DEFAULT_FOUNDRY_FILTERS>) => ({ ...DEFAULT_FOUNDRY_FILTERS, ...patch });
 const names = (list: FoundryItem[]) => list.map((i) => i.name);
 
@@ -99,7 +113,7 @@ describe("foundry filters", () => {
     expect(names(filterItems(owning(items, o), f({ filterUnowned: true, ignoreFormaKuva: true })))).not.toContain("Forma");
   });
 
-  it("uses the level cap for mastery and skips non-masterable items", () => {
+  it("filters on the backend's mastered flag and skips non-masterable items", () => {
     expect(names(filterItems(owning(items, o), f({ filterMastered: true })))).toEqual(["Braton"]);
     expect(names(filterItems(owning(items, o), f({ filterUnmastered: true })))).toEqual(["Ash Prime", "Kuva Bramma", "Rhino"]);
     expect(names(filterItems(owning(items, o), f({ filterLvlCap: true })))).toEqual(["Kuva Bramma"]);
@@ -154,90 +168,35 @@ describe("foundry sorting", () => {
 });
 
 describe("recipes", () => {
-  const recipe = [part("/bp"), part("/barrel"), part("/barrel"), part("/stock", 2, [part("/stockbp"), part("/ferrite", 100)])];
+  const recipe: Recipe = { components: [], ready: true, shopping: [], tracked: [], tracked_status: "ready" };
 
-  it("merges duplicate components", () => {
-    expect(mergeComponents(recipe).find((c) => c.unique_name === "/barrel")?.count).toBe(2);
+  it("applies the Ready filter with the backend's ready flag", () => {
+    const recipes = new Map([["/braton", recipe]]);
+    expect(names(applyReadyFilter(items, f({ filterReady: true }), recipes))).toEqual(["Braton"]);
+    expect(names(applyReadyFilter(items, f({ filterReady: true }), new Map([["/braton", { ...recipe, ready: false }]])))).toEqual([]);
   });
 
-  it("is ready only when every part is there and the item is not owned", () => {
-    const ready = (o: Own) => {
-      const [braton] = owning([item(1)], o);
-      return braton ? isReady(braton, withOwned(recipe, o)) : false;
-    };
-    expect(ready(own({ "/bp": 1, "/barrel": 2, "/stock": 2 }))).toBe(true);
-    expect(ready(own({ "/bp": 1, "/barrel": 1, "/stock": 2 }))).toBe(false);
-    expect(ready(own({ "/braton": 1, "/bp": 1, "/barrel": 2, "/stock": 2 }))).toBe(false);
-    expect(isReady(item(1), [])).toBe(false);
-  });
-
-  it("applies the Ready filter with the given recipes", () => {
-    const o = own({ "/bp": 1, "/barrel": 2, "/stock": 2 });
-    const recipes = new Map([["/braton", withOwned(recipe, o)]]);
-    expect(names(applyReadyFilter(owning(items, o), f({ filterReady: true }), recipes))).toEqual(["Braton"]);
-  });
-
-  it("knows part, blueprint and missing components", () => {
-    const stock = (o: Own) => {
-      const found = mergeComponents(withOwned(recipe, o))[2];
-      if (!found) throw new Error("no stock");
-      return found;
-    };
-    expect(componentStatus(stock(own({ "/stock": 2 })))).toBe("part");
-    expect(componentStatus(stock(own({ "/stockbp": 1 })))).toBe("blueprint");
-    expect(componentStatus(stock(own({})))).toBe("none");
-  });
-
-  it("builds a tree with all four statuses and opens short nodes", () => {
-    const tree = recipeTree(withOwned(recipe, own({ "/bp": 1, "/barrel": 1, "/stockbp": 1, "/ferrite": 100 })));
+  it("builds tree nodes with the backend's statuses and opens short nodes", () => {
+    const tree = recipeTree([
+      part("/bp", 1, [], 1, "owned"),
+      part("/barrel", 2, [], 1, "partial"),
+      part("/stock", 2, [part("/stockbp", 1, [], 1, "owned"), part("/ferrite", 100, [], 1, "owned")], 1, "craftable"),
+    ]);
     expect(tree.map((n) => n.status)).toEqual(["owned", "partial", "craftable"]);
-    expect(recipeTree([part("/x", 1, [part("/y")])])[0]?.status).toBe("missing");
     expect(defaultExpanded(tree)).toEqual(["//stock"]);
   });
 
-  it("lists everything short across the tree, with result counts", () => {
-    const deep = [part("/plate", 3, [part("/alloy", 10)], 2)];
-    expect(shoppingList(withOwned(deep, own({ "/alloy": 5 })))).toEqual([
-      { unique_name: "/alloy", name: "alloy", needed: 20, owned: 5 },
-      { unique_name: "/plate", name: "plate", needed: 3, owned: 0 },
-    ]);
-  });
-
-  it("matches a building job on the item or its blueprint, wherever the recipe lists the blueprint", () => {
-    // Job paths and component order as the game and the catalogue report them.
-    const wyrm = craftable({
-      unique_name: "/Lotus/Types/Sentinels/SentinelPowersuits/WyrmPowerSuit",
-      name: "Wyrm",
-      category: "Sentinels",
-      masterable: true,
-    });
-    const wyrmRecipe = [
-      part("/Lotus/Types/Items/MiscItems/AlloyPlate", 150),
-      part("/Lotus/Types/Recipes/SentinelRecipes/WyrmSentinelBlueprint"),
-      part("/Lotus/Types/Items/MiscItems/Circuits", 100),
-    ];
-    expect(isBuilding(wyrm, wyrmRecipe, [{ unique_name: "/Lotus/Types/Recipes/SentinelRecipes/WyrmSentinelBlueprint" }])).toBe(true);
-    expect(isBuilding(wyrm, undefined, [{ unique_name: wyrm.unique_name }])).toBe(true);
-    expect(isBuilding(wyrm, wyrmRecipe, [{ unique_name: "/Lotus/Types/Recipes/SentinelRecipes/ShadeSentinelBlueprint" }])).toBe(false);
-    // A component part built on its own is not the warframe being built.
-    const narin = [part("/Lotus/Types/Recipes/WarframeRecipes/NarinBlueprint"), part("/Lotus/Types/Recipes/WarframeRecipes/NarinHelmetComponent")];
-    const narinItem = craftable({ unique_name: "/Lotus/Powersuits/Narin/Narin", name: "Narin", category: "Warframes", masterable: true });
-    expect(isBuilding(narinItem, narin, [{ unique_name: "/Lotus/Types/Recipes/WarframeRecipes/NarinHelmetComponent" }])).toBe(false);
-    expect(isBuilding(narinItem, narin, [{ unique_name: "/Lotus/Types/Recipes/WarframeRecipes/NarinBlueprint" }])).toBe(true);
-    // Dojo blueprints live outside the Recipes folder.
-    const mios = craftable({ unique_name: "/Lotus/Weapons/Infested/Melee/Swords/Mios/Mios", name: "Mios", category: "Melee", masterable: true });
-    const miosRecipe = [part("/Lotus/Weapons/ClanTech/Bio/MiosBlueprint"), part("/Lotus/Types/Items/MiscItems/Forma")];
-    expect(isBuilding(mios, miosRecipe, [{ unique_name: "/Lotus/Weapons/ClanTech/Bio/MiosBlueprint" }])).toBe(true);
+  it("filters on the items the backend says a job is building", () => {
+    const wyrm = craftable({ unique_name: "/wyrm", name: "Wyrm", category: "Sentinels" });
+    const narin = craftable({ unique_name: "/narin", name: "Narin", category: "Warframes" });
+    const building = new Set(["/wyrm"]);
+    const on = { ...DEFAULT_FOUNDRY_FILTERS, filterBuilding: true };
+    expect(applyBuildingFilter([wyrm, narin], on, building).map((i) => i.name)).toEqual(["Wyrm"]);
+    expect(applyBuildingFilter([wyrm, narin], DEFAULT_FOUNDRY_FILTERS, building)).toHaveLength(2);
   });
 });
 
 describe("mastery, shards, wiki and presets", () => {
-  it("defaults the cap to 30 for levelable items", () => {
-    expect(isMastered({ ...item(1), mastery: 30 })).toBe(true);
-    expect(isMastered({ ...item(3), mastery: 30 })).toBe(false);
-    expect(isMastered({ ...item(2), mastery: 30 })).toBe(false);
-  });
-
   it("decodes shard colours from names and numbers", () => {
     expect(parseShard({ upgrade_type: "/X/ArchonCrystalUpgradeWarframeAbilityStrength", color: "ACC_RED" })).toEqual({
       type: "Crimson",

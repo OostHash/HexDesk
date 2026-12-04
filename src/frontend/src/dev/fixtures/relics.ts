@@ -12,9 +12,9 @@ const PRIMES = ["Ash", "Braton", "Burston", "Ember", "Frost", "Galatine", "Loki"
 const PARTS = ["Blueprint", "Barrel", "Receiver", "Stock", "Systems Blueprint"] as const;
 
 /** A reward as the catalogue resolves it; the backend adds what is owned (see index.ts). */
-export type RawReward = Omit<DropReward, "owned" | "parentComplete">;
+export type RawReward = Omit<DropReward, "owned" | "parentComplete" | "completeIgnoringFormaKuva">;
 /** A relic as the catalogue lists it; the backend adds what is owned (see index.ts). */
-export type RawRelic = Omit<RelicDrop, "rewards" | "owned"> & { rewards: RawReward[] };
+export type RawRelic = Omit<RelicDrop, "rewards" | "owned" | "complete" | "completeIgnoringFormaKuva"> & { rewards: RawReward[] };
 
 const relics: RawRelic[] = [];
 const items: CatalogItem[] = [];

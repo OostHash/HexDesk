@@ -35,13 +35,8 @@ export const REFINEMENT_LABEL: Readonly<Record<Refinement, string>> = {
   radiant: "Radiant",
 };
 
-/** Chance per reward of a rarity, per refinement. */
-export const DROP_RATES: Readonly<Record<Refinement, Readonly<Record<Rarity, number>>>> = {
-  intact: { Common: 0.2533, Uncommon: 0.11, Rare: 0.02 },
-  exceptional: { Common: 0.2333, Uncommon: 0.13, Rare: 0.04 },
-  flawless: { Common: 0.2, Uncommon: 0.17, Rare: 0.06 },
-  radiant: { Common: 0.1667, Uncommon: 0.2, Rare: 0.1 },
-};
+/** Chance per reward of a rarity, per refinement (get_drop_rates). */
+export type DropRates = Readonly<Record<Refinement, Readonly<Record<Rarity, number>>>>;
 
 export const ERAS = ["Lith", "Meso", "Neo", "Axi", "Requiem"] as const;
 
@@ -60,6 +55,8 @@ export type DropReward = {
   owned: boolean;
   /** The prime it is a part of is owned or mastered. */
   parentComplete: boolean;
+  /** The prime is done, or the reward is Forma or Kuva. */
+  completeIgnoringFormaKuva: boolean;
 };
 
 /** One relic from get_relics, rewards sorted Common → Rare. */
@@ -75,6 +72,10 @@ export type RelicDrop = {
   rewards: DropReward[];
   /** Relics owned per refinement. */
   owned: RelicOwned;
+  /** Every reward is owned or its prime is done. */
+  complete: boolean;
+  /** The same, with Forma and Kuva counted as done. */
+  completeIgnoringFormaKuva: boolean;
 };
 
 /** Relics owned per refinement, and in all. */
@@ -82,7 +83,7 @@ export type RelicOwned = Record<Refinement, number> & { total: number };
 
 // ── Ownership ───────────────────────────────────────────────────────────────
 
-/** One relic that drops an item, with how many of that relic you own. */
+/** One relic that drops an item, with how many of that relic you own (get_relic_sources). */
 export type RelicSource = {
   relic: RelicDrop;
   /** The item's rarity in this relic. */
@@ -92,49 +93,12 @@ export type RelicSource = {
   vaulted: boolean | null;
 };
 
-/**
- * Every relic that drops the item `uniqueName`: relics you own first, then
- * unvaulted before vaulted, then by name.
- */
-export function relicSources(uniqueName: string, drops: readonly RelicDrop[]): RelicSource[] {
-  const sources: RelicSource[] = [];
-  for (const relic of drops) {
-    const reward = relic.rewards.find((r) => r.uniqueName === uniqueName);
-    if (!reward) continue;
-    sources.push({ relic, rarity: reward.rarity, owned: relic.owned, vaulted: relic.vaulted });
-  }
-  return sources.sort(
-    (a, b) =>
-      Number(b.owned.total > 0) - Number(a.owned.total > 0) ||
-      Number(a.vaulted === true) - Number(b.vaulted === true) ||
-      a.relic.fullName.localeCompare(b.relic.fullName),
-  );
-}
+/** Whether a reward counts as done: its prime is done, or with `ignoreFormaKuva` it is Forma or Kuva. */
+export const rewardDone = (reward: DropReward, ignoreFormaKuva: boolean) =>
+  ignoreFormaKuva ? reward.completeIgnoringFormaKuva : reward.parentComplete;
 
-export const isFormaOrKuva = (name: string) => name.includes("Forma") || name === "Kuva";
-
-export type RewardState = { owned: boolean; complete: boolean };
-
-/**
- * owned: the item (or, for a blueprint, what it crafts) is in the inventory.
- * complete: the parent prime item is owned or mastered (rank 30); Forma and
- * Kuva count as complete when ignoreFormaKuva is set.
- */
-export function rewardState(reward: DropReward, ignoreFormaKuva: boolean): RewardState {
-  const owned = reward.owned;
-  if (ignoreFormaKuva && isFormaOrKuva(reward.itemName)) return { owned, complete: true };
-  return { owned, complete: reward.parentComplete };
-}
-
-export function relicComplete(drop: RelicDrop, ignoreFormaKuva: boolean): boolean {
-  return (
-    drop.rewards.length > 0 &&
-    drop.rewards.every((r) => {
-      const s = rewardState(r, ignoreFormaKuva);
-      return s.owned || s.complete;
-    })
-  );
-}
+/** Whether every reward of a relic is owned or done. */
+export const relicDone = (drop: RelicDrop, ignoreFormaKuva: boolean) => (ignoreFormaKuva ? drop.completeIgnoringFormaKuva : drop.complete);
 
 // ── Search ──────────────────────────────────────────────────────────────────
 
@@ -157,33 +121,23 @@ export const highlightTerms = (terms: readonly string[]) => terms.filter((t) => 
 
 export type Metric = "plat" | "ducat";
 
-export function rewardValue(reward: DropReward, metric: Metric, prices: ReadonlyMap<string, number>): number {
-  if (metric === "ducat") return reward.ducats ?? 0;
-  return prices.get(reward.uniqueName) ?? 0;
-}
+/** A value per refinement. */
+export type Refined = Record<Refinement, number>;
 
-/**
- * Expected value of one run. Solo: Σ chance × value. Squad of N: every
- * player draws; you pick the best of the N rewards (all nᴺ combinations).
- */
-export function expectedValue(rewards: readonly DropReward[], refinement: Refinement, values: readonly number[], squad: number): number {
-  const rates = DROP_RATES[refinement];
-  const probs = rewards.map((r) => rates[r.rarity]);
-  if (rewards.length === 0) return 0;
-  if (squad <= 1) return probs.reduce((sum, p, i) => sum + p * (values[i] ?? 0), 0);
-  let ev = 0;
-  const walk = (player: number, prob: number, best: number) => {
-    if (player === squad) {
-      ev += prob * best;
-      return;
-    }
-    probs.forEach((p, i) => {
-      walk(player + 1, prob * p, Math.max(best, values[i] ?? 0));
-    });
-  };
-  walk(0, 1, 0);
-  return ev;
-}
+/** What one run is worth with a squad of a given size. */
+export type SquadValue = { ev: Refined; best: Refinement; gain: number };
+
+/** A relic's value in one currency (get_relic_values). */
+export type MetricValue = {
+  /** What each reward is worth, in the relic's reward order. */
+  rewards: number[];
+  /** Expected value of one Intact run alone. */
+  intact_average: number;
+  /** Per squad size, 1 to 4. */
+  squads: [SquadValue, SquadValue, SquadValue, SquadValue];
+};
+
+export type RelicValue = Record<Metric, MetricValue>;
 
 // ── Relics list ─────────────────────────────────────────────────────────────
 
@@ -207,13 +161,13 @@ export const DEFAULT_RELIC_FILTERS: RelicFilters = {
   sort: "count",
 };
 
-export type RelicContext = { prices: ReadonlyMap<string, number> };
+/** What every relic is worth, by the Intact relic's unique name. */
+export type RelicContext = { values: ReadonlyMap<string, RelicValue> };
 
 /** One-or-none of a pair filters; both selected means no filter. */
 const pick = <T>(selected: readonly T[], yes: T, matches: boolean) => selected.length !== 1 || (selected[0] === yes ? matches : !matches);
 
-const avgIntact = (drop: RelicDrop, metric: Metric, ctx: RelicContext) =>
-  drop.rewards.reduce((sum, r) => sum + rewardValue(r, metric, ctx.prices) * DROP_RATES.intact[r.rarity], 0);
+const avgIntact = (drop: RelicDrop, metric: Metric, ctx: RelicContext) => ctx.values.get(drop.uniqueName)?.[metric].intact_average ?? 0;
 
 export function filterRelics(drops: readonly RelicDrop[], f: RelicFilters, ctx: RelicContext): RelicDrop[] {
   const terms = splitSearchTerms(f.search);
@@ -225,7 +179,7 @@ export function filterRelics(drops: readonly RelicDrop[], f: RelicFilters, ctx: 
       (f.eras.length === 0 || f.eras.includes(d.tier.toLowerCase())) &&
       pick(f.ownership, "owned", total(d) > 0) &&
       pick(f.vault, "vaulted", d.vaulted === true) &&
-      pick(f.completion, "complete", relicComplete(d, f.ignoreFormaKuva)),
+      pick(f.completion, "complete", relicDone(d, f.ignoreFormaKuva)),
   );
   const byName = (a: RelicDrop, b: RelicDrop) => a.fullName.localeCompare(b.fullName);
   switch (f.sort) {
@@ -295,6 +249,8 @@ export type PlannerRow = {
   gain: number;
 };
 
+const NO_SQUAD_VALUE: SquadValue = { ev: { intact: 0, exceptional: 0, flawless: 0, radiant: 0 }, best: "intact", gain: 0 };
+
 export function plannerRows(drops: readonly RelicDrop[], o: PlannerOptions, ctx: RelicContext): PlannerRow[] {
   return drops
     .filter((d) => {
@@ -307,17 +263,16 @@ export function plannerRows(drops: readonly RelicDrop[], o: PlannerOptions, ctx:
       return true;
     })
     .map((drop) => {
-      const values = drop.rewards.map((r) => rewardValue(r, o.metric, ctx.prices));
-      const ev = Object.fromEntries(REFINEMENTS.map((r) => [r, expectedValue(drop.rewards, r, values, o.squad)])) as Record<Refinement, number>;
-      const best = REFINEMENTS.reduce<Refinement>((b, r) => (ev[r] > ev[b] ? r : b), "intact");
+      const value = ctx.values.get(drop.uniqueName)?.[o.metric];
+      const squad = value?.squads[o.squad - 1] ?? NO_SQUAD_VALUE;
       return {
         drop,
-        values,
-        ev,
-        best,
+        values: value?.rewards ?? drop.rewards.map(() => 0),
+        ev: squad.ev,
+        best: squad.best,
         owned: drop.owned.total,
         vaulted: drop.vaulted === true,
-        gain: ev.radiant - ev.intact,
+        gain: squad.gain,
       };
     });
 }

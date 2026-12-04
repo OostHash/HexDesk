@@ -2,7 +2,7 @@ import { CircleCheck, Gamepad2, Hammer, Swords } from "lucide-react";
 import { useMemo, useState } from "react";
 import { imageSources } from "../../api/catalog";
 import { useCraftableItems, useRecipes } from "../../api/foundry";
-import { defaultExpanded, isLichWeapon, recipeTree, shoppingList, type RecipeTreeNode } from "../../domain/foundry";
+import { defaultExpanded, recipeTree, type RecipeTreeNode } from "../../domain/foundry";
 import { ItemImage } from "../../patterns/ItemImage";
 import { Tree, type TreeNode } from "../../primitives/data";
 import { Alert, Badge, EmptyState, Spinner } from "../../primitives/display";
@@ -27,17 +27,17 @@ type Mode = "tree" | "needs";
 function RecipeBody({ info }: { info: CraftInfo }) {
   const [mode, setMode] = useState<Mode>("tree");
   const { item, recipe } = info;
-  const tree = useMemo(() => (recipe ? recipeTree(recipe) : []), [recipe]);
-  const needs = useMemo(() => (recipe ? shoppingList(recipe) : []), [recipe]);
+  const tree = useMemo(() => (recipe ? recipeTree(recipe.components) : []), [recipe]);
+  const needs = recipe?.shopping ?? [];
   // The Tree reads defaultExpandedKeys only when it mounts: short nodes open, up to depth 3.
   const expanded = defaultExpanded(tree);
 
-  if (isLichWeapon(item)) {
+  if (item.converted_from !== null) {
     return (
       <Alert tone="info" title="Not built in the Foundry">
         <span className="inline-flex items-center gap-1">
           <Swords aria-hidden="true" className="size-4" />
-          {item.name} is obtained by converting a {item.name.startsWith("Kuva ") ? "Kuva Lich" : "Tenet Sister"}, not crafted from a blueprint.
+          {item.name} is obtained by converting a {item.converted_from}, not crafted from a blueprint.
         </span>
       </Alert>
     );
@@ -53,7 +53,7 @@ function RecipeBody({ info }: { info: CraftInfo }) {
     );
   }
   if (recipe === null) return <Spinner label="Loading recipe…" />;
-  if (recipe.length === 0) return <EmptyState title="No recipe data." />;
+  if (recipe.components.length === 0) return <EmptyState title="No recipe data." />;
 
   return (
     <Tabs selectedKey={mode} onSelectionChange={setMode}>

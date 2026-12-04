@@ -185,7 +185,35 @@ pub(crate) fn refresh(app: &tauri::AppHandle, _force: bool) -> Result<(), String
     state.worldstate.publish_raw(raw);
     set_status(&state, "worldstate", Source::Refreshed, None);
     let _ = app.emit(events::WORLDSTATE_UPDATED, ());
+    crate::runtime::fissure_alerts::check(app);
     Ok(())
+}
+
+/// The worldstate as it stands now, in the shape the frontend reads, with
+/// the catalogue's item names; `None` until the first worldstate was
+/// fetched.
+pub(crate) fn parsed_worldstate(state: &AppState) -> Option<Value> {
+    let raw = state.worldstate.raw()?;
+    Some(parse_worldstate(
+        &raw,
+        &state.worldstate.names(),
+        &state.catalogue.current(),
+    ))
+}
+
+/// `raw` in the shape the frontend reads, with the catalogue's item names.
+pub(crate) fn parse_worldstate(
+    raw: &Value,
+    names: &Names,
+    catalogue: &hexdesk_catalogue::Catalogue,
+) -> Value {
+    let catalog: std::collections::HashMap<String, String> = catalogue
+        .items
+        .iter()
+        .map(|i| (i.unique_name.clone(), i.name.clone()))
+        .collect();
+    let now_ms = jiff::Timestamp::now().as_millisecond();
+    hexdesk_worldstate::parse(raw, now_ms, names, &catalog)
 }
 
 /// Every 30 minutes: fetches the Steam news and publishes it.

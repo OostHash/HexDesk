@@ -1,8 +1,7 @@
 import { decodeFields, isBool, isString, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
-import type { RecipeComponent } from "./foundry.ts";
-import { sellFromFor, type ItemSummary, type ModRankFilter, type SellFrom } from "./inventory.ts";
+import type { ItemSummary, ModRankFilter } from "./inventory.ts";
 import { matchMod } from "./modSearch.ts";
-import { inModGroup, isExilusMod, isIncomplete, modDisplayName, modGroups, type CardMeta } from "./items.ts";
+import { modDisplayName, type CardMeta } from "./items.ts";
 import type { CatalogItem } from "./relics.ts";
 import { matchesTerms, splitSearchTerms } from "./relics.ts";
 
@@ -41,6 +40,12 @@ export type SetPartItem = ItemSummary & {
   relics: string[];
   /** The relics that drop the part that the player owns, in any refinement. */
   owned_relics: string[];
+  /** Copies one set needs, through the whole recipe. */
+  required: number;
+  /** Owned copies that go into one set. */
+  in_set: number;
+  /** Owned copies above what one set needs. */
+  spare: number;
 };
 
 /** One prime item and its relic parts with what the player owns, from get_prime_sets. */
@@ -50,21 +55,30 @@ export type PrimeSet = {
   parts: SetPartItem[];
   /** Null when warframe.market does not list the set. */
   set_market_slug: string | null;
+  /** Parts with at least one copy owned. */
+  owned_parts: number;
+  /** Every part has at least one copy owned. */
+  complete: boolean;
+  /** Some part has more copies than one set needs. */
+  has_spares: boolean;
+  /** Ducats of every owned copy of the parts. */
+  ducats: number;
+  /** Ducats of the copies above what one set needs. */
+  spare_ducats: number;
+  /** Navigator entry: an id from SET_GROUPS, from the built item's category. */
+  group: string;
 };
 
-/** Most of each component any recipe needs (Aksomati Prime: 2× Barrel). */
-export function requiredCounts(recipes: Iterable<readonly RecipeComponent[]>): Map<string, number> {
-  const out = new Map<string, number>();
-  const walk = (comps: readonly RecipeComponent[], multiplier: number) => {
-    for (const c of comps) {
-      const total = multiplier * c.count;
-      out.set(c.unique_name, Math.max(out.get(c.unique_name) ?? 0, total));
-      if (c.components.length > 0) walk(c.components, total);
-    }
-  };
-  for (const r of recipes) walk(r, 1);
-  return out;
-}
+/** Sets per Prime Sets navigator entry, and the ducats in owned parts (get_set_counts). */
+export type SetCounts = {
+  /** Sets with at least one part owned; a group without such sets is absent. */
+  with_parts: Readonly<Record<string, number>>;
+  total: Readonly<Record<string, number>>;
+  /** Ducats of every owned part. */
+  ducats: number;
+  /** Ducats of copies above what one set needs. */
+  spare_ducats: number;
+};
 
 /** Navigator groups of Prime Sets, by the category of the built item. */
 export const SET_GROUPS: ReadonlyArray<{ id: string; label: string }> = [
@@ -77,11 +91,6 @@ export const SET_GROUPS: ReadonlyArray<{ id: string; label: string }> = [
   { id: "Archwing", label: "Archwing" },
   { id: "other", label: "Other" },
 ];
-
-const NAMED_SET_GROUPS = new Set(SET_GROUPS.map((g) => g.id).filter((id) => id !== "all" && id !== "other"));
-
-/** Navigator group of a set: its built item's category, else Other. */
-export const setGroup = (set: PrimeSet): string => (NAMED_SET_GROUPS.has(set.parent.category) ? set.parent.category : "other");
 
 export type SetFilters = {
   group: string;
@@ -136,10 +145,43 @@ export const setPresetCodec: PresetCodec<SetFilters> = {
 
 export const toggleIn = <T>(list: readonly T[], value: T): T[] => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
+/** What one part of a set fetches (get_set_values). */
+export type PartValue = {
+  unique_name: string;
+  price: number | null;
+  /** The price from which the part is better sold; null without ducats. */
+  sell_from: number | null;
+  /** The better way to get rid of a copy; null when the price or ducats are unknown. */
+  better: "plat" | "ducats" | null;
+};
+
+/**
+ * What one set's worth of owned parts fetches (get_set_values): copies above
+ * what one set needs are left out, so a complete set compares like for like
+ * with the set price.
+ */
+export type SetValue = {
+  /** Market price of the whole set. */
+  set: number | null;
+  /** The owned parts sold one by one; null when an owned part has no price. */
+  parts: number | null;
+  /** Ducats of the same parts. */
+  ducats: number;
+  /** The better way to sell; only for a complete set with both prices known. */
+  best: "set" | "parts" | null;
+  /** Most platinum the owned parts fetch, for sorting; null when unknown. */
+  top: number | null;
+  /** A copy above what one set needs is better traded for ducats. */
+  ducat_spares: boolean;
+  part_values: PartValue[];
+};
+
+const NO_VALUE: SetValue = { set: null, parts: null, ducats: 0, best: null, top: null, ducat_spares: false, part_values: [] };
+
 export type SetContext = {
-  /** Per ducat value, the price from which a part is better sold (`sellFromSetting`). */
-  sellFrom: SellFrom;
-  required: ReadonlyMap<string, number>;
+  /** What every set fetches, by set name. */
+  values: ReadonlyMap<string, SetValue>;
+  /** Prices known to the frontend, to tell a price still on its way from one that is not there. */
   prices: PriceMap;
   /** Slugs whose price lookup has not answered yet. */
   queued: ReadonlySet<string>;
@@ -148,18 +190,8 @@ export type SetContext = {
 /** Whether a price is still on its way: its lookup is queued and no price is known. */
 const priceLoading = (ctx: SetContext, slug: string | null): boolean => slug !== null && ctx.queued.has(slug) && !ctx.prices.has(slug);
 
-const need = (ctx: SetContext, id: string) => ctx.required.get(id) ?? 1;
-
-/**
- * Whether a copy of a part is better sold or traded for ducats: sold once its
- * price reaches the sell-from price for its ducat value. `better` is null when
- * the price or ducats are unknown.
- */
-function betterDeal(item: PrimeSet["parts"][number], price: number | null, ctx: SetContext) {
-  const sellFrom = item.ducats != null && item.ducats > 0 ? sellFromFor(item.ducats, ctx.sellFrom) : null;
-  const better = price === null || sellFrom === null ? null : price >= sellFrom ? ("plat" as const) : ("ducats" as const);
-  return { sellFrom, better };
-}
+/** What a set fetches; nothing known while the values load. */
+export const setValue = (set: PrimeSet, ctx: SetContext): SetValue => ctx.values.get(set.name) ?? NO_VALUE;
 
 export type SetSummary = {
   owned: number;
@@ -176,60 +208,23 @@ export type SetSummary = {
 };
 
 export function summarizeSet(set: PrimeSet, ctx: SetContext): SetSummary {
-  const owned = set.parts.filter((p) => p.owned > 0).length;
   const slug = set.set_market_slug;
   return {
-    owned,
-    complete: owned === set.parts.length,
-    dupes: set.parts.some((p) => p.owned > need(ctx, p.unique_name)),
-    ducatSpares: set.parts.some(
-      (p) => p.owned > need(ctx, p.unique_name) && betterDeal(p, priceOf(ctx.prices, p.market_slug), ctx).better === "ducats",
-    ),
+    owned: set.owned_parts,
+    complete: set.complete,
+    dupes: set.has_spares,
+    ducatSpares: setValue(set, ctx).ducat_spares,
     itemOwned: set.parent.owned > 0,
     vaulted: set.parent.vaulted === true,
-    ducats: set.parts.reduce((s, p) => s + (p.ducats ?? 0) * p.owned, 0),
+    ducats: set.ducats,
     slug,
-    price: priceOf(ctx.prices, slug),
+    price: setValue(set, ctx).set,
   };
-}
-
-/**
- * What one set's worth of owned parts fetches: copies above what the recipe
- * needs are dupes and are left out, so a complete set compares like for like
- * with the set price.
- */
-export type SetValue = {
-  /** Market price of the whole set. */
-  set: number | null;
-  /** The owned parts sold one by one; null when an owned part has no price. */
-  parts: number | null;
-  /** Ducats of the same parts. */
-  ducats: number;
-  /** The better way to sell; only for a complete set with both prices known. */
-  best: "set" | "parts" | null;
-  /** Most platinum the owned parts fetch, for sorting; null when unknown. */
-  top: number | null;
-};
-
-export function setValue(set: PrimeSet, summary: SetSummary, ctx: SetContext): SetValue {
-  let parts: number | null = 0;
-  let ducats = 0;
-  for (const p of set.parts) {
-    const copies = Math.min(p.owned, need(ctx, p.unique_name));
-    if (copies === 0) continue;
-    ducats += (p.ducats ?? 0) * copies;
-    const price = priceOf(ctx.prices, p.market_slug);
-    parts = price === null || parts === null ? null : parts + price * copies;
-  }
-  const whole = summary.price;
-  const best = summary.complete && whole !== null && parts !== null ? (whole >= parts ? "set" : "parts") : null;
-  const top = summary.complete ? (best === "set" ? whole : best === "parts" ? parts : (whole ?? parts)) : parts;
-  return { set: whole, parts, ducats, best, top };
 }
 
 /** Which of a set's values wait for a price. The parts wait only when every owned part without a price is still loading. */
 export function setValueLoading(set: PrimeSet, summary: SetSummary, ctx: SetContext): { set: boolean; parts: boolean } {
-  const unpriced = set.parts.filter((p) => Math.min(p.owned, need(ctx, p.unique_name)) > 0 && priceOf(ctx.prices, p.market_slug) === null);
+  const unpriced = set.parts.filter((p) => p.in_set > 0 && priceOf(ctx.prices, p.market_slug) === null);
   return {
     set: priceLoading(ctx, summary.slug),
     parts: unpriced.length > 0 && unpriced.every((p) => priceLoading(ctx, p.market_slug)),
@@ -254,7 +249,7 @@ export function matchSet(set: PrimeSet, vaulted: boolean, terms: readonly string
   const part = set.parts.map((p) => partLabel(p.name, set.name)).find((label) => matchesTerms(terms, label));
   if (part) return { match: true, reason: `Part: ${part}` };
   if (vaulted && matchesTerms(terms, "vaulted")) return { match: true, reason: "Vaulted" };
-  const group = SET_GROUPS.find((g) => g.id === setGroup(set))?.label;
+  const group = SET_GROUPS.find((g) => g.id === set.group)?.label;
   if (group && matchesTerms(terms, group)) return { match: true, reason: group };
   return { match: false, reason: null };
 }
@@ -262,11 +257,11 @@ export function matchSet(set: PrimeSet, vaulted: boolean, terms: readonly string
 export function visibleSets(sets: readonly PrimeSet[], f: SetFilters, ctx: SetContext): SetRow[] {
   const terms = splitSearchTerms(f.search);
   const rows = sets
-    .filter((s) => f.group === "all" || setGroup(s) === f.group)
+    .filter((s) => f.group === "all" || s.group === f.group)
     .flatMap((set) => {
       const summary = summarizeSet(set, ctx);
       const { match, reason } = matchSet(set, summary.vaulted, terms);
-      return match ? [{ set, summary, value: setValue(set, summary, ctx), reason }] : [];
+      return match ? [{ set, summary, value: setValue(set, ctx), reason }] : [];
     })
     .filter(({ set, summary: s }) => {
       if (f.hasParts && s.owned === 0) return false;
@@ -293,20 +288,6 @@ export function visibleSets(sets: readonly PrimeSet[], f: SetFilters, ctx: SetCo
         return byName(a, b);
     }
   });
-}
-
-/** Per navigator group: sets with at least one owned part, and all sets. */
-export function setGroupCounts(sets: readonly PrimeSet[]): { withParts: Record<string, number>; total: Record<string, number> } {
-  const withParts: Record<string, number> = {};
-  const total: Record<string, number> = {};
-  for (const s of sets) {
-    const has = s.parts.some((p) => p.owned > 0);
-    for (const g of ["all", setGroup(s)]) {
-      total[g] = (total[g] ?? 0) + 1;
-      if (has) withParts[g] = (withParts[g] ?? 0) + 1;
-    }
-  }
-  return { withParts, total };
 }
 
 /**
@@ -353,57 +334,28 @@ const partRank = (label: string) => {
 
 /** Parts in the game's order, with what the card shows. */
 export function setParts(set: PrimeSet, ctx: SetContext) {
+  const values = new Map(setValue(set, ctx).part_values.map((v) => [v.unique_name, v]));
   return set.parts
     .map((item) => {
       const slug = item.market_slug;
-      const price = priceOf(ctx.prices, slug);
-      const { sellFrom, better } = betterDeal(item, price, ctx);
+      const value = values.get(item.unique_name);
+      const price = value?.price ?? null;
       return {
         item,
         label: partLabel(item.name, set.name),
         qty: item.owned,
-        required: need(ctx, item.unique_name),
+        required: item.required,
         slug,
         price,
         /** The price is still on its way. */
         priceLoading: priceLoading(ctx, slug),
         /** Price from which this part is better sold; null without ducats. */
-        sellFrom,
+        sellFrom: value?.sell_from ?? null,
         /** The better way to get rid of a copy; null when the price or ducats are unknown. */
-        better,
+        better: value?.better ?? null,
       };
     })
     .sort((a, b) => partRank(a.label) - partRank(b.label) || a.label.localeCompare(b.label));
-}
-
-/** Ducats of every owned part, and of copies above what the recipes need. */
-export function ducatTotals(sets: readonly PrimeSet[], ctx: SetContext): { total: number; dupes: number } {
-  let total = 0;
-  let dupes = 0;
-  for (const s of sets) {
-    for (const p of s.parts) {
-      const q = p.owned;
-      total += (p.ducats ?? 0) * q;
-      dupes += (p.ducats ?? 0) * Math.max(0, q - need(ctx, p.unique_name));
-    }
-  }
-  return { total, dupes };
-}
-
-/** Slugs to queue: owned sets first, each set's slug before its parts. */
-export function queueOrder(sets: readonly PrimeSet[]): string[] {
-  const owned: string[] = [];
-  const unowned: string[] = [];
-  const seen = new Set<string>();
-  for (const s of sets) {
-    const target = s.parts.some((p) => p.owned > 0) ? owned : unowned;
-    for (const slug of [s.set_market_slug, ...s.parts.map((p) => p.market_slug)]) {
-      if (slug === null || seen.has(slug)) continue;
-      seen.add(slug);
-      target.push(slug);
-    }
-  }
-  return [...owned, ...unowned];
 }
 
 // ── Mods & Arcanes ──────────────────────────────────────────────────────────
@@ -465,24 +417,6 @@ export const activeModFilterCount = (f: ModFilters) => f.rarity.length + f.polar
 /** A mod or arcane the Mods & Arcanes screen lists. */
 export const isModOrArcane = (i: CatalogItem) => i.category === "Mods" || i.category === "Arcanes";
 
-/** Owned and total items per navigator entry of Mods & Arcanes. */
-export function modGroupCounts(
-  catalog: readonly ItemSummary[],
-  meta: Readonly<Record<string, CardMeta>>,
-): { owned: Record<string, number>; total: Record<string, number> } {
-  const owned: Record<string, number> = {};
-  const total: Record<string, number> = {};
-  for (const i of catalog) {
-    if (!isModOrArcane(i)) continue;
-    const has = i.owned > 0;
-    for (const key of modGroups(i, meta[i.unique_name])) {
-      total[key] = (total[key] ?? 0) + 1;
-      if (has) owned[key] = (owned[key] ?? 0) + 1;
-    }
-  }
-  return { owned, total };
-}
-
 export function visibleMods(
   catalog: readonly ItemSummary[],
   f: ModFilters,
@@ -495,17 +429,17 @@ export function visibleMods(
     .filter((i) => {
       if (!isModOrArcane(i)) return false;
       const meta = ctx.meta[i.unique_name];
-      if (!inModGroup(f.group, i, meta)) return false;
+      if (!i.mod_info?.groups.includes(f.group)) return false;
       if (q && !matchMod(q, modDisplayName(i), meta).matched) return false;
       if (f.rarity.length > 0 && !f.rarity.includes(meta?.rarity ?? "")) return false;
       if (f.polarity.length > 0 && !f.polarity.includes(meta?.polarity ?? "")) return false;
-      if (f.traits.length > 0 && !f.traits.some((t) => (t === "exilus" ? isExilusMod(meta) : meta?.augment === true))) return false;
+      if (f.traits.length > 0 && !f.traits.some((t) => (t === "exilus" ? i.mod_info?.exilus === true : meta?.augment === true))) return false;
       if (f.ranks.length > 0) {
         const byRank = i.copies?.by_rank ?? {};
         if (!f.ranks.some((r) => (byRank[r === "unranked" ? "0" : String(r)] ?? 0) > 0)) return false;
       }
       if (f.owned && count(i) === 0) return false;
-      if (f.incomplete && !isIncomplete(i.copies?.by_rank, meta?.max_rank)) return false;
+      if (f.incomplete && !i.mod_info.incomplete) return false;
       return true;
     })
     .sort((a, b) => {

@@ -346,6 +346,240 @@ pub struct StoreItem {
     pub result_owned: u32,
     /// Whether the player has it.
     pub status: OfferStatus,
+    /// The open-world merchant that sells it, from a tier such as
+    /// "(Hok), Neutral"; `None` for other stores.
+    pub merchant: Option<String>,
+    /// The standing rank or, in a research lab, the category it is sold
+    /// under: the tier without its merchant.
+    pub rank: String,
+    /// Where `rank` comes in the store's ranks, lowest first; `None` for a
+    /// rank the store's list does not have.
+    pub rank_order: Option<u32>,
+    /// The in-game standing rank `rank` needs; `None` in a research lab and
+    /// for an unknown rank.
+    pub rank_number: Option<u32>,
+}
+
+/// Each store's ranks, lowest first. A list that starts at "Neutral" counts
+/// from standing rank 0; the main syndicates' lists start at rank 1. A
+/// research lab lists its categories in the order it shows them.
+const STORE_RANKS: &[(&str, &[&str])] = &[
+    (
+        "Steel Meridian",
+        &["Brave", "Valiant", "Defender", "Protector", "General"],
+    ),
+    (
+        "Arbiters of Hexis",
+        &["Principled", "Authentic", "Lawful", "Crusader", "Maxim"],
+    ),
+    (
+        "Cephalon Suda",
+        &["Competent", "Intriguing", "Intelligent", "Wise", "Genius"],
+    ),
+    (
+        "The Perrin Sequence",
+        &[
+            "Associate",
+            "Senior Associate",
+            "Executive",
+            "Senior Executive",
+            "Partner",
+        ],
+    ),
+    (
+        "Red Veil",
+        &["Respected", "Honored", "Esteemed", "Revered", "Exalted"],
+    ),
+    (
+        "New Loka",
+        &["Humane", "Bountiful", "Benevolent", "Pure", "Flawless"],
+    ),
+    (
+        "Ostron",
+        &[
+            "Neutral",
+            "Offworlder",
+            "Visitor",
+            "Trusted",
+            "Surah",
+            "Kin",
+        ],
+    ),
+    (
+        "Solaris United",
+        &[
+            "Neutral",
+            "Outworlder",
+            "Rapscallion",
+            "Doer",
+            "Cove",
+            "Old Mate",
+        ],
+    ),
+    (
+        "Entrati",
+        &[
+            "Neutral",
+            "Stranger",
+            "Acquaintance",
+            "Associate",
+            "Friend",
+            "Family",
+        ],
+    ),
+    (
+        "Necraloid",
+        &["Clearance Agnesis", "Clearance Modus", "Clearance Odima"],
+    ),
+    (
+        "The Holdfasts",
+        &[
+            "Neutral", "Fallen", "Watcher", "Guardian", "Seraph", "Angel",
+        ],
+    ),
+    (
+        "Kahl's Garrison",
+        &["Encampment", "Fort", "Settlement", "Home"],
+    ),
+    (
+        "The Quills",
+        &[
+            "Neutral",
+            "Mote",
+            "Observer",
+            "Adherent",
+            "Instrument",
+            "Architect",
+        ],
+    ),
+    (
+        "Vox Solaris",
+        &[
+            "Neutral",
+            "Operative",
+            "Agent",
+            "Hand",
+            "Instrument",
+            "Shadow",
+        ],
+    ),
+    (
+        "Ventkids",
+        &[
+            "Neutral",
+            "Glinty",
+            "Whozit",
+            "Proper Felon",
+            "Primo",
+            "Logical",
+        ],
+    ),
+    (
+        "Conclave",
+        &["Mistral", "Whirlwind", "Tempest", "Hurricane", "Typhoon"],
+    ),
+    (
+        "Operational Supply",
+        &["Neutral", "Collaborator", "Defender", "Champion"],
+    ),
+    (
+        "Bio Lab",
+        &[
+            "Primary",
+            "Secondary",
+            "Melee",
+            "Companions",
+            "Resources",
+            "Misc",
+        ],
+    ),
+    (
+        "Chem Lab",
+        &["Primary", "Secondary", "Melee", "Resources", "Misc"],
+    ),
+    (
+        "Energy Lab",
+        &[
+            "Primary",
+            "Secondary",
+            "Melee",
+            "Companions",
+            "Resources",
+            "Misc",
+        ],
+    ),
+    (
+        "Tenno Lab",
+        &[
+            "Warframes",
+            "Archwing",
+            "Parts",
+            "Primary",
+            "Secondary",
+            "Melee",
+            "Resources",
+            "Misc",
+            "Blueprints",
+        ],
+    ),
+    ("Orokin Lab", &["Misc"]),
+    (
+        "Ventkids Bash Lab",
+        &["Warframes", "Parts", "Melee", "Blueprints", "Misc"],
+    ),
+    ("Dry Docks", &["Misc"]),
+    (
+        "Dagath's Hollow",
+        &["Warframes", "Parts", "Melee", "Blueprints"],
+    ),
+];
+
+/// Tiers the catalogue names wrong, per store: (store, catalogue tier, rank).
+/// New Loka's Spellbound Harvest comes through as Red Veil's rank 5 name.
+const TIER_ALIASES: &[(&str, &str, &str)] = &[("New Loka", "Exalted", "Flawless")];
+
+/// An open-world tier reads "(Hok), Neutral": the merchant, then the rank.
+/// Other tiers have no merchant.
+fn split_tier(tier: &str) -> (Option<String>, String) {
+    if let Some(rest) = tier.strip_prefix('(') {
+        if let Some((merchant, rank)) = rest.split_once("),") {
+            let rank = rank.trim();
+            if !merchant.is_empty() && !rank.is_empty() {
+                return (Some(merchant.to_string()), rank.to_string());
+            }
+        }
+    }
+    (None, tier.to_string())
+}
+
+/// Fills in each item's merchant and rank, with the catalogue's wrong tiers
+/// corrected. `lab` stores sell by category, so their items have no standing
+/// rank number.
+fn with_ranks(mut stores: Vec<Store>, lab: bool) -> Vec<Store> {
+    for store in &mut stores {
+        let ranks = STORE_RANKS
+            .iter()
+            .find(|(name, _)| *name == store.name)
+            .map_or(&[][..], |(_, ranks)| *ranks);
+        for item in &mut store.items {
+            if let Some((_, _, rank)) = TIER_ALIASES
+                .iter()
+                .find(|(name, tier, _)| *name == store.name && *tier == item.tier)
+            {
+                item.tier = (*rank).to_string();
+            }
+            let (merchant, rank) = split_tier(&item.tier);
+            let order = ranks.iter().position(|r| *r == rank).map(|i| i as u32);
+            let from_zero = ranks.first() == Some(&"Neutral");
+            item.rank_number = order
+                .filter(|_| !lab)
+                .map(|i| if from_zero { i } else { i + 1 });
+            item.rank_order = order;
+            item.merchant = merchant;
+            item.rank = rank;
+        }
+    }
+    stores
 }
 
 /// A syndicate store or a dojo research lab with its items.
@@ -353,6 +587,10 @@ pub struct StoreItem {
 pub struct Store {
     pub name: String,
     pub items: Vec<StoreItem>,
+    /// Items with [`OfferStatus::Complete`].
+    pub complete: u32,
+    /// Every item of the store.
+    pub total: u32,
 }
 
 /// Every syndicate store: the known syndicates in [`SYNDICATE_ORDER`], then
@@ -387,8 +625,14 @@ fn syndicates(catalog: &HashMap<String, Vec<SyndicateOffer>>, holdings: &Holding
                     .as_deref()
                     .map_or(0, |result| count(holdings, result)),
                 status: OfferStatus::None,
+                merchant: None,
+                rank: String::new(),
+                rank_order: None,
+                rank_number: None,
             })
             .collect(),
+        complete: 0,
+        total: 0,
     };
     let mut stores: Vec<Store> = SYNDICATE_ORDER
         .iter()
@@ -399,7 +643,7 @@ fn syndicates(catalog: &HashMap<String, Vec<SyndicateOffer>>, holdings: &Holding
             stores.push(store(name, offers));
         }
     }
-    with_status(stores, holdings)
+    with_status(with_ranks(stores, false), holdings)
 }
 
 fn labs(
@@ -433,10 +677,12 @@ fn labs(
             Store {
                 name: lab.to_string(),
                 items: lab_items,
+                complete: 0,
+                total: 0,
             }
         })
         .collect();
-    with_status(stores, holdings)
+    with_status(with_ranks(stores, true), holdings)
 }
 
 /// The lab entry for `name`: its blueprint paired with the built item when
@@ -467,6 +713,10 @@ fn lab_item(
         result_unique: result.map(|item| item.unique_name.clone()),
         result_owned: result.map_or(0, |item| count(holdings, &item.unique_name)),
         status: OfferStatus::None,
+        merchant: None,
+        rank: String::new(),
+        rank_order: None,
+        rank_number: None,
     })
 }
 
@@ -531,14 +781,23 @@ fn count(holdings: &Holdings, unique_name: &str) -> u32 {
 }
 
 /// The stores with each item's status from what the player owns.
+/// Fills in each item's status and each store's progress.
 fn with_status(mut stores: Vec<Store>, holdings: &Holdings) -> Vec<Store> {
-    for item in stores.iter_mut().flat_map(|store| store.items.iter_mut()) {
-        item.status = offer_status(
-            holdings,
-            &item.unique_name,
-            item.result_unique.as_deref(),
-            i64::from(item.result_owned),
-        );
+    for store in &mut stores {
+        for item in &mut store.items {
+            item.status = offer_status(
+                holdings,
+                &item.unique_name,
+                item.result_unique.as_deref(),
+                i64::from(item.result_owned),
+            );
+        }
+        store.complete = store
+            .items
+            .iter()
+            .filter(|item| item.status == OfferStatus::Complete)
+            .count() as u32;
+        store.total = store.items.len() as u32;
     }
     stores
 }
@@ -618,6 +877,8 @@ mod tests {
         let veil = &stores[1].items[0];
         assert_eq!(veil.owned, 2);
         assert_eq!(veil.status, OfferStatus::Complete);
+        assert_eq!((stores[1].complete, stores[1].total), (1, 1));
+        assert_eq!((stores[0].complete, stores[0].total), (0, 1));
     }
 
     #[test]
@@ -692,5 +953,65 @@ mod tests {
 
         assert_eq!(stores.len(), LABS.len());
         assert!(stores.iter().all(|store| store.items.is_empty()));
+    }
+
+    fn ranked(store: &str, tiers: &[&str], lab: bool) -> Vec<StoreItem> {
+        let offer = |tier: &&str| SyndicateOffer {
+            unique_name: format!("/{tier}"),
+            name: (*tier).to_string(),
+            category: "Mods".to_string(),
+            image_name: None,
+            tier: (*tier).to_string(),
+            ducats: None,
+            result_unique: None,
+        };
+        let catalog = HashMap::from([(store.to_string(), tiers.iter().map(offer).collect())]);
+        let stores = syndicates(&catalog, &Holdings::default());
+        let mut stores = with_ranks(stores, lab);
+        stores.remove(0).items
+    }
+
+    #[test]
+    fn open_world_tiers_split_into_merchant_and_rank() {
+        let items = ranked(
+            "Ostron",
+            &["(Old Man Suumbaat), Offworlder", "Neutral"],
+            false,
+        );
+        assert_eq!(items[0].merchant.as_deref(), Some("Old Man Suumbaat"));
+        assert_eq!(items[0].rank, "Offworlder");
+        assert_eq!(items[1].merchant, None);
+        assert_eq!(items[1].rank, "Neutral");
+    }
+
+    #[test]
+    fn rank_numbers_count_from_neutral_or_from_one() {
+        let ostron = ranked("Ostron", &["Neutral", "Kin"], false);
+        assert_eq!(ostron[0].rank_number, Some(0));
+        assert_eq!(ostron[1].rank_number, Some(5));
+        let meridian = ranked("Steel Meridian", &["Brave", "General", "Mystery"], false);
+        assert_eq!(meridian[0].rank_number, Some(1));
+        assert_eq!(meridian[1].rank_number, Some(5));
+        assert_eq!(meridian[2].rank_number, None, "unknown rank");
+        assert_eq!(meridian[2].rank_order, None);
+        assert_eq!(meridian[1].rank_order, Some(4));
+    }
+
+    #[test]
+    fn a_lab_orders_its_categories_without_rank_numbers() {
+        let lab = ranked("Tenno Lab", &["Warframes", "Melee"], true);
+        assert_eq!(lab[0].rank_order, Some(0));
+        assert_eq!(lab[1].rank_order, Some(5));
+        assert_eq!(lab[0].rank_number, None);
+    }
+
+    #[test]
+    fn a_wrong_catalogue_tier_is_corrected() {
+        let loka = ranked("New Loka", &["Exalted"], false);
+        assert_eq!(loka[0].tier, "Flawless");
+        assert_eq!(loka[0].rank, "Flawless");
+        assert_eq!(loka[0].rank_number, Some(5));
+        let veil = ranked("Red Veil", &["Exalted"], false);
+        assert_eq!(veil[0].rank, "Exalted", "only New Loka's tier is wrong");
     }
 }

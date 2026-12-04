@@ -38,6 +38,70 @@ pub struct Relic {
     pub ducat_score: f64,
     pub plat_score: f64,
     pub rewards: Vec<Reward>,
+    /// The rewards worth showing for each priority, as indices into
+    /// `rewards`.
+    pub best_rewards: PerPriority,
+}
+
+/// One list of indices per Relic Pick priority.
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct PerPriority {
+    pub unowned: Vec<usize>,
+    pub ducat: Vec<usize>,
+    pub platinum: Vec<usize>,
+}
+
+/// The index of the first reward with the most of `value`, if any.
+fn most(rewards: &[Reward], value: impl Fn(&Reward) -> u32) -> Vec<usize> {
+    rewards
+        .iter()
+        .enumerate()
+        .fold(None, |best: Option<(usize, u32)>, (i, reward)| match best {
+            Some((_, top)) if top >= value(reward) => best,
+            _ => Some((i, value(reward))),
+        })
+        .map(|(i, _)| vec![i])
+        .unwrap_or_default()
+}
+
+/// For the unowned priority every reward the player does not have, most
+/// likely first; for ducats and platinum the one reward worth the most.
+fn best_rewards(rewards: &[Reward]) -> PerPriority {
+    let mut unowned: Vec<usize> = (0..rewards.len()).filter(|&i| !rewards[i].owned).collect();
+    unowned.sort_by(|&a, &b| {
+        rewards[b]
+            .drop_rate
+            .partial_cmp(&rewards[a].drop_rate)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    PerPriority {
+        unowned,
+        ducat: most(rewards, |r| r.ducats),
+        platinum: most(rewards, |r| r.plat),
+    }
+}
+
+/// The three relics to recommend for each priority, best first, as indices
+/// into `relics`. A relic a complete on-screen list did not show is never
+/// recommended.
+fn top_relics(relics: &[Relic]) -> PerPriority {
+    let top = |score: fn(&Relic) -> f64| {
+        let mut order: Vec<usize> = (0..relics.len())
+            .filter(|&i| relics[i].on_screen != Some(false))
+            .collect();
+        order.sort_by(|&a, &b| {
+            score(&relics[b])
+                .partial_cmp(&score(&relics[a]))
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        order.truncate(3);
+        order
+    };
+    PerPriority {
+        unowned: top(|r| r.unowned_score),
+        ducat: top(|r| r.ducat_score),
+        platinum: top(|r| r.plat_score),
+    }
 }
 
 /// How the relic list on screen changed a relic against the inventory, for
@@ -71,23 +135,12 @@ pub struct Pick {
     pub relics: usize,
 }
 
-/// Drop rate of a rarity at a refinement.
+/// Drop rate of a rarity at a refinement named in lower case.
 fn relic_drop_rate(rarity: &str, refinement: &str) -> f64 {
-    match (rarity, refinement) {
-        ("Bronze", "intact") => 0.2533,
-        ("Bronze", "exceptional") => 0.2333,
-        ("Bronze", "flawless") => 0.20,
-        ("Bronze", "radiant") => 0.1667,
-        ("Silver", "intact") => 0.11,
-        ("Silver", "exceptional") => 0.13,
-        ("Silver", "flawless") => 0.17,
-        ("Silver", "radiant") => 0.20,
-        ("Gold", "intact") => 0.02,
-        ("Gold", "exceptional") => 0.04,
-        ("Gold", "flawless") => 0.06,
-        ("Gold", "radiant") => 0.10,
-        _ => 0.0,
-    }
+    ["intact", "exceptional", "flawless", "radiant"]
+        .iter()
+        .position(|r| *r == refinement)
+        .map_or(0.0, |i| hexdesk_catalogue::drop_rate(rarity, i))
 }
 
 /// The names of every relic of an era as the relic list shows them, such as
@@ -170,7 +223,7 @@ pub fn build(input: PickInput<'_>, is_owned: impl Fn(&str) -> bool) -> Pick {
     } = input;
     let Some(era_prefix) = era_prefix(era) else {
         return Pick {
-            payload: serde_json::json!({ "era": era, "relics": [] }),
+            payload: serde_json::json!({ "era": era, "relics": [], "top": PerPriority::default() }),
             changes: Vec::new(),
             relics: 0,
         };
@@ -323,6 +376,7 @@ pub fn build(input: PickInput<'_>, is_owned: impl Fn(&str) -> bool) -> Pick {
                 .map(|reward| reward.drop_rate * reward.plat as f64)
                 .sum();
 
+            let best_rewards = best_rewards(&reward_list);
             Some(Relic {
                 name: item.name.clone(),
                 base_name,
@@ -333,6 +387,7 @@ pub fn build(input: PickInput<'_>, is_owned: impl Fn(&str) -> bool) -> Pick {
                 ducat_score,
                 plat_score,
                 rewards: reward_list,
+                best_rewards,
             })
         })
         .collect();
@@ -344,8 +399,9 @@ pub fn build(input: PickInput<'_>, is_owned: impl Fn(&str) -> bool) -> Pick {
             .unwrap_or(std::cmp::Ordering::Equal)
     });
     let relics_count = relics.len();
+    let top = top_relics(&relics);
     Pick {
-        payload: serde_json::json!({ "era": era, "relics": relics }),
+        payload: serde_json::json!({ "era": era, "relics": relics, "top": top }),
         changes,
         relics: relics_count,
     }
@@ -401,6 +457,64 @@ mod tests {
         assert_eq!(pick.relics, 0);
         assert_eq!(pick.payload["era"], "SOMEWHERE");
         assert_eq!(pick.payload["relics"], serde_json::json!([]));
+        assert_eq!(pick.payload["top"]["unowned"], serde_json::json!([]));
         assert!(pick.changes.is_empty());
+    }
+
+    fn reward(name: &str, drop_rate: f64, ducats: u32, plat: u32, owned: bool) -> Reward {
+        Reward {
+            name: name.into(),
+            rarity: "Silver".into(),
+            drop_rate,
+            ducats,
+            plat,
+            vaulted: false,
+            owned,
+        }
+    }
+
+    fn relic(name: &str, on_screen: Option<bool>, scores: (f64, f64, f64)) -> Relic {
+        Relic {
+            name: name.into(),
+            base_name: name.into(),
+            refinement: "intact".into(),
+            count: 1,
+            on_screen,
+            unowned_score: scores.0,
+            ducat_score: scores.1,
+            plat_score: scores.2,
+            rewards: Vec::new(),
+            best_rewards: PerPriority::default(),
+        }
+    }
+
+    #[test]
+    fn best_rewards_per_priority() {
+        let rewards = [
+            reward("Forma", 0.25, 0, 0, true),
+            reward("Rhino Prime Blueprint", 0.02, 45, 30, false),
+            reward("Nyx Prime Neuroptics", 0.11, 100, 12, false),
+            reward("Lex Prime Barrel", 0.11, 100, 8, false),
+        ];
+        let best = best_rewards(&rewards);
+        assert_eq!(best.unowned, [2, 3, 1], "unowned, most likely first");
+        assert_eq!(best.ducat, [2], "the first of equal ducats");
+        assert_eq!(best.platinum, [1]);
+        assert_eq!(best_rewards(&[]), PerPriority::default());
+    }
+
+    #[test]
+    fn top_relics_skip_relics_the_screen_did_not_show() {
+        let relics = [
+            relic("Lith S1", Some(true), (0.1, 20.0, 30.0)),
+            relic("Meso N1", None, (0.3, 50.0, 10.0)),
+            relic("Neo Z9", Some(false), (0.9, 90.0, 90.0)),
+            relic("Axi R4", Some(true), (0.5, 40.0, 40.0)),
+            relic("Axi A1", Some(true), (0.05, 1.0, 1.0)),
+        ];
+        let top = top_relics(&relics);
+        assert_eq!(top.unowned, [3, 1, 0]);
+        assert_eq!(top.ducat, [1, 3, 0]);
+        assert_eq!(top.platinum, [3, 0, 1]);
     }
 }

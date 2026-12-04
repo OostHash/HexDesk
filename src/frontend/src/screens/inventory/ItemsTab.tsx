@@ -1,26 +1,19 @@
 import { ChevronDown, Hammer, Layers, PackageOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
-import { useBulkPrices, useChangeLog, useCrafting, useItemListStatus } from "../../api/inventory";
+import { useBulkPrices, useCrafting, useItemListStatus, useRecentChanges } from "../../api/inventory";
 import { useFilterPresets } from "../../api/presets";
-import { summariesOf, useCardMeta, useItemSummaries } from "../../api/items";
+import { summariesOf, useCardMeta, useInventoryCounts, useListedItems } from "../../api/items";
 import { cardSubline, itemRows, limitRows, rankRows } from "../../domain/items";
 import { openItemInfo } from "../../state/itemInfo";
 import { openItemWindow } from "../../state/itemWindow";
 import { useSaveSettings, useSettings } from "../../api/settings";
 import {
-  availableRanks,
   CATEGORIES,
-  categoryCounts,
   DEFAULT_INVENTORY_FILTERS,
   effectiveSort,
   inventoryPresetCodec,
-  lastChangedMap,
-  listedItems,
-  recentSince,
-  recentWindowFrom,
   needsPrices,
-  recentDelta,
   toggleRank,
   visibleItems,
   type ItemSummary,
@@ -45,7 +38,6 @@ import { Pagination, SidebarItem } from "../../primitives/navigation";
 import { ChangeBadge, FavoriteButton, ItemCard, MasteryBadge, PriceBadges, type ItemCardProps } from "./ItemCard";
 import { useInventoryFilters } from "../../state/inventoryFilters";
 import { useMinuteNow } from "../../state/useNow";
-import { APP_STARTED_AT } from "../../state/session";
 import { pageAfterResize, usePage, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 
 const VIEW_KEY = "ff-view-inventory";
@@ -79,10 +71,10 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 
 /** The Items tab of Inventory: every catalogue item with your quantity, by category. */
 export function ItemsTab() {
-  const summaries = useItemSummaries();
+  const summaries = useListedItems();
   const catalogPending = summaries.isPending;
   const { prices, status: priceStatus } = useBulkPrices();
-  const changes = useChangeLog().data ?? EMPTY_CHANGES;
+  const recent = useRecentChanges();
   const crafting = useCrafting();
   const baseUrl = useImageBaseUrl();
   const cardMeta = useCardMeta();
@@ -105,20 +97,20 @@ export function ItemsTab() {
     setFilters({ ...filters, ...patch });
   };
 
-  const items = useMemo(() => listedItems(summariesOf(summaries.data)), [summaries.data]);
-  const recentFrom = recentSince(recentWindowFrom(settings?.recentWindow), nowSec, APP_STARTED_AT);
-  const lastChanged = useMemo(() => lastChangedMap(changes, recentFrom), [changes, recentFrom]);
-  const { rows } = useMemo(
-    () => visibleItems(filters, { items, prices, lastChanged }, fallbackSort),
-    [filters, items, prices, lastChanged, fallbackSort],
-  );
+  const items = useMemo(() => summariesOf(summaries.data), [summaries.data]);
+  /** An item's recent change with how long ago it was, for its badge. */
+  const recentOf = (id: string) => {
+    const change = recent.get(id);
+    return change ? { delta: change.delta, minutesAgo: Math.max(0, Math.floor((nowSec - change.last_changed) / 60)) } : null;
+  };
+  const { rows } = useMemo(() => visibleItems(filters, { items, prices, recent }, fallbackSort), [filters, items, prices, recent, fallbackSort]);
   // Pages of the size chosen in the toolbar; new filters start at page 1 again.
   const [pageSize, setPageSize] = usePageSize("inventory");
   const pager = usePage(rows.length, pageSize, filters);
   const scroller = useScrollTopOn(pager.page);
   const pageRows = useMemo(() => rows.slice(pager.start, pager.end), [rows, pager.start, pager.end]);
-  const counts = useMemo(() => categoryCounts(items), [items]);
-  const ranks = useMemo(() => availableRanks(items), [items]);
+  const counts = useInventoryCounts();
+  const ranks = counts.ranks;
   const favoriteList = settings?.favorites;
   const favorites = useMemo(() => new Set(Array.isArray(favoriteList) ? (favoriteList as string[]) : []), [favoriteList]);
   const buildingByItem = useMemo(() => new Map(crafting.map((c) => [c.unique_name, c.item_name])), [crafting]);
@@ -134,9 +126,9 @@ export function ItemsTab() {
     const { item, qty, plat, ducats, mastery } = row;
     const meta = cardMeta[item.unique_name];
     const building = buildingByItem.has(item.unique_name);
-    const recent = recentDelta(changes, item.unique_name, recentFrom, nowSec);
+    const change = recentOf(item.unique_name);
     const slug = item.market_slug;
-    const ranked = item.category === "Mods" || item.category === "Arcanes";
+    const ranked = item.mod_info !== undefined;
     return {
       name: item.name,
       icon: item.unique_name,
@@ -160,8 +152,8 @@ export function ItemsTab() {
       onToggleFavorite: () => {
         toggleFavorite(item.unique_name);
       },
-      badges: recent ? <ChangeBadge recent={recent} /> : undefined,
-      recent,
+      badges: change ? <ChangeBadge recent={change} /> : undefined,
+      recent: change,
       rows: limitRows(ranked ? rankRows(item.copies?.by_rank, meta?.max_rank) : itemRows(item, mastery, building)),
     };
   };
@@ -237,7 +229,7 @@ export function ItemsTab() {
       align: "end",
       cell: (r) => (
         <span className="inline-flex items-center gap-2">
-          <ChangeBadge recent={recentDelta(changes, r.item.unique_name, recentFrom, nowSec)} />
+          <ChangeBadge recent={recentOf(r.item.unique_name)} />
           {fmt(r.qty)}
         </span>
       ),
@@ -470,5 +462,3 @@ export function ItemsTab() {
     </ItemImagesContext>
   );
 }
-
-const EMPTY_CHANGES: never[] = [];

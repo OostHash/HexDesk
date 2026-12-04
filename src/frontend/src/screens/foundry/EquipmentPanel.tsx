@@ -1,20 +1,18 @@
 import { Hammer, PackageOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { imageSources } from "../../api/catalog";
-import { useCraftableItems, useRecipes } from "../../api/foundry";
+import { useCraftableItems, useFoundryProgress, useRecipes } from "../../api/foundry";
 import { useFilterPresets } from "../../api/presets";
 import { useSettings } from "../../api/settings";
 import {
   applyBuildingFilter,
   applyReadyFilter,
-  categoryProgress,
   DEFAULT_FOUNDRY_FILTERS,
   filterItems,
   FOUNDRY_SORTS,
   FOUNDRY_STATUSES,
   foundrySortFrom,
   foundryPresetCodec,
-  mergeComponents,
   patchFilters,
   percent,
   sortItems,
@@ -24,7 +22,7 @@ import {
   type FoundryItem,
   type FoundrySort,
   type FoundryStatus,
-  type RecipeComponent,
+  type Recipe,
 } from "../../domain/foundry";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
 import { TableScaleProvider, useTableScale } from "../../patterns/TableScale";
@@ -90,7 +88,7 @@ type Props = {
 /** Craftable items of one category with in-game style status pills (the former Foundry screen). */
 export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const craftable = useCraftableItems();
-  const { crafting, baseUrl, infoFor, toggleTrack, ctx } = useCraftInfo(onOpen);
+  const { building, baseUrl, infoFor, toggleTrack, ctx } = useCraftInfo(onOpen);
   const { data: settings } = useSettings();
 
   const [page, setPage] = useState(0);
@@ -115,7 +113,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const presets = useFilterPresets(codec, filters, onFiltersChange, DEFAULT_FOUNDRY_FILTERS);
 
   const items = craftable.data ?? EMPTY_ITEMS;
-  const progress = useMemo(() => categoryProgress(items), [items]);
+  const progress = useFoundryProgress();
   const catProgress = progress[filters.activeCat] ?? { done: 0, total: 0 };
   // Chosen in the toolbar; an older stored setting counts until then.
   const [pageSize, setPageSize] = usePageSize("foundry", settings?.foundryPageSize);
@@ -124,22 +122,22 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const [showImages, setShowImages] = useShowImages("foundry");
   const [showRecipes, setShowRecipes] = useShowRecipes("foundry");
 
-  // "Ready" and "Building", and their counts, need the recipe of every item. They are fetched once for all
-  // craftable items, so the counts stay known while the category or search changes.
-  const needsRecipes = filters.filterReady || filters.filterBuilding;
+  // "Ready" and its count need the recipe of every item. They are fetched once for all craftable items, so
+  // the count stays known while the category or search changes.
+  const needsRecipes = filters.filterReady;
   const allIds = useMemo(() => items.map((i) => i.unique_name), [items]);
   const allRecipes = useRecipes(allIds);
   const candidates = useMemo(() => filterItems(items, filters), [items, filters]);
   const visible = useMemo(() => {
-    if (!needsRecipes) return sortItems(candidates, sort);
+    const built = applyBuildingFilter(candidates, filters, building);
+    if (!needsRecipes) return sortItems(built, sort);
     if (!allRecipes) return [];
-    const ready = applyReadyFilter(candidates, filters, allRecipes);
-    return sortItems(applyBuildingFilter(ready, filters, allRecipes, crafting), sort);
-  }, [candidates, filters, allRecipes, crafting, needsRecipes, sort]);
+    return sortItems(applyReadyFilter(built, filters, allRecipes), sort);
+  }, [candidates, filters, allRecipes, building, needsRecipes, sort]);
   const checking = needsRecipes && allRecipes === null;
 
-  // Every pill counts what its list would show with the current category and search; Ready and Building
-  // once the recipes are known.
+  // Every pill counts what its list would show with the current category and search; Ready once the
+  // recipes are known.
   const pillCounts = useMemo((): Partial<Record<FoundryStatus, number>> => {
     const base = withStatus(filters, "all");
     const inView = filterItems(items, base);
@@ -147,14 +145,10 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
       all: inView.length,
       missing: filterItems(items, withStatus(base, "missing")).length,
       unmastered: filterItems(items, withStatus(base, "unmastered")).length,
-      ...(allRecipes
-        ? {
-            ready: applyReadyFilter(inView, withStatus(base, "ready"), allRecipes).length,
-            building: applyBuildingFilter(inView, withStatus(base, "building"), allRecipes, crafting).length,
-          }
-        : {}),
+      building: applyBuildingFilter(inView, withStatus(base, "building"), building).length,
+      ...(allRecipes ? { ready: applyReadyFilter(inView, withStatus(base, "ready"), allRecipes).length } : {}),
     };
-  }, [items, filters, crafting, allRecipes]);
+  }, [items, filters, building, allRecipes]);
 
   const pageCount = Math.ceil(visible.length / pageSize);
   const current = Math.min(page, Math.max(0, pageCount - 1));
@@ -164,7 +158,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   // The page's recipes come first while the recipes of every item still load.
   const pageRecipes = useRecipes(pageIds, allRecipes === null);
 
-  const recipeOf = (id: string): RecipeComponent[] | null => allRecipes?.get(id) ?? pageRecipes?.get(id) ?? null;
+  const recipeOf = (id: string): Recipe | null => allRecipes?.get(id) ?? pageRecipes?.get(id) ?? null;
   const info = (item: FoundryItem) => infoFor(item, recipeOf(item.unique_name));
 
   const collected = `${fmt(catProgress.done)} / ${fmt(catProgress.total)} collected (${String(percent(catProgress))}%)`;
@@ -219,7 +213,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
         ) : r.recipe === null ? (
           <span className="text-muted">…</span>
         ) : (
-          <span className="tabular-nums">{mergeComponents(r.recipe).length}</span>
+          <span className="tabular-nums">{r.recipe.components.length}</span>
         ),
     },
     { id: "actions", header: "Actions", width: "xs", hideHeader: true, cell: (r) => <FoundryWikiMenu name={r.item.name} /> },

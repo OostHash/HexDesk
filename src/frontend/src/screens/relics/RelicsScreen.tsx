@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { usePlatPrices } from "../../api/relics";
+import { useRelicValues } from "../../api/relics";
 import { ScreenTabBar } from "../../patterns/ScreenTabBar";
 import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
 import { PlannerTab } from "./PlannerTab";
@@ -8,7 +8,7 @@ import { RelicsTab } from "./RelicsTab";
 /** Relics: owned relics with their rewards, and the refinement planner. */
 export function RelicsScreen() {
   const [tab, setTab] = useState<"relics" | "planner">("relics");
-  const prices = usePlatPrices();
+  const values = useRelicValues();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -21,10 +21,10 @@ export function RelicsScreen() {
         </ScreenTabBar>
         {/* Each tab scrolls on its own, under the tab bar. */}
         <TabPanel id="relics" className="flex min-h-0 flex-1 flex-col">
-          <RelicsTab prices={prices} />
+          <RelicsTab values={values} />
         </TabPanel>
         <TabPanel id="planner" className="flex min-h-0 flex-1 flex-col">
-          <PlannerTab prices={prices} />
+          <PlannerTab values={values} />
         </TabPanel>
       </Tabs>
     </div>

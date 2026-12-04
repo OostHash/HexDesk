@@ -1,12 +1,12 @@
 import { Check, CheckCheck, Lock, Search } from "lucide-react";
 import { imageSources } from "../../api/catalog";
 import {
-  DROP_RATES,
   matchesTerms,
   REFINEMENTS,
   REFINEMENT_LABEL,
-  relicComplete,
-  rewardState,
+  relicDone,
+  rewardDone,
+  type DropRates,
   type DropReward,
   type Rarity,
   type RelicDrop,
@@ -24,12 +24,15 @@ export const RARITY_TONE: Readonly<Record<Rarity, Parameters<typeof domainTone>[
 type Shared = {
   baseUrl: string | undefined;
   ignoreFormaKuva: boolean;
+  /** Null while the drop rates load. */
+  rates: DropRates | null;
   /** Search terms long enough to highlight rewards. */
   highlight: readonly string[];
 };
 
 function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) {
-  const state = rewardState(reward, shared.ignoreFormaKuva);
+  const state = { owned: reward.owned, complete: rewardDone(reward, shared.ignoreFormaKuva) };
+  const chance = shared.rates?.intact[reward.rarity];
   const highlighted = shared.highlight.length > 0 && matchesTerms(shared.highlight, reward.itemName);
   const label = reward.itemName.replace(" Blueprint", " BP");
   return (
@@ -43,7 +46,7 @@ function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) 
       <ItemImage sources={imageSources(reward.uniqueName, shared.baseUrl)} name={reward.itemName} size="md" />
       <span
         className="line-clamp-2 text-xs"
-        title={`${reward.itemName} — ${reward.rarity} (${(DROP_RATES.intact[reward.rarity] * 100).toFixed(1)}%)`}
+        title={`${reward.itemName} — ${reward.rarity}${chance === undefined ? "" : ` (${(chance * 100).toFixed(1)}%)`}`}
       >
         {label}
       </span>
@@ -74,7 +77,7 @@ function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) 
 export function RelicCard({ drop, shared }: { drop: RelicDrop; shared: Shared }) {
   const counts = drop.owned;
   const vaulted = drop.vaulted === true;
-  const complete = relicComplete(drop, shared.ignoreFormaKuva);
+  const complete = relicDone(drop, shared.ignoreFormaKuva);
   return (
     <li>
       <Card as="article" padding="sm" className={cn("h-full", counts.total === 0 && "border-dashed")}>

@@ -21,7 +21,7 @@ import { Badge, Card, Chip, ProgressBar } from "../../primitives/display";
 import { ComboBox, Input } from "../../primitives/forms";
 import { toast } from "../../primitives/overlay";
 import { SavedRolls } from "./SavedRolls";
-import { VerdictBadge, scoreTone } from "./verdict";
+import { VERDICT_TONE, VerdictBadge } from "./verdict";
 
 const SHEET_URL = "https://docs.google.com/spreadsheets/d/1zbaeJBuBn44cbVKzJins_E3hTDpnmvOk8heYN-G8yy8";
 
@@ -74,14 +74,14 @@ function AnalysisView({ analysis }: { analysis: RivenAnalysis }) {
         <Card key={alt.label} as="article" padding="sm" className="flex flex-col gap-2">
           <header className="flex flex-wrap items-center gap-2">
             {several && <Badge variant="outline">{alt.label}</Badge>}
-            <VerdictBadge verdict={alt.verdict} />
+            <VerdictBadge verdict={alt.verdict} level={alt.level} />
           </header>
           <ProgressBar
             value={Math.round(alt.score * 100)}
             max={100}
             label={`${String(Math.round(alt.score * 100))}%`}
             name={several ? `${alt.label} score` : "Score"}
-            tone={scoreTone(alt.score)}
+            tone={VERDICT_TONE[alt.level]}
           />
           <ul className="flex flex-col gap-1 text-sm">
             {alt.matched.map((s) => (

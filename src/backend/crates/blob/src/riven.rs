@@ -1,7 +1,6 @@
 use crate::BlobRivenStat;
 
 /// Compute the deterministic riven mod name from its buff stats.
-/// Uses the same table as `RIVEN_NAME_PARTS` in `src/frontend/src/domain/rivens.ts`.
 /// 1 buff  → coreSuffix       (buff's prefix word + buff's suffix word)
 /// 2 buffs → coreSuffix       (higher's prefix + lower's suffix, no dash)
 /// 3 buffs → prefix-coreSuffix (highest - second + lowest, with dash)

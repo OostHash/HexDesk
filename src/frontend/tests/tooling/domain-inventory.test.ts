@@ -10,21 +10,12 @@ import {
   togglePin,
 } from "../../src/domain/filterPresets.ts";
 import {
-  availableRanks,
-  categoryCounts,
   DEFAULT_INVENTORY_FILTERS,
   ducatsPerPlat,
-  DEFAULT_SELL_FROM,
-  sellFromFor,
-  sellFromSetting,
   inventoryPresetCodec,
   formatAge,
-  lastChangedMap,
-  recentDelta,
-  recentSince,
   recentWindowFrom,
   toggleRank,
-  listedItems,
   visibleItems,
   type InventoryContext,
   type ItemSummary,
@@ -39,26 +30,36 @@ const summary = (o: Partial<ItemSummary> & Pick<ItemSummary, "unique_name" | "na
   subsumed: false,
   copies: null,
   market_slug: null,
+  prime: false,
+  tradeable: false,
+  mastered: false,
+  collected: false,
   ...o,
 });
 const items: ItemSummary[] = [
-  summary({ unique_name: "/a", name: "Ash Prime Systems", category: "Parts", vaulted: true, ducats: 100, owned: 2 }),
+  summary({ unique_name: "/a", name: "Ash Prime Systems", category: "Parts", vaulted: true, ducats: 100, owned: 2, prime: true, tradeable: true }),
   summary({ unique_name: "/b", name: "Braton", category: "Primary", mastery: 30 }),
   summary({ unique_name: "/c", name: "Ferrite", category: "Resources", owned: 900 }),
-  summary({ unique_name: "/m", name: "Serration", category: "Mods", copies: { total: 3, by_rank: { "0": 1, "10": 2 } } }),
-  summary({ unique_name: "/g", name: "Blueprint", category: "Blueprints" }),
+  summary({
+    unique_name: "/m",
+    name: "Serration",
+    category: "Mods",
+    copies: { total: 3, by_rank: { "0": 1, "10": 2 } },
+    tradeable: true,
+    mod_info: { groups: ["all", "mods", "mod-primary"], exilus: false, incomplete: false, veiled_riven: false },
+  }),
 ];
 const ctx = (o: Partial<InventoryContext> = {}): InventoryContext => ({
   items,
   prices: new Map([["/a", 20]]),
-  lastChanged: { "/c": 1000 },
+  recent: new Map([["/c", { delta: 50, last_changed: 1000 }]]),
   ...o,
 });
 const f = (o: Partial<InventoryFilters>): InventoryFilters => ({ ...DEFAULT_INVENTORY_FILTERS, ...o });
 const names = (o: Partial<InventoryFilters>, c = ctx()) => visibleItems(f(o), c).rows.map((r) => r.item.name);
 
 describe("visibleItems", () => {
-  it("skips the generic Blueprint and lists owned items first by quantity", () => {
+  it("lists owned items first by quantity", () => {
     expect(names({})).toEqual(["Ferrite", "Ash Prime Systems", "Braton", "Serration"]);
   });
   it("filters by category, search, owned, recent, vault and tradeable", () => {
@@ -75,76 +76,27 @@ describe("visibleItems", () => {
     expect(names({ category: "Mods", filterRank: [5, 10] })).toEqual(["Serration"]);
     expect(toggleRank([10, "unranked"], 3)).toEqual(["unranked", 3, 10]);
     expect(toggleRank([3, 10], 3)).toEqual([10]);
-    expect(availableRanks(items)).toEqual([10]);
   });
   it("price sorts hide unpriced items and fall back while prices load", () => {
     expect(names({ sortMode: "plat-desc" })).toEqual(["Ash Prime Systems"]);
     expect(names({ sortMode: "plat-desc" }, ctx({ prices: null }))).toEqual(["Ferrite", "Ash Prime Systems", "Braton", "Serration"]);
   });
-  it("counts per category", () => {
-    expect(categoryCounts(items)).toMatchObject({ owned: { all: 2, Parts: 1, Resources: 1 }, total: { all: 5, Mods: 1 } });
-  });
-});
-
-describe("recentDelta", () => {
-  it("returns the net change since the start of the window", () => {
-    const changes = [
-      { unique_name: "/c", item_name: "Ferrite", delta: 50, timestamp: 1000 },
-      { unique_name: "/c", item_name: "Ferrite", delta: -5, timestamp: 400 },
-    ];
-    expect(recentDelta(changes, "/c", 900, 1100)).toEqual({ delta: 50, minutesAgo: 1 });
-    expect(recentDelta(changes, "/c", 0, 1100)).toEqual({ delta: 45, minutesAgo: 1 });
-    expect(recentDelta(changes, "/c", 1001, 1100)).toBeNull();
-  });
-
-  it("uses whole-item changes when there are any, and per-rank changes otherwise", () => {
-    const changes = [
-      { unique_name: "/m", item_name: "Serration", delta: 1, timestamp: 1000, rank: 10 },
-      { unique_name: "/m", item_name: "Serration", delta: 2, timestamp: 1000 },
-    ];
-    expect(recentDelta(changes, "/m", 0, 1000)?.delta).toBe(2);
-    expect(recentDelta(changes.slice(0, 1), "/m", 0, 1000)?.delta).toBe(1);
-  });
 });
 
 describe("recent window", () => {
-  it("starts at app start, a fixed time ago, or the beginning of the log", () => {
-    expect(recentSince("session", 100_000, 90_000)).toBe(90_000);
-    expect(recentSince("hour", 100_000, 90_000)).toBe(96_400);
-    expect(recentSince("day", 100_000, 90_000)).toBe(13_600);
-    expect(recentSince("week", 700_000, 90_000)).toBe(95_200);
-    expect(recentSince("all", 100_000, 90_000)).toBe(0);
-  });
-
   it("falls back to since HexDesk started for a missing or unknown setting", () => {
     expect(recentWindowFrom(undefined)).toBe("session");
     expect(recentWindowFrom("month")).toBe("session");
     expect(recentWindowFrom("week")).toBe("week");
   });
 
-  it("reads the sell-from price per ducat value, with defaults for what is missing", () => {
-    expect(sellFromSetting(undefined)).toEqual(DEFAULT_SELL_FROM);
-    expect(sellFromSetting({ "15": 4, "45": "abc", "100": 2000, "65": 0 })).toEqual({ 15: 4, 25: 3, 45: 5, 65: 1, 100: 999 });
-    // Values between the tiers use the nearest one.
-    expect([15, 20, 50, 90].map((d) => sellFromFor(d, DEFAULT_SELL_FROM))).toEqual([2, 2, 5, 10]);
+  it("works out ducats per platinum when both are known", () => {
     expect(ducatsPerPlat(45, 4)).toBe(11.25);
     expect([ducatsPerPlat(45, null), ducatsPerPlat(null, 4), ducatsPerPlat(45, 0)]).toEqual([null, null, null]);
   });
 
   it("formats a badge age in minutes, hours or days", () => {
     expect([0, 12, 60, 1439, 1440, 4000].map(formatAge)).toEqual(["now", "12m", "1h", "23h", "1d", "2d"]);
-  });
-});
-
-describe("lastChangedMap", () => {
-  it("only counts changes since the given time, so older history is not recent", () => {
-    const changes = [
-      { unique_name: "/c", item_name: "Ferrite", delta: 50, timestamp: 2000 },
-      { unique_name: "/c", item_name: "Ferrite", delta: 5, timestamp: 1500 },
-      { unique_name: "/b", item_name: "Braton", delta: 1, timestamp: 900 },
-    ];
-    expect(lastChangedMap(changes, 1000)).toEqual({ "/c": 2000 });
-    expect(lastChangedMap(changes, 2001)).toEqual({});
   });
 });
 
@@ -208,22 +160,5 @@ describe("filter presets", () => {
     expect(s.presets.map((p) => p.id)).toEqual(["i1", "i2", "f1", "relics-99"]);
     expect(s.presets.find((p) => p.id === "i2")?.pinned).toBe(true);
     expect(s.presets.find((p) => p.id === "f1")).toEqual(settings.presets[2]);
-  });
-});
-
-describe("listedItems", () => {
-  const listed = (owned: Record<string, number>) =>
-    listedItems(
-      [
-        summary({ unique_name: "/pet", name: "Crescent Vulpaphyla", category: "Companions" }),
-        summary({ unique_name: "/res", name: "Crescent Vulpaphyla", category: "Resources" }),
-        summary({ unique_name: "/a1", name: "Arcane Steadfast", category: "Arcanes" }),
-        summary({ unique_name: "/a2", name: "Arcane Steadfast", category: "Arcanes" }),
-      ].map((i) => ({ ...i, owned: owned[i.unique_name] ?? 0 })),
-    ).map((i) => i.unique_name);
-
-  it("lists every owned item of a shared name and one of a name you own none of", () => {
-    expect(listed({ "/res": 2 })).toEqual(["/res", "/a1"]);
-    expect(listed({ "/pet": 1, "/res": 1, "/a2": 1 })).toEqual(["/pet", "/res", "/a2"]);
   });
 });

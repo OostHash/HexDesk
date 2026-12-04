@@ -8,7 +8,7 @@ import type { RelicPick } from "../domain/relicPick";
 import type { RivenView } from "../domain/rivenOverlay";
 import type { OcrModelProgress } from "../domain/settings";
 import type { FlowKind } from "../domain/testing";
-import type { TradeCompleted } from "../domain/trading";
+import type { ListingChanges, TradeCompleted } from "../domain/trading";
 
 /**
  * Backend → frontend events the frontend uses, with payload types. The names
@@ -78,6 +78,10 @@ export interface EventMap {
   "wfm-price-skipped": { url_name: string };
   /** A warframe.market trade whisper from the game log. */
   "wfm-whisper": { from: string; message: string; item?: string; price?: number; timestamp: string };
+  /** The backend changed sell orders after a sale. */
+  "wfm-listing-changes": ListingChanges;
+  /** The backend could not update sell orders after a sale; says why. */
+  "wfm-listing-failed": string;
   /** Progress of the warframe.market top-items scan. */
   "wfm-top-progress": { completed: number; total: number; refreshing: boolean };
   /** A new top-items ranking. */

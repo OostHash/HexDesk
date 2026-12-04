@@ -1,17 +1,8 @@
 import { ArrowDown, ArrowUp, ChartLine, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useCatalogList } from "../../api/market";
-import { useCardOrder, useSnapshots, useTrackActions, useTrackedItems } from "../../api/statistics";
-import {
-  moveTracked,
-  orderTracked,
-  snapshotsIn,
-  snapshotStats,
-  trackCandidates,
-  type SnapshotPoint,
-  type Timeframe,
-  type TrackedItem,
-} from "../../domain/statistics";
+import { useCardOrder, useSnapshotReport, useTrackActions, useTrackedItems } from "../../api/statistics";
+import { moveTracked, orderTracked, trackCandidates, type Timeframe, type TrackedItem } from "../../domain/statistics";
 import { LineChart } from "../../patterns/LineChart";
 import { IconButton } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
@@ -31,22 +22,21 @@ const dayLabel = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateStrin
 
 function ItemCard({
   item,
-  points,
   index,
   count,
   onMove,
   onDelete,
 }: {
   item: TrackedItem;
-  points: readonly SnapshotPoint[];
   index: number;
   count: number;
   onMove: (direction: -1 | 1) => void;
   onDelete: () => void;
 }) {
   const [tf, setTf] = useState<Timeframe>(30);
-  const shown = useMemo(() => snapshotsIn(points, tf, new Date()), [points, tf]);
-  const stats = snapshotStats(shown);
+  const { data: report } = useSnapshotReport(item.unique_name, tf);
+  const shown = report?.points ?? [];
+  const stats = { current: report?.current ?? null, avgPerDay: report?.avg_per_day ?? null, total: report?.total ?? null };
   const name = item.display_name;
 
   return (
@@ -123,7 +113,6 @@ export function ItemReport() {
   const [confirm, setConfirm] = useState<TrackedItem | null>(null);
   const items = useMemo(() => tracked.data ?? [], [tracked.data]);
   const ordered = useMemo(() => orderTracked(items, order), [items, order]);
-  const snapshots = useSnapshots(items);
   const ids = useMemo(() => new Set(items.map((i) => i.unique_name)), [items]);
   const candidates = useMemo(() => trackCandidates(catalog.data ?? [], ids, query), [catalog.data, ids, query]);
 
@@ -160,7 +149,6 @@ export function ItemReport() {
             <ItemCard
               key={item.unique_name}
               item={item}
-              points={snapshots.get(item.unique_name) ?? []}
               index={i}
               count={ordered.length}
               onMove={(d) => {

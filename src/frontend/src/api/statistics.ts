@@ -1,6 +1,6 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { clockFormatFrom, displayItemName, type ClockFormat, type TopItem, type TopProgress, type TrackedItem } from "../domain/statistics";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { clockFormatFrom, periodDays, type ClockFormat, type Period, type Timeframe, type TopItem, type TopProgress } from "../domain/statistics";
 import { useEvent } from "./events";
 import { invoke } from "./invoke";
 import { useSettings } from "./settings";
@@ -10,16 +10,17 @@ export const statsKeys = {
   trades: ["trades"] as const,
   top: ["stats", "top-items"] as const,
   tracked: ["stats", "tracked"] as const,
-  snapshots: (id: string) => ["stats", "snapshots", id] as const,
+  /** Without `days`, every timeframe of the item. */
+  snapshots: (id: string, days?: number | null) =>
+    days === undefined ? (["stats", "snapshots", id] as const) : (["stats", "snapshots", id, days] as const),
+  report: (days: number | null) => ["trades", "report", days] as const,
   locale: ["stats", "locale"] as const,
 };
 
-/** Trades with clean item names (rank stars → "(Rn)"). */
-export function useTrades() {
-  return useQuery({
-    queryKey: statsKeys.trades,
-    queryFn: async () => (await invoke("get_trades")).map((t) => ({ ...t, item_name: displayItemName(t.item_name) })),
-  });
+/** The trade report of a period; trades-updated refreshes it (under ["trades"]). */
+export function useTradeReport(period: Period) {
+  const days = periodDays(period);
+  return useQuery({ queryKey: statsKeys.report(days), queryFn: () => invoke("get_trade_report", { days }) });
 }
 
 /** The 7-day top list plus scan progress (events from the backend scan). */
@@ -46,15 +47,10 @@ export function useTrackedItems() {
   return useQuery({ queryKey: statsKeys.tracked, queryFn: () => invoke("get_tracked_items") });
 }
 
-/** All snapshots per tracked item. */
-export function useSnapshots(items: readonly TrackedItem[]) {
-  const results = useQueries({
-    queries: items.map((i) => ({
-      queryKey: statsKeys.snapshots(i.unique_name),
-      queryFn: () => invoke("get_item_snapshots", { uniqueName: i.unique_name, days: null }).catch(() => []),
-    })),
-  });
-  return useMemo(() => new Map(items.map((i, n) => [i.unique_name, results[n]?.data ?? []])), [items, results]);
+/** A tracked item's quantities over a timeframe, with their figures. */
+export function useSnapshotReport(uniqueName: string, timeframe: Timeframe) {
+  const days = timeframe === "all" ? null : timeframe;
+  return useQuery({ queryKey: statsKeys.snapshots(uniqueName, days), queryFn: () => invoke("get_snapshot_report", { uniqueName, days }) });
 }
 
 export function useTrackActions() {

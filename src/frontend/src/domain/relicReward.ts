@@ -59,8 +59,18 @@ export type BackendCard = {
   complete_sets: number | null;
 };
 
-/** The cards to draw: the backend's cards with platinum prices added. */
-export function cardsFrom(cards: readonly BackendCard[], prices: ReadonlyMap<string, number>): RewardCard[] {
+/** Platinum of a reward's set from the part prices known so far (get_reward_pick). */
+export type SetPlatinum = { missing: number; total: number };
+
+/**
+ * The card to pick, by index (null when no card scores above 0), and each
+ * card's set platinum (null for a card outside a set), as the backend works
+ * them out (src/backend/crates/player/src/reward_pick.rs).
+ */
+export type RewardPick = { best: number | null; sets: Array<SetPlatinum | null> };
+
+/** The cards to draw: the backend's cards with platinum prices and, once known, their set platinum. */
+export function cardsFrom(cards: readonly BackendCard[], prices: ReadonlyMap<string, number>, sets: RewardPick["sets"] = []): RewardCard[] {
   return cards.map((c, i) => {
     const key = `${c.path}-${String(i)}`;
     if (c.unknown) return { key, name: c.name, unknown: true, category: "Unrecognized" };
@@ -86,55 +96,15 @@ export function cardsFrom(cards: readonly BackendCard[], prices: ReadonlyMap<str
         ...(p.ducats != null ? { ducats: p.ducats } : {}),
       };
     });
-    const { missing, total } = setPlatinum(components);
-    return { ...card, setName: c.set_name, components, completeSets: c.complete_sets ?? 0, missingPlat: missing, totalPlat: total };
+    const set = sets[i];
+    return {
+      ...card,
+      setName: c.set_name,
+      components,
+      completeSets: c.complete_sets ?? 0,
+      ...(set ? { missingPlat: set.missing, totalPlat: set.total } : {}),
+    };
   });
-}
-
-/** Platinum still missing and the whole set's value, from known part prices. */
-export function setPlatinum(components: readonly RewardComponent[]): { missing: number; total: number } {
-  let missing = 0;
-  let total = 0;
-  for (const c of components) {
-    if (c.plat == null) continue;
-    total += c.plat * c.needed;
-    if (c.owned < c.needed) missing += c.plat * (c.needed - c.owned);
-  }
-  return { missing, total };
-}
-
-/** Index of the card to pick, or -1 when no card scores above 0. */
-export function bestPick(cards: readonly RewardCard[], priority: OverlayPriority): number {
-  const score = (card: RewardCard): number => {
-    switch (priority) {
-      case "plat":
-        return card.plat ?? 0;
-      case "ducat":
-        return card.ducats ?? 0;
-      case "setPlat":
-        return card.missingPlat ?? card.plat ?? 0;
-      case "completion": {
-        if (!card.components || !card.setName) return card.plat ?? 0;
-        const setName = card.setName;
-        const self = card.components.find((c) => shortName(c.name, setName) === shortName(card.name, setName));
-        if (!self) return 0;
-        const stillNeed = self.needed - self.owned;
-        if (stillNeed <= 0) return -1;
-        const totalNeeded = card.components.reduce((a, c) => a + Math.max(0, c.needed - c.owned), 0);
-        return stillNeed * 100 - totalNeeded;
-      }
-    }
-  };
-  let best = -1;
-  let bestScore = 0;
-  cards.forEach((card, i) => {
-    const s = score(card);
-    if (s > bestScore) {
-      best = i;
-      bestScore = s;
-    }
-  });
-  return best;
 }
 
 // ── Layout ──────────────────────────────────────────────────────────────────
@@ -233,6 +203,9 @@ export const PREVIEW_CARDS: readonly RewardCard[] = [
   },
   { key: "preview-3", name: "Spira Prime Pouch", unknown: false, category: "Parts", vaulted: true, plat: 35, ducats: 100 },
 ];
+
+/** The card the preview marks for each priority, as the backend picks it on PREVIEW_CARDS. */
+export const PREVIEW_BEST: Readonly<Record<OverlayPriority, number>> = { completion: 0, setPlat: 3, plat: 3, ducat: 0 };
 
 // ── Everything together ─────────────────────────────────────────────────────
 

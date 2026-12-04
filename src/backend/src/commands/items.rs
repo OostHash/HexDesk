@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use hexdesk_catalogue::rules::prime_set_prefix;
 use hexdesk_catalogue::CatalogItem;
-use hexdesk_data::{Copies, Holdings, ItemSummary, ItemView};
+use hexdesk_data::{Copies, Holdings, InventoryCounts, ItemSummary, ItemView, ModGroupCounts};
 use hexdesk_items::CardMeta;
 use hexdesk_market::entries;
 use hexdesk_model::ItemId;
@@ -132,38 +132,84 @@ pub(crate) fn get_item_view(unique_name: String, state: State<'_, AppState>) -> 
     hexdesk_data::item_view(&state.catalogue.current(), &holdings(&state), &unique_name)
 }
 
-/// Every item the lists show, with what the player owns of it and its
-/// market slug.
+/// Every item with what the player owns of it and its market slug.
 #[tauri::command]
 pub(crate) fn get_item_summaries(state: State<'_, AppState>) -> Vec<ItemSummary> {
-    hexdesk_data::item_summaries(
-        listed_items(&state),
-        &holdings(&state),
-        &market_slugs(&state),
-    )
+    all_summaries(&state)
 }
 
-/// See [`hexdesk_catalogue::weapon_list`].
+/// The Items tab's list: the summaries with only the first of a display name
+/// the player owns none of.
 #[tauri::command]
-pub(crate) fn get_weapon_catalog(state: State<AppState>) -> Vec<CatalogItem> {
-    state.catalogue.current().weapons()
+pub(crate) fn get_listed_items(state: State<'_, AppState>) -> Vec<ItemSummary> {
+    hexdesk_data::listed(all_summaries(&state))
+}
+
+/// Owned and total listed items per category, and the ranks owned mods have.
+#[tauri::command]
+pub(crate) fn get_inventory_counts(state: State<'_, AppState>) -> InventoryCounts {
+    hexdesk_data::inventory_counts(&hexdesk_data::listed(all_summaries(&state)))
+}
+
+/// Every catalogue item with what the player owns, and how Mods & Arcanes
+/// files each mod and arcane.
+fn all_summaries(state: &AppState) -> Vec<ItemSummary> {
+    let mut summaries =
+        hexdesk_data::item_summaries(listed_items(state), &holdings(state), &market_slugs(state));
+    hexdesk_data::with_mod_info(
+        &mut summaries,
+        &state.catalogue.current().details.card_metas(),
+    );
+    summaries
+}
+
+/// Owned and total items per Mods & Arcanes navigator entry.
+#[tauri::command]
+pub(crate) fn get_mod_group_counts(state: State<'_, AppState>) -> ModGroupCounts {
+    hexdesk_data::mod_group_counts(&all_summaries(&state))
+}
+
+fn craftable_summaries(state: &AppState) -> Vec<ItemSummary> {
+    hexdesk_data::item_summaries(
+        state.catalogue.current().craftable(),
+        &holdings(state),
+        &market_slugs(state),
+    )
 }
 
 /// Every craftable item with what the player owns of it.
 #[tauri::command]
-pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<ItemSummary> {
-    hexdesk_data::item_summaries(
-        state.catalogue.current().craftable(),
-        &holdings(&state),
-        &market_slugs(&state),
+pub(crate) fn get_craftable_items(state: State<AppState>) -> Vec<hexdesk_data::CraftableItem> {
+    craftable_summaries(&state)
+        .into_iter()
+        .map(hexdesk_data::craftable_item)
+        .collect()
+}
+
+/// Collected and total craftable items per category, and `All`.
+#[tauri::command]
+pub(crate) fn get_foundry_progress(
+    state: State<AppState>,
+) -> std::collections::BTreeMap<String, hexdesk_data::Progress> {
+    hexdesk_data::foundry_progress(&craftable_summaries(&state))
+}
+
+/// The items the Foundry `jobs` are building, by unique name.
+#[tauri::command]
+pub(crate) fn get_building_items(state: State<AppState>, jobs: Vec<String>) -> Vec<String> {
+    hexdesk_data::building_items(
+        jobs.iter().map(String::as_str),
+        &state.catalogue.current().recipes,
     )
+    .into_iter()
+    .collect()
 }
 
 #[tauri::command]
 pub(crate) fn get_recipes_bulk(
     state: State<AppState>,
     unique_names: Vec<String>,
-) -> HashMap<String, Vec<hexdesk_data::RecipeNode>> {
+) -> HashMap<String, hexdesk_data::Recipe> {
     let catalogue = state.catalogue.current();
     let holdings = holdings(&state);
     unique_names
@@ -187,10 +233,76 @@ pub(crate) fn get_prime_sets(state: State<AppState>) -> Vec<hexdesk_data::SetSum
     )
 }
 
+/// Prime sets per navigator entry, and the ducats in owned parts.
+#[tauri::command]
+pub(crate) fn get_set_counts(state: State<AppState>) -> hexdesk_data::SetCounts {
+    hexdesk_data::set_counts(&get_prime_sets(state))
+}
+
+/// What every prime set fetches, by set name, at the current market prices
+/// and the player's sell-from prices.
+#[tauri::command]
+pub(crate) fn get_set_values(state: State<AppState>) -> HashMap<String, hexdesk_data::SetValue> {
+    let sets = get_prime_sets(state.clone());
+    let prices = state
+        .market
+        .prices
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .current(crate::app::clock::now_unix());
+    hexdesk_data::set_values(&sets, &prices, &sell_from(&state))
+}
+
+/// The sell-from prices with the defaults filled in, and the range a price
+/// may take.
+#[derive(serde::Serialize)]
+pub(crate) struct SellFromTable {
+    table: hexdesk_data::SellFrom,
+    tiers: [u32; 5],
+    min: u32,
+    max: u32,
+}
+
+#[tauri::command]
+pub(crate) fn get_sell_from(state: State<AppState>) -> SellFromTable {
+    let (min, max) = hexdesk_data::SELL_FROM_RANGE;
+    SellFromTable {
+        table: sell_from(&state),
+        tiers: hexdesk_data::DUCAT_TIERS,
+        min,
+        max,
+    }
+}
+
+/// The player's sell-from prices from the `sellFrom` setting.
+fn sell_from(state: &AppState) -> hexdesk_data::SellFrom {
+    let settings = state.settings.snapshot();
+    hexdesk_data::SellFrom::from_setting(
+        settings.get("sellFrom").unwrap_or(&serde_json::Value::Null),
+    )
+}
+
 /// Every relic with its rewards and owned counts.
 #[tauri::command]
 pub(crate) fn get_relics(state: State<AppState>) -> Vec<hexdesk_data::RelicView> {
     hexdesk_data::relic_views(&state.catalogue.current(), &holdings(&state))
+}
+
+/// What running every relic is worth at the current market prices, by the
+/// Intact relic's unique name.
+#[tauri::command]
+pub(crate) fn get_relic_values(
+    state: State<AppState>,
+) -> HashMap<String, hexdesk_data::RelicValue> {
+    let catalogue = state.catalogue.current();
+    let prices = state.market.item_prices(&catalogue);
+    hexdesk_data::relic_values(&catalogue.relics(), &prices)
+}
+
+/// The chance of each reward rarity per refinement.
+#[tauri::command]
+pub(crate) fn get_drop_rates() -> HashMap<&'static str, HashMap<&'static str, f64>> {
+    hexdesk_data::drop_rates()
 }
 
 /// The warframe.market slug of every catalogue item the market lists.

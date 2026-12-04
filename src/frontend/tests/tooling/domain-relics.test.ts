@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_RELIC_FILTERS,
-  expectedValue,
   filterRelics,
   plannerRows,
-  relicComplete,
-  relicSources,
-  rewardState,
+  relicDone,
+  rewardDone,
   splitSearchTerms,
   type DropReward,
+  type MetricValue,
   type Rarity,
   type RelicContext,
   type RelicDrop,
   type RelicOwned,
+  type RelicValue,
 } from "../../src/domain/relics.ts";
 
 const reward = (uniqueName: string, itemName: string, rarity: Rarity, extra: Partial<DropReward> = {}): DropReward => ({
@@ -25,6 +25,7 @@ const reward = (uniqueName: string, itemName: string, rarity: Rarity, extra: Par
   parent: null,
   owned: false,
   parentComplete: false,
+  completeIgnoringFormaKuva: false,
   ...extra,
 });
 
@@ -45,7 +46,20 @@ const relicOf = (tier: string, relicName: string, vaulted: boolean, rewards: Dro
   refinements: [`/r/${tier}${relicName}i`, null, null, `/r/${tier}${relicName}r`],
   rewards,
   owned: NONE,
+  complete: false,
+  completeIgnoringFormaKuva: false,
 });
+
+/** A relic's value as get_relic_values gives it, with the same numbers for every squad size. */
+const metric = (
+  intactAverage: number,
+  ev: Partial<MetricValue["squads"][number]["ev"]> = {},
+  best: MetricValue["squads"][number]["best"] = "intact",
+): MetricValue => {
+  const squad = { ev: { intact: 0, exceptional: 0, flawless: 0, radiant: 0, ...ev }, best, gain: (ev.radiant ?? 0) - (ev.intact ?? 0) };
+  return { rewards: [], intact_average: intactAverage, squads: [squad, squad, squad, squad] };
+};
+const valued = (values: Record<string, RelicValue>): RelicContext => ({ values: new Map(Object.entries(values)) });
 
 const lith = relicOf("Lith", "A1", true, [
   reward("/w/forma", "Forma Blueprint", "Common", { builds: "/w/formaBuilt" }),
@@ -56,34 +70,21 @@ const meso = relicOf("Meso", "B2", false, [reward("/w/ash", "Ash Prime Systems B
 const drops = [lith, meso];
 
 describe("ownership", () => {
-  it("lists the relics that drop an item, owned and unvaulted first", () => {
-    const neo = { ...lith, tier: "Neo", relicName: "C3", fullName: "Neo C3", vaulted: false, refinements: ["/r/NeoC3i", null, null, null] };
-    const withNeo = [...drops, neo];
-    const sources = relicSources("/w/bp", [owning(lith, { radiant: 1 }), meso, neo]);
-    expect(sources.map((s) => [s.relic.fullName, s.rarity, s.owned.total, s.vaulted])).toEqual([
-      ["Lith A1", "Rare", 1, true],
-      ["Neo C3", "Rare", 0, false],
-    ]);
-    expect(relicSources("/w/bp", withNeo).map((s) => s.relic.fullName)).toEqual(["Neo C3", "Lith A1"]);
-    expect(relicSources("/nothing", drops)).toEqual([]);
-  });
-
-  it("reads owned and complete from the backend", () => {
-    const barrel = lith.rewards.find((r) => r.itemName.includes("Barrel"));
-    if (!barrel) throw new Error("fixture reward missing");
-    expect(rewardState({ ...barrel, owned: true }, false)).toEqual({ owned: true, complete: false });
-    expect(rewardState({ ...barrel, parentComplete: true }, false)).toEqual({ owned: false, complete: true });
-  });
-
-  it("Ignore Forma/Kuva completes those rewards", () => {
-    const mastered = { ...lith, rewards: lith.rewards.map((r) => ({ ...r, parentComplete: r.parent === "/w/burston" })) };
-    expect(relicComplete(mastered, false)).toBe(false);
-    expect(relicComplete(mastered, true)).toBe(true);
+  it("reads complete from the backend, with or without Forma and Kuva", () => {
+    const barrel = reward("/w/bp", "Burston Prime Barrel", "Rare", { completeIgnoringFormaKuva: true });
+    expect(rewardDone(barrel, false)).toBe(false);
+    expect(rewardDone(barrel, true)).toBe(true);
+    const done = { ...lith, completeIgnoringFormaKuva: true };
+    expect(relicDone(done, false)).toBe(false);
+    expect(relicDone(done, true)).toBe(true);
   });
 });
 
 describe("filters and sorting", () => {
-  const ctx: RelicContext = { prices: new Map([["/w/bp", 50]]) };
+  const ctx = valued({
+    [lith.uniqueName]: { plat: metric(1), ducat: metric(4) },
+    [meso.uniqueName]: { plat: metric(0), ducat: metric(11) },
+  });
   const drops = [lith, owning(meso, { intact: 1 })];
 
   it("searches relic and reward names, comma-separated OR", () => {
@@ -98,7 +99,7 @@ describe("filters and sorting", () => {
     expect(filterRelics(drops, { ...DEFAULT_RELIC_FILTERS, ownership: ["owned"] }, ctx).map((d) => d.fullName)).toEqual(["Meso B2"]);
   });
 
-  it("sorts by owned count, ducats and (now working) platinum", () => {
+  it("sorts by owned count, ducats and platinum", () => {
     expect(filterRelics(drops, DEFAULT_RELIC_FILTERS, ctx)[0]?.fullName).toBe("Meso B2");
     expect(filterRelics(drops, { ...DEFAULT_RELIC_FILTERS, sort: "ducats" }, ctx)[0]?.fullName).toBe("Meso B2");
     expect(filterRelics(drops, { ...DEFAULT_RELIC_FILTERS, sort: "plat" }, ctx)[0]?.fullName).toBe("Lith A1");
@@ -107,24 +108,20 @@ describe("filters and sorting", () => {
 });
 
 describe("planner", () => {
-  // A real relic: 3 common, 2 uncommon, 1 rare, so each draw's chances sum to 1.
-  const rarities: Rarity[] = ["Common", "Common", "Common", "Uncommon", "Uncommon", "Rare"];
-  const full = rarities.map((rarity, i) => reward(`/x/${String(i)}`, `X${String(i)}`, rarity));
-  const rareOnly = [0, 0, 0, 0, 0, 100];
-
-  it("solo EV is Σ chance × value", () => {
-    expect(expectedValue(full, "intact", rareOnly, 1)).toBeCloseTo(2, 5);
-    expect(expectedValue(full, "radiant", rareOnly, 1)).toBeCloseTo(10, 5);
-  });
-  it("a squad picks the best of every draw", () => {
-    expect(expectedValue(full, "intact", rareOnly, 2)).toBeCloseTo(100 * (1 - 0.98 ** 2), 1);
-    expect(expectedValue(full, "intact", rareOnly, 4)).toBeCloseTo(100 * (1 - 0.98 ** 4), 1);
-  });
-  it("rows filter, value and pick the best refinement", () => {
-    const ctx: RelicContext = { prices: new Map() };
-    const rows = plannerRows(drops, { metric: "ducat", squad: 1, eras: ["lith"], vault: "all", ownedOnly: false }, ctx);
+  it("rows filter and read the backend's values for the metric and squad", () => {
+    const ctx = valued({
+      [lith.uniqueName]: {
+        plat: metric(0),
+        ducat: { ...metric(1, { intact: 1, radiant: 5 }, "radiant"), rewards: [0, 15, 45] },
+      },
+    });
+    const rows = plannerRows(drops, { metric: "ducat", squad: 2, eras: ["lith"], vault: "all", ownedOnly: false }, ctx);
     expect(rows.map((r) => r.drop.fullName)).toEqual(["Lith A1"]);
-    expect(rows[0]?.best).toBe("radiant");
-    expect(rows[0]?.gain).toBeGreaterThan(0);
+    expect(rows[0]).toMatchObject({ best: "radiant", gain: 4, values: [0, 15, 45] });
+    expect(plannerRows(drops, { metric: "ducat", squad: 1, eras: ["meso"], vault: "all", ownedOnly: false }, ctx)[0]).toMatchObject({
+      best: "intact",
+      gain: 0,
+      values: [0],
+    });
   });
 });

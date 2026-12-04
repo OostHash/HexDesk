@@ -6,8 +6,6 @@ import {
   DEFAULT_SYNDICATE_FILTERS,
   groupByTier,
   itemStatus,
-  rankNumber,
-  storeProgress,
   SYNDICATE_GROUPS,
   SYNDICATE_META,
   syndicateGroup,
@@ -133,13 +131,12 @@ export function SyndicatesPanel({ group, onOpen }: Props) {
   );
   // One grid, no headings: lowest rank first, then merchant (store order), then name.
   const entries = useMemo(() => {
-    const order = active ? (SYNDICATE_META[active.name]?.tierOrder ?? []) : [];
-    const rankIndex = (r: string) => (order.includes(r) ? order.indexOf(r) : order.length);
+    const rankIndex = (t: TierGroup) => t.rankOrder ?? Number.MAX_SAFE_INTEGER;
     return tiers
       .map((tier, t) => ({ tier, t }))
-      .sort((a, b) => rankIndex(a.tier.rank) - rankIndex(b.tier.rank) || a.t - b.t)
+      .sort((a, b) => rankIndex(a.tier) - rankIndex(b.tier) || a.t - b.t)
       .flatMap(({ tier }) => tier.items.map((item) => ({ item, tier })));
-  }, [tiers, active]);
+  }, [tiers]);
   // Pills: merchants (open-world stores only) and ranks, each with collected/total; ranks follow the picked merchant.
   const merchants = useMemo(
     () =>
@@ -192,8 +189,7 @@ export function SyndicatesPanel({ group, onOpen }: Props) {
   }
   if (!active) return null;
 
-  const progress = storeProgress(active);
-  const pct = percent({ done: progress.complete, total: progress.total });
+  const pct = percent({ done: active.complete, total: active.total });
 
   return (
     <Tabs
@@ -206,12 +202,11 @@ export function SyndicatesPanel({ group, onOpen }: Props) {
       <div className="shrink-0 border-b border-border bg-bg px-4 pt-2">
         <TabList label="Syndicate" className="flex-wrap border-b-0">
           {inGroup.map((store) => {
-            const p = storeProgress(store);
             return (
               <Tab key={store.name} id={store.name}>
                 <span aria-hidden="true" className="size-2 rounded-full bg-tone" style={toneOf(store.name)} />
                 {SYNDICATE_META[store.name]?.short ?? store.name}
-                <span className="text-xs text-muted tabular-nums">{percent({ done: p.complete, total: p.total })}%</span>
+                <span className="text-xs text-muted tabular-nums">{percent({ done: store.complete, total: store.total })}%</span>
               </Tab>
             );
           })}
@@ -262,7 +257,7 @@ export function SyndicatesPanel({ group, onOpen }: Props) {
                     set({ rank: next });
                   }}
                   prefix={(key) => {
-                    const n = rankNumber(store.name, key);
+                    const n = allTiers.find((t) => t.rank === key)?.rankNumber ?? null;
                     return n === null ? null : `R${String(n)}`;
                   }}
                 />
@@ -271,9 +266,9 @@ export function SyndicatesPanel({ group, onOpen }: Props) {
             </div>
             <ProgressBar
               name={`${store.name} progress`}
-              value={progress.complete}
-              max={progress.total}
-              label={`${store.name} · ${String(progress.complete)} / ${String(progress.total)} collected · ${String(pct)}%`}
+              value={active.complete}
+              max={active.total}
+              label={`${store.name} · ${String(active.complete)} / ${String(active.total)} collected · ${String(pct)}%`}
               tone="domain"
               style={toneOf(store.name)}
             />
@@ -303,7 +298,7 @@ export function SyndicatesPanel({ group, onOpen }: Props) {
                       status={itemStatus(item)}
                       merchant={tier.merchant}
                       rank={tier.rank}
-                      rankNo={rankNumber(store.name, tier.rank)}
+                      rankNo={tier.rankNumber}
                       craft={craft}
                       tracked={craft ? tracked.has(craft.unique_name) : false}
                       baseUrl={baseUrl}

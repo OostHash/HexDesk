@@ -246,7 +246,7 @@ pub(super) fn scanning(roll: u32) -> Value {
 /// The roll rated against the weapon's wanted and harmful stats, when the
 /// card named a weapon or a positive stat; None when it did not or the
 /// weapon is not in the riven database.
-fn analyse(card: &Value) -> Option<Value> {
+fn analyse(card: &Value) -> Option<hexdesk_rivens::RivenAnalysis> {
     let strings = |key: &str| -> Vec<String> {
         card[key]
             .as_array()
@@ -262,22 +262,77 @@ fn analyse(card: &Value) -> Option<Value> {
     if weapon.is_empty() && positives.is_empty() {
         return None;
     }
-    let analysis = crate::runtime::rivens::analyze(&weapon, &positives, &strings("negatives"))?;
-    serde_json::to_value(analysis).ok()
+    crate::runtime::rivens::analyze(&weapon, &positives, &strings("negatives"))
+}
+
+/// Each stat of `stats` (a card's rolled or original stats) with its class
+/// for the weapon, from `class`.
+fn judged(
+    stats: Option<&Value>,
+    class: impl Fn(&str, bool) -> hexdesk_rivens::StatClass,
+) -> Vec<Value> {
+    stats
+        .and_then(Value::as_array)
+        .map(|list| {
+            list.iter()
+                .map(|stat| {
+                    let name = stat["name"].as_str().unwrap_or_default();
+                    let positive = stat["positive"].as_bool().unwrap_or(true);
+                    let mut stat = stat.clone();
+                    stat["class"] = json!(class(name, positive));
+                    stat
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// A judged stat as the name and sign [`hexdesk_rivens::compare_rolls`]
+/// takes.
+fn signs(stats: &[Value]) -> Vec<(&str, bool)> {
+    stats
+        .iter()
+        .map(|s| {
+            (
+                s["name"].as_str().unwrap_or_default(),
+                s["positive"].as_bool().unwrap_or(true),
+            )
+        })
+        .collect()
 }
 
 /// The view of a card that was read: what `src/frontend/src/domain/rivenOverlay.ts`
-/// calls a result.
-fn result(card: &Value, analysis: Option<Value>, roll: u32) -> Value {
+/// calls a result. Each stat carries its class for the weapon, the
+/// alternatives come best fit first, and a reroll is compared with the
+/// original roll.
+fn result(card: &Value, analysis: Option<hexdesk_rivens::RivenAnalysis>, roll: u32) -> Value {
+    let mut analysis = analysis;
+    if let Some(analysis) = analysis.as_mut() {
+        hexdesk_rivens::rank_alternatives(&mut analysis.alternatives);
+    }
+    let analysis = analysis.as_ref();
+    let rolled = judged(card.get("rolled_stats"), |name, positive| {
+        hexdesk_rivens::rolled_stat_class(analysis, name, positive)
+    });
+    let original = judged(card.get("original_rolled_stats"), |name, positive| {
+        hexdesk_rivens::original_stat_class(analysis, name, positive)
+    });
+    let is_comparison = card["is_comparison"].as_bool().unwrap_or(false);
+    let comparison = analysis
+        .filter(|_| is_comparison && !original.is_empty())
+        .map(|analysis| {
+            hexdesk_rivens::compare_rolls(analysis, &signs(&rolled), &signs(&original))
+        });
     json!({
         "kind": "result",
         "preview": false,
         "rollCount": roll,
         "analysis": analysis,
         "weapon": card["weapon"].as_str().unwrap_or_default(),
-        "rolledStats": card.get("rolled_stats").cloned().unwrap_or_else(|| json!([])),
-        "originalStats": card.get("original_rolled_stats").cloned().unwrap_or_else(|| json!([])),
-        "isComparison": card["is_comparison"].as_bool().unwrap_or(false),
+        "rolledStats": rolled,
+        "originalStats": original,
+        "isComparison": is_comparison,
+        "comparison": comparison,
         "ocrRaw": card["raw"].as_str().unwrap_or_default(),
     })
 }
@@ -293,6 +348,7 @@ fn failed(error: &str, roll: u32) -> Value {
         "rolledStats": [],
         "originalStats": [],
         "isComparison": false,
+        "comparison": null,
         "ocrRaw": format!("OCR ERROR: {error}"),
     })
 }
@@ -425,7 +481,9 @@ mod tests {
         assert_eq!(view["rollCount"], 3);
         assert_eq!(view["weapon"], "Tenora Prime");
         assert_eq!(view["rolledStats"][0]["value"], "+120%");
+        assert_eq!(view["rolledStats"][0]["class"], "neutral", "no analysis");
         assert_eq!(view["analysis"], Value::Null);
+        assert_eq!(view["comparison"], Value::Null);
         assert_eq!(describe(&view), "Tenora Prime, 1 stats");
     }
 
@@ -440,6 +498,6 @@ mod tests {
 
     #[test]
     fn a_card_without_weapon_or_positives_is_not_analysed() {
-        assert_eq!(analyse(&json!({ "weapon": "", "positives": [] })), None);
+        assert!(analyse(&json!({ "weapon": "", "positives": [] })).is_none());
     }
 }

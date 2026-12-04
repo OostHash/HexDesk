@@ -15,4 +15,5 @@ name = "hexdesk_worldstate"
 # new packages.
 [dependencies]
 hexdesk-model = { path = "../model" }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   cardSubline,
-  modGroups,
   formatChance,
   formatDrain,
-  inModGroup,
-  isIncomplete,
   itemRows,
   limitRows,
   modDisplayName,
-  modGroup,
   rankRows,
   startRank,
   type CardMeta,
@@ -88,56 +84,12 @@ describe("info window values", () => {
   });
 });
 
-describe("mod groups", () => {
-  it("groups WFCD types into navigator entries", () => {
-    expect(modGroup({ category: "Mods", unique_name: "/x" }, meta({ type_name: "Shotgun Mod" }))).toBe("mod-primary");
-    expect(modGroup({ category: "Mods", unique_name: "/x" }, meta({ type_name: "Stance Mod" }))).toBe("mod-stance");
-    expect(modGroup({ category: "Mods", unique_name: "/x" }, meta({ type_name: "Plexus Mod" }))).toBe("mod-railjack");
-    expect(modGroup({ category: "Arcanes", unique_name: "/x" }, meta({ type_name: "Amp Arcane" }))).toBe("arcane-operator");
-  });
+describe("veiled rivens", () => {
+  const info = (veiled_riven: boolean) => ({ groups: ["all", "mods", "mod-riven"], exilus: false, incomplete: false, veiled_riven });
 
-  it("puts unknown types under Other of their kind", () => {
-    expect(modGroup({ category: "Mods", unique_name: "/x" }, meta({ type_name: "Parazon Mod" }))).toBe("mod-parazon");
-    expect(modGroup({ category: "Mods", unique_name: "/x" }, meta({ type_name: "Focus Way" }))).toBe("mod-other");
-    expect(modGroup({ category: "Arcanes", unique_name: "/x" }, undefined)).toBe("arcane-other");
-  });
-
-  it("matches the all, mods and arcanes entries by kind", () => {
-    expect(inModGroup("all", { category: "Arcanes", unique_name: "/x" }, undefined)).toBe(true);
-    expect(inModGroup("mods", { category: "Mods", unique_name: "/x" }, undefined)).toBe(true);
-    expect(inModGroup("mods", { category: "Arcanes", unique_name: "/x" }, undefined)).toBe(false);
-  });
-});
-
-describe("rivens and incomplete mods", () => {
-  const veiled = { category: "Mods", unique_name: "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod", name: "Rifle Riven Mod" };
-  const unveiled = { category: "Mods", unique_name: "/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare", name: "Rifle Riven Mod" };
-
-  it("puts every riven in the Rivens group and names veiled ones", () => {
-    expect(modGroup(veiled, meta({ type_name: "Rifle Riven Mod" }))).toBe("mod-riven");
-    expect(modGroup(unveiled, undefined)).toBe("mod-riven");
-    expect(modDisplayName(veiled)).toBe("Rifle Riven Mod (Veiled)");
-    expect(modDisplayName(unveiled)).toBe("Rifle Riven Mod");
-  });
-
-  it("calls a mod incomplete while no owned copy is at the max rank", () => {
-    expect(isIncomplete({ "0": 3, "5": 1 }, 10)).toBe(true);
-    expect(isIncomplete({ "0": 3, "10": 1 }, 10)).toBe(false);
-    expect(isIncomplete({}, 10)).toBe(false);
-    expect(isIncomplete({ "0": 1 }, undefined)).toBe(false);
-  });
-});
-
-describe("game-style mod groups", () => {
-  it("puts auras in Aura, not Warframe", () => {
-    const aura = { category: "Mods", unique_name: "/Lotus/Upgrades/Mods/Aura/PlayerMeleeAuraMod" };
-    expect(modGroup(aura, meta({ type_name: "Warframe Mod", compat: "Aura" }))).toBe("mod-aura");
-  });
-
-  it("lists exilus mods in Exilus as well as their own type", () => {
-    const item = { category: "Mods", unique_name: "/Lotus/Upgrades/Mods/Rifle/Exilus" };
-    expect(modGroups(item, meta({ type_name: "Primary Mod", utility: true }))).toEqual(["all", "mods", "mod-primary", "mod-exilus"]);
-    expect(modGroups(item, meta({ type_name: "Warframe Mod", exilus: true }))).toContain("mod-exilus");
-    expect(modGroups(item, meta({ type_name: "Primary Mod" }))).not.toContain("mod-exilus");
+  it("names a veiled riven placeholder", () => {
+    expect(modDisplayName({ name: "Rifle Riven Mod", mod_info: info(true) })).toBe("Rifle Riven Mod (Veiled)");
+    expect(modDisplayName({ name: "Rifle Riven Mod", mod_info: info(false) })).toBe("Rifle Riven Mod");
+    expect(modDisplayName({ name: "Serration" })).toBe("Serration");
   });
 });

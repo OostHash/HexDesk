@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import type { CatalogItem } from "../domain/relics";
+import type { CatalogItem, DropRates, RelicValue } from "../domain/relics";
 import { invoke } from "./invoke";
 
 /**
@@ -10,7 +10,9 @@ import { invoke } from "./invoke";
 export const relicKeys = {
   drops: ["items", "relics"] as const,
   catalog: ["catalog", "items"] as const,
-  prices: ["prices", "wfm"] as const,
+  /** Under ["prices"], so bulk price events refresh it. */
+  values: ["prices", "relic-values"] as const,
+  dropRates: ["catalog", "drop-rates"] as const,
 };
 
 /** Every relic with its rewards, from the catalogue. `refresh()` asks for them again. */
@@ -30,17 +32,19 @@ export function useCatalogByUniqueName(): ReadonlyMap<string, CatalogItem> {
   return useMemo(() => new Map((data ?? []).map((item) => [item.unique_name, item])), [data]);
 }
 
-/**
- * Market prices by unique name, live and bulk. Missing prices count as 0;
- * the screen keeps working without them.
- */
-export function usePlatPrices(): ReadonlyMap<string, number> {
+/** What running every relic is worth, by the Intact relic's unique name; refreshed with the bulk prices and the catalogue. */
+export function useRelicValues(): ReadonlyMap<string, RelicValue> {
   const query = useQuery({
-    queryKey: relicKeys.prices,
-    queryFn: async () => new Map(Object.entries(await invoke("get_item_prices"))),
+    queryKey: relicKeys.values,
+    queryFn: async () => new Map(Object.entries(await invoke("get_relic_values"))),
     staleTime: 5 * 60_000,
   });
-  return query.data ?? EMPTY_PRICES;
+  return query.data ?? NO_VALUES;
 }
 
-const EMPTY_PRICES: ReadonlyMap<string, number> = new Map();
+const NO_VALUES: ReadonlyMap<string, RelicValue> = new Map();
+
+/** The chance of each reward rarity per refinement; null until it loads. */
+export function useDropRates(): DropRates | null {
+  return useQuery({ queryKey: relicKeys.dropRates, queryFn: () => invoke("get_drop_rates"), staleTime: Infinity }).data ?? null;
+}

@@ -116,6 +116,15 @@ impl MarketIndex {
             .or_else(|| related.into_iter().find_map(|r| self.item(r)))
     }
 
+    /// Every market item's name by warframe.market id, sets included.
+    pub fn names_by_market_id(&self) -> HashMap<String, String> {
+        self.items
+            .values()
+            .chain(self.sets.values())
+            .map(|m| (m.id.clone(), m.name.clone()))
+            .collect()
+    }
+
     /// The game item of `slug`, set or not.
     pub fn id_of_slug(&self, slug: &str) -> Option<&ItemId> {
         self.items

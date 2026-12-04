@@ -4,17 +4,13 @@ import {
   activeAuctions,
   completeWhisper,
   isSettable,
-  matchSale,
   MAX_CHANGES,
   pruneGhosts,
-  revertAction,
-  saleAction,
   soldText,
   type ListingChange,
+  type ListingChanges,
   type RevertInfo,
-  type SaleAction,
   type SettableStatus,
-  tradeLogRows,
   type TradeCompleted,
   type Whisper,
   type WfmStatus,
@@ -23,7 +19,6 @@ import type { CommandArgs, CommandName, CommandResult } from "./commands";
 import { emitEvent, type EventMap } from "./events";
 import { invoke } from "./invoke";
 import { marketKeys, useWfmItems } from "./market";
-import { settingsKeys, type SettingsFile } from "./settings";
 
 export const tradingKeys = {
   orders: ["market", "my-orders"] as const,
@@ -240,23 +235,12 @@ export function addWhisper(queryClient: QueryClient, payload: EventMap["wfm-whis
   queryClient.setQueryData<number>(tradingKeys.unread, (n) => (n ?? 0) + 1);
 }
 
-async function runSale(action: SaleAction) {
-  if (action.kind === "close") return invokeWfm("wfm_close_order", { orderId: action.orderId, quantity: action.quantity });
-  if (action.kind === "update")
-    return invokeWfm("wfm_update_order", { orderId: action.orderId, platinum: action.platinum, quantity: action.quantity, visible: action.visible });
-  return invokeWfm("wfm_delete_order", { orderId: action.orderId });
-}
-
 /**
- * A trade finished in game: mark the whisper, copy the thank-you, and for a
- * sale update my warframe.market listing (writes to warframe.market).
+ * A trade finished in game: the whisper it answers is completed and the
+ * thank-you copied. The backend updates the sell orders and reports them
+ * with wfm-listing-changes (applyListingChanges).
  */
-export async function handleTradeCompleted(
-  queryClient: QueryClient,
-  trade: TradeCompleted,
-  itemNames: ReadonlyMap<string, string>,
-  now = Date.now(),
-) {
+export function handleTradeCompleted(queryClient: QueryClient, trade: TradeCompleted, now = Date.now()) {
   let whisper: Whisper | null = null;
   setWhispers(queryClient, (list) => {
     const done = completeWhisper(list, trade.withPlayer, now);
@@ -265,31 +249,18 @@ export async function handleTradeCompleted(
   });
   const matched = whisper as Whisper | null;
   if (matched?.item) void navigator.clipboard.writeText(soldText(matched.from, matched.item)).catch(() => undefined);
-  if (trade.tradeType !== "sale") return;
+}
 
-  const settings = queryClient.getQueryData<SettingsFile>(settingsKeys.all);
-  const recordSales = settings?.wfmRecordSales === true;
-  const orders = await invokeWfm("wfm_get_orders");
-  const sells = orders.filter((o) => o.type === "sell");
-  for (const match of matchSale(sells, itemNames, matched?.item, trade.offeredItems)) {
-    const { action, revert, newQty } = saleAction(match, recordSales);
-    await runSale(action);
-    const change: ListingChange = {
-      id: `${String(now)}-${match.order.id}`,
-      timestamp: now,
-      action: newQty > 0 ? "decreased" : "completed",
-      itemName: match.itemName,
-      withPlayer: trade.withPlayer,
-      platinum: match.order.platinum,
-      oldQty: match.order.quantity,
-      newQty,
-      ...(revert ? { revertInfo: revert } : {}),
-    };
-    queryClient.setQueryData<ListingChange[]>(tradingKeys.changes, (list) => [change, ...(list ?? [])].slice(0, MAX_CHANGES));
-    if (revert && matched) {
-      const id = matched.id;
-      setWhispers(queryClient, (list) => list.map((w) => (w.id === id && !w.revertInfo ? { ...w, revertInfo: revert } : w)));
-    }
+/** Sell orders the backend changed after a sale: listed under Listings, and the first undo goes on the player's whisper. */
+export function applyListingChanges(queryClient: QueryClient, { withPlayer, changes }: ListingChanges) {
+  queryClient.setQueryData<ListingChange[]>(tradingKeys.changes, (list) => [...changes, ...(list ?? [])].slice(0, MAX_CHANGES));
+  const revert = changes.find((c) => c.revertInfo)?.revertInfo;
+  if (revert) {
+    setWhispers(queryClient, (list) => {
+      const player = withPlayer.toLowerCase();
+      const index = list.findLastIndex((w) => w.completedAt !== undefined && !w.revertInfo && w.from.toLowerCase() === player);
+      return index < 0 ? list : list.map((w, i) => (i === index ? { ...w, revertInfo: revert } : w));
+    });
   }
   void queryClient.invalidateQueries({ queryKey: tradingKeys.orders });
 }
@@ -298,36 +269,8 @@ export const pruneWhispers = (queryClient: QueryClient, now = Date.now()) => {
   setWhispers(queryClient, (list) => pruneGhosts(list, now));
 };
 
-/** Undo an automatic listing update. */
-export async function revertListing(info: RevertInfo) {
-  const action = revertAction(info);
-  if (action.kind === "update") {
-    await invokeWfm("wfm_update_order", { orderId: action.orderId, platinum: action.platinum, quantity: action.quantity, visible: action.visible });
-  } else {
-    await invokeWfm("wfm_create_order", {
-      itemId: action.itemId,
-      orderType: "sell",
-      platinum: action.platinum,
-      quantity: action.quantity,
-      visible: action.visible,
-      modRank: action.modRank,
-    });
-  }
-}
-
-/**
- * Writes a finished in-game trade to the trade log (Statistics), one row at a
- * time so their order is kept, then tells every window. A failed row is
- * logged and the rest still written.
- */
-export async function logInGameTrade(trade: TradeCompleted): Promise<void> {
-  for (const params of tradeLogRows(trade)) {
-    await invoke("add_trade", { params }).catch((error: unknown) => {
-      console.error("trade log: add_trade failed", error);
-    });
-  }
-  await emitEvent("trades-updated").catch(() => undefined);
-}
+/** Undo an automatic listing update (writes to warframe.market). */
+export const revertListing = (revertInfo: RevertInfo) => invoke("wfm_revert_listing", { revertInfo });
 
 /** "Sold" on a whisper logs the trade for Statistics. */
 export async function logSale(from: string, item: string, platinum: number) {

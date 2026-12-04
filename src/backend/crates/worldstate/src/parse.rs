@@ -440,7 +440,7 @@ pub fn parse(
                     let mt = ws_mission_type(f["MissionType"].as_str().unwrap_or(""));
                     let enemy = names.node_enemy(node);
                     Some(json!({
-                        "id": id, "expiry": ms_to_iso(expiry_ms),
+                        "id": id, "expiry": ms_to_iso(expiry_ms), "expiryMs": expiry_ms,
                         "node": names.node_name(node), "missionType": mt,
                         "tier": tier, "tierNum": tier_num,
                         "enemy": enemy, "isStorm": false, "isHard": false, "active": true,
@@ -598,7 +598,7 @@ pub fn parse(
                     let node = f["Node"].as_str().unwrap_or("");
                     let enemy = names.node_enemy(node);
                     Some(json!({
-                        "id": id, "expiry": ms_to_iso(expiry_ms),
+                        "id": id, "expiry": ms_to_iso(expiry_ms), "expiryMs": expiry_ms,
                         "node": names.node_name(node),
                         "missionType": ws_mission_type(f["MissionType"].as_str().unwrap_or("")),
                         "tier": tier, "tierNum": tier_num,
@@ -638,7 +638,7 @@ pub fn parse(
                     let mt = names.node_mission_type(node_id);
                     let enemy = names.node_enemy(node_id);
                     Some(json!({
-                        "id": id, "expiry": ms_to_iso(expiry_ms),
+                        "id": id, "expiry": ms_to_iso(expiry_ms), "expiryMs": expiry_ms,
                         "node": names.node_name(node_id),
                         "missionType": if mt.is_empty() { "Railjack".to_string() } else { mt },
                         "enemy": enemy,

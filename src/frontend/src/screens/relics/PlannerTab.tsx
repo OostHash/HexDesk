@@ -1,9 +1,8 @@
 import { ChevronRight, Lock } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useDropData } from "../../api/relics";
+import { useDropData, useDropRates } from "../../api/relics";
 import {
   DEFAULT_PLANNER_FILTERS,
-  DROP_RATES,
   ERAS,
   plannerPresetCodec,
   plannerRows,
@@ -13,6 +12,7 @@ import {
   type PlannerOptions,
   type PlannerRow,
   type Refinement,
+  type RelicValue,
 } from "../../domain/relics";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
@@ -30,6 +30,8 @@ const formatValue = (value: number, metric: PlannerOptions["metric"]) =>
   value < 0.05 ? "—" : `${value.toFixed(1)}${metric === "plat" ? "p" : " dc"}`;
 
 function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: PlannerOptions["metric"]; onClose: () => void }) {
+  const rates = useDropRates();
+  const percent = (rate: number | undefined, digits: number) => (rate === undefined ? "—" : `${(rate * 100).toFixed(digits)}%`);
   return (
     <Modal
       open={row !== null}
@@ -42,7 +44,7 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
           <p className="flex flex-wrap gap-x-4 text-xs text-muted">
             {REFINEMENTS.map((r) => (
               <span key={r}>
-                {REFINEMENT_LABEL[r]}: {String(Math.round(DROP_RATES[r].Rare * 100))}% rare
+                {REFINEMENT_LABEL[r]}: {percent(rates?.[r].Rare, 0)} rare
               </span>
             ))}
           </p>
@@ -73,7 +75,7 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
                       {reward.rarity}
                     </Badge>
                   </td>
-                  <td className="py-1 text-end tabular-nums">{(DROP_RATES[row.best][reward.rarity] * 100).toFixed(2)}%</td>
+                  <td className="py-1 text-end tabular-nums">{percent(rates?.[row.best][reward.rarity], 2)}</td>
                   <td className="py-1 text-end tabular-nums">{formatValue(row.values[i] ?? 0, metric)}</td>
                 </tr>
               ))}
@@ -85,10 +87,10 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
   );
 }
 
-type Props = { prices: ReadonlyMap<string, number> };
+type Props = { values: ReadonlyMap<string, RelicValue> };
 
 /** Expected value per refinement, for deciding what to refine and run. */
-export function PlannerTab({ prices }: Props) {
+export function PlannerTab({ values }: Props) {
   const drops = useDropData();
   const [filters, setFilters] = useState<PlannerFilters>(DEFAULT_PLANNER_FILTERS);
   // The filters are the planner's options plus the table sort.
@@ -101,7 +103,7 @@ export function PlannerTab({ prices }: Props) {
     setFilters({ ...filters, ...patch });
   };
 
-  const rows = useMemo(() => plannerRows(drops.data ?? [], options, { prices }), [drops.data, options, prices]);
+  const rows = useMemo(() => plannerRows(drops.data ?? [], options, { values }), [drops.data, options, values]);
 
   const columns = useMemo<Array<TableColumn<PlannerRow>>>(
     () => [

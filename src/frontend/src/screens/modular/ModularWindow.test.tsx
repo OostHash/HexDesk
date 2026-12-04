@@ -13,17 +13,14 @@ afterEach(async () => {
 /** What the backend owns of each item in this test. */
 const OWNED: Readonly<Record<string, number>> = { "/ferrite": 150, "/serration": 3 };
 
-/** A recipe part with what is owned of it, as get_recipes_bulk gives it. */
-const part = (unique_name: string, name: string, count = 1, components: unknown[] = []) => ({
-  unique_name,
-  name,
-  count,
-  result_count: 1,
-  owned: OWNED[unique_name] ?? 0,
-  relics: [],
-  owned_relics: [],
-  components,
-});
+/** What a recipe takes of one part, with what is owned of it, as get_recipes_bulk gives it. */
+const need = (unique_name: string, name: string, needed = 1) => {
+  const owned = OWNED[unique_name] ?? 0;
+  return { unique_name, name, needed, owned, short: Math.max(0, needed - owned) };
+};
+
+/** A recipe as get_recipes_bulk gives it; only the tracked needs matter here. */
+const recipe = (tracked: ReturnType<typeof need>[]) => ({ components: [], ready: false, shopping: [], tracked, tracked_status: "none" });
 
 /** An item with what is owned of it, as the backend's summaries give it. */
 const summary = (unique_name: string, name: string, category: string) => ({
@@ -52,8 +49,8 @@ function setup(initial: Record<string, unknown>) {
         return [summary("/braton", "Braton Prime", "Primary"), summary("/volt", "Volt", "Warframes")];
       case "get_recipes_bulk":
         return {
-          "/braton": [part("/bp", "Braton Prime Blueprint"), part("/ferrite", "Ferrite", 100)],
-          "/volt": [part("/voltBp", "Volt Blueprint")],
+          "/braton": recipe([need("/bp", "Braton Prime Blueprint"), need("/ferrite", "Ferrite", 100)]),
+          "/volt": recipe([need("/voltBp", "Volt Blueprint")]),
         };
       case "get_item_summaries":
         return [summary("/serration", "Serration", "Mods"), summary("/ferrite", "Ferrite", "Resources")];

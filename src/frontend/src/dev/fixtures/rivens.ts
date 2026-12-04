@@ -1,4 +1,4 @@
-import type { OwnedRiven, RivenAnalysis, SavedRiven } from "../../domain/rivens";
+import type { OwnedRivens, RivenAnalysis, SavedRiven } from "../../domain/rivens";
 import type { Fixture } from "./scenario";
 
 /**
@@ -20,8 +20,9 @@ function analyze({ weapon, positives, negatives }: { weapon: string; positives: 
   const alt = (label: string, list: readonly string[]) => {
     const matched = list.filter((w) => positives.includes(w));
     const score = Math.min(1, matched.length / list.length - (negatives.some((n) => HARMFUL.has(n)) ? 0.25 : 0));
-    const verdict = score >= 0.8 ? "GREAT — sell it" : score >= 0.6 ? "GOOD — usable" : score >= 0.3 ? "MEDIOCRE — reroll" : "BAD — reroll";
-    return { label, matched, missing: list.filter((w) => !positives.includes(w)), score: Math.max(0, score), verdict };
+    const level = score >= 0.8 ? "great" : score >= 0.6 ? "good" : score >= 0.3 ? "mediocre" : "bad";
+    const verdict = { great: "GREAT — sell it", good: "GOOD — usable", mediocre: "MEDIOCRE — reroll", bad: "BAD — reroll" }[level];
+    return { label, matched, missing: list.filter((w) => !positives.includes(w)), score: Math.max(0, score), verdict, level } as const;
   };
   const alternatives =
     weapon.includes("prime") || weapon === "soma"
@@ -34,6 +35,7 @@ function analyze({ weapon, positives, negatives }: { weapon: string; positives: 
     harmful_negatives: negatives.filter((n) => HARMFUL.has(n)),
     score: first.score,
     verdict: first.verdict,
+    level: first.level,
     notes: negatives.length === 0 ? "A negative stat you do not use makes a roll better." : "",
     alternatives,
   };
@@ -50,6 +52,7 @@ const initialSaved = (): SavedRiven[] => [
       { name: "Zoom", value: "-34", positive: false },
     ]),
     verdict: "GREAT — sell it",
+    level: "great",
     score: 0.92,
     saved_at: "2026-11-02T18:00:00Z",
   },
@@ -63,6 +66,7 @@ const initialSaved = (): SavedRiven[] => [
       { name: "Fire Rate", value: "-20", positive: false },
     ]),
     verdict: "MEDIOCRE — reroll",
+    level: "mediocre",
     score: 0.42,
     saved_at: "2026-11-05T20:00:00Z",
   },
@@ -76,80 +80,162 @@ export function resetMockRivens() {
   seq = 3;
 }
 
-const MAX = 0x3fffffff;
-export const OWNED_RIVENS: OwnedRiven[] = [
-  {
-    item_id: "riv1",
-    item_type: "/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare",
-    mod_name: "",
-    riven_state: "unlocked",
-    compat: "/Weapons/Soma",
-    challenge_type: null,
-    challenge_complication: null,
-    lvl_req: 12,
-    polarity: "AP_ATTACK",
-    buffs: [
-      { tag: "WeaponCritDamageMod", value: Math.round(MAX * 0.8) },
-      { tag: "WeaponFireIterationsMod", value: Math.round(MAX * 0.6) },
-    ],
-    curses: [{ tag: "WeaponZoomFovMod", value: Math.round(MAX * 0.4) }],
-    mod_rank: 8,
-    count: 1,
-    rerolls: 14,
+/** The rivens as get_rivens gives them; the stats as `hexdesk-rivens` works them out for these rolls. */
+export const OWNED_RIVENS: OwnedRivens = {
+  rivens: [
+    {
+      item_id: "riv1",
+      item_type: "/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare",
+      stage: "unlocked",
+      category: "Rifle",
+      name: "Soma Acrican",
+      weapon: "Soma",
+      weapon_slug: "soma",
+      mod_name: "acrican",
+      polarity: "Madurai",
+      wfm_polarity: "madurai",
+      lvl_req: 12,
+      rank: 8,
+      rerolls: 14,
+      count: 1,
+      disposition: 0.65,
+      challenge: null,
+      stats: [
+        {
+          label: "+102.3% Critical Damage",
+          positive: true,
+        },
+        {
+          label: "+73.8% Multishot",
+          positive: true,
+        },
+        {
+          label: "-18.9% Zoom",
+          positive: false,
+        },
+      ],
+      attributes: [
+        {
+          url_name: "critical_damage",
+          positive: true,
+          value: 102.3,
+        },
+        {
+          url_name: "multishot",
+          positive: true,
+          value: 73.8,
+        },
+        {
+          url_name: "zoom",
+          positive: false,
+          value: -18.9,
+        },
+      ],
+      unmapped: 0,
+      veiled_slug: "rifle_riven_mod",
+    },
+    {
+      item_id: "riv2",
+      item_type: "/Lotus/Upgrades/Mods/Randomized/LotusPistolRandomModRare",
+      stage: "unlocked",
+      category: "Pistol",
+      name: "Lato Visi-crita-tis",
+      weapon: "Lato",
+      weapon_slug: "lato",
+      mod_name: "visi-crita-tis",
+      polarity: "Naramon",
+      wfm_polarity: "naramon",
+      lvl_req: 9,
+      rank: 8,
+      rerolls: 0,
+      count: 1,
+      disposition: 1.45,
+      challenge: null,
+      stats: [
+        {
+          label: "+257.9% Damage",
+          positive: true,
+        },
+        {
+          label: "+163.1% Critical Chance",
+          positive: true,
+        },
+        {
+          label: "x1.47 Damage to Grineer",
+          positive: true,
+        },
+      ],
+      attributes: [
+        {
+          url_name: "base_damage_/_melee_damage",
+          positive: true,
+          value: 257.9,
+        },
+        {
+          url_name: "critical_chance",
+          positive: true,
+          value: 163.1,
+        },
+        {
+          url_name: "damage_vs_grineer",
+          positive: true,
+          value: 1.47,
+        },
+      ],
+      unmapped: 0,
+      veiled_slug: "pistol_riven_mod",
+    },
+    {
+      item_id: "riv3",
+      item_type: "/Lotus/Upgrades/Mods/Randomized/LotusMeleeRandomModRare",
+      stage: "revealed",
+      category: "Melee",
+      name: "Melee Riven Mod",
+      weapon: null,
+      weapon_slug: null,
+      mod_name: "",
+      polarity: null,
+      wfm_polarity: "madurai",
+      lvl_req: null,
+      rank: 0,
+      rerolls: 0,
+      count: 1,
+      disposition: 1.0,
+      challenge: "Kill X enemies with Headshots, while sliding",
+      stats: [],
+      attributes: [],
+      unmapped: 0,
+      veiled_slug: "melee_riven_mod",
+    },
+    {
+      item_id: "",
+      item_type: "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod",
+      stage: "unrevealed",
+      category: "Shotgun",
+      name: "Shotgun Riven Mod",
+      weapon: null,
+      weapon_slug: null,
+      mod_name: "",
+      polarity: null,
+      wfm_polarity: "madurai",
+      lvl_req: null,
+      rank: 0,
+      rerolls: 0,
+      count: 3,
+      disposition: 1.0,
+      challenge: null,
+      stats: [],
+      attributes: [],
+      unmapped: 0,
+      veiled_slug: "shotgun_riven_mod",
+    },
+  ],
+  veiled: {
+    "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod": 3,
   },
-  {
-    item_id: "riv2",
-    item_type: "/Lotus/Upgrades/Mods/Randomized/LotusPistolRandomModRare",
-    mod_name: "visi-crita-tis",
-    riven_state: "unlocked",
-    compat: "/Weapons/Lato",
-    challenge_type: null,
-    challenge_complication: null,
-    lvl_req: 9,
-    polarity: "AP_TACTIC",
-    buffs: [
-      { tag: "WeaponDamageAmountMod", value: Math.round(MAX * 0.9) },
-      { tag: "WeaponCritChanceMod", value: Math.round(MAX * 0.5) },
-      { tag: "WeaponFactionDamageGrineer", value: Math.round(MAX * 0.3) },
-    ],
-    curses: [],
-    mod_rank: 8,
-    count: 1,
-    rerolls: 0,
-  },
-  {
-    item_id: "riv3",
-    item_type: "/Lotus/Upgrades/Mods/Randomized/LotusMeleeRandomModRare",
-    mod_name: "",
-    riven_state: "revealed",
-    compat: null,
-    challenge_type: "/Lotus/Types/Challenges/RandomizedHeadshot",
-    challenge_complication: "/Lotus/Types/Challenges/Complications/Sliding",
-    lvl_req: null,
-    polarity: null,
-    buffs: [],
-    curses: [],
-    mod_rank: 0,
-    count: 1,
-    rerolls: 0,
-  },
-  {
-    item_id: "",
-    item_type: "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod",
-    mod_name: "",
-    riven_state: "unrevealed",
-    compat: null,
-    challenge_type: null,
-    challenge_complication: null,
-    lvl_req: null,
-    polarity: null,
-    buffs: [],
-    curses: [],
-    mod_rank: 0,
-    count: 3,
-    rerolls: 0,
-  },
-];
+  // Three revealed or unlocked cards, and the Rifle and Shotgun placeholders of the market fixture, one of them owned.
+  counts: { owned: 4, total: 5 },
+};
 
 export const rivenFixtures = {
   get_riven_weapons: { default: () => WEAPONS, empty: () => [] } satisfies Fixture<string[]>,
@@ -163,7 +249,9 @@ export const rivenFixtures = {
     alwaysDefault: true,
     default: ({ weapon, label, statsJson, verdict, score }) => {
       const id = `r${String(seq++)}`;
-      saved = [...saved, { id, weapon, label, stats_json: statsJson, verdict, score, saved_at: "2026-11-12T12:00:00Z" }];
+      // The backend reads the level back from the saved verdict text (`VerdictLevel::from_text`).
+      const level = verdict.startsWith("GREAT") ? "great" : verdict.startsWith("GOOD") ? "good" : verdict.startsWith("MED") ? "mediocre" : "bad";
+      saved = [...saved, { id, weapon, label, stats_json: statsJson, verdict, level, score, saved_at: "2026-11-12T12:00:00Z" }];
       return id;
     },
   } satisfies Fixture<string, { weapon: string; label: string; statsJson: string; verdict: string; score: number }>,
@@ -181,7 +269,9 @@ export const rivenFixtures = {
       return null;
     },
   } satisfies Fixture<null, { id: string; label: string }>,
-  get_rivens: { default: () => OWNED_RIVENS, empty: () => [] } satisfies Fixture<OwnedRiven[]>,
-  get_weapon_dispositions: { default: () => ({ "/Weapons/Soma": 0.65, "/Weapons/Lato": 1.45 }) } satisfies Fixture<Record<string, number>>,
+  get_rivens: {
+    default: () => OWNED_RIVENS,
+    empty: () => ({ rivens: [], veiled: {}, counts: { owned: 0, total: 0 } }),
+  } satisfies Fixture<OwnedRivens>,
   wfm_create_riven_auction: { alwaysDefault: true, default: () => ({ id: "auction-new" }) } satisfies Fixture<unknown, { params: unknown }>,
 };

@@ -247,11 +247,50 @@ pub fn fix_category(
     "Miscellaneous".to_string()
 }
 
+/// Categories whose items reach mastery rank 30 by default when WFCD sets no
+/// higher cap.
+const LEVELABLE: &[&str] = &[
+    "Warframes",
+    "Primary",
+    "Secondary",
+    "Melee",
+    "Companions",
+    "Archwing",
+    "Operator Weapons",
+];
+
+/// The rank at which levelling an item is done: WFCD's cap when it sets one
+/// above zero, else 30 for a levelable category, else `None`.
+pub fn mastery_cap(category: &str, max_level_cap: Option<u32>) -> Option<u32> {
+    match max_level_cap {
+        Some(cap) if cap > 0 => Some(cap),
+        _ if LEVELABLE.contains(&category) => Some(30),
+        _ => None,
+    }
+}
+
 /// The "X Prime" prefix (e.g. "Lex Prime") for a prime item name, or None.
 pub fn prime_set_prefix(name: &str) -> Option<String> {
     let lower = name.to_lowercase();
     let pos = lower.find("prime")?;
     Some(name[..pos + 5].to_string()) // 5 = "prime".len()
+}
+
+/// Forma and Kuva drop from many relics and are crafted or farmed again and
+/// again, so they are never "done"; the Relics and Foundry screens can count
+/// them as done. Kuva counts only by its exact name, not Kuva weapons.
+pub fn is_forma_or_kuva(name: &str) -> bool {
+    name.contains("Forma") || name == "Kuva"
+}
+
+/// Riven mods: the game keeps every riven type under this path.
+pub fn is_riven(unique_name: &str) -> bool {
+    unique_name.contains("/Upgrades/Mods/Randomized/")
+}
+
+/// A veiled riven placeholder in the catalogue (".../Randomized/Raw...").
+pub fn is_veiled_riven(unique_name: &str) -> bool {
+    is_riven(unique_name) && unique_name.contains("/Randomized/Raw")
 }
 
 /// WFCD marks all Amp components as `masterable: false`, but Prisms (barrels)
@@ -370,4 +409,16 @@ pub fn dedup_known_aliases(mut items: Vec<WfcdItem>) -> Vec<WfcdItem> {
     }
     items.retain(|i| !index.is_alias_of_known(&ItemId::from_path(&i.unique_name)));
     items
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_forma_or_kuva;
+
+    #[test]
+    fn kuva_counts_only_by_its_exact_name() {
+        assert!(is_forma_or_kuva("Kuva"));
+        assert!(is_forma_or_kuva("2X Forma Blueprint"));
+        assert!(!is_forma_or_kuva("Kuva Bramma"));
+    }
 }

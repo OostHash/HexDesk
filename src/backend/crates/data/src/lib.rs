@@ -8,32 +8,61 @@
 //! - [`ItemView`]: one item with its details, copies, relics and parts.
 //! - [`ItemSummary`]: every listed item with what the player owns, for the
 //!   lists.
-//! - [`RecipeNode`] and [`SetSummary`]: recipes and prime sets with what is
-//!   owned of every part and the relics that drop it.
+//! - [`CraftableItem`]: the Foundry's craftable items, which ones a job is
+//!   building and how far each category is collected.
+//! - [`Recipe`] and [`SetSummary`]: recipes and prime sets with what is
+//!   owned of every part and the relics that drop it, and what a recipe
+//!   still needs.
 //! - [`RelicView`]: every relic with the refinements owned and what is
-//!   owned of each reward.
+//!   owned of each reward, and [`RelicValue`]: what running it is worth.
 //! - [`Store`]: the syndicate stores and dojo research labs with what is
 //!   owned of each offer.
+//! - [`SetValue`] and [`SellFrom`]: what prime parts and sets fetch, in
+//!   platinum and in ducats.
+//! - [`TradeReport`] and [`SnapshotReport`]: the Statistics screen's trade
+//!   report and tracked item figures.
 //! - [`CacheStatuses`]: the availability and freshness of each data source.
 //! - [`Schedule`]: when each [`Task`] is refreshed, with backoff after
 //!   failures.
 
 mod crafting;
+mod foundry;
 mod holdings;
+mod needs;
 mod refresh;
+mod relic_value;
 mod relics;
 mod status;
 mod stores;
 mod summary;
+mod trade_report;
+mod value;
 mod view;
 
-pub use crafting::{recipe, set_summaries, RecipeNode, Relics, SetPart, SetSummary};
+pub use crafting::{
+    recipe, set_counts, set_group, set_summaries, Recipe, RecipeNode, Relics, SetCounts, SetPart,
+    SetSummary,
+};
+pub use foundry::{building_items, craftable_item, foundry_progress, CraftableItem, Progress};
+pub use needs::{Need, NodeStatus, PartStatus, TrackedStatus};
 
 pub use hexdesk_model::Fetched;
 pub use holdings::{offer_status, Copies, Holdings, OfferStatus};
 pub use refresh::{Schedule, Task};
+pub use relic_value::{drop_rates, relic_values, MetricValue, Refined, RelicValue, SquadValue};
 pub use relics::{relic_views, RelicOwned, RelicView, RewardView};
 pub use status::{Availability, CacheStatus, CacheStatuses, Source};
 pub use stores::{research_lab_stores, syndicate_stores, Store, StoreItem};
-pub use summary::{item_summaries, ItemSummary};
+pub use summary::{
+    inventory_counts, item_summaries, listed, mod_group_counts, with_mod_info, InventoryCounts,
+    ItemSummary, ModGroupCounts, ModInfo,
+};
+pub use trade_report::{
+    display_item_name, snapshot_report, trade_category, trade_report, CategoryStat, ItemStat,
+    Snapshot, SnapshotReport, Totals, TradeRecord, TradeReport, TradeSession, TradedItem,
+};
+pub use value::{
+    better_deal, price_queue_order, set_values, Best, Deal, PartValue, SellFrom, SetValue,
+    DUCAT_TIERS, SELL_FROM_RANGE,
+};
 pub use view::{item_view, relic_sources_of, ComponentView, ItemView, RelicSource, UseView};

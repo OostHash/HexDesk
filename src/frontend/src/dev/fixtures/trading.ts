@@ -1,4 +1,4 @@
-import type { WfmAuction, WfmManagedOrder } from "../../domain/trading";
+import type { RevertInfo, WfmAuction, WfmManagedOrder } from "../../domain/trading";
 import type { Fixture } from "./scenario";
 
 /**
@@ -117,6 +117,18 @@ export const tradingFixtures = {
       return null;
     },
   } satisfies Fixture<null, { orderId: string }>,
+  wfm_revert_listing: {
+    alwaysDefault: true,
+    default: ({ revertInfo: r }) => {
+      if (r.newQty > 0) patchOrder(r.orderId, { platinum: r.platinum, quantity: r.originalQty, visible: r.visible });
+      else
+        orders = [
+          ...orders,
+          { id: `${r.orderId}-again`, itemId: r.itemId, type: "sell", platinum: r.platinum, quantity: r.originalQty, visible: r.visible },
+        ];
+      return null;
+    },
+  } satisfies Fixture<null, { revertInfo: RevertInfo }>,
   wfm_close_order: {
     alwaysDefault: true,
     default: ({ orderId, quantity }) => {

@@ -376,6 +376,31 @@ impl Database {
         Ok(())
     }
 
+    /// Every quantity change at or after `since` (Unix seconds), oldest
+    /// first.
+    pub fn quantity_changes_since(&self, since: i64) -> rusqlite::Result<Vec<QuantityChange>> {
+        let mut statement = self.connection.prepare(
+            "SELECT id, unique_name, item_name, old_qty, new_qty, delta, timestamp, rank
+             FROM quantity_changes WHERE timestamp >= ?1 ORDER BY id ASC",
+        )?;
+        let rows = statement
+            .query_map([since], |row| {
+                Ok(QuantityChange {
+                    id: row.get(0)?,
+                    unique_name: row.get(1)?,
+                    item_name: row.get(2)?,
+                    old_qty: row.get(3)?,
+                    new_qty: row.get(4)?,
+                    delta: row.get(5)?,
+                    timestamp: row.get(6)?,
+                    rank: row.get(7)?,
+                })
+            })?
+            .filter_map(Result::ok)
+            .collect();
+        Ok(rows)
+    }
+
     pub fn quantity_changes(&self, limit: i64) -> rusqlite::Result<Vec<QuantityChange>> {
         let mut statement = self.connection.prepare(
             "SELECT id, unique_name, item_name, old_qty, new_qty, delta, timestamp, rank

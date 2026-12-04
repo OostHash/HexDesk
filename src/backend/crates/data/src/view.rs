@@ -204,3 +204,66 @@ fn compare_names(a: &str, b: &str) -> Ordering {
         .cmp(&b.to_lowercase())
         .then_with(|| a.cmp(b))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::relics::RewardView;
+    use hexdesk_catalogue::Reward;
+
+    fn relic(full_name: &str, vaulted: bool, owned: i64, reward: Option<&str>) -> RelicView {
+        RelicView {
+            unique_name: format!("/{full_name}"),
+            tier: String::new(),
+            relic_name: String::new(),
+            full_name: full_name.into(),
+            vaulted: Some(vaulted),
+            refinements: [None, None, None, None],
+            rewards: reward
+                .into_iter()
+                .map(|unique_name| RewardView {
+                    reward: Reward {
+                        unique_name: unique_name.into(),
+                        item_name: String::new(),
+                        rarity: "Rare",
+                        ducats: None,
+                        builds: None,
+                        parent: None,
+                    },
+                    owned: false,
+                    parent_complete: false,
+                    complete_ignoring_forma_kuva: false,
+                })
+                .collect(),
+            owned: RelicOwned {
+                radiant: owned,
+                total: owned,
+                ..RelicOwned::default()
+            },
+            complete: false,
+            complete_ignoring_forma_kuva: false,
+        }
+    }
+
+    fn names(sources: &[RelicSource]) -> Vec<&str> {
+        sources.iter().map(|s| s.relic.full_name.as_str()).collect()
+    }
+
+    #[test]
+    fn relic_sources_list_owned_then_unvaulted_then_by_name() {
+        let relics = vec![
+            relic("Lith A1", true, 0, Some("/bp")),
+            relic("Meso B2", false, 0, Some("/other")),
+            relic("Neo C3", false, 0, Some("/bp")),
+            relic("Axi D4", true, 2, Some("/bp")),
+            relic("Lith A0", true, 0, Some("/bp")),
+        ];
+
+        let sources = relic_sources(relics.clone(), "/bp");
+        assert_eq!(names(&sources), ["Axi D4", "Neo C3", "Lith A0", "Lith A1"]);
+        assert_eq!(sources[0].rarity, "Rare");
+        assert_eq!(sources[0].owned.total, 2);
+        assert_eq!(sources[1].vaulted, Some(false));
+        assert!(relic_sources(relics, "/nothing").is_empty());
+    }
+}

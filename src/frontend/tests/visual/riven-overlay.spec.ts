@@ -43,9 +43,10 @@ const comparison: RivenView = {
   preview: false,
   isComparison: true,
   originalStats: [
-    { name: "Multi-shot", value: "+90%", positive: true },
-    { name: "Zoom", value: "-30%", positive: false },
+    { name: "Multi-shot", value: "+90%", positive: true, class: "neutral" },
+    { name: "Zoom", value: "-30%", positive: false, class: "safe" },
   ],
+  comparison: { verdict: "better", new_wanted: 2, original_wanted: 0 },
 };
 
 test("preview", async ({ page }) => {
@@ -67,20 +68,23 @@ const combos: RivenView = {
   ...result,
   analysis: result.analysis && {
     ...result.analysis,
+    // As the backend sends them: best fit first.
     alternatives: [
-      {
-        label: "Option 1",
-        matched: ["Critical Chance"],
-        missing: ["Base Damage / Status Chance / Toxicity"],
-        score: 0.5,
-        verdict: "MEDIOCRE — Keep rolling",
-      },
       {
         label: "Option 2",
         matched: ["Critical Chance", "Damage to Grineer"],
         missing: ["Multishot"],
         score: 0.67,
         verdict: "GOOD ROLL — Decent for selling",
+        level: "good",
+      },
+      {
+        label: "Option 1",
+        matched: ["Critical Chance"],
+        missing: ["Base Damage / Status Chance / Toxicity"],
+        score: 0.5,
+        verdict: "MEDIOCRE — Keep rolling",
+        level: "mediocre",
       },
     ],
   },
