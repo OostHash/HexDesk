@@ -358,6 +358,36 @@ pub(crate) async fn wfm_revert_listing(
         .map_err(internal_error)?
 }
 
+/// The trade whispers of this run, oldest first.
+#[tauri::command]
+pub(crate) fn get_whispers(state: State<'_, AppState>) -> Vec<hexdesk_market::TradeWhisper> {
+    state.market.whispers.list()
+}
+
+/// Removes one whisper from the inbox.
+#[tauri::command]
+pub(crate) fn dismiss_whisper(app: tauri::AppHandle, id: u64) {
+    crate::runtime::market::whispers::update(&app, |inbox| inbox.dismiss(id));
+}
+
+/// Removes every whisper from `player`, as after a sale logged by hand.
+#[tauri::command]
+pub(crate) fn dismiss_player_whispers(app: tauri::AppHandle, player: String) {
+    crate::runtime::market::whispers::update(&app, |inbox| inbox.dismiss_from(&player));
+}
+
+/// Empties the inbox.
+#[tauri::command]
+pub(crate) fn clear_whispers(app: tauri::AppHandle) {
+    crate::runtime::market::whispers::update(&app, |inbox| inbox.clear());
+}
+
+/// The order change of whisper `id` was undone, so it has nothing left to undo.
+#[tauri::command]
+pub(crate) fn clear_whisper_revert(app: tauri::AppHandle, id: u64) {
+    crate::runtime::market::whispers::update(&app, |inbox| inbox.clear_revert(id));
+}
+
 /// Complete part or all of an order and record the transaction on WFM.
 #[tauri::command]
 pub(crate) fn wfm_close_order(

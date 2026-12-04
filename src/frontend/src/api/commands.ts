@@ -14,7 +14,7 @@ import type { WatchedFissure } from "../domain/fissures";
 import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domain/statistics";
 import type { OwnedRivens, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
 import type { OcrModelStatus } from "../domain/settings";
-import type { RevertInfo, WfmAuction, WfmManagedOrder } from "../domain/trading";
+import type { RevertInfo, WfmAuction, WfmManagedOrder, Whisper } from "../domain/trading";
 import type { WorldState } from "../domain/worldstate.types";
 
 type CommandSpec = { args: InvokeArgs | undefined; result: unknown };
@@ -130,6 +130,12 @@ export interface CommandMap {
   wfm_delete_order: { args: { orderId: string }; result: null };
   /** Closes (part of) an order as sold, so warframe.market records the sale. */
   /** Undoes an automatic change to a sell order after a sale. */
+  /** The trade whispers of this run, oldest first; whispers-updated sends every change. */
+  get_whispers: { args: undefined; result: Whisper[] };
+  dismiss_whisper: { args: { id: number }; result: null };
+  dismiss_player_whispers: { args: { player: string }; result: null };
+  clear_whispers: { args: undefined; result: null };
+  clear_whisper_revert: { args: { id: number }; result: null };
   wfm_revert_listing: { args: { revertInfo: RevertInfo }; result: null };
   wfm_close_order: { args: { orderId: string; quantity: number }; result: unknown };
   wfm_get_my_riven_auctions: { args: undefined; result: { payload?: { auctions?: WfmAuction[] } } };

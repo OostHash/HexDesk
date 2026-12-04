@@ -12,11 +12,14 @@
 //! - [`PriceStore`]: every price by slug, with where it came from and when.
 //! - [`Session`]: the login state and the auth headers it gives.
 //! - [`sale`]: what a finished sale does to the player's sell orders.
+//! - [`WhisperInbox`]: the trade whispers, which trade answers which and how
+//!   long an answered one stays.
 
 pub mod api;
 pub mod bulk;
 mod catalogue;
 mod identity;
+mod inbox;
 pub mod parse;
 mod prices;
 pub mod sale;
@@ -27,6 +30,7 @@ pub mod whisper;
 
 pub use catalogue::{entries, entry_of, MarketEntry};
 pub use identity::{ListError, MarketIndex, MarketItem};
+pub use inbox::{TradeWhisper, WhisperInbox, ANSWERED_STAYS_MS, INBOX_SIZE};
 pub use prices::{Price, PriceStore, Provider};
 pub use session::{SavedTokens, Session};
 pub use slug::{sanitize_display_name, to_wfm_slug};

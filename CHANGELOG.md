@@ -87,6 +87,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   HexDesk restarts, and a window that opens or reloads shows them at once
   instead of after the next scan. Clearing the inventory cache also clears
   the mastery and Helminth state of the last scan.
+- Trade whispers in Market → Trading stay when the window reloads. A
+  whisper you mark Sold or Ignore is also closed for the automatic listing
+  update, so a later trade with the same player no longer lowers the
+  listing of that earlier whisper's item.
 - Blueprints, Credits, Endo and Platinum show their icon again. An icon that
   is only a white square or empty in one source is taken from the next one,
   and items without any icon show their first letter.

@@ -1,7 +1,16 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, MessageSquare, RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { logSale, revertListing, setWhispers, useTradingAction, useWhispers } from "../../../api/trading";
+import {
+  clearWhisperRevert,
+  clearWhispers,
+  dismissPlayerWhispers,
+  dismissWhisper,
+  logSale,
+  revertListing,
+  useTradingAction,
+  useWhispers,
+} from "../../../api/trading";
 import { inviteText, revertHint, soldText, type Whisper } from "../../../domain/trading";
 import { Button } from "../../../primitives/actions";
 import { Badge, Card, EmptyState } from "../../../primitives/display";
@@ -19,28 +28,31 @@ function WhisperCard({ w }: { w: Whisper }) {
   const queryClient = useQueryClient();
   const action = useTradingAction();
   const [reverting, setReverting] = useState(false);
+  const failed = (e: unknown) => toast({ title: "Could not update the whispers", description: String(e), tone: "danger" });
   const remove = () => {
-    setWhispers(queryClient, (list) => list.filter((x) => x.id !== w.id));
+    dismissWhisper(queryClient, w.id).catch(failed);
   };
+  const done = w.completedAt !== null;
   return (
     <li>
-      <Card as="article" padding="sm" className={w.completedAt !== undefined ? "border-success/50" : ""}>
+      <Card as="article" padding="sm" className={done ? "border-success/50" : ""}>
         <header className="flex items-baseline justify-between gap-2">
           <h3 className="text-sm font-semibold">{w.from}</h3>
           <span className="text-xs text-muted">{w.timestamp}</span>
         </header>
-        {w.completedAt !== undefined && (
+        {done && (
           <Badge tone="success" icon={CircleCheck}>
-            Completed in game · closes in 5 min
+            Completed in game
+            {w.expiresAt !== null && w.completedAt !== null ? ` · closes in ${String(Math.round((w.expiresAt - w.completedAt) / 60_000))} min` : ""}
           </Badge>
         )}
         {w.item && (
           <p className="text-sm text-muted">
             Wants <span className="font-medium text-text">{w.item}</span>
-            {w.price !== undefined && <span className="tabular-nums"> · {fmt(w.price)}p</span>}
+            {w.price !== null && <span className="tabular-nums"> · {fmt(w.price)}p</span>}
           </p>
         )}
-        {w.completedAt === undefined && (
+        {!done && (
           <div className="mt-2 flex flex-wrap gap-2">
             <Button
               size="sm"
@@ -60,7 +72,7 @@ function WhisperCard({ w }: { w: Whisper }) {
                     toast({ title: "Could not log the trade", description: String(e), tone: "danger" });
                   });
                 }
-                setWhispers(queryClient, (list) => list.filter((x) => x.from !== w.from));
+                dismissPlayerWhispers(queryClient, w.from).catch(failed);
               }}
             >
               Sold
@@ -70,7 +82,7 @@ function WhisperCard({ w }: { w: Whisper }) {
             </Button>
           </div>
         )}
-        {w.completedAt !== undefined && w.revertInfo && (
+        {done && w.revertInfo && (
           <div className="mt-2 flex items-center gap-2 text-xs text-muted">
             <span className="flex-1">{revertHint(w.revertInfo)}</span>
             <Button
@@ -83,14 +95,7 @@ function WhisperCard({ w }: { w: Whisper }) {
                 setReverting(true);
                 action.mutate(() => revertListing(info), {
                   onSuccess: () => {
-                    setWhispers(queryClient, (list) =>
-                      list.map((x) => {
-                        if (x.id !== w.id) return x;
-                        const rest = { ...x };
-                        delete rest.revertInfo;
-                        return rest;
-                      }),
-                    );
+                    clearWhisperRevert(queryClient, w.id).catch(failed);
                     toast({ title: "Listing restored", tone: "success" });
                   },
                   onError: (e) => toast({ title: "Could not restore the listing", description: e.message, tone: "danger" }),
@@ -129,7 +134,7 @@ export function MessagesPanel() {
         variant="ghost"
         className="self-end"
         onClick={() => {
-          setWhispers(queryClient, () => []);
+          clearWhispers(queryClient).catch((e: unknown) => toast({ title: "Could not clear the whispers", description: String(e), tone: "danger" }));
         }}
       >
         Clear all

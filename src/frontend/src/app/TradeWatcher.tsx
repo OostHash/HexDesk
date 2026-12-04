@@ -3,8 +3,7 @@ import { useEffect, useRef } from "react";
 import { isTauri } from "../api/env";
 import { onEvent } from "../api/events";
 import { useSettings } from "../api/settings";
-import { addWhisper, applyListingChanges, handleTradeCompleted, pruneWhispers, restoreSession, syncStatus } from "../api/trading";
-import { GHOST_MS } from "../domain/trading";
+import { applyListingChanges, applyWhispers, handleTradeCompleted, restoreSession, syncStatus, whisperArrived } from "../api/trading";
 import { toast } from "../primitives/overlay";
 
 const STATUS_POLL_MS = 2 * 60_000;
@@ -45,16 +44,18 @@ export function TradeWatcher() {
       });
     };
     keep(
-      onEvent("wfm-whisper", (payload) => {
-        addWhisper(queryClient, payload);
+      onEvent("wfm-whisper", () => {
+        whisperArrived(queryClient);
+      }),
+    );
+    keep(
+      onEvent("whispers-updated", (list) => {
+        applyWhispers(queryClient, list);
       }),
     );
     keep(
       onEvent("trade-completed", (trade) => {
-        handleTradeCompleted(queryClient, trade);
-        window.setTimeout(() => {
-          pruneWhispers(queryClient);
-        }, GHOST_MS + 1000);
+        handleTradeCompleted(trade);
       }),
     );
     keep(

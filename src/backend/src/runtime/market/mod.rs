@@ -1,7 +1,8 @@
 //! The market capability: shared state, the stored price store and the
 //! warframe.market client, with the item list in `items`, bulk prices in
 //! `bulk`, the live price queue in `queue`, the top-items scan in `top` and
-//! the sell-order updates after a sale in `sales`.
+//! the sell-order updates after a sale in `sales` and the trade whispers in
+//! `whispers`.
 
 pub(crate) mod bulk;
 pub(crate) mod client;
@@ -9,6 +10,7 @@ pub(crate) mod items;
 pub(crate) mod queue;
 pub(crate) mod sales;
 pub(crate) mod top;
+pub(crate) mod whispers;
 
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -41,8 +43,8 @@ pub(crate) struct Market {
     /// IDs of Riven auctions created through HexDesk.
     pub auction_ids: Mutex<Vec<String>>,
     pub auction_ids_path: PathBuf,
-    /// Buy whispers waiting for their trade.
-    pub whispers: sales::OpenWhispers,
+    /// The trade whispers of this run.
+    pub whispers: whispers::Whispers,
 }
 
 impl Market {
@@ -65,7 +67,7 @@ impl Market {
             top_path: cache_dir.join("wfm_top_cache.json"),
             auction_ids: Mutex::new(auction_ids),
             auction_ids_path,
-            whispers: sales::OpenWhispers::default(),
+            whispers: whispers::Whispers::default(),
         }
     }
 

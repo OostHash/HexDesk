@@ -2,11 +2,9 @@
 //! (`src/backend/crates/market/src/sale.rs`), and an automatic change can be
 //! undone.
 
-use std::collections::VecDeque;
-use std::sync::Mutex;
-
 use hexdesk_diag::DiagError;
 use hexdesk_market::sale::{self, OrderChange, RevertInfo};
+use hexdesk_market::TradeWhisper;
 use hexdesk_player::ee_log::TradeDialog;
 use serde::Serialize;
 use tauri::{Emitter, Manager};
@@ -15,44 +13,6 @@ use tracing::{info, warn};
 use super::client::Wfm;
 use crate::app::events;
 use crate::app::state::AppState;
-
-/// How many whispers are kept waiting for their trade.
-const OPEN_WHISPERS: usize = 100;
-
-/// A buy whisper that has not led to a trade yet.
-#[derive(Debug, Clone)]
-struct OpenWhisper {
-    from: String,
-    item: Option<String>,
-}
-
-/// Whispers waiting for their trade, oldest first.
-#[derive(Debug, Default)]
-pub(crate) struct OpenWhispers(Mutex<VecDeque<OpenWhisper>>);
-
-impl OpenWhispers {
-    /// Keeps a whisper until a trade with its sender finishes.
-    pub(crate) fn add(&self, from: &str, item: Option<String>) {
-        let mut list = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        if list.len() == OPEN_WHISPERS {
-            list.pop_front();
-        }
-        list.push_back(OpenWhisper {
-            from: from.to_string(),
-            item,
-        });
-    }
-
-    /// The item of the oldest open whisper from `player`, which the trade
-    /// with them answers; the whisper is no longer open after this.
-    fn take(&self, player: &str) -> Option<Option<String>> {
-        let mut list = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        let index = list
-            .iter()
-            .position(|w| w.from.eq_ignore_ascii_case(player))?;
-        list.remove(index).map(|w| w.item)
-    }
-}
 
 /// One automatic change to a sell order, as the Trading tab lists it.
 #[derive(Debug, Clone, Serialize)]
@@ -122,18 +82,19 @@ fn send(wfm: &Wfm, change: &OrderChange) -> Result<(), DiagError> {
     })
 }
 
-/// A finished trade: the whisper it answers is no longer open, and a sale
-/// updates the player's sell orders on warframe.market when they are logged
-/// in. Runs on its own thread, as it waits on warframe.market.
-pub(crate) fn trade_finished(app: &tauri::AppHandle, trade: &TradeDialog) {
-    let state = app.state::<AppState>();
-    let whispered = state.market.whispers.take(&trade.with_player).flatten();
+/// A finished trade: it answers the player's oldest open whisper, which it
+/// returns, and a sale updates the player's sell orders on warframe.market
+/// when they are logged in. The order update runs on its own thread, as it
+/// waits on warframe.market.
+pub(crate) fn trade_finished(app: &tauri::AppHandle, trade: &TradeDialog) -> Option<TradeWhisper> {
+    let answered = super::whispers::answer(app, &trade.with_player);
+    let whispered = answered.as_ref().and_then(|w| w.item.clone());
     if trade.trade_type != "sale" {
-        return;
+        return answered;
     }
-    if state.market.client.identity().is_none() {
+    if app.state::<AppState>().market.client.identity().is_none() {
         info!("sale finished while not logged in to warframe.market; orders left as they are");
-        return;
+        return answered;
     }
     let app = app.clone();
     let trade = trade.clone();
@@ -142,6 +103,7 @@ pub(crate) fn trade_finished(app: &tauri::AppHandle, trade: &TradeDialog) {
             let _ = app.emit(events::WFM_LISTING_FAILED, error.message().to_string());
         }
     });
+    answered
 }
 
 fn update_orders(
@@ -183,6 +145,9 @@ fn update_orders(
             revert_info,
         });
     }
+    if let Some(revert) = changes.iter().find_map(|c| c.revert_info.clone()) {
+        super::whispers::attach_revert(app, &trade.with_player, revert);
+    }
     if !changes.is_empty() {
         let payload = ListingChanges {
             with_player: trade.with_player.clone(),
@@ -204,28 +169,6 @@ mod tests {
     use hexdesk_diag::{Kind, Source};
 
     use super::*;
-
-    #[test]
-    fn a_trade_answers_the_oldest_open_whisper_of_its_player() {
-        let whispers = OpenWhispers::default();
-        whispers.add("Buyer", Some("Lex Prime Set".into()));
-        whispers.add("Other", None);
-        whispers.add("buyer", Some("Serration".into()));
-        assert_eq!(whispers.take("BUYER"), Some(Some("Lex Prime Set".into())));
-        assert_eq!(whispers.take("Buyer"), Some(Some("Serration".into())));
-        assert_eq!(whispers.take("Buyer"), None);
-        assert_eq!(whispers.take("Other"), Some(None));
-    }
-
-    #[test]
-    fn only_the_oldest_whispers_are_dropped_when_full() {
-        let whispers = OpenWhispers::default();
-        for i in 0..=OPEN_WHISPERS {
-            whispers.add(&format!("P{i}"), None);
-        }
-        assert_eq!(whispers.take("P0"), None);
-        assert_eq!(whispers.take(&format!("P{OPEN_WHISPERS}")), Some(None));
-    }
 
     #[test]
     fn a_401_answer_asks_for_a_new_session() {
