@@ -46,6 +46,7 @@ pub(crate) async fn get_rivens(
 ) -> Result<hexdesk_rivens::OwnedRivens, String> {
     let path = state.inventory.state_path.clone();
     let catalogue = state.catalogue.current();
+    let holdings = crate::commands::items::holdings(&state);
     tauri::async_runtime::spawn_blocking(move || {
         let names: HashMap<&str, &str> = catalogue
             .list
@@ -66,7 +67,10 @@ pub(crate) async fn get_rivens(
             .map(|r| owned_riven(r, &names, &catalogue.weapon_dispositions))
             .collect();
         let mut owned = hexdesk_rivens::owned_rivens(rivens);
-        owned.counts = owned.counts_for(veiled_placeholders);
+        owned.with_placeholders(veiled_placeholders.into_iter().map(|name| {
+            let quantity = u32::try_from(holdings.owned(name)).unwrap_or(0);
+            (name, quantity)
+        }));
         owned
     })
     .await

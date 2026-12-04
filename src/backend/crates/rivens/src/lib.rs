@@ -29,6 +29,6 @@ pub use judge::{
 };
 pub use owned::{
     challenge_text, owned_rivens, riven_category, riven_weapon_slug, OwnedRiven, OwnedRivens,
-    RawStat, RivenCounts, RivenStage, RivenView, StatView, WfmAttribute,
+    RawStat, RivenCounts, RivenStage, RivenView, StatView, VeiledRivens, WfmAttribute,
 };
 pub use parse::{parse_tab, RivenEntry};

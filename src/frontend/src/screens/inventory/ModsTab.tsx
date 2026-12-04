@@ -258,7 +258,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                   const summary = byId.get(item.unique_name);
                   const slug = summary?.market_slug ?? null;
                   const price = priceOf(prices, slug);
-                  const count = entry.kind === "veiled" ? Math.max(entry.count, summary?.owned ?? 0) : (summary?.owned ?? 0);
+                  const count = entry.kind === "veiled" ? entry.count : (summary?.owned ?? 0);
                   const meta = cardMeta[item.unique_name];
                   return (
                     <ItemCard

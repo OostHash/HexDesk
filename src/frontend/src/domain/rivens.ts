@@ -31,6 +31,10 @@ export type RivenView = {
   wfm_polarity: string;
   lvl_req: number | null;
   rank: number;
+  /** The rank it can reach. */
+  max_rank: number;
+  /** Revealed or unlocked and below its max rank; never for an unrevealed riven. */
+  incomplete: boolean;
   rerolls: number;
   count: number;
   disposition: number;
@@ -46,11 +50,17 @@ export type RivenView = {
   veiled_slug: string | null;
 };
 
-/** The rivens the player owns (get_rivens), unlocked first, and how many unrevealed rivens of each type. */
 /** How many rivens the Rivens entry of Mods & Arcanes lists and how many you own. */
 export type RivenCounts = { owned: number; total: number };
 
-export type OwnedRivens = { rivens: RivenView[]; veiled: Record<string, number>; counts: RivenCounts };
+/** The unrevealed rivens of one type: rank 0 and never incomplete, as they cannot be ranked. */
+export type VeiledRivens = { count: number; rank: number; incomplete: boolean };
+
+/**
+ * The rivens the player owns (get_rivens), unlocked first, and the unrevealed
+ * rivens of each type, including every veiled placeholder of the catalogue.
+ */
+export type OwnedRivens = { rivens: RivenView[]; veiled: Record<string, VeiledRivens>; counts: RivenCounts };
 
 /** How good a roll is (`VerdictLevel` in src/backend/crates/rivens/src/analysis.rs). */
 export type VerdictLevel = "great" | "good" | "mediocre" | "bad";

@@ -20,6 +20,9 @@ const RAW_MAX: f64 = 0x3fff_ffff as f64;
 const BUFF_ATTEN: [f64; 6] = [0.0, 1.0, 0.66000003, 0.5, 0.40000001, 0.34999999];
 const CURSE_ATTEN: [f64; 6] = [0.0, 1.0, 0.33000001, 0.5, 1.25, 1.5];
 
+/// The highest rank a riven reaches.
+pub const RIVEN_MAX_RANK: u32 = 8;
+
 /// Where a riven is in being unlocked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -104,6 +107,11 @@ pub struct RivenView {
     pub wfm_polarity: &'static str,
     pub lvl_req: Option<u32>,
     pub rank: u32,
+    /// The rank it can reach: [`RIVEN_MAX_RANK`].
+    pub max_rank: u32,
+    /// Revealed or unlocked and below its max rank. An unrevealed riven
+    /// cannot be ranked, so it is never incomplete.
+    pub incomplete: bool,
     pub rerolls: u32,
     pub count: u32,
     pub disposition: f64,
@@ -134,30 +142,47 @@ pub struct OwnedRivens {
     /// Unlocked rivens first, then revealed and unrevealed ones.
     pub rivens: Vec<RivenView>,
     /// Unrevealed rivens per riven type.
-    pub veiled: HashMap<String, u32>,
+    pub veiled: HashMap<String, VeiledRivens>,
     /// The Rivens navigator entry, once the catalogue placeholders are known.
     pub counts: RivenCounts,
 }
 
+/// The unrevealed rivens of one type.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct VeiledRivens {
+    pub count: u32,
+    /// Always 0: an unrevealed riven cannot be ranked.
+    pub rank: u32,
+    /// Always false, for the same reason.
+    pub incomplete: bool,
+}
+
 impl OwnedRivens {
-    /// The Rivens navigator entry: your revealed and unlocked cards, plus the
-    /// veiled `placeholders` in the catalogue, with how many of each you have.
-    pub fn counts_for<'a>(&self, placeholders: impl IntoIterator<Item = &'a str>) -> RivenCounts {
+    /// Adds the veiled `placeholders` of the catalogue, each with the
+    /// quantity the inventory counts of it, and works out the Rivens
+    /// navigator entry: the revealed and unlocked cards plus every
+    /// placeholder.
+    ///
+    /// The riven list and the inventory quantity come from the same scans
+    /// but are stored apart, so right after a scan one of them can lag. A
+    /// type counts the higher of the two, and every screen reads that count.
+    pub fn with_placeholders<'a>(
+        &mut self,
+        placeholders: impl IntoIterator<Item = (&'a str, u32)>,
+    ) {
         let cards = self
             .rivens
             .iter()
             .filter(|r| r.stage != RivenStage::Unrevealed)
             .count() as u32;
-        let (owned, total) = placeholders
-            .into_iter()
-            .fold((0u32, 0u32), |(owned, total), name| {
-                let has = self.veiled.get(name).copied().unwrap_or(0) > 0;
-                (owned + u32::from(has), total + 1)
-            });
-        RivenCounts {
-            owned: cards + owned,
-            total: cards + total,
+        let (mut owned, mut total) = (cards, cards);
+        for (name, quantity) in placeholders {
+            let veiled = self.veiled.entry(name.to_string()).or_default();
+            veiled.count = veiled.count.max(quantity);
+            owned += u32::from(veiled.count > 0);
+            total += 1;
         }
+        self.counts = RivenCounts { owned, total };
     }
 }
 
@@ -200,7 +225,7 @@ pub fn riven_weapon_slug(name: &str) -> String {
 
 /// The rivens the player owns, unlocked first.
 pub fn owned_rivens(list: Vec<OwnedRiven>) -> OwnedRivens {
-    let mut veiled: HashMap<String, u32> = HashMap::new();
+    let mut veiled: HashMap<String, VeiledRivens> = HashMap::new();
     let mut rivens: Vec<RivenView> = Vec::with_capacity(list.len());
     for stage in [
         RivenStage::Unlocked,
@@ -209,7 +234,7 @@ pub fn owned_rivens(list: Vec<OwnedRiven>) -> OwnedRivens {
     ] {
         for riven in list.iter().filter(|r| r.stage == stage) {
             if stage == RivenStage::Unrevealed {
-                *veiled.entry(riven.item_type.clone()).or_default() += riven.count;
+                veiled.entry(riven.item_type.clone()).or_default().count += riven.count;
             }
             rivens.push(riven_view(riven));
         }
@@ -281,6 +306,8 @@ fn riven_view(r: &OwnedRiven) -> RivenView {
         wfm_polarity: polarity.map_or("madurai", |(_, wfm)| wfm),
         lvl_req: r.lvl_req,
         rank: r.rank,
+        max_rank: RIVEN_MAX_RANK,
+        incomplete: r.stage != RivenStage::Unrevealed && r.rank < RIVEN_MAX_RANK,
         rerolls: r.rerolls,
         count: r.count,
         disposition: r.disposition,
@@ -933,6 +960,7 @@ mod tests {
         let mut revealed = soma();
         revealed.stage = RivenStage::Revealed;
         revealed.weapon = None;
+        revealed.rank = 0;
         revealed.challenge_type = Some("/Lotus/Types/Challenges/RandomizedKill".into());
         revealed.challenge_complication =
             Some("/Lotus/Types/Challenges/Complications/Sliding".into());
@@ -949,9 +977,27 @@ mod tests {
         );
         assert_eq!(owned.rivens[1].veiled_slug, Some("rifle_riven_mod"));
         assert_eq!(
-            owned.veiled["/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare"],
+            owned.veiled["/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare"].count,
             6
         );
+        assert!(owned.rivens[0].incomplete, "a revealed riven is rank 0");
+        assert!(
+            !owned.rivens[1].incomplete,
+            "an unrevealed riven cannot be ranked"
+        );
+    }
+
+    #[test]
+    fn an_unlocked_riven_is_complete_at_its_max_rank() {
+        let mut maxed = soma();
+        maxed.rank = RIVEN_MAX_RANK;
+        let mut ranking = soma();
+        ranking.rank = 3;
+        let owned = owned_rivens(vec![maxed, ranking]);
+
+        assert_eq!(owned.rivens[0].max_rank, 8);
+        assert!(!owned.rivens[0].incomplete);
+        assert!(owned.rivens[1].incomplete);
     }
 
     #[test]
@@ -971,12 +1017,33 @@ mod tests {
         veiled_pistol.item_type = pistol.into();
         veiled_pistol.stage = RivenStage::Unrevealed;
         veiled_pistol.weapon = None;
-        let owned = owned_rivens(vec![unlocked, revealed, veiled_rifle, veiled_pistol]);
+        let mut owned = owned_rivens(vec![unlocked, revealed, veiled_rifle, veiled_pistol]);
 
+        owned.with_placeholders([(rifle, 0), (pistol, 0), (shotgun, 0)]);
+
+        assert_eq!(owned.counts, RivenCounts { owned: 4, total: 5 });
+        assert_eq!(owned.veiled[shotgun].count, 0);
+    }
+
+    #[test]
+    fn a_veiled_type_counts_the_higher_of_list_and_inventory() {
+        let rifle = "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod";
+        let shotgun = "/Lotus/Upgrades/Mods/Randomized/RawShotgunRandomMod";
+        let mut veiled_rifle = soma();
+        veiled_rifle.item_type = rifle.into();
+        veiled_rifle.stage = RivenStage::Unrevealed;
+        veiled_rifle.weapon = None;
+        veiled_rifle.count = 3;
+        let mut owned = owned_rivens(vec![veiled_rifle]);
+
+        owned.with_placeholders([(rifle, 1), (shotgun, 2)]);
+
+        assert_eq!(owned.veiled[rifle].count, 3, "the list counts more");
         assert_eq!(
-            owned.counts_for([rifle, pistol, shotgun]),
-            RivenCounts { owned: 4, total: 5 }
+            owned.veiled[shotgun].count, 2,
+            "only the inventory has them"
         );
+        assert_eq!(owned.counts, RivenCounts { owned: 2, total: 2 });
     }
 
     #[test]
