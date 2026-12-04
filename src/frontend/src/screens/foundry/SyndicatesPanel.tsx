@@ -35,19 +35,7 @@ const recipeTarget = (item: SyndicateItem) => item.result_unique ?? item.unique_
 const NO_OPEN = () => undefined;
 
 type PillOption = { key: string; complete: number; total: number };
-
-/** Sums tier progress per key (merchant or rank), keeping first-seen order. */
-function sumBy(tiers: readonly TierGroup[], keyOf: (t: TierGroup) => string): PillOption[] {
-  const out = new Map<string, PillOption>();
-  for (const t of tiers) {
-    const key = keyOf(t);
-    const o = out.get(key) ?? { key, complete: 0, total: 0 };
-    o.complete += t.complete;
-    o.total += t.items.length;
-    out.set(key, o);
-  }
-  return [...out.values()];
-}
+const NO_PILLS: readonly PillOption[] = [];
 
 /** Single-choice filter pills: "All …" plus one pill per option with collected/total. */
 function PillGroup(props: {
@@ -119,7 +107,6 @@ export function SyndicatesPanel({ group, onOpen }: Props) {
   const active = inGroup.find((s) => s.name === selected) ?? inGroup[0];
   // Clearing keeps the open syndicate: only its filters go back.
   const presets = useFilterPresets(syndicatePresetCodec, filters, setFilters, { ...DEFAULT_SYNDICATE_FILTERS, syndicate: selected });
-  const allTiers = useMemo(() => (active ? groupByTier(active, { search: "", missingOnly: false }) : []), [active]);
   const tiers = useMemo(
     () =>
       active
@@ -137,23 +124,10 @@ export function SyndicatesPanel({ group, onOpen }: Props) {
       .sort((a, b) => rankIndex(a.tier) - rankIndex(b.tier) || a.t - b.t)
       .flatMap(({ tier }) => tier.items.map((item) => ({ item, tier })));
   }, [tiers]);
-  // Pills: merchants (open-world stores only) and ranks, each with collected/total; ranks follow the picked merchant.
-  const merchants = useMemo(
-    () =>
-      sumBy(
-        allTiers.filter((t) => t.merchant !== null),
-        (t) => t.merchant ?? "",
-      ),
-    [allTiers],
-  );
-  const ranks = useMemo(
-    () =>
-      sumBy(
-        allTiers.filter((t) => merchant === null || t.merchant === merchant),
-        (t) => t.rank,
-      ),
-    [allTiers, merchant],
-  );
+  // Pills: merchants (open-world stores only) and ranks, each with collected/total from the backend; ranks follow the picked merchant.
+  const merchants = active?.merchants ?? NO_PILLS;
+  const merchantRanks = useMemo(() => (active?.ranks ?? []).filter((r) => r.merchant === merchant), [active, merchant]);
+  const ranks = useMemo(() => merchantRanks.map((r): PillOption => ({ key: r.rank, complete: r.complete, total: r.total })), [merchantRanks]);
   const groupLabel = SYNDICATE_GROUPS.find((g) => g.id === group)?.label ?? group;
 
   const padded = (node: ReactNode) => <div className="p-4 lg:p-6">{node}</div>;
@@ -257,7 +231,7 @@ export function SyndicatesPanel({ group, onOpen }: Props) {
                     set({ rank: next });
                   }}
                   prefix={(key) => {
-                    const n = allTiers.find((t) => t.rank === key)?.rankNumber ?? null;
+                    const n = merchantRanks.find((r) => r.rank === key)?.rank_number ?? null;
                     return n === null ? null : `R${String(n)}`;
                   }}
                 />

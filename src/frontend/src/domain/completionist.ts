@@ -32,6 +32,26 @@ export type SyndicateStore = {
   /** Items with the "complete" status. */
   complete: number;
   total: number;
+  /** Progress per open-world merchant, in store order; empty for other stores. */
+  merchants: Progress[];
+  /**
+   * Progress per rank, lowest first: entries without a merchant count the
+   * whole store, an open-world store also has entries per merchant.
+   */
+  ranks: RankProgress[];
+};
+
+/** Complete and total items under one merchant. */
+export type Progress = { key: string; complete: number; total: number };
+
+/** Complete and total items of one rank, for one merchant or (null) the whole store. */
+export type RankProgress = {
+  merchant: string | null;
+  rank: string;
+  /** The in-game standing rank it needs; null in a research lab and for an unknown rank. */
+  rank_number: number | null;
+  complete: number;
+  total: number;
 };
 
 // ── Syndicates ──────────────────────────────────────────────────────────────
@@ -176,7 +196,7 @@ export const SYNDICATE_META: Readonly<Record<string, SyndicateMeta>> = {
 
 export const syndicateGroup = (name: string): SyndicateGroup => SYNDICATE_META[name]?.group ?? "other";
 
-/** The items of one tier (merchant and rank) with how many are complete. */
+/** The items of one tier (merchant and rank) that the current search and Missing only leave. */
 export type TierGroup = {
   tier: string;
   merchant: string | null;
@@ -186,7 +206,6 @@ export type TierGroup = {
   /** The standing rank it needs, for the R badge; null when there is none. */
   rankNumber: number | null;
   items: SyndicateItem[];
-  complete: number;
 };
 
 /** What Foundry → Syndicates filters on: the open syndicate and its pills, search and Missing only. */
@@ -249,6 +268,6 @@ export function groupByTier(store: Pick<SyndicateStore, "name" | "items">, filte
     .sort((a, b) => merchants.indexOf(a.merchant) - merchants.indexOf(b.merchant) || orderOf(a.rankOrder) - orderOf(b.rankOrder) || a.seen - b.seen)
     .map(({ tier, items, merchant, rank, rankOrder, rankNumber }) => {
       const sorted = items.sort((a, b) => a.name.localeCompare(b.name));
-      return { tier, merchant, rank, rankOrder, rankNumber, items: sorted, complete: sorted.filter((i) => itemStatus(i) === "complete").length };
+      return { tier, merchant, rank, rankOrder, rankNumber, items: sorted };
     });
 }

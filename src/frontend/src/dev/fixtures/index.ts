@@ -37,7 +37,7 @@ import {
   type RelicSource,
   type RelicValue,
 } from "../../domain/relics";
-import type { SyndicateItem, SyndicateStore } from "../../domain/completionist";
+import type { RankProgress, SyndicateItem, SyndicateStore } from "../../domain/completionist";
 import type { ItemView } from "../../domain/items";
 import type { ItemSummary, RecentChange, SellFromTable } from "../../domain/inventory";
 import type { Need, Recipe, RecipeComponent } from "../../domain/foundry";
@@ -317,9 +317,28 @@ function withStatus(stores: readonly RawSyndicateStore[]): SyndicateStore[] {
             : "none";
       return { ...item, status, ...ranked(store.name, item.tier, store.name.endsWith("Lab")) };
     });
-    // The backend counts the complete items of each store.
-    return { ...store, items, complete: items.filter((i) => i.status === "complete").length, total: items.length };
+    // The backend counts the complete items of each store, per merchant and per rank.
+    const merchantNames = [...new Set(items.flatMap((i) => (i.merchant === null ? [] : [i.merchant])))];
+    return {
+      ...store,
+      items,
+      ...progress(items),
+      merchants: merchantNames.map((key) => ({ key, ...progress(items.filter((i) => i.merchant === key)) })),
+      ranks: [null, ...merchantNames].flatMap((merchant) => rankProgress(items, merchant)),
+    };
   });
+}
+
+function progress(items: readonly SyndicateItem[]): { complete: number; total: number } {
+  return { complete: items.filter((i) => i.status === "complete").length, total: items.length };
+}
+
+function rankProgress(items: readonly SyndicateItem[], merchant: string | null): RankProgress[] {
+  const mine = items.filter((i) => merchant === null || i.merchant === merchant);
+  const ranks = [...new Map(mine.map((i) => [i.rank, i])).values()];
+  return ranks
+    .sort((a, b) => (a.rank_order ?? Number.MAX_SAFE_INTEGER) - (b.rank_order ?? Number.MAX_SAFE_INTEGER))
+    .map((first) => ({ merchant, rank: first.rank, rank_number: first.rank_number, ...progress(mine.filter((i) => i.rank === first.rank)) }));
 }
 
 /**
