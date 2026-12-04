@@ -9,7 +9,7 @@ use tauri::State;
 use crate::app::state::AppState;
 use crate::runtime::market::client::{to_wfm_slug, WfmItem, WfmRivenAttribute, WfmTopItem};
 use hexdesk_diag::{DiagError, Kind, Source};
-use hexdesk_market::{entries, entry_of, MarketEntry};
+use hexdesk_market::{check_auction_prices, entries, entry_of, MarketEntry};
 use hexdesk_model::{ItemId, NameMatch};
 use hexdesk_persist::atomic_write;
 use hexdesk_platform::{CredentialStore, Platform};
@@ -404,6 +404,11 @@ pub(crate) fn wfm_create_riven_auction(
     state: State<AppState>,
     params: RivenAuctionParams,
 ) -> Result<serde_json::Value, DiagError> {
+    auction_prices(
+        params.starting_price,
+        params.buyout_price,
+        params.is_direct_sell,
+    )?;
     let json = state.market.client.create_riven_auction(
         &params.weapon_url_name,
         &params.riven_name,
@@ -484,6 +489,7 @@ pub(crate) fn wfm_switch_riven_type(
     buyout_price: Option<u32>,
     visible: bool,
 ) -> Result<serde_json::Value, DiagError> {
+    auction_prices(starting_price, buyout_price, new_is_direct_sell)?;
     let json = state.market.client.switch_riven_type(
         &auction_id,
         new_is_direct_sell,
@@ -530,10 +536,20 @@ pub(crate) fn wfm_update_auction(
     buyout_price: Option<u32>,
     visible: bool,
 ) -> Result<(), DiagError> {
+    // A direct sale is saved with its price as both prices, which the
+    // auction rule accepts too.
+    auction_prices(starting_price, buyout_price, false)?;
     state
         .market
         .client
         .update_auction(&auction_id, starting_price, buyout_price, visible)
+}
+
+/// Refuses prices warframe.market should not get, with the reason the form
+/// shows.
+fn auction_prices(starting: u32, buyout: Option<u32>, direct: bool) -> Result<(), DiagError> {
+    check_auction_prices(starting, buyout, direct)
+        .map_err(|error| DiagError::new(Source::Market, Kind::Invalid, error.message()))
 }
 
 /// Toggle visibility of a riven auction (visible / hidden).

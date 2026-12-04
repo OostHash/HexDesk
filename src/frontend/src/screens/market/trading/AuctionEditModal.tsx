@@ -40,12 +40,14 @@ function AuctionForm({ auction, onClose }: { auction: WfmAuction; onClose: () =>
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
+        // Whole platinum; the backend checks the prices and says what is wrong.
+        const whole = (n: number) => Math.max(0, Math.round(n) || 0);
         const edit = direct
-          ? { direct, start: Math.max(1, Math.round(price)), buyout: Math.max(1, Math.round(price)), visible: visible === "visible" }
+          ? { direct, start: whole(price), buyout: whole(price), visible: visible === "visible" }
           : {
               direct,
-              start: Math.max(1, Math.round(start)),
-              buyout: buyout.trim() === "" ? null : Math.max(1, Math.round(Number(buyout))),
+              start: whole(start),
+              buyout: buyout.trim() === "" ? null : whole(Number(buyout)),
               visible: visible === "visible",
             };
         action.mutate(() => saveAuction(auction.id, auction.is_direct_sell, edit), {

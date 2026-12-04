@@ -91,6 +91,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   whisper you mark Sold or Ignore is also closed for the automatic listing
   update, so a later trade with the same player no longer lowers the
   listing of that earlier whisper's item.
+- Editing a riven auction refuses a buyout below the starting price, or a
+  price of 0, and says why, instead of sending it to warframe.market.
 - Blueprints, Credits, Endo and Platinum show their icon again. An icon that
   is only a white square or empty in one source is taken from the next one,
   and items without any icon show their first letter.

@@ -5,6 +5,7 @@
 //! `hexdesk-net`, keeps the session and stores the prices.
 //!
 //! - [`api`]: every warframe.market request and WebSocket message.
+//! - [`check_auction_prices`]: what a riven auction may be posted with.
 //! - [`parse`]: reading warframe.market answers.
 //! - [`bulk`]: the HexDeskPricing bulk price files.
 //! - [`MarketIndex`]: which market item a game item is, by game path.
@@ -16,6 +17,7 @@
 //!   long an answered one stays.
 
 pub mod api;
+mod auction;
 pub mod bulk;
 mod catalogue;
 mod identity;
@@ -28,6 +30,7 @@ mod slug;
 mod types;
 pub mod whisper;
 
+pub use auction::{check_auction_prices, AuctionPriceError};
 pub use catalogue::{entries, entry_of, MarketEntry};
 pub use identity::{ListError, MarketIndex, MarketItem};
 pub use inbox::{TradeWhisper, WhisperInbox, ANSWERED_STAYS_MS, INBOX_SIZE};

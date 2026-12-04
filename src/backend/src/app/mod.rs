@@ -99,6 +99,7 @@ pub(crate) fn run() {
             commands::rivens::get_riven_weapons,
             commands::rivens::reload_riven_database,
             commands::rivens::analyze_riven,
+            commands::rivens::get_riven_roll_stats,
             commands::market::wfm_get_item_orders,
             commands::market::wfm_get_item_statistics,
             commands::market::wfm_refresh_token,

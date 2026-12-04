@@ -10,9 +10,11 @@ describe("analyzer helpers", () => {
   });
 
   it("adds stats as positive, faction damage as a multiplier", () => {
-    const one = toggleRollStat([], "Damage to Grineer");
+    const grineer = { name: "Damage to Grineer", multiplier: true };
+    const one = toggleRollStat([], grineer);
     expect(one).toEqual([{ name: "Damage to Grineer", value: "", positive: true, useMultiplier: true }]);
-    expect(toggleRollStat(one, "Damage to Grineer")).toEqual([]);
+    expect(toggleRollStat(one, grineer)).toEqual([]);
+    expect(toggleRollStat([], { name: "Multishot", multiplier: false })[0]?.useMultiplier).toBe(false);
     expect(
       splitSigns([
         { name: "A", value: "", positive: true },
@@ -34,14 +36,10 @@ describe("analyzer helpers", () => {
 });
 
 describe("selling", () => {
-  it("validates auction and direct sale prices", () => {
-    expect(auctionPrices({ type: "auction", start: "100", buyout: "50", direct: "", minRep: "" })).toEqual({
-      error: "Buyout price must be at least the starting price.",
-    });
+  it("reads the sell form as whole platinum and leaves the checks to the backend", () => {
+    expect(auctionPrices({ type: "auction", start: "100", buyout: "50", direct: "", minRep: "" })).toEqual({ start: 100, buyout: 50, minRep: 0 });
     expect(auctionPrices({ type: "auction", start: "100", buyout: "", direct: "", minRep: "2" })).toEqual({ start: 100, buyout: null, minRep: 2 });
     expect(auctionPrices({ type: "direct", start: "", buyout: "", direct: "150", minRep: "5" })).toEqual({ start: 150, buyout: 150, minRep: 0 });
-    expect(auctionPrices({ type: "direct", start: "", buyout: "", direct: "0", minRep: "" })).toEqual({
-      error: "Selling price must be at least 1 platinum.",
-    });
+    expect(auctionPrices({ type: "direct", start: "", buyout: "", direct: "-3", minRep: "" })).toEqual({ start: 0, buyout: 0, minRep: 0 });
   });
 });

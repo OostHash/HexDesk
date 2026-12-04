@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-static RIVEN_ABBREVIATIONS: &[(&str, &str)] = &[
+pub(crate) static RIVEN_ABBREVIATIONS: &[(&str, &str)] = &[
     ("CD", "Critical Damage"),
     ("CC", "Critical Chance"),
     ("MS", "Multishot"),

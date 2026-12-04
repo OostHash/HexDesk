@@ -1,4 +1,4 @@
-import type { OwnedRivens, RivenAnalysis, SavedRiven } from "../../domain/rivens";
+import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven } from "../../domain/rivens";
 import type { Fixture } from "./scenario";
 
 /**
@@ -79,6 +79,40 @@ export function resetMockRivens() {
   saved = initialSaved();
   seq = 3;
 }
+
+/** The analyzer stats as get_riven_roll_stats gives them (`ROLL_STATS` in src/backend/crates/rivens/src/analysis.rs). */
+const ROLL_STATS: RollStatInfo[] = [
+  { name: "Critical Damage", multiplier: false },
+  { name: "Critical Chance", multiplier: false },
+  { name: "Multishot", multiplier: false },
+  { name: "Base Damage", multiplier: false },
+  { name: "Fire Rate", multiplier: false },
+  { name: "Status Chance", multiplier: false },
+  { name: "Toxicity", multiplier: false },
+  { name: "Heat", multiplier: false },
+  { name: "Electricity", multiplier: false },
+  { name: "Cold", multiplier: false },
+  { name: "Punch Through", multiplier: false },
+  { name: "Reload Speed", multiplier: false },
+  { name: "Magazine Size", multiplier: false },
+  { name: "Projectile Flight Speed", multiplier: false },
+  { name: "Status Duration", multiplier: false },
+  { name: "Damage to Infested", multiplier: true },
+  { name: "Damage to Grineer", multiplier: true },
+  { name: "Damage to Corpus", multiplier: true },
+  { name: "Attack Speed", multiplier: false },
+  { name: "Range", multiplier: false },
+  { name: "Combo Count Chance", multiplier: false },
+  { name: "Initial Combo", multiplier: false },
+  { name: "Heavy Attack Efficiency", multiplier: false },
+  { name: "Slide Critical Chance", multiplier: false },
+  { name: "Zoom", multiplier: false },
+  { name: "Recoil", multiplier: false },
+  { name: "Puncture", multiplier: false },
+  { name: "Impact", multiplier: false },
+  { name: "Slash", multiplier: false },
+  { name: "Ammo Maximum", multiplier: false },
+];
 
 /** The rivens as get_rivens gives them; the stats as `hexdesk-rivens` works them out for these rolls. */
 export const OWNED_RIVENS: OwnedRivens = {
@@ -249,6 +283,7 @@ export const OWNED_RIVENS: OwnedRivens = {
 
 export const rivenFixtures = {
   get_riven_weapons: { default: () => WEAPONS, empty: () => [] } satisfies Fixture<string[]>,
+  get_riven_roll_stats: { default: () => ROLL_STATS, empty: () => [] } satisfies Fixture<RollStatInfo[]>,
   reload_riven_database: { default: () => WEAPONS.length } satisfies Fixture<number>,
   analyze_riven: { alwaysDefault: true, default: analyze } satisfies Fixture<
     RivenAnalysis | null,

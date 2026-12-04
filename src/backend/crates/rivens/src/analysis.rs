@@ -2,6 +2,64 @@
 
 use crate::RivenEntry;
 
+/// One stat the analyzer offers for a roll, named as the riven database
+/// names it.
+#[derive(serde::Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RollStat {
+    pub name: &'static str,
+    /// The game shows it as a multiplier ("x1.07") instead of a percentage.
+    pub multiplier: bool,
+}
+
+const fn stat(name: &'static str) -> RollStat {
+    RollStat {
+        name,
+        multiplier: false,
+    }
+}
+
+const fn multiplier(name: &'static str) -> RollStat {
+    RollStat {
+        name,
+        multiplier: true,
+    }
+}
+
+/// Every stat a roll can have, in the order the analyzer lists them; the
+/// sign is chosen per roll.
+pub const ROLL_STATS: [RollStat; 30] = [
+    stat("Critical Damage"),
+    stat("Critical Chance"),
+    stat("Multishot"),
+    stat("Base Damage"),
+    stat("Fire Rate"),
+    stat("Status Chance"),
+    stat("Toxicity"),
+    stat("Heat"),
+    stat("Electricity"),
+    stat("Cold"),
+    stat("Punch Through"),
+    stat("Reload Speed"),
+    stat("Magazine Size"),
+    stat("Projectile Flight Speed"),
+    stat("Status Duration"),
+    multiplier("Damage to Infested"),
+    multiplier("Damage to Grineer"),
+    multiplier("Damage to Corpus"),
+    stat("Attack Speed"),
+    stat("Range"),
+    stat("Combo Count Chance"),
+    stat("Initial Combo"),
+    stat("Heavy Attack Efficiency"),
+    stat("Slide Critical Chance"),
+    stat("Zoom"),
+    stat("Recoil"),
+    stat("Puncture"),
+    stat("Impact"),
+    stat("Slash"),
+    stat("Ammo Maximum"),
+];
+
 /// How a roll scores against one alternative of the recommendations.
 #[derive(serde::Serialize, Clone)]
 pub struct AlternativeResult {
@@ -183,7 +241,26 @@ pub fn analyze(entry: &RivenEntry, positives: &[String], negatives: &[String]) -
 
 #[cfg(test)]
 mod tests {
-    use super::VerdictLevel;
+    use super::{VerdictLevel, ROLL_STATS};
+
+    #[test]
+    fn every_roll_stat_is_a_stat_the_database_names() {
+        for stat in ROLL_STATS {
+            assert!(
+                crate::parse::RIVEN_ABBREVIATIONS
+                    .iter()
+                    .any(|(_, name)| *name == stat.name),
+                "{} is not a database stat",
+                stat.name
+            );
+            assert_eq!(
+                stat.multiplier,
+                stat.name.starts_with("Damage to"),
+                "{}",
+                stat.name
+            );
+        }
+    }
 
     #[test]
     fn a_harmful_negative_keeps_a_roll_from_great_or_good() {

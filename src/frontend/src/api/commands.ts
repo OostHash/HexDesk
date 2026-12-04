@@ -12,7 +12,7 @@ import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from 
 import type { BackendCard, OverlayPriority, RewardPick } from "../domain/relicReward";
 import type { WatchedFissure } from "../domain/fissures";
 import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domain/statistics";
-import type { OwnedRivens, RivenAnalysis, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
+import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
 import type { OcrModelStatus } from "../domain/settings";
 import type { RevertInfo, WfmAuction, WfmManagedOrder, Whisper } from "../domain/trading";
 import type { WorldState } from "../domain/worldstate.types";
@@ -151,6 +151,8 @@ export interface CommandMap {
   get_riven_weapons: { args: undefined; result: string[] };
   /** Re-downloads the riven database; returns the number of weapons. */
   reload_riven_database: { args: undefined; result: number };
+  /** Every stat the analyzer offers, with whether the game shows it as a multiplier. */
+  get_riven_roll_stats: { args: undefined; result: RollStatInfo[] };
   analyze_riven: { args: { weapon: string; positives: string[]; negatives: string[] }; result: RivenAnalysis | null };
   get_saved_riven_rolls: { args: undefined; result: SavedRiven[] };
   /** Returns the new id. */
