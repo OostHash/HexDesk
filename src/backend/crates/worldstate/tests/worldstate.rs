@@ -78,6 +78,25 @@ fn the_fixture_parses_with_names_and_without() {
 }
 
 #[test]
+fn clock_timers_come_with_every_worldstate() {
+    // 2026-11-11T15:30:00Z, a Wednesday, in the second hour of a Joy mood.
+    let now_ms = 1_794_411_000_000;
+    let parsed = parse(
+        &json!({ "Time": now_ms / 1000 }),
+        now_ms,
+        &names(),
+        &HashMap::new(),
+    );
+
+    assert_eq!(
+        parsed["duviri"],
+        json!({ "mood": "Joy", "next": "Anger", "expiry": "2026-11-11T16:00:00.000Z" })
+    );
+    assert_eq!(parsed["dailyReset"]["expiry"], "2026-11-12T00:00:00.000Z");
+    assert_eq!(parsed["weeklyReset"]["expiry"], "2026-11-16T00:00:00.000Z");
+}
+
+#[test]
 fn news_keeps_official_announcements() {
     let news = parse_news(&fixture("steam-news.json"));
     assert!(!news.is_empty());

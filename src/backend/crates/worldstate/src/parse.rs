@@ -740,8 +740,13 @@ pub fn parse(
         })
         .unwrap_or_default();
 
+    let duviri = crate::clock::duviri_cycle(now_ms);
+
     json!({
         "cetus": cetus, "vallis": vallis, "cambion": cambion, "zariman": zariman,
+        "duviri": { "mood": duviri.mood, "next": duviri.next, "expiry": ms_to_iso(duviri.expiry_ms) },
+        "dailyReset": { "expiry": ms_to_iso(crate::clock::next_daily_reset(now_ms)) },
+        "weeklyReset": { "expiry": ms_to_iso(crate::clock::next_weekly_reset(now_ms)) },
         "bounties": bounties,
         "sortie": sortie, "archonHunt": archon_hunt,
         "voidTrader": void_trader, "primeResurgence": prime_resurgence, "nightwave": nightwave,
