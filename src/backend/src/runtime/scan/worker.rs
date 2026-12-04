@@ -122,11 +122,12 @@ pub(crate) fn spawn(deps: Deps, catalog: ScanCatalog) {
                     changes: vec![],
                     consumed_suits: startup.current_consumed_suits.clone(),
                     mods: known_mods.clone(),
-                    socketed_shards: startup.current_socketed_shards.clone(),
-                    forma_counts: startup.current_forma_counts.clone(),
+                    upgrades: hexdesk_player::ItemUpgrades::new(
+                        &startup.current_socketed_shards,
+                        &startup.current_forma_counts,
+                    ),
                     warframe_running: game_found,
                     scanned_at: now_pre,
-                    is_full_pass: true,
                     player_name: app
                         .state::<AppState>()
                         .inventory
@@ -240,9 +241,10 @@ pub(crate) fn spawn(deps: Deps, catalog: ScanCatalog) {
                         scanned_at: now,
                         consumed_suits: current_consumed_suits.clone(),
                         mods: known_mods.clone(),
-                        socketed_shards: current_socketed_shards.clone(),
-                        forma_counts: current_forma_counts.clone(),
-                        is_full_pass: false,
+                        upgrades: hexdesk_player::ItemUpgrades::new(
+                            &current_socketed_shards,
+                            &current_forma_counts,
+                        ),
                         player_name: app
                             .state::<AppState>()
                             .inventory
@@ -323,9 +325,10 @@ pub(crate) fn spawn(deps: Deps, catalog: ScanCatalog) {
                             scanned_at: now,
                             consumed_suits: current_consumed_suits.clone(),
                             mods: known_mods.clone(),
-                            socketed_shards: current_socketed_shards.clone(),
-                            forma_counts: current_forma_counts.clone(),
-                            is_full_pass: false,
+                            upgrades: hexdesk_player::ItemUpgrades::new(
+                                &current_socketed_shards,
+                                &current_forma_counts,
+                            ),
                             player_name: app
                                 .state::<AppState>()
                                 .inventory
@@ -469,9 +472,10 @@ fn process_blob(
             scanned_at: now,
             consumed_suits: current_consumed_suits.clone(),
             mods: known_mods.clone(),
-            socketed_shards: current_socketed_shards.clone(),
-            forma_counts: current_forma_counts.clone(),
-            is_full_pass: true,
+            upgrades: hexdesk_player::ItemUpgrades::new(
+                current_socketed_shards,
+                current_forma_counts,
+            ),
             player_name: app
                 .state::<AppState>()
                 .inventory

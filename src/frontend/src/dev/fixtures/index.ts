@@ -2,7 +2,17 @@ import type { CommandArgs, CommandName, CommandResult } from "../../api/commands
 import { resolveFixture, type Fixture, type Scenario } from "./scenario";
 import { CONSUMED_SUITS, MASTERY, OWNED_QUANTITIES, researchLabStores, syndicateStores, type RawSyndicateStore } from "./completionist";
 import { allItems, primeSets, RELIC_MASTERY, RELIC_QUANTITIES, relicList, wfmItems, wfmPrices } from "./relics";
-import { FOUNDRY_ITEMS, FOUNDRY_MASTERY, FOUNDRY_QUANTITIES, FOUNDRY_RECIPES, FOUNDRY_RELICS, RELIC_DROPS, type RawPart } from "./foundry";
+import {
+  FOUNDRY_FORMA,
+  FOUNDRY_ITEMS,
+  FOUNDRY_MASTERY,
+  FOUNDRY_QUANTITIES,
+  FOUNDRY_RECIPES,
+  FOUNDRY_RELICS,
+  FOUNDRY_SHARDS,
+  RELIC_DROPS,
+  type RawPart,
+} from "./foundry";
 import {
   createOrder,
   itemInfo,
@@ -590,6 +600,10 @@ export const fixtures: Fixtures = {
   get_current_quantities: {
     default: () => ({ ...QUANTITIES }),
     empty: () => ({}),
+  },
+  get_item_upgrades: {
+    default: () => ({ socketed_shards: FOUNDRY_SHARDS, forma_counts: FOUNDRY_FORMA }),
+    empty: () => ({ socketed_shards: {}, forma_counts: {} }),
   },
   get_syndicate_stores: { default: () => withStatus(syndicateStores.default(undefined)), empty: () => [] },
   get_research_lab_stores: { default: () => withStatus(researchLabStores.default(undefined)), empty: () => [] },

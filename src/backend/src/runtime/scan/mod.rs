@@ -172,12 +172,9 @@ pub(crate) struct InventoryUpdate {
     pub consumed_suits: Vec<String>,
     /// Mod and arcane copies, including their rank distribution.
     pub mods: HashMap<String, hexdesk_blob::ModCount>,
-    /// Archon Shards grouped by their socketed Warframe.
-    pub socketed_shards: HashMap<String, Vec<hexdesk_blob::ArchonShard>>,
-    /// Forma counts for items that have at least one polarization.
-    pub forma_counts: HashMap<String, u32>,
-    /// Whether consumers must replace state instead of merging this update.
-    pub is_full_pass: bool,
+    /// The whole snapshot of socketed Archon Shards and Forma counts.
+    #[serde(flatten)]
+    pub upgrades: hexdesk_player::ItemUpgrades,
     /// Account name observed in EE.log, when available.
     pub player_name: Option<String>,
 }

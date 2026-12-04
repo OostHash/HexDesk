@@ -1,3 +1,4 @@
+import type { ItemUpgrades } from "../domain/foundry";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
 import { isTauri } from "./env";
@@ -34,13 +35,7 @@ export type InventoryUpdatePayload = {
   player_name?: string | null;
   /** When this update was scanned (unix seconds). */
   scanned_at?: number;
-  /** Warframe uniqueName to socketed Archon Shards; only frames the scanner saw. */
-  socketed_shards?: Record<string, Array<{ upgrade_type: string; color: string }>>;
-  /** Item uniqueName to Forma applied; only items with at least one. */
-  forma_counts?: Record<string, number>;
-  /** End of a full scanner pass: shards and Forma replace instead of merge. */
-  is_full_pass?: boolean;
-};
+} & ItemUpgrades;
 
 /**
  * Locked relic rewards: uniqueName per slot ("?:text" when OCR did not recognise it), the slot's x (0–1),

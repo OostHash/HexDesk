@@ -77,6 +77,13 @@ pub(crate) async fn get_rivens(
     .map_err(|error| error.to_string())
 }
 
+/// The Archon Shards and Forma of the last scan, for a window that opens or
+/// reloads between inventory updates.
+#[tauri::command]
+pub(crate) fn get_item_upgrades(state: State<'_, AppState>) -> hexdesk_player::ItemUpgrades {
+    hexdesk_player::ItemUpgrades::of(&state.inventory.player())
+}
+
 /// One stored riven with its weapon's name and disposition. A weapon the
 /// catalogue does not know is named by the last part of its path.
 fn owned_riven(
@@ -154,6 +161,9 @@ pub(crate) fn clear_cache(state: State<AppState>) -> Result<(), String> {
         .lock()
         .map_err(|error| error.to_string())?
         .clear();
+    state
+        .inventory
+        .publish_player(hexdesk_player::PlayerState::default());
 
     let _ = std::fs::remove_file(&state.inventory.quantities_path);
     let _ = std::fs::remove_file(&state.inventory.state_path);

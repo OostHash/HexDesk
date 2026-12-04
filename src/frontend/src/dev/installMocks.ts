@@ -47,7 +47,6 @@ export function startMockInventoryEvents(intervalMs = 5000): () => void {
       scanned_at: Math.floor(Date.now() / 1000),
       socketed_shards: FOUNDRY_SHARDS,
       forma_counts: FOUNDRY_FORMA,
-      is_full_pass: true,
     });
   };
   // A push before the event bridge listens is lost, and under load (parallel

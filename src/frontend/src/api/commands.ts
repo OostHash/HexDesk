@@ -1,6 +1,6 @@
 import type { InvokeArgs } from "@tauri-apps/api/core";
 import type { SyndicateStore } from "../domain/completionist";
-import type { FoundryItem, Progress, Recipe } from "../domain/foundry";
+import type { FoundryItem, ItemUpgrades, Progress, Recipe } from "../domain/foundry";
 import type { CacheStatuses } from "../domain/cache";
 import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
@@ -152,6 +152,8 @@ export interface CommandMap {
   /** Rivens from the inventory blob. */
   /** The rivens the player owns, with their stats and how warframe.market lists them. */
   get_rivens: { args: undefined; result: OwnedRivens };
+  /** The Archon Shards and Forma of the last scan; inventory-update replaces them. */
+  get_item_upgrades: { args: undefined; result: ItemUpgrades };
   /** Posts a riven auction or direct sale on warframe.market. */
   wfm_create_riven_auction: {
     args: {

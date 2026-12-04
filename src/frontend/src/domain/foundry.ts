@@ -277,31 +277,14 @@ export function foundryWikiUrl(name: string): string {
 
 // ── Archon Shards ───────────────────────────────────────────────────────────
 
-export type RawShard = { upgrade_type: string; color: string };
+/** One socketed Archon Shard, as the backend decodes it (`src/backend/crates/player/src/upgrades.rs`). */
 export type ArchonShard = { type: string; tauforged: boolean; boost: string | null };
 
-const SHARD_TYPES: ReadonlyArray<[prefix: string, type: string]> = [
-  ["ACC_RED", "Crimson"],
-  ["ACC_BLUE", "Azure"],
-  ["ACC_GREEN", "Viridian"],
-  ["ACC_YELLOW", "Amber"],
-  ["ACC_PURPLE", "Violet"],
-];
-
-/** Shard colour from a colour name or a number 0–9 (5+ = Tauforged). */
-export function parseShard(raw: RawShard): ArchonShard {
-  let color = raw.color.toUpperCase();
-  const numeric = /^\d+$/.test(color);
-  if (numeric) color = SHARD_TYPES[Number(color) % 5]?.[0] ?? color;
-  const tauforged = color.includes("MYTHIC") || color.includes("TAU") || (numeric && Number(raw.color) >= 5);
-  const type = SHARD_TYPES.find(([prefix]) => color.startsWith(prefix))?.[1] ?? "Unknown";
-  const segment = raw.upgrade_type.split("/").pop() ?? "";
-  const boost = segment
-    .replace(/^ArchonCrystalUpgrade(?:Warframe|Companion)?/, "")
-    .replace(/([A-Z])/g, " $1")
-    .trim();
-  return { type, tauforged, boost: boost || null };
-}
+/** The Archon Shards and Forma of every item by uniqueName (get_item_upgrades and inventory-update). */
+export type ItemUpgrades = {
+  socketed_shards: Readonly<Record<string, readonly ArchonShard[]>>;
+  forma_counts: Readonly<Record<string, number>>;
+};
 
 export const shardLabel = (s: ArchonShard) => `${s.tauforged ? "Tauforged " : ""}${s.type}${s.boost ? ` · ${s.boost}` : ""}`;
 
