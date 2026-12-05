@@ -1,7 +1,9 @@
 //! Orders and Riven auctions on warframe.market.
 
-use hexdesk_diag::DiagError;
-use hexdesk_market::{api, parse};
+use hexdesk_diag::{DiagError, Kind, Source};
+use hexdesk_market::orders::{self, MyOrder};
+use hexdesk_market::{api, parse, MarketIndex};
+use tracing::warn;
 
 use super::http::{fail, send, unreadable, ReadBody};
 use super::{Wfm, WfmRivenAttribute};
@@ -45,15 +47,41 @@ impl Wfm {
             .map(|j| j["data"].clone())
     }
 
-    /// The authenticated user's active buy + sell orders.
-    pub fn my_orders(&self) -> Result<serde_json::Value, DiagError> {
+    /// The player's own buy and sell orders, named by `index`, under the
+    /// trust policy in `src/backend/crates/market/src/orders.rs`. Entries
+    /// left out and items the index does not know are logged; an answer
+    /// that is refused as a whole fails the call.
+    pub fn my_orders(&self, index: &MarketIndex) -> Result<Vec<MyOrder>, DiagError> {
         let auth = self.auth()?;
         let json: serde_json::Value = self
             .call(api::my_orders(&auth))
             .map_err(fail("Your orders could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
-        Ok(json["data"].clone())
+        let read = orders::my_orders(&json, index).map_err(|error| {
+            DiagError::new(
+                Source::Market,
+                Kind::Parse,
+                "Your orders could not be loaded: warframe.market sent an answer HexDesk does not accept",
+            )
+            .caused_by_text(error)
+            .log()
+        })?;
+        for rejected in &read.rejected {
+            warn!(
+                index = rejected.index,
+                order_id = rejected.id.as_deref().unwrap_or("none"),
+                reason = %rejected.reason,
+                "warframe.market order left out"
+            );
+        }
+        if !read.unknown_items.is_empty() {
+            warn!(
+                item_ids = ?read.unknown_items,
+                "warframe.market orders name items the market item list does not know"
+            );
+        }
+        Ok(read.orders)
     }
 
     /// Create a buy or sell order. `mod_rank` must be set for mods — WFM 400s without it.

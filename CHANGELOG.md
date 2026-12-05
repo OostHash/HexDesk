@@ -90,6 +90,13 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   set become the nearest choice. When a status has an end, Trading shows
   until when.
 
+- Trading names your warframe.market orders, and puts riven orders with the
+  riven auctions, by the item itself instead of by whether its name
+  contains "riven". An order for an item HexDesk does not know shows as
+  "Unknown item" and cannot be edited from HexDesk, and an order
+  warframe.market sends incomplete or with impossible values is left out,
+  with the reason in the log.
+
 ### Fixed
 
 - Trading no longer says "Offline — reconnecting" when nothing reconnects.

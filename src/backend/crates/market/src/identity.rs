@@ -116,12 +116,13 @@ impl MarketIndex {
             .or_else(|| related.into_iter().find_map(|r| self.item(r)))
     }
 
-    /// Every market item's name by warframe.market id, sets included.
-    pub fn names_by_market_id(&self) -> HashMap<String, String> {
+    /// Every market item and the game item it is, by warframe.market id,
+    /// sets included.
+    pub fn by_market_id(&self) -> HashMap<&str, (&ItemId, &MarketItem)> {
         self.items
-            .values()
-            .chain(self.sets.values())
-            .map(|m| (m.id.clone(), m.name.clone()))
+            .iter()
+            .chain(&self.sets)
+            .map(|(id, item)| (item.id.as_str(), (id, item)))
             .collect()
     }
 

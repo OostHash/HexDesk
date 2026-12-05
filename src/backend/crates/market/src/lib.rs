@@ -12,6 +12,7 @@
 //! - [`MarketEntry`]: which market item a catalogue item is, and its set.
 //! - [`PriceStore`]: every price by slug, with where it came from and when.
 //! - [`Session`]: the login state and the auth headers it gives.
+//! - [`orders`]: the player's own orders, and what is accepted of them.
 //! - [`sale`]: what a finished sale does to the player's sell orders.
 //! - [`presence`]: how HexDesk sets the player's status.
 //! - [`socket`]: the messages of the WebSocket that stays open, and what is
@@ -25,6 +26,7 @@ pub mod bulk;
 mod catalogue;
 mod identity;
 mod inbox;
+pub mod orders;
 pub mod parse;
 pub mod presence;
 mod prices;

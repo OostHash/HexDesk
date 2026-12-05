@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Minus, Pencil, RefreshCw, RotateCcw, Trash2, CircleCheck } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
-import { useWfmItems } from "../../../api/market";
 import {
   deleteAuction,
   deleteOrder,
@@ -9,13 +8,11 @@ import {
   setAuctionVisible,
   tradingKeys,
   updateOrder,
-  useItemNames,
   useListingChanges,
   useMyAuctions,
   useMyOrders,
   useTradingAction,
 } from "../../../api/trading";
-import { normalizeForWfm } from "../../../domain/market";
 import { useFilterPresets } from "../../../api/presets";
 import { PresetBar } from "../../../patterns/PresetBar";
 import { TableScaleProvider, TableScaleStepper, useTableScale } from "../../../patterns/TableScale";
@@ -23,9 +20,7 @@ import {
   auctionName,
   auctionPrice,
   DEFAULT_LISTING_FILTERS,
-  isRivenOrder,
   listingPresetCodec,
-  orderName,
   type ListingChange,
   type ListingFilters,
   type WfmAuction,
@@ -76,8 +71,6 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
   const queryClient = useQueryClient();
   const orders = useMyOrders(true);
   const auctions = useMyAuctions(true);
-  const names = useItemNames();
-  const wfmItems = useWfmItems().data;
   const changes = useListingChanges();
   const action = useTradingAction();
   const [filters, setFilters] = useState<ListingFilters>(DEFAULT_LISTING_FILTERS);
@@ -88,15 +81,14 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
   const [editingAuction, setEditingAuction] = useState<WfmAuction | null>(null);
 
   const all = useMemo(() => orders.data ?? [], [orders.data]);
-  const regular = all.filter((o) => !isRivenOrder(o, names));
-  const rivenOrders = all.filter((o) => isRivenOrder(o, names));
+  const regular = all.filter((o) => !o.riven);
+  const rivenOrders = all.filter((o) => o.riven);
   const q = search.trim().toLowerCase();
-  const shown = q ? regular.filter((o) => orderName(o, names).toLowerCase().includes(q)) : regular;
+  const shown = q ? regular.filter((o) => o.name.toLowerCase().includes(q)) : regular;
   const rivenRows: Row[] = [
-    ...rivenOrders.map((order): Row => ({ kind: "order", order, name: orderName(order, names) })),
+    ...rivenOrders.map((order): Row => ({ kind: "order", order, name: order.name })),
     ...(auctions.data ?? []).map((auction): Row => ({ kind: "auction", auction })),
   ];
-  const slugByName = useMemo(() => new Map((wfmItems ?? []).map((i) => [i.item_name.toLowerCase(), i.url_name])), [wfmItems]);
 
   const run = (fn: () => Promise<unknown>, failed: string) => {
     action.mutate(fn, { onError: (e) => toast({ title: failed, description: e.message, tone: "danger" }) });
@@ -106,12 +98,13 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
   const toggleOrder = (o: WfmManagedOrder) => {
     run(() => updateOrder({ orderId: o.id, platinum: o.platinum, quantity: o.quantity, visible: !o.visible }), "Could not change the listing");
   };
+  /** Opens the item window on the order; an item the backend could not name has no window to open. */
   const editOrder = (o: WfmManagedOrder) => {
-    const name = orderName(o, names);
+    if (o.slug == null) return;
     onEdit({
-      slug: slugByName.get(name.toLowerCase()) ?? o.item?.slug ?? o.item?.urlName ?? o.item?.url_name ?? normalizeForWfm(name),
-      name,
-      rank: o.rank ?? null,
+      slug: o.slug,
+      name: o.name,
+      rank: o.rank,
       edit: { orderId: o.id, platinum: o.platinum, quantity: o.quantity, visible: o.visible },
     });
   };
@@ -127,7 +120,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
           icon={o.visible ? Eye : EyeOff}
           size="sm"
           pressed={o.visible}
-          label={o.visible ? `Hide ${orderName(o, names)}` : `Show ${orderName(o, names)}`}
+          label={o.visible ? `Hide ${o.name}` : `Show ${o.name}`}
           onClick={() => {
             toggleOrder(o);
           }}
@@ -140,7 +133,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
       header: "Item",
       cell: (o) => (
         <span className={o.visible ? "" : "text-muted"}>
-          {orderName(o, names)}
+          {o.name}
           {o.visible ? "" : " (hidden)"}
         </span>
       ),
@@ -157,7 +150,8 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
           <IconButton
             icon={Pencil}
             size="sm"
-            label={`Edit ${orderName(o, names)}`}
+            label={`Edit ${o.name}`}
+            disabled={o.slug == null}
             onClick={() => {
               editOrder(o);
             }}
@@ -166,9 +160,9 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
             icon={Trash2}
             size="sm"
             variant="danger"
-            label={`Delete ${orderName(o, names)}`}
+            label={`Delete ${o.name}`}
             onClick={() => {
-              setConfirm({ kind: "order", order: o, name: orderName(o, names) });
+              setConfirm({ kind: "order", order: o, name: o.name });
             }}
           />
         </span>
@@ -252,6 +246,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
             icon={Pencil}
             size="sm"
             label={`Edit ${rowName(r)}`}
+            disabled={r.kind === "order" && r.order.slug == null}
             onClick={() => {
               if (r.kind === "order") editOrder(r.order);
               else setEditingAuction(r.auction);

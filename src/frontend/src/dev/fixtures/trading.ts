@@ -6,20 +6,32 @@ import type { Fixture } from "./scenario";
  * auctions, and every write changes this state so the UI can be tested.
  * Login accepts any password except "wrong".
  */
+/** The player's orders as the backend names them (src/backend/crates/market/src/orders.rs). */
+const order = (
+  o: Pick<WfmManagedOrder, "id" | "itemId" | "type" | "platinum" | "quantity" | "visible" | "name"> & Partial<WfmManagedOrder>,
+): WfmManagedOrder => ({
+  rank: null,
+  slug: o.itemId,
+  riven: false,
+  ...o,
+});
+
 const initialOrders = (): WfmManagedOrder[] => [
-  { id: "o1", itemId: "nova_prime_set", type: "sell", platinum: 180, quantity: 2, visible: true, item: { i18n: { en: { name: "Nova Prime Set" } } } },
-  { id: "o2", itemId: "serration", type: "sell", platinum: 14, quantity: 1, visible: false, rank: 10, item: { i18n: { en: { name: "Serration" } } } },
-  { id: "o3", itemId: "arcane_energize", type: "buy", platinum: 40, quantity: 1, visible: true, item: { i18n: { en: { name: "Arcane Energize" } } } },
-  { id: "o4", itemId: "braton_prime_barrel", type: "sell", platinum: 30, quantity: 1, visible: true, item: { slug: "braton_prime_barrel" } },
-  {
+  order({ id: "o1", itemId: "nova_prime_set", type: "sell", platinum: 180, quantity: 2, visible: true, name: "Nova Prime Set" }),
+  order({ id: "o2", itemId: "serration", type: "sell", platinum: 14, quantity: 1, visible: false, rank: 10, name: "Serration" }),
+  order({ id: "o3", itemId: "arcane_energize", type: "buy", platinum: 40, quantity: 1, visible: true, name: "Arcane Energize" }),
+  order({ id: "o4", itemId: "braton_prime_barrel", type: "sell", platinum: 30, quantity: 1, visible: true, name: "Braton Prime Barrel" }),
+  order({
     id: "o5",
     itemId: "rifle_riven_mod_veiled",
     type: "sell",
     platinum: 25,
     quantity: 3,
     visible: true,
-    item: { i18n: { en: { name: "Rifle Riven Mod (Veiled)" } } },
-  },
+    name: "Rifle Riven Mod (Veiled)",
+    slug: "rifle_riven_mod_(veiled)",
+    riven: true,
+  }),
 ];
 
 const initialAuctions = (): WfmAuction[] => [
@@ -80,6 +92,11 @@ export function resetMockTrading(loggedIn = true) {
   auctions = initialAuctions();
   session = loggedIn ? mockSession() : null;
   whispers = [];
+}
+
+/** Adds an order to the account, such as one for an item the backend does not know. */
+export function addMockOrder(o: WfmManagedOrder) {
+  orders = [...orders, o];
 }
 
 /** Changes the logged-in session, such as its connection, as the backend would. */
@@ -179,7 +196,15 @@ export const tradingFixtures = {
       else
         orders = [
           ...orders,
-          { id: `${r.orderId}-again`, itemId: r.itemId, type: "sell", platinum: r.platinum, quantity: r.originalQty, visible: r.visible },
+          order({
+            id: `${r.orderId}-again`,
+            itemId: r.itemId,
+            type: "sell",
+            platinum: r.platinum,
+            quantity: r.originalQty,
+            visible: r.visible,
+            name: initialOrders().find((o) => o.itemId === r.itemId)?.name ?? "Unknown item",
+          }),
         ];
       return null;
     },

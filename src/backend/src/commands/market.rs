@@ -209,10 +209,13 @@ pub(crate) fn wfm_get_session(
     crate::runtime::market::presence::session(&state)
 }
 
-/// Fetch the authenticated user's active buy + sell orders.
+/// The player's own buy and sell orders, typed and named, with whether each
+/// is a riven order.
 #[tauri::command]
-pub(crate) fn wfm_get_orders(state: State<AppState>) -> Result<serde_json::Value, DiagError> {
-    state.market.client.my_orders()
+pub(crate) fn wfm_get_orders(
+    state: State<AppState>,
+) -> Result<Vec<hexdesk_market::orders::MyOrder>, DiagError> {
+    state.market.client.my_orders(&state.market.index())
 }
 
 /// Sets the status the player chose: "online", "ingame" or "invisible", for

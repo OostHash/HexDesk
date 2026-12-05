@@ -1,41 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  activeAuctions,
-  auctionName,
-  auctionPrice,
-  inviteText,
-  isRivenOrder,
-  orderName,
-  revertHint,
-  soldText,
-  type WfmAuction,
-  type WfmManagedOrder,
-} from "../../src/domain/trading.ts";
+import { activeAuctions, auctionName, auctionPrice, inviteText, revertHint, soldText, type WfmAuction } from "../../src/domain/trading.ts";
 
-const order = (id: string, item: WfmManagedOrder["item"], patch: Partial<WfmManagedOrder> = {}): WfmManagedOrder => ({
-  id,
-  type: "sell",
-  platinum: 20,
-  quantity: 2,
-  visible: true,
-  item,
-  ...patch,
-});
-const names = new Map([["id-ash", "Ash Prime Set"]]);
-
-describe("order names", () => {
-  it("reads whichever field the API filled", () => {
-    expect(orderName(order("1", { i18n: { en: { name: "Nova Prime Set" } } }), names)).toBe("Nova Prime Set");
-    expect(orderName(order("2", { slug: "braton_prime_barrel" }), names)).toBe("Braton Prime Barrel");
-    expect(orderName(order("3", undefined, { itemId: "id-ash" }), names)).toBe("Ash Prime Set");
-    expect(orderName(order("4", undefined), names)).toBe("—");
-  });
-
-  it("splits rivens off", () => {
-    expect(isRivenOrder(order("1", { slug: "rifle_riven_mod_veiled" }), names)).toBe(true);
-    expect(isRivenOrder(order("2", { slug: "serration" }), names)).toBe(false);
-  });
-
+describe("auctions", () => {
   it("names and prices auctions", () => {
     const a: WfmAuction = {
       id: "a",

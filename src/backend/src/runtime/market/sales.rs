@@ -3,6 +3,7 @@
 //! undone.
 
 use hexdesk_diag::DiagError;
+use hexdesk_market::orders::Side;
 use hexdesk_market::sale::{self, OrderChange, RevertInfo};
 use hexdesk_market::TradeWhisper;
 use hexdesk_player::ee_log::TradeDialog;
@@ -119,9 +120,12 @@ fn update_orders(
         .get("wfmRecordSales")
         .and_then(serde_json::Value::as_bool)
         .unwrap_or(false);
-    let names = state.market.index().names_by_market_id();
-    let orders = sale::my_orders(&with_refresh(wfm, || wfm.my_orders())?, &names);
-    let sells: Vec<_> = orders.into_iter().filter(|o| o.sell).collect();
+    let index = state.market.index();
+    let orders = with_refresh(wfm, || wfm.my_orders(&index))?;
+    let sells: Vec<_> = orders
+        .into_iter()
+        .filter(|o| o.side == Side::Sell)
+        .collect();
     let now = crate::app::clock::now_millis();
     let mut changes = Vec::new();
     let mut failed = None;

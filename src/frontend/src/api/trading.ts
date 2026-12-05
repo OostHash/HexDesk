@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useMemo } from "react";
 import {
   activeAuctions,
   isSettable,
@@ -17,7 +16,7 @@ import {
 import type { CommandArgs, CommandName, CommandResult } from "./commands";
 import { emitEvent } from "./events";
 import { invoke } from "./invoke";
-import { marketKeys, useWfmItems } from "./market";
+import { marketKeys } from "./market";
 
 export const tradingKeys = {
   orders: ["market", "my-orders"] as const,
@@ -105,12 +104,6 @@ export function useSetKeepStatus() {
 }
 
 // ── Orders and auctions ─────────────────────────────────────────────────────
-
-/** WFM item id → name, for orders that only carry an itemId. */
-export function useItemNames(): ReadonlyMap<string, string> {
-  const { data } = useWfmItems();
-  return useMemo(() => new Map((data ?? []).map((i) => [i.id, i.item_name])), [data]);
-}
 
 export function useMyOrders(enabled: boolean) {
   return useQuery({ queryKey: tradingKeys.orders, queryFn: () => invokeWfm("wfm_get_orders"), enabled, staleTime: 30_000 });
