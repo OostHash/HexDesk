@@ -91,13 +91,6 @@ pub(crate) fn wfm_get_cached_prices(state: State<'_, AppState>) -> HashMap<Strin
         .current(crate::app::clock::now_unix())
 }
 
-/// The current price of every catalogue item warframe.market lists, by unique
-/// name. Items without a current price are left out.
-#[tauri::command]
-pub(crate) fn get_item_prices(state: State<'_, AppState>) -> HashMap<String, u32> {
-    state.market.item_prices(&state.catalogue.current())
-}
-
 /// Fetches the bulk prices again, whether or not they changed.
 #[tauri::command]
 pub(crate) async fn refresh_bulk_prices(app: tauri::AppHandle) -> Result<(), String> {

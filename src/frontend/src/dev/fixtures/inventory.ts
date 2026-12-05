@@ -52,7 +52,7 @@ export const changeLog: Fixture<ChangeEntry[], { limit: number }> = {
   empty: () => [],
 };
 
-/** Market prices by unique name, as get_item_prices gives them. */
+/** Market prices by unique name, as the backend gives them to the item summaries. */
 export const itemPrices: Fixture<Record<string, number>> = {
   default: () => ({
     "/Mods/Serration": 12,

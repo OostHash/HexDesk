@@ -1,7 +1,7 @@
 import { ChevronDown, Hammer, Layers, PackageOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
-import { useBulkPrices, useCrafting, useItemListStatus, useRecentChanges } from "../../api/inventory";
+import { useCrafting, useItemListStatus, useRecentChanges } from "../../api/inventory";
 import { useFilterPresets } from "../../api/presets";
 import { summariesOf, useCardMeta, useInventoryCounts, useListedItems } from "../../api/items";
 import { cardSubline, itemRows, limitRows, rankRows } from "../../domain/items";
@@ -73,7 +73,6 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 export function ItemsTab() {
   const summaries = useListedItems();
   const catalogPending = summaries.isPending;
-  const { prices, status: priceStatus } = useBulkPrices();
   const recent = useRecentChanges();
   const crafting = useCrafting();
   const baseUrl = useImageBaseUrl();
@@ -103,7 +102,12 @@ export function ItemsTab() {
     const change = recent.get(id);
     return change ? { delta: change.delta, minutesAgo: Math.max(0, Math.floor((nowSec - change.last_changed) / 60)) } : null;
   };
-  const { rows } = useMemo(() => visibleItems(filters, { items, prices, recent }, fallbackSort), [filters, items, prices, recent, fallbackSort]);
+  // The backend gives each item its price; none priced means the prices are not there (yet).
+  const pricesReady = useMemo(() => items.some((i) => i.plat !== null), [items]);
+  const { rows } = useMemo(
+    () => visibleItems(filters, { items, pricesReady, recent }, fallbackSort),
+    [filters, items, pricesReady, recent, fallbackSort],
+  );
   // Pages of the size chosen in the toolbar; new filters start at page 1 again.
   const [pageSize, setPageSize] = usePageSize("inventory");
   const pager = usePage(rows.length, pageSize, filters);
@@ -158,9 +162,9 @@ export function ItemsTab() {
     };
   };
 
-  const waitingForPrices = needsPrices(filters.sortMode) && effectiveSort(filters, prices !== null, fallbackSort) !== filters.sortMode;
+  const waitingForPrices = needsPrices(filters.sortMode) && effectiveSort(filters, pricesReady, fallbackSort) !== filters.sortMode;
   const countLabel = waitingForPrices
-    ? priceStatus === "loading"
+    ? catalogPending
       ? "Loading platinum prices…"
       : "Platinum prices unavailable"
     : `${fmt(rows.length)} item${rows.length === 1 ? "" : "s"}`;

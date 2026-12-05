@@ -3,6 +3,7 @@ import type { ItemUpgrades } from "../domain/foundry";
 import type { ChangeEntry, RecentChange } from "../domain/inventory";
 import type { InventoryUpdatePayload } from "./events";
 import { invoke } from "./invoke";
+import { itemKeys } from "./items";
 
 export const quantitiesKeys = { all: ["inventory", "quantities"] as const };
 export const upgradesKeys = { all: ["inventory", "upgrades"] as const };
@@ -18,7 +19,6 @@ export const liveKeys = {
 };
 export const changeKeys = { all: ["inventory", "changes"] as const };
 export const recentKeys = { all: ["items", "recent-changes"] as const };
-export const bulkPriceKeys = { all: ["prices", "bulk"] as const };
 
 /**
  * Items that changed within the "Changed recently" window. Under ["items"],
@@ -51,18 +51,6 @@ export function useItemUpgrades(): ItemUpgrades {
 
 export function useCrafting() {
   return useQuery(pushedOnly<InventoryUpdateCrafting>(liveKeys.crafting, [])).data ?? EMPTY_CRAFTING;
-}
-
-/** Market prices by unique name, live and bulk; `null` while loading or when unavailable. */
-export function useBulkPrices(): { prices: ReadonlyMap<string, number> | null; status: "loading" | "ready" | "unavailable" } {
-  const query = useQuery({
-    queryKey: bulkPriceKeys.all,
-    queryFn: async () => new Map(Object.entries(await invoke("get_item_prices"))),
-    staleTime: 10 * 60_000,
-  });
-  if (query.isPending) return { prices: null, status: "loading" };
-  if (query.isError || query.data.size === 0) return { prices: null, status: "unavailable" };
-  return { prices: query.data, status: "ready" };
 }
 
 export function useItemListStatus() {
@@ -99,6 +87,9 @@ export function applyInventoryUpdate(queryClient: QueryClient, payload: Inventor
 export async function refreshBulkPrices(queryClient: QueryClient): Promise<void> {
   await invoke("refresh_bulk_prices");
   await queryClient.invalidateQueries({ queryKey: ["prices"] });
+  // The item lists carry each item's price.
+  await queryClient.invalidateQueries({ queryKey: itemKeys.listed });
+  await queryClient.invalidateQueries({ queryKey: itemKeys.summaries });
 }
 
 /**

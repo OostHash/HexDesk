@@ -56,6 +56,8 @@ describe("prime sets", () => {
   ]);
   const summary = (i: CatalogItem): ItemSummary => ({
     ...i,
+    plat: null,
+    ducats_per_plat: null,
     owned: 0,
     mastery: 0,
     subsumed: false,
@@ -253,6 +255,8 @@ describe("mods", () => {
   };
   const summarize = (i: CatalogItem): ItemSummary => ({
     ...i,
+    plat: null,
+    ducats_per_plat: null,
     owned: i.unique_name === "/serration" ? 3 : 0,
     mastery: 0,
     subsumed: false,

@@ -158,6 +158,7 @@ function summarize<T extends CatalogItem>(items: readonly T[]): Array<T & ItemSu
   const market = marketEntries();
   const levelable = new Set(["Warframes", "Primary", "Secondary", "Melee", "Companions", "Archwing", "Operator Weapons"]);
   const meta = cardMeta.default(undefined);
+  const prices = itemPrices.default(undefined);
   return items.map((item) => {
     const id = item.unique_name;
     const copies = MOD_COUNTS[id];
@@ -184,6 +185,8 @@ function summarize<T extends CatalogItem>(items: readonly T[]): Array<T & ItemSu
       mastered,
       collected: item.masterable === true ? mastered : owned > 0,
       ...(info ? { mod_info: info } : {}),
+      plat: prices[id] ?? null,
+      ducats_per_plat: item.ducats != null && item.ducats > 0 && prices[id] != null && prices[id] > 0 ? item.ducats / prices[id] : null,
     };
   });
 }
@@ -633,7 +636,6 @@ export const fixtures: Fixtures = {
   },
   fetch_wfm_items: { default: (args) => [...wfmItems.default(args), ...MARKET_WFM_ITEMS], empty: () => [] },
   wfm_get_cached_prices: { default: (args) => ({ ...wfmPrices.default(args), ...MARKET_PRICES }), empty: () => ({}) },
-  get_item_prices: itemPrices,
   get_market_items: {
     default: () => marketEntries(),
     empty: () => ({}),

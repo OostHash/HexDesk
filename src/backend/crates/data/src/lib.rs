@@ -54,8 +54,8 @@ pub use relics::{relic_counts, relic_views, RelicCounts, RelicOwned, RelicView, 
 pub use status::{Availability, CacheStatus, CacheStatuses, Source};
 pub use stores::{research_lab_stores, syndicate_stores, Store, StoreItem};
 pub use summary::{
-    inventory_counts, item_summaries, listed, mod_group_counts, with_mod_info, InventoryCounts,
-    ItemSummary, ModGroupCounts, ModInfo,
+    ducats_per_plat, inventory_counts, item_summaries, listed, mod_group_counts, with_mod_info,
+    with_prices, InventoryCounts, ItemSummary, ModGroupCounts, ModInfo,
 };
 pub use trade_report::{
     display_item_name, snapshot_report, trade_category, trade_report, CategoryStat, ItemStat,

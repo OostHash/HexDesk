@@ -343,6 +343,8 @@ mod tests {
             mastered: false,
             collected: owned > 0,
             mod_info: None,
+            plat: None,
+            ducats_per_plat: None,
         }
     }
 

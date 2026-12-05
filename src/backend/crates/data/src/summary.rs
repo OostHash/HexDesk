@@ -37,6 +37,12 @@ pub struct ItemSummary {
     /// other items and until [`with_mod_info`] runs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mod_info: Option<ModInfo>,
+    /// The current market price in platinum; `None` without a price and
+    /// until [`with_prices`] runs.
+    pub plat: Option<u32>,
+    /// Ducats per platinum, for the Items tab's ratio sort; `None` unless
+    /// both are known and above zero.
+    pub ducats_per_plat: Option<f64>,
 }
 
 /// How Mods & Arcanes files and filters one mod or arcane.
@@ -102,6 +108,8 @@ pub fn summarize(
             owned > 0
         },
         mod_info: None,
+        plat: None,
+        ducats_per_plat: None,
         item,
     }
 }
@@ -267,6 +275,25 @@ fn is_incomplete(copies: Option<&Copies>, max_rank: u32) -> bool {
     ranks.peek().is_some() && ranks.all(|rank| rank < max_rank)
 }
 
+/// Fills in [`ItemSummary::plat`] and [`ItemSummary::ducats_per_plat`] from
+/// the current prices by unique name.
+pub fn with_prices(items: &mut [ItemSummary], prices: &HashMap<String, u32>) {
+    for summary in items {
+        summary.plat = prices.get(&summary.item.unique_name).copied();
+        summary.ducats_per_plat = ducats_per_plat(summary.item.ducats, summary.plat);
+    }
+}
+
+/// Ducats per platinum; `None` unless both are known and above zero.
+pub fn ducats_per_plat(ducats: Option<u32>, plat: Option<u32>) -> Option<f64> {
+    match (ducats, plat) {
+        (Some(ducats), Some(plat)) if ducats > 0 && plat > 0 => {
+            Some(f64::from(ducats) / f64::from(plat))
+        }
+        _ => None,
+    }
+}
+
 /// Fills in [`ItemSummary::mod_info`] for every mod and arcane, from its card
 /// facts in `meta`.
 pub fn with_mod_info(items: &mut [ItemSummary], meta: &HashMap<String, CardMeta>) {
@@ -332,6 +359,29 @@ mod tests {
             HashMap::new()
         };
         summarize(item, &Holdings::default(), &slugs)
+    }
+
+    #[test]
+    fn prices_and_ducats_per_plat_come_from_the_current_prices() {
+        assert_eq!(ducats_per_plat(Some(45), Some(4)), Some(11.25));
+        assert_eq!(ducats_per_plat(Some(45), None), None);
+        assert_eq!(ducats_per_plat(None, Some(4)), None);
+        assert_eq!(ducats_per_plat(Some(45), Some(0)), None);
+        assert_eq!(ducats_per_plat(Some(0), Some(4)), None);
+
+        let mut part = item("Ash Prime Systems", "Parts");
+        part.ducats = Some(100);
+        let mut items = vec![
+            summary_of(part, true),
+            summary_of(item("Ferrite", "Resources"), false),
+        ];
+        let prices = HashMap::from([("/Ash Prime Systems".to_string(), 20)]);
+        with_prices(&mut items, &prices);
+        assert_eq!(
+            (items[0].plat, items[0].ducats_per_plat),
+            (Some(20), Some(5.0))
+        );
+        assert_eq!((items[1].plat, items[1].ducats_per_plat), (None, None));
     }
 
     #[test]

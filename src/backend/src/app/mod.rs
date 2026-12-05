@@ -87,7 +87,6 @@ pub(crate) fn run() {
             commands::market::get_wfm_top_items,
             commands::market::get_item_price,
             commands::market::refresh_bulk_prices,
-            commands::market::get_item_prices,
             commands::system::check_for_update,
             commands::system::install_update,
             commands::reset::factory_reset,
