@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cacheAge, cacheDetails, cacheDue, cacheHealth, cacheLabel, stateTone, type CacheStatus } from "../../src/domain/cache";
 import { closeActionFrom, minimizeActionFrom } from "../../src/domain/settings";
-import { memoryStatus, wfmStatus } from "../../src/domain/status";
-import { connectionBadge } from "../../src/domain/trading";
+import { memoryStatus, wfmStatus, wfmStatusBlocked } from "../../src/domain/status";
 
 const cache = (state: CacheStatus["state"], warning: string | null = null): CacheStatus => ({
   state,
@@ -96,22 +95,28 @@ describe("memoryStatus", () => {
   });
 });
 
-it("wfmStatus says whether you are logged in", () => {
-  expect(wfmStatus(true)).toMatchObject({ state: "online", detail: "Online" });
-  expect(wfmStatus(false)).toMatchObject({ state: "offline", detail: "Not logged in" });
+describe("wfmStatus", () => {
+  it("says when you are not logged in", () => {
+    expect(wfmStatus(null)).toMatchObject({ state: "offline", detail: "Not logged in" });
+  });
+  it("shows the reported status in the site's colours while connected", () => {
+    expect(wfmStatus({ connection: "connected", status: "ingame" })).toMatchObject({ state: "ingame", detail: "In game" });
+    expect(wfmStatus({ connection: "connected", status: "online" })).toMatchObject({ state: "online", detail: "Online" });
+    expect(wfmStatus({ connection: "connected", status: "invisible" })).toMatchObject({ state: "offline", detail: "Invisible" });
+    expect(wfmStatus({ connection: "connected", status: "offline" })).toMatchObject({ state: "offline", detail: "Offline" });
+  });
+  it("shows the connection while there is no report to show", () => {
+    expect(wfmStatus({ connection: "connecting", status: "online" })).toMatchObject({ state: "warn", detail: "Connecting…" });
+    expect(wfmStatus({ connection: "reconnecting", status: "online" })).toMatchObject({ state: "warn", detail: "Reconnecting…" });
+    expect(wfmStatus({ connection: "closed", status: "invisible" })).toMatchObject({ state: "warn", detail: "Not connected" });
+  });
 });
 
-describe("connectionBadge", () => {
-  it("says when the connection is not up", () => {
-    expect(connectionBadge("reconnecting", "online")).toEqual({ tone: "warning", label: "Reconnecting…" });
-    expect(connectionBadge("connecting", "online")).toEqual({ tone: "neutral", label: "Connecting…" });
-    expect(connectionBadge("closed", "invisible")).toEqual({ tone: "warning", label: "Not connected" });
-  });
-  it("says Offline only when warframe.market reports it while connected", () => {
-    expect(connectionBadge("connected", "offline")).toEqual({ tone: "neutral", label: "Offline" });
-    expect(connectionBadge("connected", "online")).toBeNull();
-    expect(connectionBadge("connected", "invisible")).toBeNull();
-  });
+it("wfmStatusBlocked says why a status cannot be set, only while not connected", () => {
+  expect(wfmStatusBlocked("connected")).toBeNull();
+  expect(wfmStatusBlocked("connecting")).toMatch(/report your status/);
+  expect(wfmStatusBlocked("reconnecting")).toMatch(/^Reconnecting/);
+  expect(wfmStatusBlocked("closed")).toMatch(/Log in again/);
 });
 
 describe("close and minimize actions", () => {

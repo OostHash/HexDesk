@@ -4,14 +4,14 @@ import { pokeScan, refreshAllCaches, useBlobStatus, useCacheStatuses, useGameSta
 import { useOverlayStatus } from "../api/overlays";
 import { useSettings } from "../api/settings";
 import { useDiscardTestReport, useExportTestReport, useTestReportFlows } from "../api/testReport";
-import { useSession } from "../api/trading";
 import { useNow } from "../state/useNow";
 import { cacheAge, cacheDetails, cacheHealth, cacheLabel, stateTone } from "../domain/cache";
-import { memoryStatus, POKE_MS, wfmStatus } from "../domain/status";
+import { memoryStatus, POKE_MS } from "../domain/status";
 import { StatusChip } from "../patterns/StatusChip";
 import { Button } from "../primitives/actions";
 import { Badge } from "../primitives/display";
 import { Popover, toast } from "../primitives/overlay";
+import { WfmChip } from "./WfmChip";
 
 /** Stays a little after "Refresh all data". */
 const REFRESH_FEEDBACK_MS = 2000;
@@ -34,7 +34,11 @@ export function Header({ onOpenScreen, onOpenSettings }: Props) {
       <div className="ms-auto flex flex-wrap items-center gap-1.5">
         <OverlayStatus />
         <MemoryChip onOpenSettings={onOpenSettings} />
-        <WfmChip onOpenScreen={onOpenScreen} />
+        <WfmChip
+          onOpenTrading={() => {
+            onOpenScreen("market");
+          }}
+        />
         <DataChip />
       </div>
     </header>
@@ -217,26 +221,6 @@ function MemoryChip({ onOpenSettings }: Pick<Props, "onOpenSettings">) {
                 void pokeScan().catch(() => undefined);
               }
             : undefined
-      }
-    />
-  );
-}
-
-function WfmChip({ onOpenScreen }: Pick<Props, "onOpenScreen">) {
-  const { data: session } = useSession();
-  const status = wfmStatus(session != null);
-  return (
-    <StatusChip
-      label="WFM"
-      state={status.state}
-      detail={status.detail}
-      hint={status.hint}
-      onClick={
-        session == null
-          ? () => {
-              onOpenScreen("market");
-            }
-          : undefined
       }
     />
   );

@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { LogOut } from "lucide-react";
+import { Timer } from "lucide-react";
 import { useEffect, useState } from "react";
 import { markRead, useLogout, useSession, useSetKeepStatus, useSetStatus, useUnread } from "../../../api/trading";
-import { connectionBadge, KEEP_STATUS_CHOICES, STATUS_LABEL, type SettableStatus } from "../../../domain/trading";
+import { wfmStatus, wfmStatusBlocked } from "../../../domain/status";
+import { KEEP_STATUS_CHOICES, STATUS_LABEL, statusUntil, type SettableStatus } from "../../../domain/trading";
 import { Button } from "../../../primitives/actions";
-import { Alert, Badge, Spinner } from "../../../primitives/display";
+import { Alert, Icon, Spinner } from "../../../primitives/display";
 import { RadioGroup, Select } from "../../../primitives/forms";
 import type { MarketTarget } from "../shared";
 import { ListingsPanel } from "./ListingsPanel";
@@ -13,7 +14,7 @@ import { MessagesPanel } from "./MessagesPanel";
 
 type View = "listings" | "messages";
 
-/** warframe.market account: login, status, listings and trade whispers. */
+/** warframe.market on Trading: login, status, listings and trade whispers. */
 export function TradingTab({ onEdit }: { onEdit: (target: MarketTarget) => void }) {
   const queryClient = useQueryClient();
   const session = useSession();
@@ -37,8 +38,11 @@ export function TradingTab({ onEdit }: { onEdit: (target: MarketTarget) => void 
   }
   const user = session.data;
   if (!user) return <LoginPanel />;
-  const badge = connectionBadge(user.connection, user.status);
   const connected = user.connection === "connected";
+  // A closed connection gets its own notice below the toolbar, with a new login.
+  const waiting = user.connection === "closed" ? null : wfmStatusBlocked(user.connection);
+  const invisible = user.status === "invisible";
+  const until = connected ? statusUntil(user.untilMs) : null;
   const statusError = setStatus.error ?? setKeep.error;
 
   return (
@@ -55,8 +59,13 @@ export function TradingTab({ onEdit }: { onEdit: (target: MarketTarget) => void 
             { value: "messages", label: unread > 0 ? `Messages (${String(unread)} new)` : "Messages" },
           ]}
         />
-        <div className="ms-auto flex flex-wrap items-center gap-3">
-          {badge && <Badge tone={badge.tone}>{badge.label}</Badge>}
+        {/* Compact on purpose: the account and Log out live in the WFM chip and Settings → Market. */}
+        <div className="ms-auto flex flex-wrap items-center gap-2">
+          {waiting && (
+            <span role="status" title={waiting} className="text-xs text-warning">
+              {wfmStatus(user).detail}
+            </span>
+          )}
           <RadioGroup
             legend="Status on warframe.market"
             hideLegend
@@ -67,18 +76,18 @@ export function TradingTab({ onEdit }: { onEdit: (target: MarketTarget) => void 
             }}
             options={(["online", "ingame", "invisible"] as const).map((s) => ({ value: s, label: STATUS_LABEL[s], disabled: !connected }))}
           />
-          {connected && user.untilMs != null && (
-            <span className="text-xs text-muted">Until {new Date(user.untilMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
-          )}
-          <label className="flex items-center gap-2 text-xs text-muted">
-            Keep status for
+          {/* warframe.market offers no duration for Invisible, so it always lasts while HexDesk is connected. */}
+          <label className="flex items-center gap-1 text-muted" title={invisible ? "Invisible lasts while HexDesk is connected." : "Keep status for"}>
+            <Icon icon={Timer} size="sm" />
+            <span className="sr-only">Keep status for</span>
             <Select
               size="sm"
               value={user.keepMinutes == null ? "connected" : String(user.keepMinutes)}
+              disabled={invisible}
               onChange={(e) => {
                 setKeep.mutate(e.target.value === "connected" ? null : Number(e.target.value));
               }}
-              className="w-40"
+              className="w-36"
             >
               {KEEP_STATUS_CHOICES.map((c) => (
                 <option key={c.label} value={c.minutes == null ? "connected" : String(c.minutes)}>
@@ -87,12 +96,22 @@ export function TradingTab({ onEdit }: { onEdit: (target: MarketTarget) => void 
               ))}
             </Select>
           </label>
-          <span className="text-sm font-semibold">{user.user}</span>
-          <Button size="sm" variant="ghost" leadingIcon={LogOut} onClick={logout}>
-            Log out
-          </Button>
+          {until && <span className="text-xs text-muted">until {until}</span>}
         </div>
       </div>
+      {user.connection === "closed" && (
+        <Alert
+          tone="warning"
+          className="m-3 shrink-0"
+          action={
+            <Button size="sm" onClick={logout}>
+              Log in again
+            </Button>
+          }
+        >
+          {wfmStatusBlocked("closed")}
+        </Alert>
+      )}
       {statusError && (
         <Alert tone="danger" title="Could not change your status." className="m-3 shrink-0">
           {statusError.message || String(statusError)}

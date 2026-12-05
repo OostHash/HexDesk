@@ -39,6 +39,8 @@ export const domainColors = {
 
   "price-platinum": "#b39ddb",
   "direct-trade": palette.violet[500],
+  /** warframe.market's own colour for In game. */
+  "wfm-ingame": palette.violet[500],
   vaulted: "#ff6b6b",
   mastered: "#4ecdc4",
   mastery: "#c0a060",

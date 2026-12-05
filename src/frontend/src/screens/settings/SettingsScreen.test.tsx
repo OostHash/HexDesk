@@ -7,6 +7,8 @@ import { cleanup, render } from "vitest-browser-react";
 import { upgradesKeys } from "../../api/inventory";
 import { setOcrModelProgress } from "../../api/settings";
 import type { OcrModelStatus } from "../../domain/settings";
+import { mockSession } from "../../dev/fixtures/trading";
+import { onOpenScreen } from "../../state/navigation";
 import { customAccentStart } from "../../state/preferences";
 import { SettingsScreen, type SettingsTab } from "./SettingsScreen";
 import type { WfmSessionData } from "../../domain/trading";
@@ -245,6 +247,25 @@ it("disables status automation while logged out", async () => {
   await mount(client, "market");
   await expect.element(page.getByText("Log in to warframe.market in Market → Trading to use these.")).toBeVisible();
   await expect.element(page.getByRole("switch", { name: "Go invisible on close" })).toBeDisabled();
+});
+
+it("shows the warframe.market account and logs out", async () => {
+  const { client, calls } = setup({ session: mockSession("online", { user: "tenno" }) });
+  await mount(client, "market");
+  await expect.element(page.getByText("Logged in as tenno.")).toBeVisible();
+  await page.getByRole("button", { name: "Log out" }).click();
+  expect(calls.map((c) => c.cmd)).toContain("wfm_logout");
+  await expect.element(page.getByRole("button", { name: "Log in on Trading" })).toBeVisible();
+});
+
+it("sends a logged-out player to Trading to log in", async () => {
+  const { client } = setup();
+  const opened = vi.fn();
+  const stop = onOpenScreen(opened);
+  await mount(client, "market");
+  await page.getByRole("button", { name: "Log in on Trading" }).click();
+  expect(opened).toHaveBeenCalledWith("market");
+  stop();
 });
 
 it("saves what Changed recently counts, defaulting to since HexDesk started", async () => {
