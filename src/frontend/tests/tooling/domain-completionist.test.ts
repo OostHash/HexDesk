@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupByTier, itemStatus, SYNDICATE_META, type SyndicateItem } from "../../src/domain/completionist.ts";
+import { groupByTier, itemStatus, standingRows, SYNDICATE_META, type SyndicateItem } from "../../src/domain/completionist.ts";
 import { domainColors } from "../../src/theme/domain.ts";
 
 const item = (i: Partial<SyndicateItem>): SyndicateItem => ({
@@ -14,6 +14,8 @@ const item = (i: Partial<SyndicateItem>): SyndicateItem => ({
   rank: i.tier ?? "Brave",
   rank_order: null,
   rank_number: null,
+  standing: null,
+  quantity: 1,
   ...i,
 });
 
@@ -67,5 +69,16 @@ describe("merchant tiers", () => {
 describe("syndicate tones", () => {
   it("every syndicate colour exists as a domain colour", () => {
     for (const meta of Object.values(SYNDICATE_META)) expect(Object.hasOwn(domainColors, meta.tone), meta.tone).toBe(true);
+  });
+});
+
+describe("standingRows", () => {
+  it("gives the standing price, per bundle when one purchase gives more", () => {
+    expect(standingRows(item({ standing: 25000 }))).toEqual([{ label: "Standing", value: "25,000" }]);
+    expect(standingRows(item({ standing: 2500, quantity: 5 }))).toEqual([{ label: "Standing", value: "2,500 for 5" }]);
+  });
+
+  it("leaves the row out without a price", () => {
+    expect(standingRows(item({}))).toEqual([]);
   });
 });

@@ -318,7 +318,8 @@ function withStatus(stores: readonly RawSyndicateStore[]): SyndicateStore[] {
           : owned > 0
             ? "complete"
             : "none";
-      return { ...item, status, ...ranked(store.name, item.tier, store.name.endsWith("Lab")) };
+      const resultOwned = result ? qty(result, item.result_owned) : 0;
+      return { ...item, owned, result_owned: resultOwned, status, ...ranked(store.name, item.tier, store.name.endsWith("Lab")) };
     });
     // The backend counts the complete items of each store, per merchant and per rank.
     const merchantNames = [...new Set(items.flatMap((i) => (i.merchant === null ? [] : [i.merchant])))];

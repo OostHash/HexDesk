@@ -1,44 +1,25 @@
 import { RefreshCw } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useSyndicateStores } from "../../api/catalog";
+import { useState } from "react";
 import { useFoundryProgress } from "../../api/foundry";
 import { useQuantities } from "../../api/inventory";
-import { SYNDICATE_GROUPS, syndicateGroup, type SyndicateGroup } from "../../domain/completionist";
-import { DEFAULT_FOUNDRY_FILTERS, FOUNDRY_CATEGORIES, patchFilters, percent, type FoundryFilters, type Progress } from "../../domain/foundry";
+import { DEFAULT_FOUNDRY_FILTERS, FOUNDRY_CATEGORIES, patchFilters, type FoundryFilters, type Progress } from "../../domain/foundry";
 import { Button } from "../../primitives/actions";
 import { Alert } from "../../primitives/display";
 import { SidebarItem } from "../../primitives/navigation";
-import { RecipeHost } from "./RecipeModal";
 import { EquipmentPanel } from "./EquipmentPanel";
-import { SyndicatesPanel } from "./SyndicatesPanel";
-
-type Nav = { kind: "equipment" } | { kind: "syndicates"; group: SyndicateGroup };
+import { RecipeHost } from "./RecipeModal";
 
 const progressLabel = (p: Progress | undefined) => (p ? `${p.done.toLocaleString("en-US")}/${p.total.toLocaleString("en-US")}` : "");
 
 /**
- * Foundry: what you collected and how to build it. The navigator picks what you look at
- * (equipment by type, or syndicate offerings by source); every item opens
- * the same recipe modal.
+ * Foundry: what you can build and what it takes. The navigator picks the
+ * equipment type; every item opens the same recipe modal.
  */
 export function FoundryScreen() {
-  const [nav, setNav] = useState<Nav>({ kind: "equipment" });
   const [filters, setFilters] = useState<FoundryFilters>(DEFAULT_FOUNDRY_FILTERS);
   const [openId, setOpenId] = useState<string | null>(null);
   const { isError, refetch } = useQuantities();
-  const stores = useSyndicateStores();
-
   const equipment = useFoundryProgress();
-  const groups = useMemo(() => {
-    const out: Partial<Record<SyndicateGroup, Progress>> = {};
-    for (const s of stores.data ?? []) {
-      const g = syndicateGroup(s.name);
-      const acc = (out[g] ??= { done: 0, total: 0 });
-      acc.done += s.complete;
-      acc.total += s.total;
-    }
-    return out;
-  }, [stores.data]);
 
   return (
     <div className="flex min-h-0 flex-1">
@@ -51,38 +32,15 @@ export function FoundryScreen() {
             {FOUNDRY_CATEGORIES.map((c) => (
               <li key={c}>
                 <SidebarItem
-                  active={nav.kind === "equipment" && filters.activeCat === c}
+                  active={filters.activeCat === c}
                   label={c}
                   badge={<span className="text-xs text-muted tabular-nums">{progressLabel(equipment[c])}</span>}
                   onClick={() => {
-                    setNav({ kind: "equipment" });
                     if (filters.activeCat !== c) setFilters(patchFilters(filters, { activeCat: c }));
                   }}
                 />
               </li>
             ))}
-          </ul>
-        </section>
-        <section aria-labelledby="nav-syndicates" className="flex flex-col gap-0.5">
-          <h2 id="nav-syndicates" className="px-3 pt-1 pb-0.5 text-xs text-muted">
-            Syndicates
-          </h2>
-          <ul className="flex flex-col gap-0.5">
-            {SYNDICATE_GROUPS.map((g) => {
-              const p = groups[g.id];
-              return (
-                <li key={g.id}>
-                  <SidebarItem
-                    active={nav.kind === "syndicates" && nav.group === g.id}
-                    label={g.label}
-                    badge={p && p.total > 0 ? <span className="text-xs text-muted tabular-nums">{percent(p)}%</span> : undefined}
-                    onClick={() => {
-                      setNav({ kind: "syndicates", group: g.id });
-                    }}
-                  />
-                </li>
-              );
-            })}
           </ul>
         </section>
       </nav>
@@ -109,17 +67,13 @@ export function FoundryScreen() {
             </Alert>
           </div>
         )}
-        {nav.kind === "equipment" ? (
-          <EquipmentPanel
-            filters={filters}
-            onFiltersChange={setFilters}
-            onOpen={(item) => {
-              setOpenId(item.unique_name);
-            }}
-          />
-        ) : (
-          <SyndicatesPanel group={nav.group} onOpen={setOpenId} />
-        )}
+        <EquipmentPanel
+          filters={filters}
+          onFiltersChange={setFilters}
+          onOpen={(item) => {
+            setOpenId(item.unique_name);
+          }}
+        />
       </div>
 
       <RecipeHost

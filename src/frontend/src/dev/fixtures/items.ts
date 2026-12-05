@@ -27,6 +27,9 @@ const META: Record<string, CardMeta> = {
   "/Mods/PrimedContinuity": mod("Warframe", "madurai", "Legendary", 10, "Warframe Mod"),
   "/Arcanes/Energize": { rarity: "Legendary", polarity: null, compat: null, type_name: "Warframe Arcane", max_rank: 5, ...ARCANE },
   "/Arcanes/Grace": { rarity: "Legendary", polarity: null, compat: null, type_name: "Warframe Arcane", max_rank: 5, ...ARCANE },
+  // Syndicate store mods (src/frontend/src/dev/fixtures/completionist.ts), so their cards show a mod's subline and rarity.
+  "/Mods/Syndicate/Meridian/Battle": mod("Hek", "madurai", "Rare", 3, "Shotgun Mod"),
+  "/Mods/Syndicate/Meridian/Justice": mod("Dual Cleavers", "madurai", "Rare", 3, "Melee Mod"),
 };
 
 const perRank = (maxRank: number, text: (rank: number) => string[]): RankStats[] =>

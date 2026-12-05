@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SYNDICATE_FILTERS, syndicatePresetCodec } from "../../src/domain/completionist.ts";
+import { DEFAULT_SYNDICATE_FILTERS, labPresetCodec, syndicatePresetCodec, withLabPresets } from "../../src/domain/completionist.ts";
 import { decodeFields, isBool, isString, parsePresetSettings, type PresetCodec } from "../../src/domain/filterPresets.ts";
 import { DEFAULT_MOD_FILTERS, DEFAULT_SET_FILTERS, modPresetCodec, setPresetCodec } from "../../src/domain/market.ts";
 import { DEFAULT_PLANNER_FILTERS, plannerPresetCodec } from "../../src/domain/relics.ts";
@@ -68,8 +68,23 @@ describe("page presets", () => {
   });
 
   it("are kept by the settings file under their own module", () => {
-    const modules = ["sets", "mods", "syndicates", "planner", "market"];
+    const modules = ["sets", "mods", "syndicates", "labs", "planner", "market"];
     const settings = parsePresetSettings({ presets: modules.map((module, i) => ({ id: module, name: module, module, createdAt: i, filters: {} })) });
     expect(settings.presets.map((p) => p.module)).toEqual(modules);
+  });
+
+  it("list a store preset under Labs when its store is a research lab", () => {
+    const stored = (id: string, module: string, syndicate: string | null) => ({ id, name: id, module, createdAt: 0, filters: { syndicate } });
+    const settings = withLabPresets(
+      parsePresetSettings({
+        presets: [stored("lab", "syndicates", "Tenno Lab"), stored("meridian", "syndicates", "Steel Meridian"), stored("any", "syndicates", null)],
+      }),
+    );
+    expect(settings.presets.map((p) => [p.id, p.module])).toEqual([
+      ["lab", "labs"],
+      ["meridian", "syndicates"],
+      ["any", "syndicates"],
+    ]);
+    expect(labPresetCodec.decode(settings.presets[0]?.filters)).toEqual({ ...DEFAULT_SYNDICATE_FILTERS, syndicate: "Tenno Lab" });
   });
 });

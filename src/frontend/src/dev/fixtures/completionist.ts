@@ -19,6 +19,8 @@ const item = (unique_name: string, name: string, category: string, tier: string,
   tier,
   owned: 0,
   result_owned: 0,
+  standing: null,
+  quantity: 1,
   ...extra,
 });
 
@@ -48,14 +50,18 @@ const syndicates: RawSyndicateStore[] = [
   {
     name: "Steel Meridian",
     items: [
-      item("/Mods/Syndicate/Meridian/Battle", "Scattered Justice", "Mods", "Brave"),
-      item("/Mods/Syndicate/Meridian/Sigil", "Steel Meridian Sigil", "Sigils", "Brave"),
-      item("/Weapons/Meridian/VaykorHekBP", "Vaykor Hek Blueprint", "Primary", "General", { result_unique: "/Weapons/Meridian/VaykorHek" }),
+      item("/Mods/Syndicate/Meridian/Battle", "Scattered Justice", "Mods", "Brave", { standing: 25000 }),
+      item("/Mods/Syndicate/Meridian/Sigil", "Steel Meridian Sigil", "Sigils", "Brave", { standing: 1000 }),
+      item("/Weapons/Meridian/VaykorHekBP", "Vaykor Hek Blueprint", "Primary", "General", {
+        result_unique: "/Weapons/Meridian/VaykorHek",
+        standing: 125000,
+      }),
       item("/Weapons/Meridian/VaykorMarelokBP", "Vaykor Marelok Blueprint", "Secondary", "General", {
         result_unique: "/Weapons/Meridian/VaykorMarelok",
+        standing: 125000,
       }),
-      item("/Mods/Syndicate/Meridian/Justice", "Justice Blades", "Mods", "Valiant"),
-      item("/Mods/Syndicate/Meridian/Vigorous", "Vigorous Swap", "Mods", "Defender"),
+      item("/Mods/Syndicate/Meridian/Justice", "Justice Blades", "Mods", "Valiant", { standing: 25000 }),
+      item("/Mods/Syndicate/Meridian/Vigorous", "Vigorous Swap", "Mods", "Defender", { standing: 50000 }),
     ],
   },
   {

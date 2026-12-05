@@ -20,6 +20,9 @@ export const PAGE_SIZES = {
   mods: { options: [30, 60, 120], fallback: 60 },
   /** Wide cards with every part and its price. */
   sets: { options: [24, 48, 96], fallback: 48 },
+  /** Store cards without a recipe; nothing is fetched per page. */
+  syndicates: { options: [30, 60, 120], fallback: 60 },
+  labs: { options: [30, 60, 120], fallback: 60 },
 } as const satisfies Record<string, { options: readonly number[]; fallback: number }>;
 
 export type PageSizeScreen = keyof typeof PAGE_SIZES;

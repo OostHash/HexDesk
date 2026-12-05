@@ -64,6 +64,17 @@ pub struct SyndicateOffer {
     /// None for mods, sigils, and other directly-owned items.
     #[serde(default)]
     pub result_unique: Option<String>,
+    /// The standing one purchase costs; `None` when the source gives no
+    /// valid price.
+    #[serde(default)]
+    pub standing: Option<u32>,
+    /// How many one purchase gives, such as 5 for "5x Roller Specter".
+    #[serde(default = "one")]
+    pub quantity: u32,
+}
+
+fn one() -> u32 {
+    1
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
