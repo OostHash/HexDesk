@@ -13,11 +13,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   items are, where to find them, where they drop, what they take to craft and
   which items they are used in.
 - The item window shows the information of the set for a part of a prime set.
+- Syndicate items show what they cost in standing, per bundle where one
+  purchase gives more than one, such as 5 specters.
 - Settings shows whether the OCR models are downloaded and verified. They can
   be downloaded again or removed there, and a bar shows how far a download is.
 
 ### Changed
 
+- Syndicate stores and dojo research labs moved from Foundry to Inventory, as
+  the Syndicates and Labs tabs. Each tab lists its stores in a sidebar with
+  how much of each you have collected, and has the toolbar of the other
+  Inventory tabs: search, a Filters menu with Missing only, presets, and view
+  settings for card size, images and items per page. Their items use the
+  Inventory cards: a mod looks as it does in Mods & Arcanes, anything else as
+  in Items, with its price and favourite star, and a click opens the item
+  window. Foundry now shows only equipment. Saved syndicate presets keep
+  working; a preset for a research lab is listed under Labs.
 - Item icons come from Digital Extremes' own game data first, with the WFCD
   images as a backup, and only the icons you actually see are downloaded.
   HexDesk no longer downloads an image for every item at start; the old image
