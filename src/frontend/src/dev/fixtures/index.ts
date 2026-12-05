@@ -13,17 +13,7 @@ import {
   RELIC_DROPS,
   type RawPart,
 } from "./foundry";
-import {
-  createOrder,
-  itemInfo,
-  itemOrders,
-  itemStatistics,
-  MARKET_ITEMS,
-  MARKET_PRICES,
-  MARKET_QUANTITIES,
-  MARKET_WFM_ITEMS,
-  noResult,
-} from "./market";
+import { createOrder, itemInfo, itemMarket, MARKET_ITEMS, MARKET_PRICES, MARKET_QUANTITIES, MARKET_WFM_ITEMS, noResult } from "./market";
 import { rivenFixtures } from "./rivens";
 import { statisticsFixtures } from "./statistics";
 import { tradingFixtures } from "./trading";
@@ -668,8 +658,7 @@ export const fixtures: Fixtures = {
   wfm_queue_prices: noResult(),
   wfm_queue_price_priority: noResult(),
   wfm_get_item_info: itemInfo,
-  wfm_get_item_statistics: itemStatistics,
-  wfm_get_item_orders: itemOrders,
+  wfm_get_item_market: itemMarket,
   wfm_create_order: createOrder,
   wfm_refresh_token: noResult(),
   ...tradingFixtures,

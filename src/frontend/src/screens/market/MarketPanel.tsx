@@ -1,8 +1,8 @@
 import { Clipboard } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import { useCreateOrder, useItemInfo, useItemOrders, useItemStats, useWfmUser } from "../../api/market";
+import { useCreateOrder, useItemInfo, useItemMarket, useWfmUser } from "../../api/market";
 import { updateOrder, useTradingAction } from "../../api/trading";
-import { median48h, prefillPrice, sparkline, statusLabel, whisper, type WfmItemOrders, type WfmPublicOrder } from "../../domain/market";
+import { sparkline, statusLabel, whisper, type WfmPublicOrder, type WfmStatPoint } from "../../domain/market";
 import { Button, IconButton } from "../../primitives/actions";
 import { Table, type TableColumn } from "../../primitives/data";
 import { Alert } from "../../primitives/display";
@@ -12,10 +12,9 @@ import { fmt, type MarketTarget } from "./shared";
 
 type Side = "sell" | "buy";
 
-function PriceChart({ slug }: { slug: string }) {
-  const stats = useItemStats(slug);
+function PriceChart({ history }: { history: readonly WfmStatPoint[] }) {
   const gradient = useId();
-  const line = sparkline(stats.data ?? []);
+  const line = sparkline(history);
   if (!line) return null;
   return (
     <figure className="flex flex-col gap-1">
@@ -95,7 +94,7 @@ function OrderTable({
             header: "Rank",
             width: "sm" as const,
             align: "end" as const,
-            cell: (o: WfmPublicOrder) => <span className="tabular-nums">{o.mod_rank ?? "—"}</span>,
+            cell: (o: WfmPublicOrder) => <span className="tabular-nums">{o.rank ?? "—"}</span>,
           },
         ]
       : []),
@@ -149,7 +148,7 @@ function OrderTable({
           label={`${title} of ${itemName}`}
           columns={columns}
           data={orders}
-          getRowId={(o) => `${o.user.ingameName}-${String(o.platinum)}-${String(o.mod_rank ?? "")}`}
+          getRowId={(o) => `${o.user.ingameName}-${String(o.platinum)}-${String(o.rank ?? "")}`}
           loading={loading}
           empty={side === "sell" ? "No sellers found." : "No buyers found."}
         />
@@ -348,7 +347,8 @@ function EditListingForm({ edit, onDone }: { edit: NonNullable<MarketTarget["edi
   );
 }
 
-const NO_ORDERS: WfmItemOrders = { sell: [], buy: [] };
+const NO_ORDERS: readonly WfmPublicOrder[] = [];
+const NO_HISTORY: readonly WfmStatPoint[] = [];
 
 /**
  * The Market tab of the item window: price history, the order book and
@@ -357,7 +357,6 @@ const NO_ORDERS: WfmItemOrders = { sell: [], buy: [] };
 export function MarketPanel({ target, onClose }: { target: MarketTarget; onClose: () => void }) {
   const user = useWfmUser();
   const info = useItemInfo(target.slug);
-  const stats = useItemStats(target.slug);
   const maxRank = info.data?.modMaxRank !== undefined && info.data.modMaxRank > 0 ? info.data.modMaxRank : null;
   const [rankInput, setRankInput] = useState(target.rank ?? 0);
   const [rank, setRank] = useState(target.rank ?? 0);
@@ -369,14 +368,16 @@ export function MarketPanel({ target, onClose }: { target: MarketTarget; onClose
       window.clearTimeout(id);
     };
   }, [rankInput]);
-  const orders = useItemOrders(target.slug, maxRank !== null ? rank : null, !info.isPending);
+  const orders = useItemMarket(target.slug, maxRank !== null ? rank : null, !info.isPending);
   const [form, setForm] = useState<{ side: Side; price: number } | null>(null);
-  const median = median48h(stats.data ?? []);
-  const book = orders.data ?? NO_ORDERS;
+  // While another rank loads, the previous answer is a placeholder: its history still holds, its book does not.
+  const market = orders.isPlaceholderData ? undefined : orders.data;
+  const median = market?.median48h ?? null;
+  const book = { sell: market?.sell ?? NO_ORDERS, buy: market?.buy ?? NO_ORDERS };
   const openForm = (side: Side, price?: number) => {
-    setForm({ side, price: Math.round(price ?? prefillPrice(side, orders.data, median)) });
+    setForm({ side, price: Math.round(price ?? market?.prefill[side] ?? 0) });
   };
-  const loading = info.isPending || orders.isPending;
+  const loading = info.isPending || orders.isPending || orders.isPlaceholderData;
 
   return (
     <div className="flex flex-col gap-4">
@@ -385,7 +386,7 @@ export function MarketPanel({ target, onClose }: { target: MarketTarget; onClose
           48h median <span className="font-semibold text-text tabular-nums">{fmt(median)}p</span>
         </p>
       )}
-      <PriceChart slug={target.slug} />
+      <PriceChart history={orders.data?.history ?? NO_HISTORY} />
       {maxRank !== null && (
         <div className="flex items-end gap-2">
           <FormField label="Showing rank" className="w-28">

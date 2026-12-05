@@ -173,24 +173,16 @@ pub(crate) async fn wfm_login(
     .map_err(internal_error)?
 }
 
-/// Fetch current in-game buy and sell orders for an item, sorted by price.
-/// When `mod_rank` is provided the results are filtered to that specific rank only.
+/// An item's market for the item window: the order book (only `mod_rank`
+/// when set), price history, 48-hour median and the prices the order form
+/// starts at.
 #[tauri::command]
-pub(crate) fn wfm_get_item_orders(
+pub(crate) fn wfm_get_item_market(
     state: State<AppState>,
     url_name: String,
     mod_rank: Option<u32>,
-) -> Result<serde_json::Value, DiagError> {
-    state.market.client.item_orders(&url_name, mod_rank)
-}
-
-/// Fetch 90-day price statistics for an item (daily medians for the chart).
-#[tauri::command]
-pub(crate) fn wfm_get_item_statistics(
-    state: State<AppState>,
-    url_name: String,
-) -> Result<serde_json::Value, DiagError> {
-    state.market.client.item_statistics(&url_name)
+) -> Result<hexdesk_market::book::ItemMarket, DiagError> {
+    state.market.client.item_market(&url_name, mod_rank)
 }
 
 /// Logs out of warframe.market and forgets the saved session.

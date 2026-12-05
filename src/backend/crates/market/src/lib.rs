@@ -7,6 +7,8 @@
 //! - [`api`]: every warframe.market request and WebSocket message.
 //! - [`check_auction_prices`]: what a riven auction may be posted with.
 //! - [`parse`]: reading warframe.market answers.
+//! - [`book`]: an item's order book and price history, and what is accepted
+//!   of them.
 //! - [`bulk`]: the HexDeskPricing bulk price files.
 //! - [`MarketIndex`]: which market item a game item is, by game path.
 //! - [`MarketEntry`]: which market item a catalogue item is, and its set.
@@ -22,6 +24,7 @@
 
 pub mod api;
 mod auction;
+pub mod book;
 pub mod bulk;
 mod catalogue;
 mod identity;

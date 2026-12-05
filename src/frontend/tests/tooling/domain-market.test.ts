@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SET_FILTERS,
   DEFAULT_MOD_FILTERS,
-  median48h,
-  prefillPrice,
   matchSet,
   setParts,
   sparkline,
@@ -331,10 +329,9 @@ describe("mods", () => {
 
 describe("item window", () => {
   const stats = Array.from({ length: 30 }, (_, i) => ({ datetime: String(i), median: 10 + i, volume: 1 }));
-  const order = { platinum: 25, quantity: 1, user: { ingameName: "Tenno", reputation: 1, status: "ingame" } };
+  const order = { platinum: 25, quantity: 1, rank: null, user: { ingameName: "Tenno", reputation: 1, status: "ingame" as const } };
 
-  it("uses the second-to-last point as the 48h median and draws three weeks", () => {
-    expect(median48h(stats)).toBe(38);
+  it("draws three weeks", () => {
     const line = sparkline(stats);
     expect(line?.points.split(" ")).toHaveLength(21);
     expect(line).toMatchObject({ low: 19, high: 39, last: 39 });
@@ -344,10 +341,5 @@ describe("item window", () => {
   it("writes the whisper from the other side", () => {
     expect(whisper(order, "sell", "Ash Prime Set")).toBe('/w Tenno Hi! I want to buy: "Ash Prime Set" for 25 platinum. (warframe.market)');
     expect(whisper(order, "buy", "X")).toContain("I want to sell");
-  });
-
-  it("prefills the best order, else the median, in whole platinum", () => {
-    expect(prefillPrice("sell", { sell: [order], buy: [] }, 30)).toBe(25);
-    expect(prefillPrice("buy", { sell: [order], buy: [] }, 30.6)).toBe(31);
   });
 });

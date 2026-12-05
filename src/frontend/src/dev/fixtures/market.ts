@@ -1,4 +1,4 @@
-import type { WfmItem, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../../domain/market";
+import type { ItemMarket, WfmItem, WfmItemInfo, WfmStatPoint } from "../../domain/market";
 import type { CatalogItem } from "../../domain/relics";
 import type { Fixture } from "./scenario";
 
@@ -56,42 +56,40 @@ export const itemInfo: Fixture<WfmItemInfo | null, { urlName: string }> = {
   default: ({ urlName }) => ({ id: urlName, ...(isMod(urlName) ? { modMaxRank: urlName.startsWith("arcane") ? 5 : 10 } : {}) }),
 };
 
-export const itemStatistics: Fixture<WfmStatPoint[], { urlName: string }> = {
-  default: ({ urlName }) => {
-    const base = 10 + (hash(urlName) % 60);
-    return Array.from({ length: 30 }, (_, d) => ({
-      datetime: new Date(Date.UTC(2026, 9, 14 + d)).toISOString(),
-      median: base + ((d * 7 + hash(urlName)) % 9) - 4,
-      volume: 20 + ((d * 13) % 40),
-    }));
-  },
-  empty: () => [],
+const history = (urlName: string): WfmStatPoint[] => {
+  const base = 10 + (hash(urlName) % 60);
+  return Array.from({ length: 30 }, (_, d) => ({
+    datetime: new Date(Date.UTC(2026, 9, 14 + d)).toISOString(),
+    median: base + ((d * 7 + hash(urlName)) % 9) - 4,
+    volume: 20 + ((d * 13) % 40),
+  }));
 };
 
 const STATUSES = ["ingame", "online", "offline"] as const;
 const SELLERS = ["Ordis_Fan", "VoidTrader", "LotusEater", "KuvaKing", "TennoMart"];
 const BUYERS = ["DucatHunter", "PrimeTimer", "RelicRunner", "SetCollector"];
 
-export const itemOrders: Fixture<WfmItemOrders, { urlName: string; modRank: number | null }> = {
+/** A generated book and history, with the median and form prices worked out as the backend does. */
+export const itemMarket: Fixture<ItemMarket, { urlName: string; modRank: number | null }> = {
   default: ({ urlName, modRank }) => {
     const base = 10 + (hash(urlName) % 60) + (modRank ?? 0) * 3;
-    const rank = modRank === null ? {} : { mod_rank: modRank };
-    return {
-      sell: SELLERS.map((name, i) => ({
-        platinum: base + i * 2,
-        quantity: 1 + (i % 3),
-        user: { ingameName: name, reputation: 10 * i, status: STATUSES[i % 3] ?? "offline" },
-        ...rank,
-      })),
-      buy: BUYERS.map((name, i) => ({
-        platinum: base - 3 - i * 2,
-        quantity: 1,
-        user: { ingameName: name, reputation: 5 * i, status: STATUSES[(i + 1) % 3] ?? "offline" },
-        ...rank,
-      })),
-    };
+    const sell = SELLERS.map((name, i) => ({
+      platinum: base + i * 2,
+      quantity: 1 + (i % 3),
+      rank: modRank,
+      user: { ingameName: name, reputation: 10 * i, status: STATUSES[i % 3] ?? "offline" },
+    }));
+    const buy = BUYERS.map((name, i) => ({
+      platinum: base - 3 - i * 2,
+      quantity: 1,
+      rank: modRank,
+      user: { ingameName: name, reputation: 5 * i, status: STATUSES[(i + 1) % 3] ?? "offline" },
+    }));
+    const points = history(urlName);
+    const median48h = points.at(-2)?.median ?? null;
+    return { sell, buy, history: points, median48h, prefill: { sell: sell[0]?.platinum ?? 0, buy: buy[0]?.platinum ?? 0 } };
   },
-  empty: () => ({ sell: [], buy: [] }),
+  empty: () => ({ sell: [], buy: [], history: [], median48h: null, prefill: { sell: 0, buy: 0 } }),
 };
 
 export const createOrder: Fixture<unknown, { itemId: string; platinum: number }> = {

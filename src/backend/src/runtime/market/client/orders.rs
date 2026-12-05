@@ -1,6 +1,9 @@
 //! Orders and Riven auctions on warframe.market.
 
 use hexdesk_diag::{DiagError, Kind, Source};
+use std::time::{Duration, Instant};
+
+use hexdesk_market::book::{self, ItemMarket, StatPoint};
 use hexdesk_market::orders::{self, MyOrder};
 use hexdesk_market::{api, parse, MarketIndex};
 use tracing::warn;
@@ -8,32 +11,87 @@ use tracing::warn;
 use super::http::{fail, send, unreadable, ReadBody};
 use super::{Wfm, WfmRivenAttribute};
 
+/// How long an item's price history is kept before it is fetched again.
+const HISTORY_KEPT: Duration = Duration::from_secs(5 * 60);
+/// How many items' histories are kept at most.
+const HISTORY_ITEMS: usize = 64;
+
+/// Logs how many entries of an answer were left out, with the first reason;
+/// one broken answer should not fill the log.
+fn log_left_out(slug: &str, what: &str, rejected: &[String]) {
+    if let Some(first) = rejected.first() {
+        warn!(slug, count = rejected.len(), first = %first, "warframe.market {what} entries left out");
+    }
+}
+
 impl Wfm {
     // ── Orders ────────────────────────────────────────────────────────────────
 
-    /// Current buy + sell orders for an item, each sorted best-first and capped
-    /// at 15. When `mod_rank` is set, results are filtered to that rank.
-    pub fn item_orders(
-        &self,
-        url_name: &str,
-        mod_rank: Option<u32>,
-    ) -> Result<serde_json::Value, DiagError> {
+    /// An item's market for the item window: its order book (only `rank`
+    /// when set), price history, 48-hour median and the prices the order
+    /// form starts at, read under the trust policy in
+    /// `src/backend/crates/market/src/book.rs`. The book must load; without
+    /// a history the window has no chart and the form starts at the best
+    /// order. What was left out is logged.
+    pub fn item_market(&self, url_name: &str, rank: Option<u32>) -> Result<ItemMarket, DiagError> {
         let auth = self.auth_opt();
         let json: serde_json::Value = send(&api::item_orders(url_name, auth.as_deref()))
             .map_err(fail("Item orders could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
-        Ok(parse::orders_best_first(&json, mod_rank))
+        let book = book::read_book(&json, rank).map_err(|error| {
+            DiagError::new(
+                Source::Market,
+                Kind::Parse,
+                "Item orders could not be loaded: warframe.market sent an answer HexDesk does not accept",
+            )
+            .caused_by_text(error)
+            .log()
+        })?;
+        log_left_out(url_name, "order", &book.rejected);
+        Ok(ItemMarket::new(
+            book,
+            self.history(url_name, auth.as_deref()),
+        ))
     }
 
-    /// 90-day daily price statistics for an item (for the chart).
-    pub fn item_statistics(&self, url_name: &str) -> Result<serde_json::Value, DiagError> {
-        let auth = self.auth_opt();
-        let json: serde_json::Value = send(&api::statistics(url_name, auth.as_deref()))
-            .map_err(fail("Item statistics could not be loaded"))?
-            .into_json()
-            .map_err(unreadable)?;
-        Ok(parse::ninety_days(&json))
+    /// The price history of an item, kept for [`HISTORY_KEPT`] so changing
+    /// the rank does not fetch it again; empty when it cannot be read.
+    fn history(&self, url_name: &str, auth: Option<&str>) -> Vec<StatPoint> {
+        if let Some((at, points)) = self.history_cache().get(url_name) {
+            if at.elapsed() < HISTORY_KEPT {
+                return points.clone();
+            }
+        }
+        let read = send(&api::statistics(url_name, auth))
+            .map_err(fail("Item statistics could not be loaded"))
+            .and_then(|response| {
+                response
+                    .into_json::<serde_json::Value>()
+                    .map_err(unreadable)
+            })
+            .and_then(|json| {
+                book::read_history(&json).map_err(|error| {
+                    warn!(slug = url_name, %error, "warframe.market statistics refused");
+                    DiagError::new(Source::Market, Kind::Parse, "Item statistics were refused")
+                })
+            });
+        let Ok(history) = read else {
+            return Vec::new();
+        };
+        log_left_out(url_name, "history point", &history.rejected);
+        let mut cache = self.history_cache();
+        if cache.len() >= HISTORY_ITEMS {
+            cache.retain(|_, (at, _)| at.elapsed() < HISTORY_KEPT);
+            if cache.len() >= HISTORY_ITEMS {
+                cache.clear();
+            }
+        }
+        cache.insert(
+            url_name.to_string(),
+            (Instant::now(), history.points.clone()),
+        );
+        history.points
     }
 
     /// The internal WFM item detail for a slug (needed to create orders). The
