@@ -358,6 +358,11 @@ pub struct StoreItem {
     /// The in-game standing rank `rank` needs; `None` in a research lab and
     /// for an unknown rank.
     pub rank_number: Option<u32>,
+    /// The standing one purchase costs; `None` in a research lab and when
+    /// the source gives no valid price.
+    pub standing: Option<u32>,
+    /// How many one purchase gives; 1 in a research lab.
+    pub quantity: u32,
 }
 
 /// Each store's ranks, lowest first. A list that starts at "Neutral" counts
@@ -658,6 +663,8 @@ fn syndicates(catalog: &HashMap<String, Vec<SyndicateOffer>>, holdings: &Holding
                 rank: String::new(),
                 rank_order: None,
                 rank_number: None,
+                standing: offer.standing,
+                quantity: offer.quantity,
             })
             .collect(),
         complete: 0,
@@ -750,6 +757,8 @@ fn lab_item(
         rank: String::new(),
         rank_order: None,
         rank_number: None,
+        standing: None,
+        quantity: 1,
     })
 }
 
@@ -961,6 +970,8 @@ mod tests {
             tier: "Rank 1".to_string(),
             ducats: None,
             result_unique: None,
+            standing: None,
+            quantity: 1,
         };
         let catalog = HashMap::from([
             ("A New Syndicate".to_string(), vec![offer("/New")]),
@@ -1062,6 +1073,8 @@ mod tests {
             tier: (*tier).to_string(),
             ducats: None,
             result_unique: None,
+            standing: None,
+            quantity: 1,
         };
         let catalog = HashMap::from([(store.to_string(), tiers.iter().map(offer).collect())]);
         let stores = syndicates(&catalog, &Holdings::default());
@@ -1123,6 +1136,8 @@ mod tests {
             tier: tier.to_string(),
             ducats: None,
             result_unique: None,
+            standing: None,
+            quantity: 1,
         };
         let catalog = HashMap::from([(
             "Ostron".to_string(),

@@ -6,6 +6,12 @@ use tracing::warn;
 
 use crate::types::{SyndicateOffer, WfcdItem};
 
+/// The most standing a store price can plausibly be. Store prices go up to
+/// 130,000, so only a broken value is refused.
+const MAX_STANDING: u64 = 1_000_000;
+/// The most items one purchase can plausibly give.
+const MAX_QUANTITY: u32 = 1000;
+
 /// Read the syndicate store catalog from warframe-drop-data/syndicates.json.
 /// This covers all vendor-purchased items: sigils, specters, health restores,
 /// weapon blueprints, augment mods — items that WFCD's `drops` field mostly omits.
@@ -86,6 +92,14 @@ pub(crate) fn parse_syndicate_store_catalog(
 
             let (unique_name, display_name, category, image_name, ducats) =
                 resolve_syn_item(raw_item, items, &by_name);
+            let standing = standing_of(entry);
+            if standing.is_none() {
+                warn!(
+                    syndicate = %syn_name,
+                    item = raw_item,
+                    "offer has no valid standing price"
+                );
+            }
 
             if seen.insert((syn_name.clone(), unique_name.clone())) {
                 catalog
@@ -99,12 +113,34 @@ pub(crate) fn parse_syndicate_store_catalog(
                         tier,
                         ducats,
                         result_unique: None,
+                        standing,
+                        quantity: quantity_of(raw_item),
                     });
             }
         }
     }
 
     catalog
+}
+
+/// The standing an offer costs: a positive whole number up to [`MAX_STANDING`].
+fn standing_of(entry: &serde_json::Value) -> Option<u32> {
+    entry
+        .get("standing")
+        .and_then(serde_json::Value::as_u64)
+        .filter(|standing| (1..=MAX_STANDING).contains(standing))
+        .and_then(|standing| u32::try_from(standing).ok())
+}
+
+/// How many one purchase gives: the 5 of "5x Roller Specter", 1 without a
+/// count or with an implausible one.
+fn quantity_of(raw: &str) -> u32 {
+    raw.trim()
+        .split_once("x ")
+        .filter(|(count, _)| !count.is_empty() && count.chars().all(|c| c.is_ascii_digit()))
+        .and_then(|(count, _)| count.parse::<u32>().ok())
+        .filter(|count| (1..=MAX_QUANTITY).contains(count))
+        .unwrap_or(1)
 }
 
 /// Resolve a syndicates.json display name to a WFCD catalog entry.
@@ -222,4 +258,52 @@ fn resolve_syn_item(
         "Unknown"
     };
     (stub_id, normed, category.to_string(), None, None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn offers(entries: serde_json::Value) -> Vec<SyndicateOffer> {
+        let json = json!({ "syndicates": { "Steel Meridian": entries } });
+        parse_syndicate_store_catalog(Some(&json), &[])
+            .remove("Steel Meridian")
+            .unwrap_or_default()
+    }
+
+    #[test]
+    fn an_offer_keeps_its_standing_and_bundle_size() {
+        let offers = offers(json!([
+            { "item": "Steel Meridian Sigil", "place": "Steel Meridian, Brave", "standing": 1000 },
+            { "item": "5x Roller Specter", "place": "Steel Meridian, Brave", "standing": 2500 },
+        ]));
+
+        let prices: Vec<(Option<u32>, u32)> =
+            offers.iter().map(|o| (o.standing, o.quantity)).collect();
+        assert_eq!(prices, [(Some(1000), 1), (Some(2500), 5)]);
+    }
+
+    #[test]
+    fn a_missing_or_implausible_standing_leaves_the_price_out() {
+        let offers = offers(json!([
+            { "item": "A", "place": "Steel Meridian, Brave" },
+            { "item": "B", "place": "Steel Meridian, Brave", "standing": "1000" },
+            { "item": "C", "place": "Steel Meridian, Brave", "standing": 0 },
+            { "item": "D", "place": "Steel Meridian, Brave", "standing": -5 },
+            { "item": "E", "place": "Steel Meridian, Brave", "standing": 5_000_000 },
+        ]));
+
+        assert_eq!(offers.len(), 5, "the offers themselves are kept");
+        assert!(offers.iter().all(|o| o.standing.is_none()));
+    }
+
+    #[test]
+    fn only_a_leading_count_is_a_bundle_size() {
+        assert_eq!(quantity_of("5x Roller Specter"), 5);
+        assert_eq!(quantity_of("Roller Specter"), 1);
+        assert_eq!(quantity_of("Tear Azurite x10 Blueprint"), 1);
+        assert_eq!(quantity_of("0x Nothing"), 1);
+        assert_eq!(quantity_of("99999x Too Many"), 1);
+    }
 }
