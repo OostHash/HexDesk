@@ -114,7 +114,7 @@ export function MarketTab() {
         />
         <SwitchRow
           label="End Online and In game after a while"
-          description={`When you choose Online or In game, warframe.market ends it after ${String(minutes)} minutes. Without this it lasts 6 hours.`}
+          description={`When you choose Online or In game, warframe.market ends it after ${String(minutes)} minutes. Without this it lasts while HexDesk is connected.`}
           checked={autoInvisible}
           disabled={!loggedIn}
           onCheckedChange={(on) => {

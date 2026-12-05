@@ -15,7 +15,6 @@ use std::fmt;
 
 use serde_json::{json, Map, Value};
 
-use crate::api::{SOCKET_SET_STATUS, SOCKET_SIGN_IN};
 use crate::presence::{MAX_DURATION_S, MIN_DURATION_S};
 
 /// The sub-protocol warframe.market requires; it drops a connection without
@@ -33,6 +32,8 @@ pub const MAX_TEXT_CHARS: usize = 200;
 /// milliseconds. The server reports the online count every 30 seconds.
 pub const IDLE_TIMEOUT_MS: u64 = 90_000;
 
+const SIGN_IN: &str = "@wfm|cmd/auth/signIn";
+const SET_STATUS: &str = "@wfm|cmd/status/set";
 const SIGN_IN_OK: &str = "@wfm|cmd/auth/signIn:ok";
 const SIGN_IN_ERROR: &str = "@wfm|cmd/auth/signIn:error";
 const STATUS_SET_OK: &str = "@wfm|cmd/status/set:ok";
@@ -50,7 +51,7 @@ const ONLINE_REPORT: &str = "@wfm|event/reports/online";
 /// The sign-in with the access token, sent first on every connection. `id`
 /// comes back as the answer's `refId`.
 pub fn sign_in(id: &str, token: &str) -> String {
-    message(SOCKET_SIGN_IN, id, json!({ "token": token }))
+    message(SIGN_IN, id, json!({ "token": token }))
 }
 
 /// A status the player can choose; warframe.market sets offline itself.
@@ -99,7 +100,7 @@ pub fn set_status(id: &str, status: ChosenStatus, keep: Keep) -> String {
             payload.insert("duration".to_string(), json!(seconds));
         }
     }
-    message(SOCKET_SET_STATUS, id, Value::Object(payload))
+    message(SET_STATUS, id, Value::Object(payload))
 }
 
 fn message(route: &str, id: &str, payload: Value) -> String {
@@ -127,7 +128,8 @@ impl Status {
         }
     }
 
-    fn parse(text: &str) -> Option<Status> {
+    /// The status `text` names, as warframe.market writes it.
+    pub fn parse(text: &str) -> Option<Status> {
         match text {
             "offline" => Some(Status::Offline),
             "online" => Some(Status::Online),

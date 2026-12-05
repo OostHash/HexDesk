@@ -14,15 +14,15 @@ mod orders;
 mod prices;
 
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
-use hexdesk_diag::{DiagError, Kind, Source};
+use hexdesk_diag::DiagError;
 use hexdesk_market::{api, parse, SavedTokens};
 use hexdesk_net::Request;
 
 use http::{
-    fail, fail_other, invalid, log_request, method_name, not_logged_in, path_of, send, unreadable,
-    HttpError, ReadBody, Response,
+    fail, invalid, log_request, method_name, not_logged_in, path_of, send, unreadable, HttpError,
+    ReadBody, Response,
 };
 
 pub use hexdesk_market::{
@@ -100,7 +100,7 @@ impl Wfm {
     }
 
     /// The raw access token, or an error when there is no session.
-    fn access_token(&self) -> Result<String, DiagError> {
+    pub(crate) fn access_token(&self) -> Result<String, DiagError> {
         self.with_session(|s| s.access_token.clone())
     }
 
@@ -205,89 +205,6 @@ impl Wfm {
             s.access_token = access;
             s.refresh_token = refresh;
         }
-        Ok(())
-    }
-
-    /// Fetch the user's actual current status from WFM (/v2/me).
-    /// Returns one of: "online" | "ingame" | "invisible" | "offline".
-    pub fn fetch_status(&self) -> Result<String, DiagError> {
-        let token = self.access_token()?;
-        let json = self.me(&token, "Status could not be loaded")?;
-        Ok(parse::me(&json).1)
-    }
-
-    /// Set WFM online status via WebSocket. Connects, authenticates, sends the
-    /// status with `duration_s` (so it persists after disconnect), then
-    /// closes. Values: "online" | "ingame" | "invisible".
-    pub fn set_status(&self, status: &str, duration_s: u32) -> Result<(), DiagError> {
-        if !["online", "ingame", "invisible"].contains(&status) {
-            return Err(invalid("Status must be online, ingame or invisible"));
-        }
-        let token = self.access_token()?;
-
-        let mut ws = crate::app::net::client()
-            .open_socket(api::SOCKET_URL, Duration::from_secs(5))
-            .map_err(fail_other(
-                "Status could not be set: WebSocket connection failed",
-            ))?;
-
-        let send = |ws: &mut hexdesk_net::Socket, route: &str, payload: serde_json::Value| {
-            ws.send_text(api::socket_message(route, payload))
-                .map_err(fail_other(
-                    "Status could not be set: WebSocket message could not be sent",
-                ))
-        };
-
-        let wait_for = |ws: &mut hexdesk_net::Socket, command: &str| -> Result<(), DiagError> {
-            let (ok_route, err_route) = (format!("{command}:ok"), format!("{command}:error"));
-            for _ in 0..20 {
-                match ws.read_text() {
-                    Ok(Some(text)) => match parse::socket_answer(&text, &ok_route, &err_route) {
-                        Some(Ok(())) => return Ok(()),
-                        Some(Err(answer)) => {
-                            return Err(DiagError::new(
-                                Source::Market,
-                                Kind::Invalid,
-                                "Status could not be set: warframe.market answered with an error",
-                            )
-                            .with("route", err_route.as_str())
-                            .caused_by_text(format!("payload: {}", answer["payload"]))
-                            .log());
-                        }
-                        None => {}
-                    },
-                    Ok(None) => {}
-                    Err(e) => {
-                        return Err(fail_other(
-                            "Status could not be set: WebSocket message could not be read",
-                        )(e))
-                    }
-                }
-            }
-            Err(DiagError::new(
-                Source::Market,
-                Kind::Timeout,
-                "Status could not be set: no answer from warframe.market within 20 messages",
-            )
-            .with("expected_route", ok_route.as_str())
-            .log())
-        };
-
-        send(
-            &mut ws,
-            api::SOCKET_SIGN_IN,
-            serde_json::json!({ "token": token }),
-        )?;
-        wait_for(&mut ws, api::SOCKET_SIGN_IN)?;
-        send(
-            &mut ws,
-            api::SOCKET_SET_STATUS,
-            api::status_payload(status, duration_s),
-        )?;
-        wait_for(&mut ws, api::SOCKET_SET_STATUS)?;
-
-        ws.close();
-        self.set_cached_status(status.to_string());
         Ok(())
     }
 }

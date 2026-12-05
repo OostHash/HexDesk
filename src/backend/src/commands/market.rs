@@ -215,10 +215,11 @@ pub(crate) fn wfm_get_orders(state: State<AppState>) -> Result<serde_json::Value
 
 /// Sets the status the player chose: "online", "ingame" or "invisible". A
 /// visible status lasts the minutes set for going invisible, after which
-/// warframe.market ends it itself.
+/// warframe.market ends it itself, or else while HexDesk is connected.
 #[tauri::command]
 pub(crate) async fn wfm_set_status(app: tauri::AppHandle, status: String) -> Result<(), DiagError> {
-    // The WebSocket round-trip is blocking; run it off the async runtime.
+    // Waiting for warframe.market's answer blocks; run it off the async
+    // runtime.
     tokio::task::spawn_blocking(move || crate::runtime::market::presence::set_status(&app, &status))
         .await
         .map_err(internal_error)?

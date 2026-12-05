@@ -195,18 +195,6 @@ pub fn refreshed(json: &Value, old_refresh: &str) -> Option<(String, String)> {
     Some((access, refresh))
 }
 
-/// What a WebSocket message says about a command sent on route `ok_route`'s
-/// command: `Some(Ok)` for `ok_route`, `Some(Err(message))` for `err_route`,
-/// `None` for anything else.
-pub fn socket_answer(text: &str, ok_route: &str, err_route: &str) -> Option<Result<(), Value>> {
-    let v: Value = serde_json::from_str(text).unwrap_or_default();
-    match v["route"].as_str().unwrap_or("") {
-        r if r == ok_route => Some(Ok(())),
-        r if r == err_route => Some(Err(v)),
-        _ => None,
-    }
-}
-
 /// The auctions of a profile-auctions answer.
 pub fn profile_auctions(json: &Value) -> Vec<Value> {
     json["payload"]["auctions"]
@@ -296,17 +284,6 @@ mod tests {
             Some(("new".to_string(), "old".to_string()))
         );
         assert_eq!(refreshed(&json!({}), "old"), None);
-    }
-
-    #[test]
-    fn socket_answers_are_told_apart_by_route() {
-        let ok = r#"{"route":"@wfm|cmd/status/set:ok"}"#;
-        let err = r#"{"route":"@wfm|cmd/status/set:error","payload":{}}"#;
-        let other = r#"{"route":"@wfm|event/reports/online"}"#;
-        let answer = |t| socket_answer(t, "@wfm|cmd/status/set:ok", "@wfm|cmd/status/set:error");
-        assert_eq!(answer(ok), Some(Ok(())));
-        assert!(matches!(answer(err), Some(Err(_))));
-        assert_eq!(answer(other), None);
     }
 
     #[test]

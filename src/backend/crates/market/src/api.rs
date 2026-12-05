@@ -15,7 +15,8 @@ use crate::types::RivenAttribute;
 
 /// The REST API.
 pub const API_BASE: &str = "https://api.warframe.market";
-/// The WebSocket that sets the user's status.
+/// The WebSocket that stays open while the user is logged in
+/// ([`crate::socket`]).
 pub const SOCKET_URL: &str = "wss://ws.warframe.market/socket";
 /// The path prefix of the auction endpoints, which have their own rate limit.
 pub const AUCTIONS_PATH: &str = "/v1/auctions";
@@ -130,22 +131,6 @@ pub fn refresh(refresh_token: &str, client_id: &str, device_id: &str) -> Request
         .to_string()
         .into_bytes(),
     )
-}
-
-/// One WebSocket message: `route` with its `payload`.
-pub fn socket_message(route: &str, payload: Value) -> String {
-    json!({ "route": route, "payload": payload, "id": route }).to_string()
-}
-
-/// The WebSocket sign-in with an access token.
-pub const SOCKET_SIGN_IN: &str = "@wfm|cmd/auth/signIn";
-/// The WebSocket status change.
-pub const SOCKET_SET_STATUS: &str = "@wfm|cmd/status/set";
-
-/// The payload that sets `status` for `duration_s` seconds
-/// ([`crate::presence::status_duration`]), so it outlasts the connection.
-pub fn status_payload(status: &str, duration_s: u32) -> Value {
-    json!({ "status": status, "duration": duration_s })
 }
 
 // ── Items and prices ────────────────────────────────────────────────────────
