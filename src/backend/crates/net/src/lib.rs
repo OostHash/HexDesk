@@ -13,6 +13,8 @@
 //!
 //! [`Client::open_socket`] opens a WebSocket connection under the same
 //! policies, with the same user agent and a timeout on every read and write.
+//! [`Client::open_live`] keeps one open on its own thread and reconnects it
+//! when it drops.
 //!
 //! An error status is a response, not an error: the caller knows what a 404
 //! or a 304 means for its source. [`NetError`] is only for requests that got
@@ -21,6 +23,7 @@
 mod error;
 mod flight;
 mod limit;
+mod live;
 mod policy;
 mod socket;
 
@@ -30,6 +33,7 @@ use std::time::{Duration, Instant};
 
 pub use error::NetError;
 pub use hexdesk_model::{Method, RateLimit, Request, Response, SourcePolicy, MIB};
+pub use live::{Backoff, Flow, Live, LiveHandler, LiveOptions, LiveState};
 pub use socket::Socket;
 
 use error::strip_query;
@@ -161,7 +165,27 @@ impl Client {
     pub fn open_socket(&self, url: &str, timeout: Duration) -> Result<Socket, NetError> {
         let policy = self.policy_for(url, "wss")?;
         let limit = self.body_limit(policy.as_ref());
-        Socket::open(url, &self.inner.config.user_agent, timeout, limit)
+        Socket::open(url, &self.inner.config.user_agent, timeout, limit, None)
+    }
+
+    /// Opens a WebSocket connection that stays open, under the same policy
+    /// checks as [`Client::open_socket`]. The policy's body limit bounds each
+    /// message.
+    pub fn open_live(
+        &self,
+        url: &str,
+        options: LiveOptions,
+        handler: impl LiveHandler,
+    ) -> Result<Live, NetError> {
+        let policy = self.policy_for(url, "wss")?;
+        let limit = self.body_limit(policy.as_ref());
+        Live::start(
+            url.to_string(),
+            self.inner.config.user_agent.clone(),
+            limit,
+            options,
+            handler,
+        )
     }
 
     /// Sends `request` with the client's settings.

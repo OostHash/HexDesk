@@ -9,6 +9,7 @@ import { setOcrModelProgress } from "../../api/settings";
 import type { OcrModelStatus } from "../../domain/settings";
 import { customAccentStart } from "../../state/preferences";
 import { SettingsScreen, type SettingsTab } from "./SettingsScreen";
+import type { WfmSessionData } from "../../domain/trading";
 
 type Call = { cmd: string; args: unknown };
 
@@ -25,7 +26,7 @@ afterEach(async () => {
 function setup(
   initial: {
     settings?: Record<string, unknown>;
-    session?: [string, string] | null;
+    session?: WfmSessionData | null;
     update?: string | null;
     models?: OcrModelStatus["state"];
     downloadError?: string;
@@ -244,17 +245,6 @@ it("disables status automation while logged out", async () => {
   await mount(client, "market");
   await expect.element(page.getByText("Log in to warframe.market in Market → Trading to use these.")).toBeVisible();
   await expect.element(page.getByRole("switch", { name: "Go invisible on close" })).toBeDisabled();
-});
-
-it("clamps the auto-invisible minutes when the field is left", async () => {
-  const { client, saved } = setup({ settings: { wfmAutoInvisible: true }, session: ["tenno", "online"] });
-  await mount(client, "market");
-  const field = page.getByRole("spinbutton", { name: "Minutes before the status ends" });
-  await expect.element(field).toBeEnabled();
-  await field.fill("900");
-  await userEvent.tab();
-  await expect.element(field).toHaveValue(360);
-  expect(saved().wfmAutoInvisibleMins).toBe(360);
 });
 
 it("saves what Changed recently counts, defaulting to since HexDesk started", async () => {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { cacheAge, cacheDetails, cacheDue, cacheHealth, cacheLabel, stateTone, type CacheStatus } from "../../src/domain/cache";
-import { autoInvisibleMinutes, clampMinutes, closeActionFrom, minimizeActionFrom } from "../../src/domain/settings";
+import { closeActionFrom, minimizeActionFrom } from "../../src/domain/settings";
 import { memoryStatus, wfmStatus } from "../../src/domain/status";
+import { connectionBadge } from "../../src/domain/trading";
 
 const cache = (state: CacheStatus["state"], warning: string | null = null): CacheStatus => ({
   state,
@@ -100,20 +101,16 @@ it("wfmStatus says whether you are logged in", () => {
   expect(wfmStatus(false)).toMatchObject({ state: "offline", detail: "Not logged in" });
 });
 
-describe("auto-invisible minutes", () => {
-  it.each([
-    ["45", 45],
-    ["0", 1],
-    ["900", 360],
-    ["", 30],
-    ["abc", 30],
-  ])("%s → %s", (raw, expected) => {
-    expect(clampMinutes(raw)).toBe(expected);
+describe("connectionBadge", () => {
+  it("says when the connection is not up", () => {
+    expect(connectionBadge("reconnecting", "online")).toEqual({ tone: "warning", label: "Reconnecting…" });
+    expect(connectionBadge("connecting", "online")).toEqual({ tone: "neutral", label: "Connecting…" });
+    expect(connectionBadge("closed", "invisible")).toEqual({ tone: "warning", label: "Not connected" });
   });
-  it("reads the stored value, or 30", () => {
-    expect(autoInvisibleMinutes(15)).toBe(15);
-    expect(autoInvisibleMinutes(1000)).toBe(360);
-    expect(autoInvisibleMinutes("15")).toBe(30);
+  it("says Offline only when warframe.market reports it while connected", () => {
+    expect(connectionBadge("connected", "offline")).toEqual({ tone: "neutral", label: "Offline" });
+    expect(connectionBadge("connected", "online")).toBeNull();
+    expect(connectionBadge("connected", "invisible")).toBeNull();
   });
 });
 

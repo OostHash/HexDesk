@@ -92,6 +92,7 @@ pub(crate) fn run() {
             commands::system::install_update,
             commands::reset::factory_reset,
             commands::market::wfm_set_status,
+            commands::market::wfm_set_keep_status,
             commands::rivens::save_riven_roll,
             commands::rivens::get_saved_riven_rolls,
             commands::rivens::delete_saved_riven_roll,

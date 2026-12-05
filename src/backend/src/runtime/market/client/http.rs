@@ -216,16 +216,6 @@ pub(super) fn fail(what: &'static str) -> impl FnOnce(HttpError) -> DiagError {
     move |e| market_error(what, e).log()
 }
 
-/// Like [`fail`] for steps that are not plain HTTP requests (DNS, TCP,
-/// WebSocket).
-pub(super) fn fail_other<E: std::fmt::Display>(what: &'static str) -> impl FnOnce(E) -> DiagError {
-    move |e| {
-        DiagError::new(Source::Market, Kind::Network, what)
-            .caused_by_text(e)
-            .log()
-    }
-}
-
 /// `map_err` adapter for a response body that could not be read or parsed.
 pub(super) fn unreadable<E: std::fmt::Display>(e: E) -> DiagError {
     DiagError::new(

@@ -1,4 +1,4 @@
-import type { RevertInfo, WfmAuction, WfmManagedOrder, Whisper } from "../../domain/trading";
+import type { RevertInfo, WfmAuction, WfmManagedOrder, WfmSessionData, Whisper } from "../../domain/trading";
 import type { Fixture } from "./scenario";
 
 /**
@@ -60,7 +60,17 @@ const initialAuctions = (): WfmAuction[] => [
 
 let orders = initialOrders();
 let auctions = initialAuctions();
-let session: [string, string] | null = ["Tenno", "invisible"];
+/** A connected session with `status`, as the backend sends it. */
+export const mockSession = (status = "invisible", patch: Partial<WfmSessionData> = {}): WfmSessionData => ({
+  user: "Tenno",
+  status,
+  connection: "connected",
+  untilMs: null,
+  keepMinutes: null,
+  ...patch,
+});
+
+let session: WfmSessionData | null = mockSession();
 /** The backend's whisper inbox; mock mode reads no game log, so tests fill it. */
 let whispers: Whisper[] = [];
 
@@ -68,8 +78,13 @@ let whispers: Whisper[] = [];
 export function resetMockTrading(loggedIn = true) {
   orders = initialOrders();
   auctions = initialAuctions();
-  session = loggedIn ? ["Tenno", "invisible"] : null;
+  session = loggedIn ? mockSession() : null;
   whispers = [];
+}
+
+/** Changes the logged-in session, such as its connection, as the backend would. */
+export function patchMockSession(patch: Partial<WfmSessionData>) {
+  if (session) session = { ...session, ...patch };
 }
 
 /** Puts the inbox in the state the backend would have; returns it for the whispers-updated event. */
@@ -83,15 +98,15 @@ const patchOrder = (id: string, patch: Partial<WfmManagedOrder>) => {
 };
 
 export const tradingFixtures = {
-  wfm_get_session: { default: () => session, empty: () => null } satisfies Fixture<[string, string] | null>,
+  wfm_get_session: { default: () => session, empty: () => null } satisfies Fixture<WfmSessionData | null>,
   wfm_login: {
     alwaysDefault: true,
     default: ({ password }) => {
       if (password === "wrong") throw new Error("Invalid email or password");
-      session = ["Tenno", "invisible"];
+      session = mockSession();
       return session;
     },
-  } satisfies Fixture<[string, string], { email: string; password: string; remember: boolean }>,
+  } satisfies Fixture<WfmSessionData, { email: string; password: string; remember: boolean }>,
   wfm_logout: {
     alwaysDefault: true,
     default: () => {
@@ -102,10 +117,17 @@ export const tradingFixtures = {
   wfm_set_status: {
     alwaysDefault: true,
     default: ({ status }) => {
-      if (session) session = [session[0], status];
+      if (session) session = { ...session, status };
       return null;
     },
   } satisfies Fixture<null, { status: "online" | "ingame" | "invisible" }>,
+  wfm_set_keep_status: {
+    alwaysDefault: true,
+    default: ({ minutes }) => {
+      if (session) session = { ...session, keepMinutes: minutes };
+      return null;
+    },
+  } satisfies Fixture<null, { minutes: number | null }>,
   wfm_get_orders: { default: () => orders, empty: () => [] } satisfies Fixture<WfmManagedOrder[]>,
   wfm_update_order: {
     alwaysDefault: true,

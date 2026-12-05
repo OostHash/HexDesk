@@ -80,13 +80,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   when warframe.market drops you to offline, and logging in no longer
   makes you invisible. "Go invisible on start" and "on close" only act
   when warframe.market shows you Online or In game.
-- "Go invisible after a while" is now "End Online and In game after a
-  while": warframe.market itself ends Online or In game the set minutes
-  after you choose it, at most 6 hours (360 minutes). Without it, a status
-  lasts 6 hours, so HexDesk no longer keeps you visible after you stop
-  playing.
+- HexDesk stays connected to warframe.market while you are logged in, so
+  a status you choose lasts while HexDesk runs and ends when it closes, and
+  a status changed on the site or in the app shows in HexDesk within
+  seconds. Trading has a "Keep status for" choice next to the status, as on
+  the site: while connected, 30 minutes, 1 hour, 2 hours or 4 hours, after
+  which warframe.market ends the status itself even when HexDesk is closed.
+  It replaces "Go invisible after a while" in Settings; the minutes you had
+  set become the nearest choice. When a status has an end, Trading shows
+  until when.
 
 ### Fixed
+
+- Trading no longer says "Offline — reconnecting" when nothing reconnects.
+  It says "Reconnecting…" only while HexDesk is restoring its connection to
+  warframe.market, and the status buttons wait until the connection is
+  back.
 
 - Items with a rank cap above 30, such as Kuva and Tenet weapons, are no
   longer shown as Mastered in Inventory at rank 30. The card and its badge

@@ -32,6 +32,7 @@ pub mod keys {
     pub const OCR_MODELS: &str = "ocrModels";
     pub const WFM_INVISIBLE_ON_START: &str = "wfmInvisibleOnStart";
     pub const WFM_INVISIBLE_ON_CLOSE: &str = "wfmInvisibleOnClose";
+    pub const WFM_KEEP_STATUS: &str = "wfmKeepStatus";
     pub const WFM_AUTO_INVISIBLE: &str = "wfmAutoInvisible";
     pub const WFM_AUTO_INVISIBLE_MINS: &str = "wfmAutoInvisibleMins";
 }
@@ -39,11 +40,25 @@ pub mod keys {
 pub const DEFAULT_LOG_RETENTION_DAYS: u64 = 1;
 pub const MAX_LOG_RETENTION_DAYS: u64 = 5;
 
-/// The minutes Settings offers for going invisible on warframe.market, and
-/// what a missing or unreadable value means. warframe.market keeps a status
-/// at most six hours.
-pub const AUTO_INVISIBLE_MINUTES: std::ops::RangeInclusive<u32> = 1..=360;
-pub const DEFAULT_AUTO_INVISIBLE_MINUTES: u32 = 30;
+/// The minutes Trading offers for keeping a warframe.market status. The
+/// other choice, stored as [`KEEP_WHILE_CONNECTED`], keeps it while HexDesk
+/// is connected.
+pub const KEEP_STATUS_MINUTES: [u32; 4] = [30, 60, 120, 240];
+/// The stored value of [`keys::WFM_KEEP_STATUS`] that keeps a status while
+/// HexDesk is connected.
+pub const KEEP_WHILE_CONNECTED: &str = "connected";
+
+/// The choice in [`KEEP_STATUS_MINUTES`] closest to `minutes`; the shorter one
+/// on a tie.
+pub fn nearest_keep_minutes(minutes: f64) -> u32 {
+    KEEP_STATUS_MINUTES
+        .into_iter()
+        .min_by(|a, b| {
+            let distance = |m: u32| (f64::from(m) - minutes).abs();
+            distance(*a).total_cmp(&distance(*b))
+        })
+        .unwrap_or(KEEP_STATUS_MINUTES[0])
+}
 
 /// How often opt-in testing asks for feedback. The stored values match
 /// `src/frontend/src/domain/testing.ts`.
@@ -188,23 +203,23 @@ impl Snapshot {
         self.flag(keys::WFM_INVISIBLE_ON_CLOSE)
     }
 
-    /// After how many minutes of being online or in game the player goes
-    /// invisible on warframe.market; `None` when that is off. Kept within
-    /// [`AUTO_INVISIBLE_MINUTES`].
-    pub fn wfm_auto_invisible_minutes(&self) -> Option<u32> {
-        if !self.flag(keys::WFM_AUTO_INVISIBLE) {
-            return None;
+    /// How long a warframe.market status the player chooses lasts, in
+    /// minutes, one of [`KEEP_STATUS_MINUTES`]; `None` while HexDesk is
+    /// connected, which is also what a missing or unreadable value means. A
+    /// stored number becomes the nearest choice. A settings file without the
+    /// setting takes the minutes of `wfmAutoInvisible` when that is on
+    /// (30 when it has none).
+    pub fn wfm_keep_status_minutes(&self) -> Option<u32> {
+        let minutes = |value: &Value| value.as_f64().filter(|m| m.is_finite());
+        match self.get(keys::WFM_KEEP_STATUS) {
+            Some(value) => minutes(value).map(nearest_keep_minutes),
+            None if self.flag(keys::WFM_AUTO_INVISIBLE) => Some(nearest_keep_minutes(
+                self.get(keys::WFM_AUTO_INVISIBLE_MINS)
+                    .and_then(minutes)
+                    .unwrap_or(30.0),
+            )),
+            None => None,
         }
-        let stored = self
-            .get(keys::WFM_AUTO_INVISIBLE_MINS)
-            .and_then(Value::as_f64)
-            .filter(|minutes| minutes.is_finite());
-        Some(stored.map_or(DEFAULT_AUTO_INVISIBLE_MINUTES, |minutes| {
-            (minutes.trunc() as i64).clamp(
-                i64::from(*AUTO_INVISIBLE_MINUTES.start()),
-                i64::from(*AUTO_INVISIBLE_MINUTES.end()),
-            ) as u32
-        }))
     }
 
     /// Whether HexDesk starts when the user signs in to Windows. Off unless stored.
@@ -377,22 +392,43 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
+    fn snapshot(value: Value) -> Snapshot {
+        Snapshot::from(value.as_object().cloned().unwrap_or_default())
+    }
+
     #[test]
-    fn auto_invisible_minutes_stay_within_the_offered_range() {
-        let minutes = |value: Value| {
-            Snapshot::from(
-                serde_json::json!({ "wfmAutoInvisible": true, "wfmAutoInvisibleMins": value })
-                    .as_object()
-                    .cloned()
-                    .unwrap_or_default(),
-            )
-            .wfm_auto_invisible_minutes()
+    fn a_kept_status_is_one_of_the_offered_choices() {
+        let keep = |value: Value| {
+            snapshot(serde_json::json!({ "wfmKeepStatus": value })).wfm_keep_status_minutes()
         };
-        assert_eq!(minutes(serde_json::json!(45)), Some(45));
-        assert_eq!(minutes(serde_json::json!(0)), Some(1));
-        assert_eq!(minutes(serde_json::json!(9000)), Some(360));
-        assert_eq!(minutes(serde_json::json!("x")), Some(30));
-        assert_eq!(Snapshot::default().wfm_auto_invisible_minutes(), None);
+        assert_eq!(keep(serde_json::json!(120)), Some(120));
+        assert_eq!(keep(serde_json::json!(45)), Some(30));
+        assert_eq!(keep(serde_json::json!(50)), Some(60));
+        assert_eq!(keep(serde_json::json!(9000)), Some(240));
+        assert_eq!(keep(serde_json::json!(KEEP_WHILE_CONNECTED)), None);
+        assert_eq!(keep(serde_json::json!(null)), None);
+        assert_eq!(Snapshot::default().wfm_keep_status_minutes(), None);
+    }
+
+    #[test]
+    fn without_the_setting_the_auto_invisible_minutes_are_taken() {
+        let keep = |value: Value| snapshot(value).wfm_keep_status_minutes();
+        assert_eq!(
+            keep(serde_json::json!({ "wfmAutoInvisible": true, "wfmAutoInvisibleMins": 100 })),
+            Some(120)
+        );
+        assert_eq!(
+            keep(serde_json::json!({ "wfmAutoInvisible": true })),
+            Some(30)
+        );
+        assert_eq!(
+            keep(serde_json::json!({ "wfmAutoInvisible": false, "wfmAutoInvisibleMins": 100 })),
+            None
+        );
+        assert_eq!(
+            keep(serde_json::json!({ "wfmKeepStatus": "connected", "wfmAutoInvisible": true })),
+            None
+        );
     }
 
     /// Each test gets its own file so they can run in parallel.

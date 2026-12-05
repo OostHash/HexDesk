@@ -5,8 +5,8 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../theme/index.css";
 import { applyListingChanges, applyWhispers, handleTradeCompleted, whisperArrived } from "../../../api/trading";
-import { resetMockTrading, setMockWhispers } from "../../../dev/fixtures/trading";
-import type { Whisper } from "../../../domain/trading";
+import { patchMockSession, resetMockTrading, setMockWhispers } from "../../../dev/fixtures/trading";
+import type { WfmSessionData, Whisper } from "../../../domain/trading";
 import { installMocks } from "../../../dev/installMocks";
 import { ToastRegion } from "../../../primitives/overlay";
 import { closeItemWindow } from "../../../state/itemWindow";
@@ -15,9 +15,10 @@ import { MarketScreen } from "../MarketScreen";
 
 let client: QueryClient;
 
-async function renderScreen({ loggedIn = true } = {}) {
+async function renderScreen({ loggedIn = true, session = {} }: { loggedIn?: boolean; session?: Partial<WfmSessionData> } = {}) {
   installMocks();
   resetMockTrading(loggedIn);
+  patchMockSession(session);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -65,6 +66,22 @@ describe("Trading", () => {
     await userEvent.click(screen.getByRole("button", { name: "Log in" }));
     await expect.element(screen.getByText("Tenno", { exact: true })).toBeVisible();
     await expect.element(screen.getByRole("radio", { name: "Invisible" })).toBeChecked();
+  });
+
+  it("keeps a status for the chosen time", async () => {
+    const screen = await renderScreen();
+    const keep = screen.getByRole("combobox", { name: "Keep status for" });
+    await expect.element(keep).toHaveValue("connected");
+    await keep.selectOptions("1 hour");
+    await expect.element(keep).toHaveValue("60");
+    await userEvent.click(screen.getByText("Online", { exact: true }));
+    await expect.element(screen.getByRole("radio", { name: "Online" })).toBeChecked();
+  });
+
+  it("shows the connection while reconnecting and sets no status meanwhile", async () => {
+    const screen = await renderScreen({ session: { connection: "reconnecting" } });
+    await expect.element(screen.getByText("Reconnecting…")).toBeVisible();
+    await expect.element(screen.getByRole("radio", { name: "Online" })).toBeDisabled();
   });
 
   it("lists my orders without rivens and searches them", async () => {

@@ -2,7 +2,7 @@
 //! warframe.market client, with the item list in `items`, bulk prices in
 //! `bulk`, the live price queue in `queue`, the top-items scan in `top` and
 //! the sell-order updates after a sale in `sales`, the trade whispers in
-//! `whispers` and the session and status in `presence`.
+//! `whispers` and the session, its connection and the status in `presence`.
 
 pub(crate) mod bulk;
 pub(crate) mod client;
@@ -46,6 +46,8 @@ pub(crate) struct Market {
     pub auction_ids_path: PathBuf,
     /// The trade whispers of this run.
     pub whispers: whispers::Whispers,
+    /// The warframe.market connection that stays open while logged in.
+    pub presence: presence::Presence,
 }
 
 impl Market {
@@ -69,6 +71,7 @@ impl Market {
             auction_ids: Mutex::new(auction_ids),
             auction_ids_path,
             whispers: whispers::Whispers::default(),
+            presence: presence::Presence::default(),
         }
     }
 

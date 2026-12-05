@@ -156,16 +156,16 @@ pub(crate) fn wfm_refresh_token(state: State<AppState>) -> Result<(), DiagError>
     state.market.client.refresh()
 }
 
-/// Logs in to warframe.market and starts invisible; with `remember` the
-/// session is saved for the next start. Returns the player and status. The
-/// token never leaves the backend.
+/// Logs in to warframe.market and opens the connection; with `remember` the
+/// session is saved for the next start. Returns the session. The token never
+/// leaves the backend.
 #[tauri::command]
 pub(crate) async fn wfm_login(
     app: tauri::AppHandle,
     email: String,
     password: String,
     remember: bool,
-) -> Result<(String, String), DiagError> {
+) -> Result<crate::runtime::market::presence::SessionView, DiagError> {
     tokio::task::spawn_blocking(move || {
         crate::runtime::market::presence::login(&app, &email, &password, remember)
     })
@@ -201,10 +201,12 @@ pub(crate) async fn wfm_logout(app: tauri::AppHandle) -> Result<(), DiagError> {
         .map_err(internal_error)?
 }
 
-/// Return (username, status) for the current session, or None if not logged in.
+/// The current session, or None when logged out.
 #[tauri::command]
-pub(crate) fn wfm_get_session(state: State<AppState>) -> Option<(String, String)> {
-    state.market.client.identity()
+pub(crate) fn wfm_get_session(
+    state: State<AppState>,
+) -> Option<crate::runtime::market::presence::SessionView> {
+    crate::runtime::market::presence::session(&state)
 }
 
 /// Fetch the authenticated user's active buy + sell orders.
@@ -213,15 +215,30 @@ pub(crate) fn wfm_get_orders(state: State<AppState>) -> Result<serde_json::Value
     state.market.client.my_orders()
 }
 
-/// Sets the status the player chose: "online", "ingame" or "invisible". A
-/// visible status lasts the minutes set for going invisible, after which
-/// warframe.market ends it itself.
+/// Sets the status the player chose: "online", "ingame" or "invisible", for
+/// as long as the player chose to keep a status.
 #[tauri::command]
 pub(crate) async fn wfm_set_status(app: tauri::AppHandle, status: String) -> Result<(), DiagError> {
-    // The WebSocket round-trip is blocking; run it off the async runtime.
+    // Waiting for warframe.market's answer blocks; run it off the async
+    // runtime.
     tokio::task::spawn_blocking(move || crate::runtime::market::presence::set_status(&app, &status))
         .await
         .map_err(internal_error)?
+}
+
+/// Saves how long a status the player chooses lasts, in minutes (30, 60, 120
+/// or 240), or while HexDesk is connected when `minutes` is null, and gives
+/// the current status that duration.
+#[tauri::command]
+pub(crate) async fn wfm_set_keep_status(
+    app: tauri::AppHandle,
+    minutes: Option<u32>,
+) -> Result<(), DiagError> {
+    tokio::task::spawn_blocking(move || {
+        crate::runtime::market::presence::set_keep_status(&app, minutes)
+    })
+    .await
+    .map_err(internal_error)?
 }
 
 /// Get the internal WFM item ID for a URL slug (needed to create orders).

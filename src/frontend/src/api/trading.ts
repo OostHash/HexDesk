@@ -11,6 +11,7 @@ import {
   type SettableStatus,
   type TradeCompleted,
   type Whisper,
+  type WfmSessionData,
   type WfmStatus,
 } from "../domain/trading";
 import type { CommandArgs, CommandName, CommandResult } from "./commands";
@@ -49,18 +50,18 @@ export async function invokeWfm<C extends CommandName>(
 
 // ── Session ─────────────────────────────────────────────────────────────────
 
-export type Session = { user: string; status: WfmStatus } | null;
+export type Session = (Omit<WfmSessionData, "status"> & { status: WfmStatus }) | null;
 
-const toSession = (s: [string, string] | null): Session => (s ? { user: s[0], status: isSettable(s[1]) ? s[1] : "offline" } : null);
+const toSession = (s: WfmSessionData | null): Session => (s ? { ...s, status: isSettable(s.status) ? s.status : "offline" } : null);
 
 export function useSession() {
   return useQuery({ queryKey: marketKeys.session, queryFn: () => invoke("wfm_get_session"), staleTime: 30_000, select: toSession });
 }
 
 /** The backend's session changed (wfm-session). */
-export const applySession = (queryClient: QueryClient, session: [string, string] | null) => queryClient.setQueryData(marketKeys.session, session);
+export const applySession = (queryClient: QueryClient, session: WfmSessionData | null) => queryClient.setQueryData(marketKeys.session, session);
 
-/** Logs in; the backend saves the session when asked and starts invisible. */
+/** Logs in; the backend saves the session when asked and opens its connection. */
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -87,7 +88,18 @@ export function useSetStatus() {
   return useMutation({
     mutationFn: (status: SettableStatus) => invoke("wfm_set_status", { status }),
     onSuccess: (_r, status) => {
-      queryClient.setQueryData<[string, string] | null>(marketKeys.session, (s) => (s ? [s[0], status] : s));
+      queryClient.setQueryData<WfmSessionData | null>(marketKeys.session, (s) => (s ? { ...s, status } : s));
+    },
+  });
+}
+
+/** Saves how long a chosen status lasts; the backend gives the current status that duration. */
+export function useSetKeepStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (minutes: number | null) => invoke("wfm_set_keep_status", { minutes }),
+    onSuccess: (_r, minutes) => {
+      queryClient.setQueryData<WfmSessionData | null>(marketKeys.session, (s) => (s ? { ...s, keepMinutes: minutes } : s));
     },
   });
 }
