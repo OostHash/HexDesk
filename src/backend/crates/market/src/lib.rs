@@ -14,6 +14,8 @@
 //! - [`Session`]: the login state and the auth headers it gives.
 //! - [`sale`]: what a finished sale does to the player's sell orders.
 //! - [`presence`]: how HexDesk sets the player's status.
+//! - [`socket`]: the messages of the WebSocket that stays open, and what is
+//!   accepted from it.
 //! - [`WhisperInbox`]: the trade whispers, which trade answers which and how
 //!   long an answered one stays.
 
@@ -29,6 +31,7 @@ mod prices;
 pub mod sale;
 mod session;
 mod slug;
+pub mod socket;
 mod types;
 pub mod whisper;
 

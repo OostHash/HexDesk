@@ -41,8 +41,9 @@ pub fn rate_limits() -> Vec<RateLimit> {
 }
 
 /// Where warframe.market requests may go and how much they may send. The
-/// item list is the largest answer, a few megabytes; status messages are
-/// small. The HexDeskPricing bulk prices come with them.
+/// item list is the largest answer, a few megabytes; socket messages are
+/// small ([`crate::socket::MAX_MESSAGE_BYTES`]). The HexDeskPricing bulk
+/// prices come with them.
 pub fn source_policies() -> Vec<SourcePolicy> {
     vec![
         SourcePolicy::new("warframe.market", "api.warframe.market", None, 16 * MIB),
@@ -50,7 +51,7 @@ pub fn source_policies() -> Vec<SourcePolicy> {
             "warframe.market socket",
             "ws.warframe.market",
             Some("/socket"),
-            MIB,
+            crate::socket::MAX_MESSAGE_BYTES,
         ),
         crate::bulk::source_policy(),
     ]
