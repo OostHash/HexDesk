@@ -23,6 +23,13 @@ impl ChosenStatus {
     }
 }
 
+impl ChosenStatus {
+    /// Whether the status can be kept for a chosen time: only a visible one.
+    pub fn takes_duration(self) -> bool {
+        self != ChosenStatus::Invisible
+    }
+}
+
 impl Status {
     /// Whether other players see the player: online or in game.
     pub fn is_visible(self) -> bool {
@@ -30,18 +37,19 @@ impl Status {
     }
 }
 
-/// How long a chosen status lasts: the minutes the player chose to keep it,
-/// after which warframe.market ends it itself (invisible while a client of
-/// theirs is connected, else offline), or without a choice while HexDesk is
-/// connected.
-pub fn keep_for(minutes: Option<u32>) -> Keep {
+/// How long a chosen status lasts: the minutes the player chose to keep a
+/// visible status, after which warframe.market ends it itself (invisible
+/// while a client of theirs is connected, else offline), or without a choice
+/// while HexDesk is connected. Invisible always lasts while HexDesk is
+/// connected: warframe.market offers no duration for it.
+pub fn keep_for(status: ChosenStatus, minutes: Option<u32>) -> Keep {
     match minutes {
-        Some(minutes) => Keep::Seconds(
+        Some(minutes) if status.takes_duration() => Keep::Seconds(
             minutes
                 .saturating_mul(60)
                 .clamp(MIN_DURATION_S, MAX_DURATION_S),
         ),
-        None => Keep::WhileConnected,
+        _ => Keep::WhileConnected,
     }
 }
 
@@ -181,14 +189,36 @@ mod tests {
 
     #[test]
     fn a_status_lasts_the_chosen_minutes_within_the_limits() {
-        assert_eq!(keep_for(Some(30)), Keep::Seconds(1_800));
-        assert_eq!(keep_for(Some(0)), Keep::Seconds(MIN_DURATION_S));
-        assert_eq!(keep_for(Some(480)), Keep::Seconds(MAX_DURATION_S));
+        assert_eq!(
+            keep_for(ChosenStatus::Online, Some(30)),
+            Keep::Seconds(1_800)
+        );
+        assert_eq!(
+            keep_for(ChosenStatus::InGame, Some(0)),
+            Keep::Seconds(MIN_DURATION_S)
+        );
+        assert_eq!(
+            keep_for(ChosenStatus::Online, Some(480)),
+            Keep::Seconds(MAX_DURATION_S)
+        );
     }
 
     #[test]
     fn without_a_choice_a_status_lasts_while_connected() {
-        assert_eq!(keep_for(None), Keep::WhileConnected);
+        assert_eq!(keep_for(ChosenStatus::Online, None), Keep::WhileConnected);
+    }
+
+    #[test]
+    fn invisible_lasts_while_connected_whatever_the_choice() {
+        assert!(!ChosenStatus::Invisible.takes_duration());
+        assert_eq!(
+            keep_for(ChosenStatus::Invisible, Some(60)),
+            Keep::WhileConnected
+        );
+        assert_eq!(
+            keep_for(ChosenStatus::Invisible, None),
+            Keep::WhileConnected
+        );
     }
 
     #[test]

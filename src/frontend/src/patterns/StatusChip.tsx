@@ -1,13 +1,15 @@
 import { cva } from "class-variance-authority";
 import type { ComponentProps } from "react";
 import { cn } from "../primitives/cn";
+import { domainTone } from "../primitives/display";
 
-export type StatusState = "online" | "warn" | "offline" | "disabled";
+export type StatusState = "online" | "ingame" | "warn" | "offline" | "disabled";
 
 const chip = cva("inline-flex h-control-sm shrink-0 items-center gap-1.5 rounded-md border bg-surface px-2 text-xs whitespace-nowrap", {
   variants: {
     state: {
       online: "border-success/40",
+      ingame: "border-(--hex-tone)/40",
       warn: "border-warning/40",
       offline: "border-border",
       disabled: "border-border",
@@ -21,6 +23,7 @@ const chip = cva("inline-flex h-control-sm shrink-0 items-center gap-1.5 rounded
 
 const DOT: Record<StatusState, string> = {
   online: "bg-success",
+  ingame: "bg-(--hex-tone)",
   warn: "bg-warning",
   offline: "bg-faint",
   disabled: "bg-faint",
@@ -28,6 +31,8 @@ const DOT: Record<StatusState, string> = {
 
 const DETAIL: Record<StatusState, string> = {
   online: "text-success",
+  // Mixed towards the text colour like a Badge's ink, so the purple keeps WCAG AA contrast in both themes.
+  ingame: "text-[color-mix(in_oklab,var(--hex-tone)_var(--hex-tone-ink),var(--hex-text))]",
   warn: "text-warning",
   offline: "text-muted",
   disabled: "text-muted",
@@ -46,7 +51,8 @@ type Props = Omit<ComponentProps<"button">, "children" | "title"> & {
  * Connection or data status in the header: dot, label, detail. A button when
  * it has an action (onClick or a popover target), plain text otherwise.
  */
-export function StatusChip({ label, detail, state, hint, className, onClick, popoverTarget, ...rest }: Props) {
+export function StatusChip({ label, detail, state, hint, className, onClick, popoverTarget, style, ...rest }: Props) {
+  const toned = state === "ingame" ? { ...domainTone("wfm-ingame"), ...style } : style;
   const content = (
     <>
       <span aria-hidden="true" className={cn("size-1.5 shrink-0 rounded-full", DOT[state])} />
@@ -64,6 +70,7 @@ export function StatusChip({ label, detail, state, hint, className, onClick, pop
         onClick={onClick}
         popoverTarget={popoverTarget}
         className={cn(chip({ state, interactive: true }), className)}
+        style={toned}
         {...rest}
       >
         {content}
@@ -71,7 +78,7 @@ export function StatusChip({ label, detail, state, hint, className, onClick, pop
     );
   }
   return (
-    <span title={hint} className={cn(chip({ state, interactive: false }), className)} style={rest.style}>
+    <span title={hint} className={cn(chip({ state, interactive: false }), className)} style={toned}>
       {content}
     </span>
   );

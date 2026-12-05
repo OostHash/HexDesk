@@ -1,7 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { LogIn, LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import { refreshBulkPrices } from "../../api/inventory";
-import { useSession } from "../../api/trading";
+import { useLogout, useSession } from "../../api/trading";
+import { openScreen } from "../../state/navigation";
 import { Button } from "../../primitives/actions";
 import { Alert } from "../../primitives/display";
 import { SettingRow, SettingsGroup, SwitchRow, useSettingsFile } from "./parts";
@@ -46,12 +48,41 @@ function BulkPricesRefresh() {
   );
 }
 
+function Account() {
+  const { data: session } = useSession();
+  const logout = useLogout();
+  return (
+    <SettingsGroup title="Account">
+      {session ? (
+        <SettingRow label="warframe.market" description={`Logged in as ${session.user}.`}>
+          <Button leadingIcon={LogOut} onClick={logout}>
+            Log out
+          </Button>
+        </SettingRow>
+      ) : (
+        <SettingRow label="warframe.market" description="Not logged in. Log in on Market → Trading.">
+          <Button
+            leadingIcon={LogIn}
+            onClick={() => {
+              openScreen("market");
+            }}
+          >
+            Log in on Trading
+          </Button>
+        </SettingRow>
+      )}
+    </SettingsGroup>
+  );
+}
+
 export function MarketTab() {
   const { settings, set } = useSettingsFile();
   const { data: session } = useSession();
   const loggedIn = session != null;
   return (
     <>
+      <Account />
+
       <SettingsGroup title="Prices">
         <SettingRow label="Bulk prices" description="Download the daily price data again now. Use this when prices look stale or are missing.">
           <BulkPricesRefresh />

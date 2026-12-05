@@ -33,18 +33,9 @@ export const KEEP_STATUS_CHOICES: ReadonlyArray<{ minutes: number | null; label:
   { minutes: 240, label: "4 hours" },
 ];
 
-/** What the badge next to the status says, or null when there is nothing to say. */
-export function connectionBadge(connection: WfmConnection, status: WfmStatus): { tone: "warning" | "neutral"; label: string } | null {
-  switch (connection) {
-    case "reconnecting":
-      return { tone: "warning", label: "Reconnecting…" };
-    case "connecting":
-      return { tone: "neutral", label: "Connecting…" };
-    case "closed":
-      return { tone: "warning", label: "Not connected" };
-    case "connected":
-      return status === "offline" ? { tone: "neutral", label: "Offline" } : null;
-  }
+/** When a status ends, as the local time of day, or null while it lasts as long as a client is connected. */
+export function statusUntil(untilMs: number | null): string | null {
+  return untilMs == null ? null : new Date(untilMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
 export type WfmManagedOrder = {

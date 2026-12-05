@@ -87,11 +87,64 @@ it("opens Market from the WFM chip when logged out", async () => {
   expect(ctx.onOpenScreen).toHaveBeenCalledWith("market");
 });
 
-it("shows WFM online without an action", async () => {
-  const ctx = setup({ session: mockSession("online", { user: "tenno" }) });
+const statusPanel = () => page.getByRole("dialog", { name: "warframe.market status" });
+
+it("shows the reported status and changes it from the header", async () => {
+  const ctx = setup({ session: mockSession("ingame", { user: "tenno" }) });
   await mount(ctx);
-  await expect.element(page.getByText("Online")).toBeVisible();
-  expect(page.getByRole("button", { name: /WFM/ }).query()).toBeNull();
+  await page.getByRole("button", { name: /^WFM ?: In game$/ }).click();
+  const panel = statusPanel();
+  await expect.element(panel.getByRole("radio", { name: "In game" })).toBeChecked();
+  await expect.element(panel.getByText("tenno")).toBeVisible();
+  await panel.getByText("Online", { exact: true }).click();
+  await expect.element(panel.getByRole("radio", { name: "Online" })).toBeChecked();
+  expect(ctx.calls).toContain("wfm_set_status");
+});
+
+it("keeps a visible status for the chosen time", async () => {
+  const ctx = setup({ session: mockSession("online") });
+  await mount(ctx);
+  await page.getByRole("button", { name: /^WFM ?: Online$/ }).click();
+  const keep = statusPanel().getByRole("combobox", { name: "Keep status for" });
+  await expect.element(keep).toHaveValue("connected");
+  await keep.selectOptions("1 hour");
+  await expect.element(keep).toHaveValue("60");
+  expect(ctx.calls).toContain("wfm_set_keep_status");
+});
+
+it("keeps Invisible while connected without a choice", async () => {
+  const ctx = setup({ session: mockSession("invisible") });
+  await mount(ctx);
+  await page.getByRole("button", { name: /^WFM ?: Invisible$/ }).click();
+  await expect.element(statusPanel().getByRole("combobox", { name: "Keep status for" })).toBeDisabled();
+  await expect.element(statusPanel().getByText("Invisible lasts while HexDesk is connected.")).toBeVisible();
+});
+
+it("says why the status cannot be set while reconnecting", async () => {
+  const ctx = setup({ session: mockSession("online", { connection: "reconnecting" }) });
+  await mount(ctx);
+  await page.getByRole("button", { name: /^WFM ?: Reconnecting…$/ }).click();
+  await expect.element(statusPanel().getByText("Reconnecting to warframe.market…")).toBeVisible();
+  await expect.element(statusPanel().getByRole("radio", { name: "Online" })).toBeDisabled();
+});
+
+it("offers a new login when the connection closed", async () => {
+  const ctx = setup({ session: mockSession("invisible", { connection: "closed" }) });
+  await mount(ctx);
+  await page.getByRole("button", { name: /^WFM ?: Not connected$/ }).click();
+  await statusPanel().getByRole("button", { name: "Log in again" }).click();
+  expect(ctx.calls).toContain("wfm_logout");
+  expect(ctx.onOpenScreen).toHaveBeenCalledWith("market");
+  await expect.element(page.getByRole("button", { name: /^WFM ?: Not logged in$/ })).toBeVisible();
+});
+
+it("logs out from the header", async () => {
+  const ctx = setup({ session: mockSession("online") });
+  await mount(ctx);
+  await page.getByRole("button", { name: /^WFM ?: Online$/ }).click();
+  await statusPanel().getByRole("button", { name: "Log out" }).click();
+  expect(ctx.calls).toContain("wfm_logout");
+  await expect.element(page.getByRole("button", { name: /^WFM ?: Not logged in$/ })).toBeVisible();
 });
 
 it("lists the data caches and refreshes them all", async () => {

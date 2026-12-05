@@ -219,8 +219,8 @@ fn disconnect(app: &AppHandle) {
 }
 
 /// Sets the status the player chose, on the open connection, and waits for
-/// warframe.market's answer. It lasts as long as the player chose to keep a
-/// status.
+/// warframe.market's answer. A visible status lasts as long as the player
+/// chose to keep a status; Invisible lasts while HexDesk is connected.
 pub(crate) fn set_status(app: &AppHandle, status: &str) -> Result<(), DiagError> {
     let chosen = ChosenStatus::parse(status)
         .ok_or_else(|| failure(Kind::Invalid, "Status must be online, ingame or invisible"))?;
@@ -236,8 +236,8 @@ pub(crate) fn set_status(app: &AppHandle, status: &str) -> Result<(), DiagError>
 
 /// Saves how long a status the player chooses lasts: one of
 /// [`KEEP_STATUS_MINUTES`], or `None` for while HexDesk is connected. The
-/// current status gets the new duration when warframe.market has reported one
-/// the player can choose.
+/// current status gets the new duration when warframe.market has reported a
+/// visible one; Invisible keeps lasting while HexDesk is connected.
 pub(crate) fn set_keep_status(app: &AppHandle, minutes: Option<u32>) -> Result<(), DiagError> {
     if minutes.is_some_and(|m| !KEEP_STATUS_MINUTES.contains(&m)) {
         return Err(failure(
@@ -262,7 +262,9 @@ pub(crate) fn set_keep_status(app: &AppHandle, minutes: Option<u32>) -> Result<(
     let _ = app.emit(events::SETTINGS_UPDATED, ());
     info!(minutes = ?minutes, "warframe.market keep status for changed");
     let current = state.market.presence.link().status.status();
-    let chosen = current.and_then(|report| ChosenStatus::parse(report.status.as_str()));
+    let chosen = current
+        .and_then(|report| ChosenStatus::parse(report.status.as_str()))
+        .filter(|chosen| chosen.takes_duration());
     let result = match chosen {
         Some(chosen) => send_status(app, chosen, minutes, ANSWER_TIMEOUT).map(drop),
         None => Ok(()),
@@ -293,7 +295,7 @@ fn send_status(
         link.pending.insert(id.clone(), reply);
         (id, answer)
     };
-    let keep = keep_for(keep_minutes);
+    let keep = keep_for(chosen, keep_minutes);
     let sent = match presence.live().as_ref() {
         Some(live) => live.send(socket::set_status(&id, chosen, keep)),
         None => Err(hexdesk_net::NetError::Transport {

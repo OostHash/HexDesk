@@ -215,8 +215,9 @@ pub(crate) fn wfm_get_orders(state: State<AppState>) -> Result<serde_json::Value
     state.market.client.my_orders()
 }
 
-/// Sets the status the player chose: "online", "ingame" or "invisible", for
-/// as long as the player chose to keep a status.
+/// Sets the status the player chose: "online", "ingame" or "invisible". A
+/// visible status lasts as long as the player chose to keep a status;
+/// Invisible lasts while HexDesk is connected.
 #[tauri::command]
 pub(crate) async fn wfm_set_status(app: tauri::AppHandle, status: String) -> Result<(), DiagError> {
     // Waiting for warframe.market's answer blocks; run it off the async

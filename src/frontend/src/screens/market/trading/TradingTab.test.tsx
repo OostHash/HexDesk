@@ -64,24 +64,39 @@ describe("Trading", () => {
     await expect.element(screen.getByText("Invalid email or password")).toBeVisible();
     await userEvent.fill(screen.getByLabelText("Password"), "test-password");
     await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-    await expect.element(screen.getByText("Tenno", { exact: true })).toBeVisible();
     await expect.element(screen.getByRole("radio", { name: "Invisible" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Log out" }).query()).toBeNull();
   });
 
-  it("keeps a status for the chosen time", async () => {
+  it("keeps a visible status for the chosen time", async () => {
     const screen = await renderScreen();
+    await userEvent.click(screen.getByText("Online", { exact: true }));
+    await expect.element(screen.getByRole("radio", { name: "Online" })).toBeChecked();
     const keep = screen.getByRole("combobox", { name: "Keep status for" });
     await expect.element(keep).toHaveValue("connected");
     await keep.selectOptions("1 hour");
     await expect.element(keep).toHaveValue("60");
-    await userEvent.click(screen.getByText("Online", { exact: true }));
-    await expect.element(screen.getByRole("radio", { name: "Online" })).toBeChecked();
   });
 
-  it("shows the connection while reconnecting and sets no status meanwhile", async () => {
+  it("keeps Invisible while connected without a choice", async () => {
+    const screen = await renderScreen();
+    await expect.element(screen.getByRole("radio", { name: "Invisible" })).toBeChecked();
+    await expect.element(screen.getByRole("combobox", { name: "Keep status for" })).toBeDisabled();
+  });
+
+  it("says why no status can be set while reconnecting", async () => {
     const screen = await renderScreen({ session: { connection: "reconnecting" } });
-    await expect.element(screen.getByText("Reconnecting…")).toBeVisible();
+    await expect
+      .element(screen.getByRole("status").filter({ hasText: "Reconnecting…" }))
+      .toHaveAttribute("title", "Reconnecting to warframe.market…");
     await expect.element(screen.getByRole("radio", { name: "Online" })).toBeDisabled();
+  });
+
+  it("offers a new login when the connection closed", async () => {
+    const screen = await renderScreen({ session: { connection: "closed" } });
+    await expect.element(screen.getByText(/connection to warframe.market closed/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Log in again" }));
+    await expect.element(screen.getByRole("textbox", { name: "Email" })).toBeVisible();
   });
 
   it("lists my orders without rivens and searches them", async () => {

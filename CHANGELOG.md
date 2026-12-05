@@ -83,12 +83,21 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - HexDesk stays connected to warframe.market while you are logged in, so
   a status you choose lasts while HexDesk runs and ends when it closes, and
   a status changed on the site or in the app shows in HexDesk within
-  seconds. Trading has a "Keep status for" choice next to the status, as on
-  the site: while connected, 30 minutes, 1 hour, 2 hours or 4 hours, after
-  which warframe.market ends the status itself even when HexDesk is closed.
-  It replaces "Go invisible after a while" in Settings; the minutes you had
-  set become the nearest choice. When a status has an end, Trading shows
-  until when.
+  seconds. A "Keep status for" choice works as on the site: while
+  connected, 30 minutes, 1 hour, 2 hours or 4 hours, after which
+  warframe.market ends the status itself even when HexDesk is closed.
+  Invisible always lasts while HexDesk is connected. It replaces "Go
+  invisible after a while" in Settings; the minutes you had set become the
+  nearest choice. When a status has an end, HexDesk shows until when.
+- The WFM chip in the header shows your warframe.market status in the
+  site's colours, In game purple and Online green, or that HexDesk is
+  connecting. Click it on any screen to change your status, choose how
+  long it lasts or log out, as you can on Trading.
+- The status controls on Trading are more compact. When Trading cannot set
+  your status, it says why: still connecting, reconnecting, or the
+  connection closed, with a button to log in again.
+- Log out of warframe.market from the WFM chip or the new Account section
+  in Settings → Market instead of on Trading.
 
 ### Fixed
 
