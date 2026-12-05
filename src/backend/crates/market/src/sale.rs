@@ -1,79 +1,9 @@
 //! What a finished in-game sale does to the player's warframe.market sell
 //! orders, and how to undo it.
 
-use std::collections::HashMap;
-
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
-/// One of the player's own orders, as warframe.market lists it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MyOrder {
-    pub id: String,
-    /// warframe.market's item id; empty when the answer had none.
-    pub item_id: String,
-    pub rank: Option<u32>,
-    pub sell: bool,
-    pub platinum: u32,
-    pub quantity: u32,
-    pub visible: bool,
-    /// The item's name as the player would know it.
-    pub name: String,
-}
-
-/// The player's orders from the `data` of a warframe.market orders answer.
-/// `names` gives the name of an item by warframe.market id, for orders that
-/// carry no name of their own. Entries without an id are left out.
-pub fn my_orders(data: &Value, names: &HashMap<String, String>) -> Vec<MyOrder> {
-    let Some(list) = data.as_array() else {
-        return Vec::new();
-    };
-    list.iter()
-        .filter_map(|o| {
-            let id = o["id"].as_str()?.to_string();
-            let number = |key: &str| o[key].as_u64().and_then(|n| u32::try_from(n).ok());
-            Some(MyOrder {
-                item_id: o["itemId"].as_str().unwrap_or_default().to_string(),
-                rank: number("rank"),
-                sell: o["type"].as_str() == Some("sell"),
-                platinum: number("platinum").unwrap_or(0),
-                quantity: number("quantity").unwrap_or(0),
-                visible: o["visible"].as_bool().unwrap_or(true),
-                name: order_name(o, names),
-                id,
-            })
-        })
-        .collect()
-}
-
-/// "lex_prime_set" → "Lex Prime Set".
-fn title_case(slug: &str) -> String {
-    slug.split('_')
-        .filter(|w| !w.is_empty())
-        .map(|w| {
-            let mut chars = w.chars();
-            chars
-                .next()
-                .map(|c| c.to_uppercase().chain(chars).collect::<String>())
-                .unwrap_or_default()
-        })
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-/// The name from whichever field the answer filled, else the item's name
-/// by id, else "—".
-fn order_name(o: &Value, names: &HashMap<String, String>) -> String {
-    let item = &o["item"];
-    let text = |v: &Value| v.as_str().filter(|s| !s.is_empty()).map(str::to_string);
-    text(&item["i18n"]["en"]["name"])
-        .or_else(|| text(&item["en"]["item_name"]))
-        .or_else(|| text(&item["urlName"]))
-        .or_else(|| text(&item["url_name"]))
-        .or_else(|| text(&item["slug"]).map(|s| title_case(&s)))
-        .or_else(|| o["itemId"].as_str().and_then(|id| names.get(id)).cloned())
-        .unwrap_or_else(|| "—".to_string())
-}
+pub use crate::orders::MyOrder;
 
 /// A sell order a finished sale touches.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -226,43 +156,22 @@ pub fn revert_change(revert: &RevertInfo) -> OrderChange {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
-
     use super::*;
+    use crate::orders::Side;
 
     fn order(id: &str, name: &str, quantity: u32) -> MyOrder {
         MyOrder {
             id: id.into(),
             item_id: format!("item-{id}"),
-            rank: None,
-            sell: true,
+            side: Side::Sell,
             platinum: 20,
             quantity,
+            rank: None,
             visible: true,
             name: name.into(),
+            slug: None,
+            riven: false,
         }
-    }
-
-    #[test]
-    fn orders_take_their_name_from_any_field() {
-        let names = HashMap::from([("i3".to_string(), "Serration".to_string())]);
-        let data = json!([
-            {"id": "a", "itemId": "i1", "type": "sell", "platinum": 10, "quantity": 2, "visible": true,
-             "item": {"i18n": {"en": {"name": "Lex Prime Set"}}}},
-            {"id": "b", "itemId": "i2", "type": "buy", "platinum": 5, "quantity": 1, "visible": false, "rank": 3,
-             "item": {"slug": "ash_prime_systems"}},
-            {"id": "c", "itemId": "i3", "type": "sell", "platinum": 7, "quantity": 1},
-            {"id": "d", "type": "sell"},
-            {"itemId": "no-id"}
-        ]);
-        let orders = my_orders(&data, &names);
-        let names: Vec<_> = orders.iter().map(|o| o.name.as_str()).collect();
-        assert_eq!(
-            names,
-            vec!["Lex Prime Set", "Ash Prime Systems", "Serration", "—"]
-        );
-        assert!(!orders[1].sell);
-        assert_eq!((orders[1].rank, orders[1].visible), (Some(3), false));
     }
 
     #[test]

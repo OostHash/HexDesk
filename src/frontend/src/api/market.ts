@@ -15,8 +15,7 @@ export const marketKeys = {
   session: ["market", "session"] as const,
   item: (slug: string) => ["market", "item", slug] as const,
   info: (slug: string) => ["market", "item", slug, "info"] as const,
-  stats: (slug: string) => ["market", "item", slug, "stats"] as const,
-  orders: (slug: string, rank: number | null) => ["market", "item", slug, "orders", rank] as const,
+  market: (slug: string, rank: number | null) => ["market", "item", slug, "market", rank] as const,
 };
 
 /** The full catalogue as a list (same cache entry as Relics and Inventory). */
@@ -175,22 +174,13 @@ export function useItemInfo(slug: string) {
   return useQuery({ queryKey: marketKeys.info(slug), queryFn: () => invoke("wfm_get_item_info", { urlName: slug }), staleTime: Infinity });
 }
 
-export function useItemStats(slug: string) {
+/** An item's order book, history and form prices; `rank` only for mods and arcanes. */
+export function useItemMarket(slug: string, rank: number | null, enabled = true) {
   return useQuery({
-    queryKey: marketKeys.stats(slug),
-    queryFn: async () => {
-      const stats = await invoke("wfm_get_item_statistics", { urlName: slug });
-      return Array.isArray(stats) ? stats : [];
-    },
-    staleTime: 5 * 60_000,
-  });
-}
-
-/** Orders of one item; `rank` only for mods and arcanes. */
-export function useItemOrders(slug: string, rank: number | null, enabled = true) {
-  return useQuery({
-    queryKey: marketKeys.orders(slug, rank),
-    queryFn: () => invoke("wfm_get_item_orders", { urlName: slug, modRank: rank }),
+    queryKey: marketKeys.market(slug, rank),
+    queryFn: () => invoke("wfm_get_item_market", { urlName: slug, modRank: rank }),
+    // Another rank of the same item keeps the previous answer as a placeholder, for its history.
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === slug ? previous : undefined),
     staleTime: 30_000,
     enabled,
   });

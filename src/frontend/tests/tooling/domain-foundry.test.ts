@@ -50,6 +50,8 @@ const usable = (o: Own, id: string) => (o.subsumed.has(id) ? 0 : (o.quantities[i
 
 /** A craftable item with no ownership, as get_craftable_items gives one. */
 const craftable = (o: Partial<FoundryItem> & Pick<FoundryItem, "unique_name" | "name" | "category">): FoundryItem => ({
+  plat: null,
+  ducats_per_plat: null,
   owned: 0,
   mastery: 0,
   subsumed: false,

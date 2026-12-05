@@ -99,8 +99,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Log out of warframe.market from the WFM chip or the new Account section
   in Settings → Market instead of on Trading.
 
+- Trading names your warframe.market orders, and puts riven orders with the
+  riven auctions, by the item itself instead of by whether its name
+  contains "riven". An order for an item HexDesk does not know shows as
+  "Unknown item" and cannot be edited from HexDesk, and an order
+  warframe.market sends incomplete or with impossible values is left out,
+  with the reason in the log.
+- The Market tab of the item window gets its order book, price history,
+  48-hour median and the price a new order starts at from HexDesk itself.
+  Orders and history points warframe.market sends incomplete or with
+  impossible values, or with a player name that is not safe to whisper, are
+  left out, and the chart stays while you switch the rank of a mod.
+
 ### Fixed
 
+- The Rank column of a mod's sellers and buyers in the item window shows
+  each order's rank instead of always "—".
 - Trading no longer says "Offline — reconnecting" when nothing reconnects.
   It says "Reconnecting…" only while HexDesk is restoring its connection to
   warframe.market, and the status buttons wait until the connection is

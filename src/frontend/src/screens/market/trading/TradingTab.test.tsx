@@ -5,8 +5,8 @@ import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../theme/index.css";
 import { applyListingChanges, applyWhispers, handleTradeCompleted, whisperArrived } from "../../../api/trading";
-import { patchMockSession, resetMockTrading, setMockWhispers } from "../../../dev/fixtures/trading";
-import type { WfmSessionData, Whisper } from "../../../domain/trading";
+import { addMockOrder, patchMockSession, resetMockTrading, setMockWhispers } from "../../../dev/fixtures/trading";
+import type { WfmManagedOrder, WfmSessionData, Whisper } from "../../../domain/trading";
 import { installMocks } from "../../../dev/installMocks";
 import { ToastRegion } from "../../../primitives/overlay";
 import { closeItemWindow } from "../../../state/itemWindow";
@@ -15,10 +15,15 @@ import { MarketScreen } from "../MarketScreen";
 
 let client: QueryClient;
 
-async function renderScreen({ loggedIn = true, session = {} }: { loggedIn?: boolean; session?: Partial<WfmSessionData> } = {}) {
+async function renderScreen({
+  loggedIn = true,
+  session = {},
+  orders = [],
+}: { loggedIn?: boolean; session?: Partial<WfmSessionData>; orders?: WfmManagedOrder[] } = {}) {
   installMocks();
   resetMockTrading(loggedIn);
   patchMockSession(session);
+  orders.forEach(addMockOrder);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -108,6 +113,25 @@ describe("Trading", () => {
     await userEvent.fill(screen.getByRole("searchbox", { name: "Search listings" }), "serr");
     await expect.element(listings().getByText(/^Serration/)).toBeVisible();
     await expect.element(listings().getByText("Nova Prime Set")).not.toBeInTheDocument();
+  });
+
+  it("lists an order for an item the backend does not know, but cannot edit it", async () => {
+    const unknown: WfmManagedOrder = {
+      id: "o9",
+      itemId: "gone_item",
+      type: "sell",
+      platinum: 5,
+      quantity: 1,
+      rank: null,
+      visible: true,
+      name: "Unknown item",
+      slug: null,
+      riven: false,
+    };
+    const screen = await renderScreen({ orders: [unknown] });
+    await expect.element(listings().getByText("Unknown item")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Edit Unknown item" })).toBeDisabled();
+    await expect.element(screen.getByRole("button", { name: "Delete Unknown item" })).toBeEnabled();
   });
 
   it("saves and applies a Listings preset", async () => {

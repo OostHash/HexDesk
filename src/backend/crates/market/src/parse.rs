@@ -1,12 +1,9 @@
 //! Reading warframe.market answers.
 
-use serde_json::{json, Value};
+use serde_json::Value;
 
 use crate::slug::sanitize_display_name;
 use crate::types::WfmItem;
-
-/// How many orders of each side [`orders_best_first`] keeps.
-const ORDERS_SHOWN: usize = 15;
 
 /// The items of a `/v2/items` answer; `None` when it has no data array.
 pub fn items(json: &Value) -> Option<Vec<WfmItem>> {
@@ -55,11 +52,6 @@ pub fn price(json: &Value) -> Option<u32> {
     p.or_else(|| d90.and_then(|arr| trimmed_median(arr)))
 }
 
-/// The 90 daily buckets of a statistics answer, for the price chart.
-pub fn ninety_days(json: &Value) -> Value {
-    json["payload"]["statistics_closed"]["90days"].clone()
-}
-
 /// The last day's median price and the average daily volume of the last
 /// seven days in a statistics answer; `None` when nothing traded.
 pub fn week(json: &Value) -> Option<(u32, f64)> {
@@ -103,52 +95,6 @@ fn trimmed_median(arr: &[Value]) -> Option<u32> {
         slice[mid]
     };
     Some(median.round() as u32)
-}
-
-/// The orders of an item-orders answer as `{ "sell": [...], "buy": [...] }`,
-/// at most 15 a side. In-game sellers come before online ones before
-/// offline ones, then the cheapest sell and the richest buy. With `mod_rank`
-/// only orders for that rank are kept.
-pub fn orders_best_first(json: &Value, mod_rank: Option<u32>) -> Value {
-    fn status_rank(o: &Value) -> u8 {
-        match o["user"]["status"].as_str().unwrap_or("offline") {
-            "ingame" => 0,
-            "online" => 1,
-            _ => 2,
-        }
-    }
-    let orders: Vec<&Value> = json["data"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|o| mod_rank.is_none_or(|rank| o["rank"].as_u64() == Some(u64::from(rank))))
-        .collect();
-    let mut sell: Vec<&Value> = orders
-        .iter()
-        .filter(|o| o["type"] == "sell")
-        .copied()
-        .collect();
-    sell.sort_by(|a, b| {
-        status_rank(a).cmp(&status_rank(b)).then_with(|| {
-            let p = |o: &Value| o["platinum"].as_i64().unwrap_or(999_999);
-            p(a).cmp(&p(b))
-        })
-    });
-    let mut buy: Vec<&Value> = orders
-        .iter()
-        .filter(|o| o["type"] == "buy")
-        .copied()
-        .collect();
-    buy.sort_by(|a, b| {
-        status_rank(a).cmp(&status_rank(b)).then_with(|| {
-            let p = |o: &Value| o["platinum"].as_i64().unwrap_or(0);
-            p(b).cmp(&p(a))
-        })
-    });
-    json!({
-        "sell": sell.into_iter().take(ORDERS_SHOWN).collect::<Vec<_>>(),
-        "buy": buy.into_iter().take(ORDERS_SHOWN).collect::<Vec<_>>(),
-    })
 }
 
 /// The in-game name and status in a `/v2/me` answer.
@@ -215,6 +161,8 @@ pub fn open_auction(json: &Value) -> Option<Value> {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
 
     #[test]
@@ -242,33 +190,6 @@ mod tests {
         assert_eq!(price(&busy), Some(12));
         assert_eq!(price(&quiet), Some(30));
         assert_eq!(week(&busy), Some((30, 5.0 / 7.0)));
-    }
-
-    #[test]
-    fn orders_come_in_game_first_cheapest_sell_and_richest_buy() {
-        let order = |kind: &str, plat: i64, status: &str, rank: u64| json!({ "type": kind, "platinum": plat, "rank": rank, "user": { "status": status } });
-        let answer = json!({ "data": [
-            order("sell", 10, "offline", 0),
-            order("sell", 20, "ingame", 0),
-            order("sell", 15, "ingame", 0),
-            order("buy", 5, "online", 0),
-            order("buy", 8, "online", 0),
-            order("buy", 9, "online", 10),
-        ]});
-        let sorted = orders_best_first(&answer, None);
-        let plat = |side: &str| -> Vec<i64> {
-            sorted[side]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|o| o["platinum"].as_i64().unwrap())
-                .collect()
-        };
-        assert_eq!(plat("sell"), vec![15, 20, 10]);
-        assert_eq!(plat("buy"), vec![9, 8, 5]);
-        let rank_ten = orders_best_first(&answer, Some(10));
-        assert_eq!(rank_ten["buy"].as_array().unwrap().len(), 1);
-        assert!(rank_ten["sell"].as_array().unwrap().is_empty());
     }
 
     #[test]

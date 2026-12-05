@@ -132,17 +132,25 @@ pub(crate) fn get_item_view(unique_name: String, state: State<'_, AppState>) -> 
     hexdesk_data::item_view(&state.catalogue.current(), &holdings(&state), &unique_name)
 }
 
-/// Every item with what the player owns of it and its market slug.
+/// Every item with what the player owns of it, its market slug and its
+/// current price.
 #[tauri::command]
 pub(crate) fn get_item_summaries(state: State<'_, AppState>) -> Vec<ItemSummary> {
-    all_summaries(&state)
+    priced(&state, all_summaries(&state))
 }
 
 /// The Items tab's list: the summaries with only the first of a display name
-/// the player owns none of.
+/// the player owns none of, with their current price.
 #[tauri::command]
 pub(crate) fn get_listed_items(state: State<'_, AppState>) -> Vec<ItemSummary> {
-    hexdesk_data::listed(all_summaries(&state))
+    priced(&state, hexdesk_data::listed(all_summaries(&state)))
+}
+
+/// The summaries with their current price and ducats per platinum.
+fn priced(state: &AppState, mut summaries: Vec<ItemSummary>) -> Vec<ItemSummary> {
+    let prices = state.market.item_prices(&state.catalogue.current());
+    hexdesk_data::with_prices(&mut summaries, &prices);
+    summaries
 }
 
 /// Owned and total listed items per category, and the ranks owned mods have.

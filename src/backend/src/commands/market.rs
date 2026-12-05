@@ -91,13 +91,6 @@ pub(crate) fn wfm_get_cached_prices(state: State<'_, AppState>) -> HashMap<Strin
         .current(crate::app::clock::now_unix())
 }
 
-/// The current price of every catalogue item warframe.market lists, by unique
-/// name. Items without a current price are left out.
-#[tauri::command]
-pub(crate) fn get_item_prices(state: State<'_, AppState>) -> HashMap<String, u32> {
-    state.market.item_prices(&state.catalogue.current())
-}
-
 /// Fetches the bulk prices again, whether or not they changed.
 #[tauri::command]
 pub(crate) async fn refresh_bulk_prices(app: tauri::AppHandle) -> Result<(), String> {
@@ -173,24 +166,16 @@ pub(crate) async fn wfm_login(
     .map_err(internal_error)?
 }
 
-/// Fetch current in-game buy and sell orders for an item, sorted by price.
-/// When `mod_rank` is provided the results are filtered to that specific rank only.
+/// An item's market for the item window: the order book (only `mod_rank`
+/// when set), price history, 48-hour median and the prices the order form
+/// starts at.
 #[tauri::command]
-pub(crate) fn wfm_get_item_orders(
+pub(crate) fn wfm_get_item_market(
     state: State<AppState>,
     url_name: String,
     mod_rank: Option<u32>,
-) -> Result<serde_json::Value, DiagError> {
-    state.market.client.item_orders(&url_name, mod_rank)
-}
-
-/// Fetch 90-day price statistics for an item (daily medians for the chart).
-#[tauri::command]
-pub(crate) fn wfm_get_item_statistics(
-    state: State<AppState>,
-    url_name: String,
-) -> Result<serde_json::Value, DiagError> {
-    state.market.client.item_statistics(&url_name)
+) -> Result<hexdesk_market::book::ItemMarket, DiagError> {
+    state.market.client.item_market(&url_name, mod_rank)
 }
 
 /// Logs out of warframe.market and forgets the saved session.
@@ -209,10 +194,13 @@ pub(crate) fn wfm_get_session(
     crate::runtime::market::presence::session(&state)
 }
 
-/// Fetch the authenticated user's active buy + sell orders.
+/// The player's own buy and sell orders, typed and named, with whether each
+/// is a riven order.
 #[tauri::command]
-pub(crate) fn wfm_get_orders(state: State<AppState>) -> Result<serde_json::Value, DiagError> {
-    state.market.client.my_orders()
+pub(crate) fn wfm_get_orders(
+    state: State<AppState>,
+) -> Result<Vec<hexdesk_market::orders::MyOrder>, DiagError> {
+    state.market.client.my_orders(&state.market.index())
 }
 
 /// Sets the status the player chose: "online", "ingame" or "invisible". A

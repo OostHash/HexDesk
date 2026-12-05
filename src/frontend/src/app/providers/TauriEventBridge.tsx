@@ -4,6 +4,7 @@ import { applyGameState, setCacheStatuses, setPlayerName } from "../../api/app";
 import { isTauri } from "../../api/env";
 import { onEvent, type EventName } from "../../api/events";
 import { applyInventoryUpdate, quantitiesKeys, recentKeys } from "../../api/inventory";
+import { itemKeys } from "../../api/items";
 import { applyPriceUpdate, marketKeys, settlePrices } from "../../api/market";
 import { relicKeys } from "../../api/relics";
 import { setOcrModelProgress } from "../../api/settings";
@@ -21,7 +22,8 @@ export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>
     ["rivens", "weapons"],
     ["rivens", "analysis"],
   ],
-  "bulk-prices-updated": [["prices"], marketKeys.prices],
+  // The item lists carry each item's price.
+  "bulk-prices-updated": [["prices"], marketKeys.prices, itemKeys.listed, itemKeys.summaries],
   "trades-updated": [["trades"]],
   "settings-updated": [["settings"], marketKeys.setValues, recentKeys.all, ["worldstate", "watched"]],
   "riven-roll-saved": [["rivens", "saved"]],

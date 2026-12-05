@@ -13,10 +13,12 @@ mod http;
 mod orders;
 mod prices;
 
-use std::sync::Mutex;
+use std::collections::HashMap;
+use std::sync::{Mutex, MutexGuard};
 use std::time::Instant;
 
 use hexdesk_diag::DiagError;
+use hexdesk_market::book::StatPoint;
 use hexdesk_market::{api, parse, SavedTokens};
 use hexdesk_net::Request;
 
@@ -40,6 +42,8 @@ pub struct Wfm {
     top_cache: Mutex<Option<(Instant, Vec<WfmTopItem>)>>,
     /// Prime-set (name, slug) pairs, fetched once per session.
     prime_sets_cache: Mutex<Option<Vec<(String, String)>>>,
+    /// Price histories by slug, with when they were fetched.
+    history_cache: Mutex<HashMap<String, (Instant, Vec<StatPoint>)>>,
 }
 
 impl Default for Wfm {
@@ -48,6 +52,7 @@ impl Default for Wfm {
             session: Mutex::new(None),
             top_cache: Mutex::new(None),
             prime_sets_cache: Mutex::new(None),
+            history_cache: Mutex::new(HashMap::new()),
         }
     }
 }
@@ -55,6 +60,10 @@ impl Default for Wfm {
 impl Wfm {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    fn history_cache(&self) -> MutexGuard<'_, HashMap<String, (Instant, Vec<StatPoint>)>> {
+        self.history_cache.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Sends a request that acts for the user or reads an API resource, and

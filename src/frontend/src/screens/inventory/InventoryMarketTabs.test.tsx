@@ -193,6 +193,19 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await expect.element(form).not.toBeInTheDocument();
   });
 
+  it("starts a new order at the price the backend gives", async () => {
+    await renderScreen();
+    await userEvent.click(setCard("Nova Prime").getByRole("button", { name: "Nova Prime", exact: true }));
+    const dialog = page.getByRole("dialog", { name: /Nova Prime Set/ });
+    await userEvent.click(dialog.getByRole("tab", { name: "Market" }));
+    await expect.element(dialog.getByText(/^48h median \d+p$/)).toBeVisible();
+    const sell = dialog.getByRole("button", { name: /^Sell at \d+p$/ });
+    await expect.element(sell).toBeVisible();
+    const price = Number(/(\d+)p$/.exec(sell.element().textContent)?.[1]);
+    await userEvent.click(sell);
+    await expect.element(page.getByRole("form", { name: "New order" }).getByRole("spinbutton", { name: "Price (platinum)" })).toHaveValue(price);
+  });
+
   it("shows mods with copies per rank and opens the market from the price", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));

@@ -6,7 +6,7 @@ import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
 import type { ChangeEntry, InventoryCounts, ItemSummary, ModGroupCounts, RecentChange } from "../domain/inventory";
 import type { CardMeta, ItemView } from "../domain/items";
-import type { MarketEntry, PrimeSet, SetCounts, SetValue, WfmItemInfo, WfmItemOrders, WfmStatPoint } from "../domain/market";
+import type { ItemMarket, MarketEntry, PrimeSet, SetCounts, SetValue, WfmItemInfo } from "../domain/market";
 import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
 import type { BackendCard, OverlayPriority, RewardPick } from "../domain/relicReward";
@@ -80,7 +80,6 @@ export interface CommandMap {
   /** url_name to cached platinum price (null when unknown). */
   wfm_get_cached_prices: { args: undefined; result: Record<string, number | null> };
   /** Daily platinum prices by lowercase item name. */
-  get_item_prices: { args: undefined; result: Record<string, number> };
   get_change_log: { args: { limit: number }; result: ChangeEntry[] };
   /** Items that changed within the "Changed recently" window, by uniqueName. */
   get_recent_changes: { args: undefined; result: Record<string, RecentChange> };
@@ -104,8 +103,8 @@ export interface CommandMap {
   /** The warframe.market session, or null when logged out. */
   wfm_get_session: { args: undefined; result: WfmSessionData | null };
   wfm_get_item_info: { args: { urlName: string }; result: WfmItemInfo | null };
-  wfm_get_item_statistics: { args: { urlName: string }; result: WfmStatPoint[] };
-  wfm_get_item_orders: { args: { urlName: string; modRank: number | null }; result: WfmItemOrders };
+  /** The item window's market: order book (only `modRank` when set), history, 48h median and form prices. */
+  wfm_get_item_market: { args: { urlName: string; modRank: number | null }; result: ItemMarket };
   /** Writes to warframe.market. */
   wfm_create_order: {
     args: { itemId: string; orderType: "sell" | "buy"; platinum: number; quantity: number; visible: boolean; modRank: number | null };

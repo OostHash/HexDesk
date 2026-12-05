@@ -78,10 +78,6 @@ export const DEFAULT_INVENTORY_FILTERS: InventoryFilters = {
   sortMode: "qty-desc",
 };
 
-/** Ducats per platinum; null unless both are known and above zero. */
-export const ducatsPerPlat = (ducats: number | null | undefined, plat: number | null | undefined): number | null =>
-  ducats != null && plat != null && ducats > 0 && plat > 0 ? ducats / plat : null;
-
 /** Per ducat value, the price from which a part is better sold than traded for ducats (get_sell_from). */
 export type SellFromTable = {
   /** Ducat value → platinum. */
@@ -122,6 +118,10 @@ export type ItemSummary = InventoryCatalogItem & {
   collected: boolean;
   /** How Mods & Arcanes files and filters a mod or arcane; absent for other items. */
   mod_info?: ModInfo;
+  /** The current market price in platinum; null without one. */
+  plat: number | null;
+  /** Ducats per platinum, worked out by the backend; null unless both are known and above zero. */
+  ducats_per_plat: number | null;
 };
 
 /** How Mods & Arcanes files and filters one mod or arcane (`hexdesk-data`). */
@@ -163,8 +163,8 @@ export type InventoryRow = {
 
 export type InventoryContext = {
   items: readonly ItemSummary[];
-  /** Market prices by unique name; null while loading or unavailable. */
-  prices: ReadonlyMap<string, number> | null;
+  /** Whether the items carry prices yet; price sorts fall back until they do. */
+  pricesReady: boolean;
   /** Items that changed recently, by uniqueName. */
   recent: ReadonlyMap<string, RecentChange>;
 };
@@ -176,8 +176,7 @@ export function effectiveSort(f: InventoryFilters, pricesReady: boolean, fallbac
 
 export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbackSort: SortMode = "qty-desc"): { rows: InventoryRow[] } {
   const terms = splitSearchTerms(f.search);
-  const ready = ctx.prices !== null;
-  const sort = effectiveSort(f, ready, fallbackSort);
+  const sort = effectiveSort(f, ctx.pricesReady, fallbackSort);
   const rows: InventoryRow[] = [];
   for (const item of ctx.items) {
     if (f.category !== "all" && item.category !== f.category) continue;
@@ -188,7 +187,7 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
     if (f.filterPrime && !item.prime) continue;
     if (f.filterVaulted && item.vaulted !== true) continue;
     if (f.filterUnvaulted && item.vaulted !== false) continue;
-    const plat = ctx.prices?.get(item.unique_name) ?? null;
+    const plat = item.plat;
     const ducats = item.ducats ?? null;
     if (f.filterTradeable && !item.tradeable) continue;
     if (sort.startsWith("ducat-ratio")) {
@@ -206,7 +205,7 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
     rows.push({ item, qty, plat, ducats, mastery: item.mastery });
   }
   const byName = (a: InventoryRow, b: InventoryRow) => a.item.name.localeCompare(b.item.name);
-  const ratio = (r: InventoryRow) => ducatsPerPlat(r.ducats, r.plat) ?? 0;
+  const ratio = (r: InventoryRow) => r.item.ducats_per_plat ?? 0;
   rows.sort((a, b) => {
     switch (sort) {
       case "plat-asc":

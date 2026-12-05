@@ -454,17 +454,24 @@ export function visibleMods(
 
 export type WfmStatPoint = { datetime: string; median: number; volume: number };
 export type WfmPublicOrder = {
-  id?: string;
   platinum: number;
   quantity: number;
-  user: { ingameName: string; reputation: number; status: string };
-  mod_rank?: number;
+  rank: number | null;
+  user: { ingameName: string; reputation: number; status: "ingame" | "online" | "offline" };
 };
-export type WfmItemOrders = { sell: WfmPublicOrder[]; buy: WfmPublicOrder[] };
-export type WfmItemInfo = { id: string; modMaxRank?: number };
 
-/** The "48h median" is the second-to-last statistics point. */
-export const median48h = (stats: readonly WfmStatPoint[]): number | null => stats.slice(-2)[0]?.median ?? null;
+/** An item's market as the backend sends it (wfm_get_item_market), typed by `src/backend/crates/market/src/book.rs`. */
+export type ItemMarket = {
+  /** Best first, at most 15 a side. */
+  sell: WfmPublicOrder[];
+  buy: WfmPublicOrder[];
+  /** Daily points of the last 90 days; empty when the history could not be read. */
+  history: WfmStatPoint[];
+  median48h: number | null;
+  /** The price the order form starts at: the best order on that side, else the 48h median. */
+  prefill: { sell: number; buy: number };
+};
+export type WfmItemInfo = { id: string; modMaxRank?: number };
 
 export type Sparkline = { points: string; area: string; low: number; high: number; last: number };
 
@@ -493,12 +500,6 @@ export const statusLabel = (status: string) => (status === "ingame" ? "In game" 
 export function whisper(order: WfmPublicOrder, side: "sell" | "buy", itemName: string): string {
   const action = side === "sell" ? "buy" : "sell";
   return `/w ${order.user.ingameName} Hi! I want to ${action}: "${itemName}" for ${String(order.platinum)} platinum. (warframe.market)`;
-}
-
-/** Price the order form starts with: best order on that side, else the 48h median; whole platinum. */
-export function prefillPrice(side: "sell" | "buy", orders: WfmItemOrders | undefined, median: number | null): number {
-  const best = side === "sell" ? orders?.sell[0]?.platinum : orders?.buy[0]?.platinum;
-  return Math.round(best ?? median ?? 0);
 }
 
 /** What opens the item window: a set, a part, or a mod (optionally at a rank). */

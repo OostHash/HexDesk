@@ -38,15 +38,24 @@ export function statusUntil(untilMs: number | null): string | null {
   return untilMs == null ? null : new Date(untilMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+/**
+ * One of the player's own orders as the backend sends it (wfm_get_orders): typed and named by
+ * `src/backend/crates/market/src/orders.rs`.
+ */
 export type WfmManagedOrder = {
   id: string;
-  itemId?: string;
-  rank?: number;
+  itemId: string;
   type: "sell" | "buy";
   platinum: number;
   quantity: number;
+  rank: number | null;
   visible: boolean;
-  item?: { slug?: string; urlName?: string; url_name?: string; en?: { item_name: string }; i18n?: { en?: { name: string } } };
+  /** The item's name, or "Unknown item" when the backend does not know the item. */
+  name: string;
+  /** The item's warframe.market slug; null for an unknown item. */
+  slug: string | null;
+  /** Whether the item is a riven mod; riven orders are listed with the riven auctions. */
+  riven: boolean;
 };
 
 export type WfmAuction = {
@@ -120,24 +129,6 @@ export type TradeCompleted = {
 };
 
 const titleCase = (slug: string) => slug.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-
-/** Display name from whichever field the WFM API filled. */
-export function orderName(o: WfmManagedOrder, itemNames: ReadonlyMap<string, string>): string {
-  return (
-    o.item?.i18n?.en?.name ??
-    o.item?.en?.item_name ??
-    o.item?.urlName ??
-    o.item?.url_name ??
-    (o.item?.slug ? titleCase(o.item.slug) : null) ??
-    (o.itemId ? itemNames.get(o.itemId) : undefined) ??
-    "—"
-  );
-}
-
-export function isRivenOrder(o: WfmManagedOrder, itemNames: ReadonlyMap<string, string>): boolean {
-  const url = (o.item?.urlName ?? o.item?.url_name ?? o.item?.slug ?? "").toLowerCase();
-  return url.includes("riven") || orderName(o, itemNames).toLowerCase().includes("riven");
-}
 
 export function auctionName(a: WfmAuction): { weapon: string; mod: string } {
   const mod = a.item.name ? a.item.name.charAt(0).toUpperCase() + a.item.name.slice(1) : "";

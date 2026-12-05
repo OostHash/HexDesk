@@ -11,7 +11,6 @@ import {
 } from "../../src/domain/filterPresets.ts";
 import {
   DEFAULT_INVENTORY_FILTERS,
-  ducatsPerPlat,
   inventoryPresetCodec,
   formatAge,
   recentWindowFrom,
@@ -25,6 +24,8 @@ import { DEFAULT_RELIC_FILTERS, relicPresetCodec } from "../../src/domain/relics
 
 /** A summary as the backend gives it; owned and copies default to none. */
 const summary = (o: Partial<ItemSummary> & Pick<ItemSummary, "unique_name" | "name" | "category">): ItemSummary => ({
+  plat: null,
+  ducats_per_plat: null,
   owned: 0,
   mastery: 0,
   subsumed: false,
@@ -37,7 +38,18 @@ const summary = (o: Partial<ItemSummary> & Pick<ItemSummary, "unique_name" | "na
   ...o,
 });
 const items: ItemSummary[] = [
-  summary({ unique_name: "/a", name: "Ash Prime Systems", category: "Parts", vaulted: true, ducats: 100, owned: 2, prime: true, tradeable: true }),
+  summary({
+    unique_name: "/a",
+    name: "Ash Prime Systems",
+    category: "Parts",
+    vaulted: true,
+    ducats: 100,
+    owned: 2,
+    prime: true,
+    tradeable: true,
+    plat: 20,
+    ducats_per_plat: 5,
+  }),
   summary({ unique_name: "/b", name: "Braton", category: "Primary", mastery: 30 }),
   summary({ unique_name: "/c", name: "Ferrite", category: "Resources", owned: 900 }),
   summary({
@@ -51,7 +63,7 @@ const items: ItemSummary[] = [
 ];
 const ctx = (o: Partial<InventoryContext> = {}): InventoryContext => ({
   items,
-  prices: new Map([["/a", 20]]),
+  pricesReady: true,
   recent: new Map([["/c", { delta: 50, last_changed: 1000 }]]),
   ...o,
 });
@@ -79,7 +91,14 @@ describe("visibleItems", () => {
   });
   it("price sorts hide unpriced items and fall back while prices load", () => {
     expect(names({ sortMode: "plat-desc" })).toEqual(["Ash Prime Systems"]);
-    expect(names({ sortMode: "plat-desc" }, ctx({ prices: null }))).toEqual(["Ferrite", "Ash Prime Systems", "Braton", "Serration"]);
+    expect(names({ sortMode: "plat-desc" }, ctx({ pricesReady: false }))).toEqual(["Ferrite", "Ash Prime Systems", "Braton", "Serration"]);
+  });
+  it("sorts by the ducats per platinum the backend gives", () => {
+    const priced = (name: string, plat: number, ratio: number) =>
+      summary({ unique_name: `/${name}`, name, category: "Parts", ducats: 45, plat, ducats_per_plat: ratio });
+    const withRatios = ctx({ items: [...items, priced("Lex Prime Barrel", 9, 5), priced("Ember Prime Blueprint", 3, 15)] });
+    expect(names({ sortMode: "ducat-ratio-desc" }, withRatios)).toEqual(["Ember Prime Blueprint", "Ash Prime Systems", "Lex Prime Barrel"]);
+    expect(names({ sortMode: "ducat-ratio-asc" }, withRatios)).toEqual(["Ash Prime Systems", "Lex Prime Barrel", "Ember Prime Blueprint"]);
   });
 });
 
@@ -88,11 +107,6 @@ describe("recent window", () => {
     expect(recentWindowFrom(undefined)).toBe("session");
     expect(recentWindowFrom("month")).toBe("session");
     expect(recentWindowFrom("week")).toBe("week");
-  });
-
-  it("works out ducats per platinum when both are known", () => {
-    expect(ducatsPerPlat(45, 4)).toBe(11.25);
-    expect([ducatsPerPlat(45, null), ducatsPerPlat(null, 4), ducatsPerPlat(45, 0)]).toEqual([null, null, null]);
   });
 
   it("formats a badge age in minutes, hours or days", () => {
