@@ -1,17 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-/** Foundry syndicate views in browser mode: syndicates, labs and states, with axe. Equipment: foundry.spec.ts. */
+/** Inventory store tabs in browser mode: syndicates, labs and states, with axe. */
 
-async function open(page: Page, query = "", viewport = { width: 1280, height: 900 }) {
+async function open(page: Page, query = "", viewport = { width: 1280, height: 900 }, tab: "Syndicates" | "Labs" = "Syndicates") {
   await page.setViewportSize(viewport);
   await page.clock.setFixedTime(new Date("2026-11-12T12:00:00Z"));
   await page.goto(`/mock.html${query}`);
-  await page.getByRole("button", { name: "Foundry", exact: true }).click();
-  await page
-    .getByRole("navigation", { name: "Foundry" })
-    .getByRole("button", { name: /^Main Syndicates/ })
-    .click();
+  await page.getByRole("button", { name: "Inventory", exact: true }).click();
+  await page.getByRole("tab", { name: tab, exact: true }).click();
 }
 
 async function axe(page: Page) {
@@ -27,11 +24,7 @@ test("syndicates", async ({ page }) => {
 });
 
 test("research labs with Helminth", async ({ page }) => {
-  await open(page);
-  await page
-    .getByRole("navigation", { name: "Foundry" })
-    .getByRole("button", { name: /^Research Labs/ })
-    .click();
+  await open(page, "", undefined, "Labs");
   await expect(page.getByText("Helminth")).toBeVisible();
   await axe(page);
   await expect(page).toHaveScreenshot("completionist-labs.png");
@@ -47,7 +40,7 @@ test("narrow window", async ({ page }) => {
 for (const scenario of ["empty", "error"] as const) {
   test(`scenario ${scenario}`, async ({ page }) => {
     await open(page, `?scenario=${scenario}`);
-    await expect(page.getByText(scenario === "empty" ? "No data yet" : "Could not load syndicate data")).toBeVisible();
+    await expect(page.getByText(scenario === "empty" ? "No data yet" : "Could not load store data")).toBeVisible();
     await axe(page);
     await expect(page).toHaveScreenshot(`completionist-${scenario}.png`);
   });

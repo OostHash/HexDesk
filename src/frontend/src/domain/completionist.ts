@@ -3,7 +3,8 @@
  * Pure functions.
  */
 
-import { decodeFields, isBool, isString, isStringOrNull, type PresetCodec } from "./filterPresets.ts";
+import { decodeFields, isBool, isString, isStringOrNull, type PresetCodec, type PresetSettings } from "./filterPresets.ts";
+import type { CardRow } from "./items.ts";
 
 export type SyndicateItem = {
   unique_name: string;
@@ -24,6 +25,10 @@ export type SyndicateItem = {
   rank_order: number | null;
   /** The in-game standing rank it needs; null in a research lab and for an unknown rank. */
   rank_number: number | null;
+  /** The standing one purchase costs; null in a research lab and without a valid price. */
+  standing: number | null;
+  /** How many one purchase gives, such as 5 specters; 1 in a research lab. */
+  quantity: number;
 };
 
 export type SyndicateStore = {
@@ -81,8 +86,16 @@ export const SYNDICATE_GROUPS: ReadonlyArray<{ id: SyndicateGroup; label: string
   { id: "lab", label: "Research Labs" },
 ];
 
+/** The Inventory tabs with stores: syndicates sell for standing, dojo research labs for clan research. */
+export type StoreTab = "syndicates" | "labs";
+
+/** The groups each store tab shows, in sidebar order. */
+export const STORE_TAB_GROUPS: Readonly<Record<StoreTab, readonly SyndicateGroup[]>> = {
+  syndicates: ["main", "openworld", "other"],
+  labs: ["lab"],
+};
+
 export type SyndicateMeta = {
-  short: string;
   group: SyndicateGroup;
   /** Domain colour name (theme/domain.ts), used as --hex-tone. */
   tone: string;
@@ -90,111 +103,99 @@ export type SyndicateMeta = {
 
 export const SYNDICATE_META: Readonly<Record<string, SyndicateMeta>> = {
   "Steel Meridian": {
-    short: "Meridian",
     group: "main",
     tone: "syndicate-steel-meridian",
   },
   "Arbiters of Hexis": {
-    short: "Arbiters",
     group: "main",
     tone: "syndicate-arbiters-of-hexis",
   },
   "Cephalon Suda": {
-    short: "Suda",
     group: "main",
     tone: "syndicate-cephalon-suda",
   },
   "The Perrin Sequence": {
-    short: "Perrin",
     group: "main",
     tone: "syndicate-the-perrin-sequence",
   },
-  "Red Veil": { short: "Red Veil", group: "main", tone: "syndicate-red-veil" },
+  "Red Veil": { group: "main", tone: "syndicate-red-veil" },
   "New Loka": {
-    short: "New Loka",
     group: "main",
     tone: "syndicate-new-loka",
   },
   Ostron: {
-    short: "Ostron",
     group: "openworld",
     tone: "syndicate-ostron",
   },
   "Solaris United": {
-    short: "Solaris",
     group: "openworld",
     tone: "syndicate-solaris-united",
   },
   Entrati: {
-    short: "Entrati",
     group: "openworld",
     tone: "syndicate-entrati",
   },
   Necraloid: {
-    short: "Necraloid",
     group: "openworld",
     tone: "syndicate-necraloid",
   },
   "The Holdfasts": {
-    short: "Holdfasts",
     group: "openworld",
     tone: "syndicate-the-holdfasts",
   },
   "Kahl's Garrison": {
-    short: "Garrison",
     group: "openworld",
     tone: "syndicate-kahl-s-garrison",
   },
-  Cavia: { short: "Cavia", group: "openworld", tone: "syndicate-cavia" },
+  Cavia: { group: "openworld", tone: "syndicate-cavia" },
   "Bio Lab": {
-    short: "Bio",
     group: "lab",
     tone: "syndicate-bio-lab",
   },
-  "Chem Lab": { short: "Chem", group: "lab", tone: "syndicate-chem-lab" },
+  "Chem Lab": { group: "lab", tone: "syndicate-chem-lab" },
   "Energy Lab": {
-    short: "Energy",
     group: "lab",
     tone: "syndicate-energy-lab",
   },
   "Tenno Lab": {
-    short: "Tenno",
     group: "lab",
     tone: "syndicate-tenno-lab",
   },
-  "Orokin Lab": { short: "Orokin", group: "lab", tone: "syndicate-orokin-lab" },
+  "Orokin Lab": { group: "lab", tone: "syndicate-orokin-lab" },
   "Ventkids Bash Lab": {
-    short: "Ventkids",
     group: "lab",
     tone: "syndicate-ventkids-bash-lab",
   },
-  "Dry Docks": { short: "Dry Dock", group: "lab", tone: "syndicate-dry-docks" },
-  "Dagath's Hollow": { short: "Dagath", group: "lab", tone: "syndicate-dagath-s-hollow" },
+  "Dry Docks": { group: "lab", tone: "syndicate-dry-docks" },
+  "Dagath's Hollow": { group: "lab", tone: "syndicate-dagath-s-hollow" },
   "The Quills": {
-    short: "Quills",
     group: "other",
     tone: "syndicate-the-quills",
   },
   "Vox Solaris": {
-    short: "Vox Sol.",
     group: "other",
     tone: "syndicate-vox-solaris",
   },
   Ventkids: {
-    short: "Ventkids",
     group: "other",
     tone: "syndicate-ventkids",
   },
-  "Cephalon Simaris": { short: "Simaris", group: "other", tone: "syndicate-cephalon-simaris" },
-  Conclave: { short: "Conclave", group: "other", tone: "syndicate-conclave" },
+  "Cephalon Simaris": { group: "other", tone: "syndicate-cephalon-simaris" },
+  Conclave: { group: "other", tone: "syndicate-conclave" },
   "Operational Supply": {
-    short: "Op Supply",
     group: "other",
     tone: "syndicate-operational-supply",
   },
 };
 
 export const syndicateGroup = (name: string): SyndicateGroup => SYNDICATE_META[name]?.group ?? "other";
+
+/** The price row of a store card: "25,000", or "2,500 for 5" for a bundle; none without a standing price. */
+export function standingRows(item: Pick<SyndicateItem, "standing" | "quantity">): CardRow[] {
+  if (item.standing === null) return [];
+  const price = item.standing.toLocaleString("en-US");
+  return [{ label: "Standing", value: item.quantity > 1 ? `${price} for ${String(item.quantity)}` : price }];
+}
 
 /** The items of one tier (merchant and rank) that the current search and Missing only leave. */
 export type TierGroup = {
@@ -208,9 +209,9 @@ export type TierGroup = {
   items: SyndicateItem[];
 };
 
-/** What Foundry → Syndicates filters on: the open syndicate and its pills, search and Missing only. */
+/** What the Syndicates and Labs tabs filter on: the open store and its pills, search and Missing only. */
 export type SyndicateFilters = {
-  /** The syndicate tab; null opens the group's first. */
+  /** The open store; null opens the tab's first. */
   syndicate: string | null;
   merchant: string | null;
   rank: string | null;
@@ -220,18 +221,34 @@ export type SyndicateFilters = {
 
 export const DEFAULT_SYNDICATE_FILTERS: SyndicateFilters = { syndicate: null, merchant: null, rank: null, search: "", missingOnly: false };
 
-export const syndicatePresetCodec: PresetCodec<SyndicateFilters> = {
-  module: "syndicates",
-  decode: (v) =>
-    decodeFields(v, DEFAULT_SYNDICATE_FILTERS, {
-      syndicate: isStringOrNull,
-      merchant: isStringOrNull,
-      rank: isStringOrNull,
-      search: isString,
-      missingOnly: isBool,
-    }),
-  encode: (f) => f,
-};
+const decodeStoreFilters = (v: unknown) =>
+  decodeFields(v, DEFAULT_SYNDICATE_FILTERS, {
+    syndicate: isStringOrNull,
+    merchant: isStringOrNull,
+    rank: isStringOrNull,
+    search: isString,
+    missingOnly: isBool,
+  });
+
+export const syndicatePresetCodec: PresetCodec<SyndicateFilters> = { module: "syndicates", decode: decodeStoreFilters, encode: (f) => f };
+
+/** Labs presets: the same filters, where the rank pills are the lab's categories. */
+export const labPresetCodec: PresetCodec<SyndicateFilters> = { module: "labs", decode: decodeStoreFilters, encode: (f) => f };
+
+/**
+ * Presets whose store is a research lab belong to Labs, also when they are
+ * stored under `syndicates`: Syndicates and Labs share one filter format.
+ */
+export function withLabPresets(settings: PresetSettings): PresetSettings {
+  const isLab = (filters: unknown) => {
+    const store = decodeStoreFilters(filters)?.syndicate;
+    return typeof store === "string" && syndicateGroup(store) === "lab";
+  };
+  return {
+    ...settings,
+    presets: settings.presets.map((p) => (p.module === "syndicates" && isLab(p.filters) ? { ...p, module: "labs" } : p)),
+  };
+}
 
 /**
  * Items of one store grouped by tier: merchants in store order, ranks in the

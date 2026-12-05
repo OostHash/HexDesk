@@ -13,7 +13,11 @@ import {
   type PresetModule,
   type PresetSettings,
 } from "../domain/filterPresets";
+import { withLabPresets } from "../domain/completionist";
 import { useSaveSettings, useSettings } from "./settings";
+
+/** The stored presets, each under the page it belongs to. */
+const readPresets = (stored: unknown): PresetSettings => withLabPresets(parsePresetSettings(stored));
 
 /**
  * Filter presets of one screen, stored in the shared settings file
@@ -24,7 +28,7 @@ import { useSaveSettings, useSettings } from "./settings";
 export function useFilterPresets<F>(codec: PresetCodec<F>, filters: F, setFilters: (f: F) => void, defaults: F) {
   const { data } = useSettings();
   const save = useSaveSettings();
-  const settings = parsePresetSettings(data?.filterPresets);
+  const settings = readPresets(data?.filterPresets);
   const presets = modulePresets(settings, codec);
   const [beforePreset, setBeforePreset] = useState<F | null>(null);
   const [beforeClear, setBeforeClear] = useState<F | null>(null);
@@ -96,7 +100,7 @@ export type FilterPresetsApi = ReturnType<typeof useFilterPresets>;
 export function usePresetManager(module: PresetModule) {
   const { data } = useSettings();
   const save = useSaveSettings();
-  const settings = parsePresetSettings(data?.filterPresets);
+  const settings = readPresets(data?.filterPresets);
   const write = (next: PresetSettings) => {
     save.mutate({ filterPresets: next });
   };

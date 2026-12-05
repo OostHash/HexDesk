@@ -147,7 +147,7 @@ export function RecipeModal({ info, baseUrl, onClose, onToggleTrack }: Props) {
 
 const NO_OPEN: () => void = () => undefined;
 
-/** Recipe modal for any craftable item by uniqueName; shared by the equipment and syndicate views. */
+/** Recipe modal for any craftable item by uniqueName. */
 export function RecipeHost({ openId, onClose }: { openId: string | null; onClose: () => void }) {
   const craftable = useCraftableItems();
   const { baseUrl, infoFor, toggleTrack } = useCraftInfo(NO_OPEN);
