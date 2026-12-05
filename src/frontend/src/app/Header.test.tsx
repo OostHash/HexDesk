@@ -5,13 +5,15 @@ import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { appKeys } from "../api/app";
 import { Header } from "./Header";
+import { mockSession } from "../dev/fixtures/trading";
+import type { WfmSessionData } from "../domain/trading";
 
 afterEach(async () => {
   await cleanup();
   clearMocks();
 });
 
-type Backend = { settings?: Record<string, unknown>; session?: [string, string] | null; monitoring?: boolean; reportFlows?: number };
+type Backend = { settings?: Record<string, unknown>; session?: WfmSessionData | null; monitoring?: boolean; reportFlows?: number };
 
 function setup(backend: Backend = {}) {
   const calls: string[] = [];
@@ -86,7 +88,7 @@ it("opens Market from the WFM chip when logged out", async () => {
 });
 
 it("shows WFM online without an action", async () => {
-  const ctx = setup({ session: ["tenno", "online"] });
+  const ctx = setup({ session: mockSession("online", { user: "tenno" }) });
   await mount(ctx);
   await expect.element(page.getByText("Online")).toBeVisible();
   expect(page.getByRole("button", { name: /WFM/ }).query()).toBeNull();

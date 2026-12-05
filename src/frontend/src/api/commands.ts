@@ -14,7 +14,7 @@ import type { WatchedFissure } from "../domain/fissures";
 import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domain/statistics";
 import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
 import type { OcrModelStatus } from "../domain/settings";
-import type { RevertInfo, WfmAuction, WfmManagedOrder, Whisper } from "../domain/trading";
+import type { RevertInfo, WfmAuction, WfmManagedOrder, WfmSessionData, Whisper } from "../domain/trading";
 import type { WorldState } from "../domain/worldstate.types";
 
 type CommandSpec = { args: InvokeArgs | undefined; result: unknown };
@@ -101,8 +101,8 @@ export interface CommandMap {
   wfm_queue_set_prices: { args: undefined; result: string[] };
   wfm_queue_prices: { args: { urlNames: string[] }; result: null };
   wfm_queue_price_priority: { args: { urlName: string }; result: null };
-  /** [username, status] when logged in to warframe.market. */
-  wfm_get_session: { args: undefined; result: [string, string] | null };
+  /** The warframe.market session, or null when logged out. */
+  wfm_get_session: { args: undefined; result: WfmSessionData | null };
   wfm_get_item_info: { args: { urlName: string }; result: WfmItemInfo | null };
   wfm_get_item_statistics: { args: { urlName: string }; result: WfmStatPoint[] };
   wfm_get_item_orders: { args: { urlName: string; modRank: number | null }; result: WfmItemOrders };
@@ -112,10 +112,12 @@ export interface CommandMap {
     result: unknown;
   };
   wfm_refresh_token: { args: undefined; result: null };
-  /** Logs in and starts invisible; `remember` saves the session in the backend. Returns [username, status]. */
-  wfm_login: { args: { email: string; password: string; remember: boolean }; result: [string, string] };
+  /** Logs in and opens the backend's connection; `remember` saves the session in the backend. Returns the session. */
+  wfm_login: { args: { email: string; password: string; remember: boolean }; result: WfmSessionData };
   wfm_logout: { args: undefined; result: null };
   wfm_set_status: { args: { status: "online" | "ingame" | "invisible" }; result: null };
+  /** How long a chosen status lasts, in minutes; null keeps it while HexDesk is connected. */
+  wfm_set_keep_status: { args: { minutes: number | null }; result: null };
   wfm_get_orders: { args: undefined; result: WfmManagedOrder[] };
   wfm_update_order: { args: { orderId: string; platinum: number; quantity: number; visible: boolean }; result: unknown };
   wfm_delete_order: { args: { orderId: string }; result: null };

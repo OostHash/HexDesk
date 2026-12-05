@@ -9,7 +9,7 @@ import type { RelicPick } from "../domain/relicPick";
 import type { RivenView } from "../domain/rivenOverlay";
 import type { OcrModelProgress } from "../domain/settings";
 import type { FlowKind } from "../domain/testing";
-import type { ListingChanges, TradeCompleted, Whisper } from "../domain/trading";
+import type { ListingChanges, TradeCompleted, WfmSessionData, Whisper } from "../domain/trading";
 
 /**
  * Backend → frontend events the frontend uses, with payload types. The names
@@ -73,7 +73,7 @@ export interface EventMap {
   "wfm-price-skipped": { url_name: string };
   /** A warframe.market trade whisper from the game log. */
   /** The warframe.market session changed: [username, status], or null when logged out. */
-  "wfm-session": [string, string] | null;
+  "wfm-session": WfmSessionData | null;
   /** A trade whisper arrived. */
   "wfm-whisper": Whisper;
   /** The backend's trade whisper inbox changed: every whisper, oldest first. */

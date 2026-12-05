@@ -168,7 +168,7 @@ export function prioritisePrice(slug: string) {
 /** Logged-in warframe.market user, or null. */
 export function useWfmUser(): string | null {
   const { data } = useQuery({ queryKey: marketKeys.session, queryFn: () => invoke("wfm_get_session"), staleTime: 30_000 });
-  return data?.[0] ?? null;
+  return data?.user ?? null;
 }
 
 export function useItemInfo(slug: string) {

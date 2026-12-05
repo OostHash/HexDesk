@@ -6,6 +6,8 @@ import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { appKeys } from "../api/app";
 import { AppLifecycle } from "./AppLifecycle";
+import { mockSession } from "../dev/fixtures/trading";
+import type { WfmSessionData } from "../domain/trading";
 
 type Call = { cmd: string; args: unknown };
 
@@ -15,7 +17,7 @@ afterEach(async () => {
 });
 
 /** Mocks the backend; settings and session are mutable so a test can change them. */
-function setup(initial: { settings?: Record<string, unknown>; session?: [string, string] | null } = {}) {
+function setup(initial: { settings?: Record<string, unknown>; session?: WfmSessionData | null } = {}) {
   const calls: Call[] = [];
   const state = { settings: initial.settings ?? {}, session: initial.session ?? null, monitoring: false };
   mockWindows("main");
@@ -103,7 +105,10 @@ it("keeps the blob capture status in the cache", async () => {
 });
 
 it("quits through the backend, which goes invisible on warframe.market when the setting asks for it", async () => {
-  const { client, calls } = setup({ settings: { wfmInvisibleOnClose: true, closeAction: "quit" }, session: ["tenno", "online"] });
+  const { client, calls } = setup({
+    settings: { wfmInvisibleOnClose: true, closeAction: "quit" },
+    session: mockSession("online", { user: "tenno" }),
+  });
   await mount(client);
   await vi.waitFor(() => {
     expect(client.getQueryData(["settings"])).toEqual({ wfmInvisibleOnClose: true, closeAction: "quit" });

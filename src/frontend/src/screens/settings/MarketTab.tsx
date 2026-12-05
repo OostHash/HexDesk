@@ -2,10 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { refreshBulkPrices } from "../../api/inventory";
 import { useSession } from "../../api/trading";
-import { AUTO_INVISIBLE_RANGE, autoInvisibleMinutes, clampMinutes } from "../../domain/settings";
 import { Button } from "../../primitives/actions";
 import { Alert } from "../../primitives/display";
-import { FormField, Input } from "../../primitives/forms";
 import { SettingRow, SettingsGroup, SwitchRow, useSettingsFile } from "./parts";
 
 type RefreshState = "idle" | "loading" | "ok" | "error";
@@ -48,38 +46,10 @@ function BulkPricesRefresh() {
   );
 }
 
-function MinutesField({ value, disabled, onCommit }: { value: number; disabled: boolean; onCommit: (minutes: number) => void }) {
-  // The parent keys this field by value, so a saved value resets the draft.
-  const [draft, setDraft] = useState(String(value));
-  return (
-    <FormField layout="row" label="Minutes before the status ends" description="Between 1 and 360. warframe.market keeps a status at most 6 hours.">
-      <Input
-        type="number"
-        size="sm"
-        className="w-24 text-end tabular-nums"
-        min={AUTO_INVISIBLE_RANGE.min}
-        max={AUTO_INVISIBLE_RANGE.max}
-        value={draft}
-        disabled={disabled}
-        onChange={(event) => {
-          setDraft(event.target.value);
-        }}
-        onBlur={() => {
-          const minutes = clampMinutes(draft);
-          setDraft(String(minutes));
-          if (minutes !== value) onCommit(minutes);
-        }}
-      />
-    </FormField>
-  );
-}
-
 export function MarketTab() {
   const { settings, set } = useSettingsFile();
   const { data: session } = useSession();
   const loggedIn = session != null;
-  const autoInvisible = settings.wfmAutoInvisible === true;
-  const minutes = autoInvisibleMinutes(settings.wfmAutoInvisibleMins);
   return (
     <>
       <SettingsGroup title="Prices">
@@ -110,23 +80,6 @@ export function MarketTab() {
           disabled={!loggedIn}
           onCheckedChange={(on) => {
             set({ wfmInvisibleOnClose: on });
-          }}
-        />
-        <SwitchRow
-          label="End Online and In game after a while"
-          description={`When you choose Online or In game, warframe.market ends it after ${String(minutes)} minutes. Without this it lasts while HexDesk is connected.`}
-          checked={autoInvisible}
-          disabled={!loggedIn}
-          onCheckedChange={(on) => {
-            set({ wfmAutoInvisible: on });
-          }}
-        />
-        <MinutesField
-          key={minutes}
-          value={minutes}
-          disabled={!loggedIn || !autoInvisible}
-          onCommit={(next) => {
-            set({ wfmAutoInvisibleMins: next });
           }}
         />
       </SettingsGroup>

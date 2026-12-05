@@ -10,6 +10,43 @@ export type SettableStatus = (typeof SETTABLE_STATUSES)[number];
 export const isSettable = (s: string): s is SettableStatus => (SETTABLE_STATUSES as readonly string[]).includes(s);
 export const STATUS_LABEL: Readonly<Record<WfmStatus, string>> = { online: "Online", ingame: "In game", invisible: "Invisible", offline: "Offline" };
 
+/** Where the backend's connection to warframe.market is. */
+export type WfmConnection = "closed" | "connecting" | "reconnecting" | "connected";
+
+/** The session as the backend sends it (wfm_get_session and wfm-session). */
+export type WfmSessionData = {
+  user: string;
+  status: string;
+  connection: WfmConnection;
+  /** When the status ends, in Unix milliseconds; null while it lasts as long as a client is connected. */
+  untilMs: number | null;
+  /** How long a chosen status lasts, in minutes; null while HexDesk is connected. */
+  keepMinutes: number | null;
+};
+
+/** The choices for keeping a status, as `KEEP_STATUS_MINUTES` in src/backend/crates/persist/src/settings.rs offers them. */
+export const KEEP_STATUS_CHOICES: ReadonlyArray<{ minutes: number | null; label: string }> = [
+  { minutes: null, label: "While connected" },
+  { minutes: 30, label: "30 minutes" },
+  { minutes: 60, label: "1 hour" },
+  { minutes: 120, label: "2 hours" },
+  { minutes: 240, label: "4 hours" },
+];
+
+/** What the badge next to the status says, or null when there is nothing to say. */
+export function connectionBadge(connection: WfmConnection, status: WfmStatus): { tone: "warning" | "neutral"; label: string } | null {
+  switch (connection) {
+    case "reconnecting":
+      return { tone: "warning", label: "Reconnecting…" };
+    case "connecting":
+      return { tone: "neutral", label: "Connecting…" };
+    case "closed":
+      return { tone: "warning", label: "Not connected" };
+    case "connected":
+      return status === "offline" ? { tone: "neutral", label: "Offline" } : null;
+  }
+}
+
 export type WfmManagedOrder = {
   id: string;
   itemId?: string;

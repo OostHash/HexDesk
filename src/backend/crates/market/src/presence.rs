@@ -30,18 +30,18 @@ impl Status {
     }
 }
 
-/// How long a chosen status lasts. A visible status lasts the minutes the
-/// player chose for going invisible; then warframe.market ends it itself
-/// (invisible while a client of theirs is connected, else offline). Without
-/// that choice, and for invisible, it lasts while HexDesk is connected.
-pub fn keep_for(status: ChosenStatus, invisible_after_minutes: Option<u32>) -> Keep {
-    match invisible_after_minutes {
-        Some(minutes) if status != ChosenStatus::Invisible => Keep::Seconds(
+/// How long a chosen status lasts: the minutes the player chose to keep it,
+/// after which warframe.market ends it itself (invisible while a client of
+/// theirs is connected, else offline), or without a choice while HexDesk is
+/// connected.
+pub fn keep_for(minutes: Option<u32>) -> Keep {
+    match minutes {
+        Some(minutes) => Keep::Seconds(
             minutes
                 .saturating_mul(60)
                 .clamp(MIN_DURATION_S, MAX_DURATION_S),
         ),
-        _ => Keep::WhileConnected,
+        None => Keep::WhileConnected,
     }
 }
 
@@ -52,6 +52,30 @@ pub fn may_go_invisible(reported: Status) -> bool {
     reported.is_visible()
 }
 
+/// Where the connection to warframe.market is, as the UI shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Connection {
+    /// No connection: logged out, or closed for good until the next login.
+    Closed,
+    /// Connecting, or connected but without a status report yet.
+    Connecting,
+    /// The connection was lost or could not be made, and HexDesk tries again.
+    Reconnecting,
+    /// Connected, with the current status reported.
+    Connected,
+}
+
+impl Connection {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Connection::Closed => "closed",
+            Connection::Connecting => "connecting",
+            Connection::Reconnecting => "reconnecting",
+            Connection::Connected => "connected",
+        }
+    }
+}
+
 /// What HexDesk knows about the player's status on the open connection.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StatusLink {
@@ -60,6 +84,9 @@ pub struct StatusLink {
     reported: Option<StatusReport>,
     /// "Go invisible on start" is still to be decided, on the first report.
     start_pending: bool,
+    /// An attempt failed since the last report.
+    retrying: bool,
+    closed: bool,
 }
 
 impl StatusLink {
@@ -69,6 +96,16 @@ impl StatusLink {
         StatusLink {
             reported: None,
             start_pending: at_start,
+            retrying: false,
+            closed: false,
+        }
+    }
+
+    /// A link without a connection, as when logged out.
+    pub fn closed() -> StatusLink {
+        StatusLink {
+            closed: true,
+            ..StatusLink::new(false)
         }
     }
 
@@ -78,6 +115,7 @@ impl StatusLink {
     /// on start" on and the player visible.
     pub fn reported(&mut self, report: StatusReport, invisible_on_start: bool) -> bool {
         self.reported = Some(report);
+        self.retrying = false;
         std::mem::take(&mut self.start_pending)
             && invisible_on_start
             && may_go_invisible(report.status)
@@ -88,10 +126,35 @@ impl StatusLink {
         self.reported = Some(report);
     }
 
-    /// The connection is gone, so what it reported no longer holds. A start
-    /// that was not decided stays pending for the next connection.
+    /// The connection is being made again, or for the first time.
+    pub fn connecting(&mut self) {
+        self.reported = None;
+    }
+
+    /// The connection is gone and HexDesk tries again, so what it reported
+    /// no longer holds. A start that was not decided stays pending for the
+    /// next connection.
     pub fn lost(&mut self) {
         self.reported = None;
+        self.retrying = true;
+    }
+
+    /// The connection is closed for good.
+    pub fn close(&mut self) {
+        self.reported = None;
+        self.closed = true;
+    }
+
+    pub fn connection(&self) -> Connection {
+        if self.closed {
+            Connection::Closed
+        } else if self.reported.is_some() {
+            Connection::Connected
+        } else if self.retrying {
+            Connection::Reconnecting
+        } else {
+            Connection::Connecting
+        }
     }
 
     /// Whether HexDesk may set a status: only after warframe.market reported
@@ -117,28 +180,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_visible_status_lasts_the_chosen_minutes_within_the_limits() {
-        assert_eq!(
-            keep_for(ChosenStatus::Online, Some(30)),
-            Keep::Seconds(1_800)
-        );
-        assert_eq!(
-            keep_for(ChosenStatus::InGame, Some(0)),
-            Keep::Seconds(MIN_DURATION_S)
-        );
-        assert_eq!(
-            keep_for(ChosenStatus::InGame, Some(480)),
-            Keep::Seconds(MAX_DURATION_S)
-        );
+    fn a_status_lasts_the_chosen_minutes_within_the_limits() {
+        assert_eq!(keep_for(Some(30)), Keep::Seconds(1_800));
+        assert_eq!(keep_for(Some(0)), Keep::Seconds(MIN_DURATION_S));
+        assert_eq!(keep_for(Some(480)), Keep::Seconds(MAX_DURATION_S));
     }
 
     #[test]
-    fn without_a_choice_and_for_invisible_a_status_lasts_while_connected() {
-        assert_eq!(keep_for(ChosenStatus::Online, None), Keep::WhileConnected);
-        assert_eq!(
-            keep_for(ChosenStatus::Invisible, Some(30)),
-            Keep::WhileConnected
-        );
+    fn without_a_choice_a_status_lasts_while_connected() {
+        assert_eq!(keep_for(None), Keep::WhileConnected);
     }
 
     #[test]
@@ -201,6 +251,36 @@ mod tests {
         assert!(!link.invisible_on_close(false));
         link.set(report(Status::Invisible));
         assert!(!link.invisible_on_close(true));
+    }
+
+    #[test]
+    fn the_connection_is_connected_once_the_status_is_reported() {
+        let mut link = StatusLink::new(false);
+        assert_eq!(link.connection(), Connection::Connecting);
+        link.reported(report(Status::Online), false);
+        assert_eq!(link.connection(), Connection::Connected);
+    }
+
+    #[test]
+    fn a_lost_connection_reconnects_until_a_status_is_reported_again() {
+        let mut link = StatusLink::new(false);
+        link.reported(report(Status::Online), false);
+        link.lost();
+        assert_eq!(link.connection(), Connection::Reconnecting);
+        link.connecting();
+        assert_eq!(link.connection(), Connection::Reconnecting);
+        link.reported(report(Status::Online), false);
+        assert_eq!(link.connection(), Connection::Connected);
+    }
+
+    #[test]
+    fn a_closed_link_sets_no_status() {
+        let mut link = StatusLink::new(false);
+        link.reported(report(Status::Online), false);
+        link.close();
+        assert_eq!(link.connection(), Connection::Closed);
+        assert!(!link.may_set());
+        assert_eq!(StatusLink::closed().connection(), Connection::Closed);
     }
 
     #[test]

@@ -18,7 +18,9 @@ use hexdesk_market::api::SOCKET_URL;
 use hexdesk_market::presence::{keep_for, StatusLink};
 use hexdesk_market::socket::{self, ChosenStatus, Incoming, StatusReport};
 use hexdesk_net::{Backoff, Flow, Live, LiveHandler, LiveOptions, LiveState};
+use hexdesk_persist::settings::{keys, KEEP_STATUS_MINUTES, KEEP_WHILE_CONNECTED};
 use hexdesk_platform::{CredentialStore, Platform};
+use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 use tracing::{debug, info, warn};
 
@@ -68,7 +70,7 @@ struct Link {
 impl Default for Link {
     fn default() -> Link {
         Link {
-            status: StatusLink::new(false),
+            status: StatusLink::closed(),
             pending: HashMap::new(),
             next_id: 0,
         }
@@ -81,10 +83,16 @@ impl Link {
         self.next_id.to_string()
     }
 
-    /// The connection is gone: what it reported no longer holds, and waiting
-    /// commands get no answer.
+    /// The connection is gone and HexDesk tries again: what it reported no
+    /// longer holds, and waiting commands get no answer.
     fn lost(&mut self) {
         self.status.lost();
+        self.pending.clear();
+    }
+
+    /// The connection is closed for good.
+    fn close(&mut self) {
+        self.status.close();
         self.pending.clear();
     }
 }
@@ -108,10 +116,40 @@ pub(crate) fn start(app: &AppHandle) {
     });
 }
 
-/// Sends the player and status, or null when logged out, to every window.
+/// The session as the windows show it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SessionView {
+    user: String,
+    /// The status warframe.market last reported.
+    status: String,
+    /// "closed", "connecting", "reconnecting" or "connected".
+    connection: &'static str,
+    /// When the status ends, in Unix milliseconds; null while it lasts as
+    /// long as a client of the player is connected.
+    until_ms: Option<i64>,
+    /// How long a status the player chooses lasts, in minutes; null while
+    /// HexDesk is connected.
+    keep_minutes: Option<u32>,
+}
+
+/// The session, or `None` when logged out.
+pub(crate) fn session(state: &AppState) -> Option<SessionView> {
+    let (user, status) = state.market.client.identity()?;
+    let link = state.market.presence.link();
+    Some(SessionView {
+        user,
+        status,
+        connection: link.status.connection().as_str(),
+        until_ms: link.status.status().and_then(|report| report.until_ms),
+        keep_minutes: state.settings.snapshot().wfm_keep_status_minutes(),
+    })
+}
+
+/// Sends the session, or null when logged out, to every window.
 fn publish(app: &AppHandle) {
-    let identity = app.state::<AppState>().market.client.identity();
-    let _ = app.emit(events::WFM_SESSION, identity);
+    let view = session(app.state::<AppState>().inner());
+    let _ = app.emit(events::WFM_SESSION, view);
 }
 
 fn save_token(app: &AppHandle, email: &str) {
@@ -177,12 +215,12 @@ fn disconnect(app: &AppHandle) {
     if let Some(live) = live {
         live.close();
     }
-    presence.link().lost();
+    presence.link().close();
 }
 
 /// Sets the status the player chose, on the open connection, and waits for
-/// warframe.market's answer. A visible status lasts the minutes set for
-/// going invisible, or else while HexDesk is connected.
+/// warframe.market's answer. It lasts as long as the player chose to keep a
+/// status.
 pub(crate) fn set_status(app: &AppHandle, status: &str) -> Result<(), DiagError> {
     let chosen = ChosenStatus::parse(status)
         .ok_or_else(|| failure(Kind::Invalid, "Status must be online, ingame or invisible"))?;
@@ -190,10 +228,47 @@ pub(crate) fn set_status(app: &AppHandle, status: &str) -> Result<(), DiagError>
         .state::<AppState>()
         .settings
         .snapshot()
-        .wfm_auto_invisible_minutes();
+        .wfm_keep_status_minutes();
     let result = send_status(app, chosen, minutes, ANSWER_TIMEOUT);
     publish(app);
     result.map(drop)
+}
+
+/// Saves how long a status the player chooses lasts: one of
+/// [`KEEP_STATUS_MINUTES`], or `None` for while HexDesk is connected. The
+/// current status gets the new duration when warframe.market has reported one
+/// the player can choose.
+pub(crate) fn set_keep_status(app: &AppHandle, minutes: Option<u32>) -> Result<(), DiagError> {
+    if minutes.is_some_and(|m| !KEEP_STATUS_MINUTES.contains(&m)) {
+        return Err(failure(
+            Kind::Invalid,
+            "Keep status for must be 30, 60, 120 or 240 minutes, or while connected",
+        ));
+    }
+    let state = app.state::<AppState>();
+    state
+        .settings
+        .merge(|map| {
+            let value = minutes.map_or(serde_json::json!(KEEP_WHILE_CONNECTED), |m| {
+                serde_json::json!(m)
+            });
+            map.insert(keys::WFM_KEEP_STATUS.to_string(), value);
+        })
+        .map_err(|e| {
+            failure(Kind::Io, "Keep status for could not be saved")
+                .caused_by_text(e)
+                .log()
+        })?;
+    let _ = app.emit(events::SETTINGS_UPDATED, ());
+    info!(minutes = ?minutes, "warframe.market keep status for changed");
+    let current = state.market.presence.link().status.status();
+    let chosen = current.and_then(|report| ChosenStatus::parse(report.status.as_str()));
+    let result = match chosen {
+        Some(chosen) => send_status(app, chosen, minutes, ANSWER_TIMEOUT).map(drop),
+        None => Ok(()),
+    };
+    publish(app);
+    result
 }
 
 /// Sends a status command and waits up to `wait` for its answer. Refused
@@ -201,7 +276,7 @@ pub(crate) fn set_status(app: &AppHandle, status: &str) -> Result<(), DiagError>
 fn send_status(
     app: &AppHandle,
     chosen: ChosenStatus,
-    invisible_after_minutes: Option<u32>,
+    keep_minutes: Option<u32>,
     wait: Duration,
 ) -> Result<StatusReport, DiagError> {
     let presence = &app.state::<AppState>().market.presence;
@@ -218,7 +293,7 @@ fn send_status(
         link.pending.insert(id.clone(), reply);
         (id, answer)
     };
-    let keep = keep_for(chosen, invisible_after_minutes);
+    let keep = keep_for(keep_minutes);
     let sent = match presence.live().as_ref() {
         Some(live) => live.send(socket::set_status(&id, chosen, keep)),
         None => Err(hexdesk_net::NetError::Transport {
@@ -270,13 +345,13 @@ fn failure(kind: Kind, message: &'static str) -> DiagError {
 
 /// Logs in and saves the session when `remember` asks for it, then opens the
 /// connection. The status stays what warframe.market reports. Returns the
-/// player and status.
+/// session.
 pub(crate) fn login(
     app: &AppHandle,
     email: &str,
     password: &str,
     remember: bool,
-) -> Result<(String, String), DiagError> {
+) -> Result<SessionView, DiagError> {
     let wfm = &app.state::<AppState>().market.client;
     disconnect(app);
     wfm.login(email, password)?;
@@ -285,7 +360,7 @@ pub(crate) fn login(
     }
     publish(app);
     connect(app, false);
-    wfm.identity().ok_or_else(|| {
+    session(app.state::<AppState>().inner()).ok_or_else(|| {
         DiagError::new(
             Source::Market,
             Kind::Internal,
@@ -342,8 +417,8 @@ pub(crate) fn before_quit(app: &AppHandle) {
     }
 }
 
-/// Takes a status warframe.market reported and tells the windows when it
-/// changed.
+/// Takes a status warframe.market reported and tells the windows, which
+/// also learn that the connection is up and when the status ends.
 fn apply(app: &AppHandle, report: StatusReport, cause: &'static str) {
     let wfm = &app.state::<AppState>().market.client;
     let Some((_, known)) = wfm.identity() else {
@@ -353,8 +428,8 @@ fn apply(app: &AppHandle, report: StatusReport, cause: &'static str) {
     if known != status {
         info!(from = %known, to = status, until_ms = ?report.until_ms, cause, "warframe.market status changed");
         wfm.set_cached_status(status.to_string());
-        publish(app);
     }
+    publish(app);
 }
 
 /// The connection's side in the app. It runs on the connection's thread.
@@ -471,8 +546,17 @@ impl LiveHandler for Handler {
     }
 
     fn on_state(&mut self, state: &LiveState) {
+        {
+            let mut link = self.presence().link();
+            match state {
+                LiveState::Connecting => link.status.connecting(),
+                LiveState::Open => {}
+                LiveState::Waiting { .. } => link.lost(),
+                LiveState::Closed => link.close(),
+            }
+        }
         if *state != LiveState::Open {
-            self.presence().link().lost();
+            publish(&self.app);
         }
         match state {
             LiveState::Connecting => debug!("connecting to warframe.market"),
