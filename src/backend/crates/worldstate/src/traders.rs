@@ -134,11 +134,7 @@ impl TraderMemory {
 /// The trader's visit in `raw` with its offers; `None` when the trader is
 /// not listed or lists nothing on sale.
 fn read_visit(raw: &Value, trader: Trader, seen: i64) -> Result<Option<TraderVisit>, AnswerError> {
-    let list = match trader {
-        Trader::Baro => "VoidTraders",
-        Trader::Varzia => "PrimeVaultTraders",
-    };
-    let Some(entry) = raw[list].as_array().and_then(|a| a.first()) else {
+    let Some(entry) = entry_of(raw, trader) else {
         return Ok(None);
     };
     let mut items: Vec<&Value> = Vec::new();
@@ -192,6 +188,38 @@ fn read_visit(raw: &Value, trader: Trader, seen: i64) -> Result<Option<TraderVis
         offers,
         seen,
     }))
+}
+
+/// The trader's entry in `raw`: the first of its list.
+fn entry_of(raw: &Value, trader: Trader) -> Option<&Value> {
+    let list = match trader {
+        Trader::Baro => "VoidTraders",
+        Trader::Varzia => "PrimeVaultTraders",
+    };
+    raw[list].as_array().and_then(|a| a.first())
+}
+
+/// When a trader is around, whether or not the worldstate lists its offers.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TraderSchedule {
+    /// The current or next visit, in Unix milliseconds.
+    pub activation_ms: i64,
+    pub expiry_ms: i64,
+    /// The worldstate node id of the relay.
+    pub node: String,
+}
+
+/// The trader's current or next visit in `raw`; `None` when the trader is
+/// not listed or its dates are not valid.
+pub fn schedule(raw: &Value, trader: Trader) -> Option<TraderSchedule> {
+    let entry = entry_of(raw, trader)?;
+    let activation_ms = date_ms(&entry["Activation"])?;
+    let expiry_ms = date_ms(&entry["Expiry"])?;
+    (activation_ms < expiry_ms).then(|| TraderSchedule {
+        activation_ms,
+        expiry_ms,
+        node: entry["Node"].as_str().unwrap_or_default().to_string(),
+    })
 }
 
 /// A MongoDB extended JSON date, `{"$date":{"$numberLong":"..."}}`, in Unix
@@ -416,6 +444,23 @@ mod tests {
             assert!(next.is_none(), "{manifest}");
             assert_eq!(refused.len(), 1, "{manifest}");
         }
+    }
+
+    #[test]
+    fn an_away_trader_still_has_a_schedule() {
+        let raw = baro(json!(null));
+        assert_eq!(
+            schedule(&raw, Trader::Baro),
+            Some(TraderSchedule {
+                activation_ms: 1_000,
+                expiry_ms: 2_000,
+                node: "MercuryHUB".into()
+            })
+        );
+        assert_eq!(schedule(&raw, Trader::Varzia), None);
+        let mut broken = raw.clone();
+        broken["VoidTraders"][0]["Expiry"] = date(500);
+        assert_eq!(schedule(&broken, Trader::Baro), None);
     }
 
     #[test]

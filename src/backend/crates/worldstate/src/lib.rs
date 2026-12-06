@@ -32,7 +32,8 @@ pub use names::{Names, Node};
 pub use news::{is_news, parse_news};
 pub use parse::{is_worldstate, parse};
 pub use traders::{
-    Trader, TraderMemory, TraderOffer, TraderPrice, TraderVisit, AYA, CREDITS, DUCATS, REGAL_AYA,
+    schedule, Trader, TraderMemory, TraderOffer, TraderPrice, TraderSchedule, TraderVisit, AYA,
+    CREDITS, DUCATS, REGAL_AYA,
 };
 pub use watch::{
     active_fissures, alert_text, format_duration, matches_watch, watched_fissures, watches_from,
