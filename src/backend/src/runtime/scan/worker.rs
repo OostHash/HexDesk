@@ -184,6 +184,7 @@ pub(crate) fn spawn(deps: Deps, catalog: ScanCatalog) {
 
                 process_blob(
                     &blob,
+                    &scan_state,
                     &app,
                     &database,
                     &inventory_state_cache_path,
@@ -351,6 +352,7 @@ pub(crate) fn spawn(deps: Deps, catalog: ScanCatalog) {
 #[allow(clippy::too_many_arguments)]
 fn process_blob(
     blob: &hexdesk_blob::BlobInventory,
+    scan_state: &hexdesk_player::ScanState,
     app: &tauri::AppHandle,
     database: &Database,
     inventory_state_cache_path: &std::path::Path,
@@ -378,7 +380,8 @@ fn process_blob(
     last_snapshot_date: &mut String,
     now: i64,
 ) {
-    let player = PlayerState::from_blob(blob, alias_excluded, stackable_paths);
+    let mut player = PlayerState::from_blob(blob, alias_excluded, stackable_paths);
+    player.stamp_standing(scan_state);
     if let Err(error) = save_player_state(inventory_state_cache_path, &player) {
         hexdesk_diag::warn!(scanner, error = %error, "Player state could not be stored");
     }
@@ -592,6 +595,13 @@ fn log_scan_outcome(
         );
     }
 
+    if outcome
+        .named(|o| *o == SectionOutcome::Updated)
+        .contains(&"Affiliations")
+    {
+        log_left_out_standing(read);
+    }
+
     let unread: Vec<String> = read.unread_keys().into_iter().map(String::from).collect();
     if unread != *last_unread_keys {
         debug!(
@@ -600,5 +610,44 @@ fn log_scan_outcome(
             "Account blob sections that are not read"
         );
         *last_unread_keys = unread;
+    }
+}
+
+/// Logs the `Affiliations` entries that were left out and the tags no store
+/// uses. Only tags and reasons are logged, never standing.
+fn log_left_out_standing(read: &hexdesk_blob::BlobRead) {
+    let Some(hexdesk_blob::SectionState::Read(hexdesk_blob::SectionContent::Standing {
+        entries,
+        left_out,
+    })) = read
+        .sections
+        .iter()
+        .find(|s| s.section.name == "Affiliations")
+        .map(|s| &s.state)
+    else {
+        return;
+    };
+    for entry in left_out {
+        let _ = DiagError::new(
+            Source::Scanner,
+            Kind::Invalid,
+            "Syndicate standing left out: the entry is not valid",
+        )
+        .with("index", entry.index)
+        .with("tag", entry.tag.as_deref().unwrap_or("-"))
+        .with("reason", &entry.reason)
+        .log();
+    }
+    let without_store: Vec<&str> = entries
+        .iter()
+        .map(|e| e.tag.as_str())
+        .filter(|tag| hexdesk_data::store_for_tag(tag).is_none())
+        .collect();
+    if !without_store.is_empty() {
+        debug!(
+            scanner,
+            tags = %without_store.join(","),
+            "Syndicate standing not shown: no store uses these tags"
+        );
     }
 }

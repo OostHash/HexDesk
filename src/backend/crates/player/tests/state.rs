@@ -2,9 +2,12 @@
 
 use std::collections::{HashMap, HashSet};
 
-use hexdesk_blob::{BlobInventory, BlobStackableEntry, BlobUniqueEntry, ModCount};
-use hexdesk_model::ItemId;
-use hexdesk_player::{OwnedItem, PlayerState};
+use hexdesk_blob::{
+    BlobInventory, BlobRead, BlobStackableEntry, BlobStanding, BlobUniqueEntry, ModCount,
+    SectionContent, SectionRead, SectionState, SECTIONS,
+};
+use hexdesk_model::{ItemId, SyndicateStanding};
+use hexdesk_player::{OwnedItem, PlayerState, ScanState};
 
 const FRAME: &str = "/Lotus/Powersuits/Rhino/Rhino";
 const HELMET: &str = "/Lotus/Powersuits/Rhino/RhinoHelmet";
@@ -127,4 +130,115 @@ fn cosmetics_count_once_and_mods_keep_their_ranks() {
     assert_eq!(mods[MOD].total, 3);
     assert_eq!(mods[MOD].by_rank, HashMap::from([(0, 2), (5, 1)]));
     assert!(!state.quantities().contains_key(MOD));
+}
+
+/// A blob that has only the given sections; every other one is missing.
+fn blob_with(front_intact: bool, given: Vec<(&str, SectionContent)>) -> BlobRead {
+    let mut given: HashMap<&str, SectionContent> = given.into_iter().collect();
+    BlobRead {
+        sections: SECTIONS
+            .iter()
+            .map(|section| SectionRead {
+                section: *section,
+                state: given
+                    .remove(section.name)
+                    .map_or(SectionState::Missing, SectionState::Read),
+            })
+            .collect(),
+        keys: Vec::new(),
+        front_intact,
+    }
+}
+
+fn affiliations(entries: &[(&str, i64, i32)]) -> SectionContent {
+    SectionContent::Standing {
+        entries: entries
+            .iter()
+            .map(|&(tag, standing, rank)| BlobStanding {
+                tag: tag.into(),
+                standing,
+                rank,
+            })
+            .collect(),
+        left_out: Vec::new(),
+    }
+}
+
+/// The player state after the scans in `scan`, as the scan worker makes it.
+fn player(scan: &ScanState) -> PlayerState {
+    let mut player = PlayerState::from_blob(&scan.to_inventory(), &HashSet::new(), &HashSet::new());
+    player.stamp_standing(scan);
+    player
+}
+
+#[test]
+fn a_scan_gives_standing_per_syndicate_with_its_time() {
+    let mut scan = ScanState::default();
+    scan.apply(
+        &blob_with(
+            true,
+            vec![
+                (
+                    "Affiliations",
+                    affiliations(&[
+                        ("CetusSyndicate", 45_000, 3),
+                        ("RedVeilSyndicate", -100, -1),
+                    ]),
+                ),
+                ("DailyAffiliationCetus", SectionContent::Scalar(18_500)),
+            ],
+        ),
+        10,
+    );
+    let standing = player(&scan).standing;
+    assert_eq!(
+        standing.syndicates["CetusSyndicate"],
+        SyndicateStanding {
+            standing: 45_000,
+            rank: 3
+        }
+    );
+    assert_eq!(standing.syndicates["RedVeilSyndicate"].standing, -100);
+    assert_eq!(standing.read_at, Some(10));
+    assert_eq!(standing.daily_left["DailyAffiliationCetus"], 18_500);
+    assert_eq!(standing.daily_read_at, Some(10));
+}
+
+#[test]
+fn a_scan_without_affiliations_keeps_the_last_standing() {
+    let mut scan = ScanState::default();
+    scan.apply(
+        &blob_with(
+            true,
+            vec![
+                (
+                    "Affiliations",
+                    affiliations(&[("CetusSyndicate", 45_000, 3)]),
+                ),
+                ("DailyAffiliationCetus", SectionContent::Scalar(18_500)),
+            ],
+        ),
+        10,
+    );
+    // A later blob that lost its front has only the daily pool.
+    scan.apply(
+        &blob_with(
+            false,
+            vec![("DailyAffiliationCetus", SectionContent::Scalar(9_000))],
+        ),
+        20,
+    );
+    let standing = player(&scan).standing;
+    assert_eq!(standing.syndicates["CetusSyndicate"].standing, 45_000);
+    assert_eq!(standing.read_at, Some(10));
+    assert_eq!(standing.daily_left["DailyAffiliationCetus"], 9_000);
+    assert_eq!(standing.daily_read_at, Some(20));
+}
+
+#[test]
+fn a_state_without_a_scan_has_no_standing() {
+    let standing = player(&ScanState::default()).standing;
+    assert!(standing.is_empty());
+    assert_eq!(standing.read_at, None);
+    assert_eq!(standing.daily_read_at, None);
 }
