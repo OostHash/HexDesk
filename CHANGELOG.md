@@ -22,13 +22,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   the Filters menu has Can buy now. The standing is kept when HexDesk
   restarts.
 - Inventory has a Vendors tab after Labs: what vendors such as Teshin,
-  Arbitration Honors, Palladino, Nightwave, Acrithis and the open-world
-  traders sell, and Baro Ki'Teer and Varzia under Rotating. Each card shows
-  what it costs in every currency, whether you hold enough of it, and
-  whether the item is only offered in some rotations. Baro and Varzia show
-  where and when they are next; while they are away their last offers stay
-  visible, also after HexDesk restarts. The Filters menu has Missing only and
-  Can afford, and search also finds items by the currency they cost.
+  Arbitration Honors, Palladino, Nightwave and Acrithis sell, the NPCs of
+  Cetus, Fortuna, the Necralisk, the Chrysalith and the Drifter's Camp, and
+  Baro Ki'Teer and Varzia under Rotating. Each card shows what it costs in
+  every currency, whether you can afford it, and whether the item is only
+  offered in some rotations. An NPC such as Hai-Luk, Father or Hombask lists
+  everything it sells in one place, also what it sells for its syndicate's
+  standing, with your rank and standing above the cards and the rank each
+  item needs. Baro and Varzia show where and when they are next; while they
+  are away their last offers stay visible, also after HexDesk restarts. The
+  Filters menu has Missing only and Can afford, and search also finds items
+  by the currency they cost.
 - Settings shows whether the OCR models are downloaded and verified. They can
   be downloaded again or removed there, and a bar shows how far a download is.
 
@@ -43,6 +47,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   in Items, with its price and favourite star, and a click opens the item
   window. Foundry now shows only equipment. Saved syndicate presets keep
   working; a preset for a research lab is listed under Labs.
+- Ostron, Solaris United, the Entrati, Necraloid, The Holdfasts and Kahl's
+  Garrison are no longer on the Syndicates tab: their NPCs sell on the
+  Vendors tab. A saved preset for one of them moves to Vendors, for the NPC
+  it was filtered on.
 - Item icons come from Digital Extremes' own game data first, with the WFCD
   images as a backup, and only the icons you actually see are downloaded.
   HexDesk no longer downloads an image for every item at start; the old image

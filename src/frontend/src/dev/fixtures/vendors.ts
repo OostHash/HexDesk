@@ -1,3 +1,4 @@
+import type { StoreStanding } from "../../domain/completionist";
 import type { VendorCost, VendorItem, VendorStore } from "../../domain/vendors";
 import type { Fixture } from "./scenario";
 
@@ -5,7 +6,8 @@ import type { Fixture } from "./scenario";
  * Vendors covering every case a card shows: complete, blueprint and missing
  * items, a price in one or two currencies, a varying and a random price, a
  * bundle, a rotating offer, and an affordable, unaffordable and unknown
- * price. Baro is away with remembered offers. Fixed dates, so screenshots do
+ * price. Hai-Luk and Hok also sell for Ostron standing, one offer above your
+ * rank. Baro is away with remembered offers. Fixed dates, so screenshots do
  * not change from day to day.
  */
 
@@ -24,12 +26,15 @@ const item = (unique_name: string, name: string, category: string, extra: Partia
   random_price: false,
   rotates: false,
   purchase_limit: null,
+  rank: null,
+  rank_number: null,
   can_afford: null,
   ...extra,
 });
 
 const ESSENCE = "/Lotus/Types/Items/MiscItems/SteelEssence";
 const DUCATS = "/Lotus/Types/Items/MiscItems/PrimeBucks";
+const OSTRON: StoreStanding = { standing: 8000, rank: 3, rank_title: "Trusted", daily_left: null, read_at: Date.UTC(2026, 0, 15, 12, 0, 0) };
 
 const store = (id: string, name: string, group: string, items: VendorItem[], visit: VendorStore["visit"] = null): VendorStore => ({
   id,
@@ -39,6 +44,8 @@ const store = (id: string, name: string, group: string, items: VendorItem[], vis
   complete: items.filter((i) => i.status === "complete").length,
   total: items.length,
   visit,
+  syndicate: null,
+  standing: null,
 });
 
 const vendors: VendorStore[] = [
@@ -65,14 +72,44 @@ const vendors: VendorStore[] = [
   store("focus-schools", "Focus schools", "Hubs", [
     item("/Vendors/Focus/MaduraiPoster", "Madurai Poster", "Misc", { prices: [cost("/_focus/Madurai", "Madurai Focus", 1_000_000)] }),
   ]),
-  store("hai-luk", "Hai-Luk", "Cetus", [
-    item("/Vendors/Cetus/Electroplax", "Charc Electroplax", "Fish", {
-      quantity: 20,
-      prices: [cost("/_currency/Platinum", "Platinum", 5, 10, 8)],
-      rotates: true,
-      can_afford: false,
-    }),
-  ]),
+  {
+    ...store("hai-luk", "Hai-Luk", "Cetus", [
+      item("/Vendors/Cetus/Electroplax", "Charc Electroplax", "Fish", {
+        quantity: 20,
+        prices: [cost("/_currency/Platinum", "Platinum", 5, 10, 8)],
+        rotates: true,
+        can_afford: false,
+      }),
+      item("/Vendors/Cetus/Spear", "Lanzo Fishing Spear", "Gear", {
+        owned: 1,
+        status: "complete",
+        prices: [cost("/_standing/Ostron", "Ostron standing", 500, 500, 8000)],
+        rank: "Neutral",
+        rank_number: 0,
+        can_afford: true,
+      }),
+      item("/Vendors/Cetus/Bait", "Murkray Bait", "Gear", {
+        prices: [cost("/_standing/Ostron", "Ostron standing", 5000, 5000, 8000)],
+        rank: "Kin",
+        rank_number: 5,
+        can_afford: false,
+      }),
+    ]),
+    syndicate: "Ostron",
+    standing: OSTRON,
+  },
+  {
+    ...store("hok", "Hok", "Cetus", [
+      item("/Vendors/Cetus/ZawStrike", "Zaw Strike", "Melee", {
+        prices: [cost("/_standing/Ostron", "Ostron standing", 1000, 1000, 8000)],
+        rank: "Offworlder",
+        rank_number: 1,
+        can_afford: true,
+      }),
+    ]),
+    syndicate: "Ostron",
+    standing: OSTRON,
+  },
   store("acrithis", "Acrithis", "Hubs", [
     item("/Vendors/Acrithis/Ferrite", "Ferrite", "Resources", {
       random_price: true,

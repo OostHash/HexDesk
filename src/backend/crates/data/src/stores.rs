@@ -8,6 +8,7 @@ use hexdesk_model::{Standing, SyndicateStanding};
 use serde::Serialize;
 
 use crate::holdings::{offer_status, Holdings, OfferStatus};
+use crate::vendors::is_npc_store;
 
 /// The syndicates in the order the stores show them.
 pub const SYNDICATE_ORDER: &[&str] = &[
@@ -656,18 +657,38 @@ pub struct RankProgress {
 /// Every syndicate store: the known syndicates in [`SYNDICATE_ORDER`], then
 /// any other syndicate the catalogue lists. Each store has the player's
 /// standing as of `now`, in milliseconds since the Unix epoch, and each item
-/// whether it can be bought now.
+/// whether it can be bought now. Syndicates whose store is sold by NPCs in a
+/// hub are left out: the vendors show them (see [`crate::vendor_stores`]).
 pub fn syndicate_stores(
     catalogue: &Catalogue,
     holdings: &Holdings,
     standing: &Standing,
     now: i64,
 ) -> Vec<Store> {
-    with_standing(
+    let mut stores = with_standing(
         syndicates(&catalogue.syndicate_catalog, holdings),
         standing,
         now,
-    )
+    );
+    stores.retain(|store| !is_npc_store(&store.name));
+    stores
+}
+
+/// The syndicate stores [`syndicate_stores`] leaves out, as it would build
+/// them.
+pub(crate) fn npc_syndicate_stores(
+    catalogue: &Catalogue,
+    holdings: &Holdings,
+    standing: &Standing,
+    now: i64,
+) -> Vec<Store> {
+    let mut stores = with_standing(
+        syndicates(&catalogue.syndicate_catalog, holdings),
+        standing,
+        now,
+    );
+    stores.retain(|store| is_npc_store(&store.name));
+    stores
 }
 
 /// Each store's syndicate tag in the account blob, and the daily pool its

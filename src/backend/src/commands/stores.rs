@@ -29,6 +29,7 @@ pub(crate) fn get_research_lab_stores(state: State<AppState>) -> Vec<Store> {
 #[tauri::command]
 pub(crate) fn get_vendor_stores(state: State<AppState>) -> Vec<VendorStore> {
     let holdings = crate::commands::items::holdings(&state);
+    let player = state.inventory.player();
     let raw = state.worldstate.raw();
     let schedule = |trader| {
         raw.as_deref()
@@ -37,6 +38,8 @@ pub(crate) fn get_vendor_stores(state: State<AppState>) -> Vec<VendorStore> {
     hexdesk_data::vendor_stores(
         &state.catalogue.current(),
         &holdings,
+        &player.standing,
+        jiff::Timestamp::now().as_millisecond(),
         rotating_stock(
             &state.worldstate.traders(),
             schedule,

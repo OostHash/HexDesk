@@ -6,6 +6,7 @@ import {
   priceRows,
   vendorPresetCodec,
   visitSummary,
+  withVendorPresets,
   type VendorItem,
   type VendorStore,
   type VendorVisit,
@@ -24,11 +25,23 @@ const item = (i: Partial<VendorItem>): VendorItem => ({
   random_price: false,
   rotates: false,
   purchase_limit: null,
+  rank: null,
+  rank_number: null,
   can_afford: null,
   ...i,
 });
 
-const store = (id: string, group: string): VendorStore => ({ id, name: id, group, items: [], complete: 0, total: 0, visit: null });
+const store = (id: string, group: string): VendorStore => ({
+  id,
+  name: id,
+  group,
+  items: [],
+  complete: 0,
+  total: 0,
+  visit: null,
+  syndicate: null,
+  standing: null,
+});
 
 describe("vendors", () => {
   it("orders vendors by group and keeps the backend order within one", () => {
@@ -37,9 +50,10 @@ describe("vendors", () => {
       store("hai-luk", "Cetus"),
       store("teshin", "Hubs"),
       store("x", "Elsewhere"),
+      store("chipper", "Drifter's Camp"),
       store("nakak", "Cetus"),
     ]);
-    expect(ordered.map((s) => s.id)).toEqual(["teshin", "hai-luk", "nakak", "baro", "x"]);
+    expect(ordered.map((s) => s.id)).toEqual(["teshin", "hai-luk", "nakak", "chipper", "baro", "x"]);
   });
 
   it("shows each part of a price, a range, a bundle and a random price", () => {
@@ -71,6 +85,11 @@ describe("vendors", () => {
     expect(names({ search: "resour" })).toEqual(["Kuva"]);
   });
 
+  it("lists offers without a rank first, then by the rank they need", () => {
+    const items = [item({ name: "Bait", rank_number: 5 }), item({ name: "Spear", rank_number: 0 }), item({ name: "Fish" })];
+    expect(filterVendorItems({ items }, DEFAULT_VENDOR_FILTERS).map((i) => i.name)).toEqual(["Fish", "Spear", "Bait"]);
+  });
+
   it("says where a rotating trader is and which visit its offers are from", () => {
     const visit: VendorVisit = {
       activation_ms: 1_000_000,
@@ -90,5 +109,23 @@ describe("vendors", () => {
     expect(vendorPresetCodec.decode(JSON.parse(JSON.stringify(vendorPresetCodec.encode(filters))))).toEqual(filters);
     expect(vendorPresetCodec.decode({ vendor: 3 })).toBeNull();
     expect(vendorPresetCodec.decode({ search: "x" })).toEqual({ ...DEFAULT_VENDOR_FILTERS, search: "x" });
+  });
+
+  it("moves presets of a syndicate sold by NPCs to the Vendors tab", () => {
+    const preset = (id: string, filters: unknown) => ({ id, name: id, module: "syndicates" as const, createdAt: 1, filters });
+    const stores = { syndicate: null, merchant: null, rank: null, search: "", missingOnly: false, canBuyOnly: false };
+    const moved = withVendorPresets({
+      restorePreviousFiltersOnPresetClick: false,
+      presets: [
+        preset("fisher", { ...stores, syndicate: "Ostron", merchant: "Fisher Hai-Luk", search: "bait", canBuyOnly: true }),
+        preset("ostron", { ...stores, syndicate: "Ostron", missingOnly: true }),
+        preset("meridian", { ...stores, syndicate: "Steel Meridian" }),
+      ],
+    }).presets;
+    expect(moved.map((p) => [p.module, p.filters])).toEqual([
+      ["vendors", { vendor: "hai-luk", search: "bait", missingOnly: false, affordableOnly: true }],
+      ["vendors", { vendor: "hok", search: "", missingOnly: true, affordableOnly: false }],
+      ["syndicates", { ...stores, syndicate: "Steel Meridian" }],
+    ]);
   });
 });

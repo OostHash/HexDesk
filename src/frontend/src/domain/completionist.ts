@@ -264,7 +264,8 @@ export const DEFAULT_SYNDICATE_FILTERS: SyndicateFilters = {
   canBuyOnly: false,
 };
 
-const decodeStoreFilters = (v: unknown) =>
+/** Syndicates and Labs filters as stored in a preset; null when they do not fit. */
+export const decodeStoreFilters = (v: unknown) =>
   decodeFields(v, DEFAULT_SYNDICATE_FILTERS, {
     syndicate: isStringOrNull,
     merchant: isStringOrNull,

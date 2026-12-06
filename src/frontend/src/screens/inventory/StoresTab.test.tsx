@@ -71,6 +71,8 @@ describe("StoresTab", () => {
     const nav = screen.getByRole("navigation", { name: "Syndicates" });
     await expect.element(nav.getByRole("heading", { name: "Main Syndicates" })).toBeVisible();
     await expect.element(nav.getByRole("heading", { name: "Open World" })).toBeVisible();
+    // Syndicates whose NPCs sell on the Vendors tab are not listed here.
+    await expect.element(nav.getByRole("button", { name: /^Ostron/ })).not.toBeInTheDocument();
     await expect.element(nav.getByRole("button", { name: /^Steel Meridian R2 · 50%/ })).toHaveAttribute("aria-current", "page");
     // A syndicate without standing from a scan shows only its percentage.
     await expect.element(nav.getByRole("button", { name: /^Arbiters of Hexis 0%/ })).toBeVisible();

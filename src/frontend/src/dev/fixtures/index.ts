@@ -281,8 +281,6 @@ function mockRelicValues(): Record<string, RelicValue> {
 const FIXTURE_RANKS: Readonly<Record<string, readonly string[]>> = {
   "Steel Meridian": ["Brave", "Valiant", "Defender", "Protector", "General"],
   "Arbiters of Hexis": ["Principled", "Authentic", "Lawful", "Crusader", "Maxim"],
-  Ostron: ["Neutral", "Offworlder", "Visitor", "Trusted", "Surah", "Kin"],
-  "Solaris United": ["Neutral", "Outworlder", "Rapscallion", "Doer", "Cove", "Old Mate"],
   "Tenno Lab": ["Warframes", "Archwing", "Parts", "Primary", "Secondary", "Melee", "Resources", "Misc", "Blueprints"],
 };
 

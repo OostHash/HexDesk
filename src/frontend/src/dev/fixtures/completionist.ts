@@ -33,7 +33,7 @@ export const OWNED_QUANTITIES: Record<string, number> = {
   "/Mods/Syndicate/Meridian/Sigil": 1,
   "/Weapons/Meridian/VaykorHekBP": 1,
   "/Weapons/Meridian/VaykorMarelok": 1,
-  "/Mods/Syndicate/Ostron/Plate": 1,
+  "/Mods/Syndicate/Cavia/Plate": 1,
   "/Lab/Tenno/Banshee": 1,
   "/Weapons/Primary/Braton": 1,
   "/Weapons/Primary/BratonPrime": 1,
@@ -77,16 +77,11 @@ const syndicates: RawSyndicateStore[] = [
     ],
   },
   {
-    name: "Ostron",
-    standing: { standing: 8000, rank: 3, rank_title: "Trusted", daily_left: null, read_at: READ_AT },
+    name: "Cavia",
     items: [
-      item("/Mods/Syndicate/Ostron/Plate", "Fish Plate", "Misc", "Visitor"),
-      item("/Mods/Syndicate/Ostron/Zaw", "Zaw Strike", "Melee", "Trusted"),
+      item("/Mods/Syndicate/Cavia/Plate", "Melee Duplicate", "Mods", "Researcher"),
+      item("/Mods/Syndicate/Cavia/Strike", "Sanctum Strike", "Melee", "Expert"),
     ],
-  },
-  {
-    name: "Solaris United",
-    items: [item("/Solaris/Amp", "Amp Prism", "Amps", "Outworlder")],
   },
 ];
 

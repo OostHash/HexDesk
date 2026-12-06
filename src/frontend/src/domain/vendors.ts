@@ -4,12 +4,12 @@
  * (`src/backend/crates/data/src/vendors.rs`). Pure functions.
  */
 
-import type { ItemStatus } from "./completionist.ts";
-import { decodeFields, isBool, isString, isStringOrNull, type PresetCodec } from "./filterPresets.ts";
+import { decodeStoreFilters, type ItemStatus, type StoreStanding } from "./completionist.ts";
+import { decodeFields, isBool, isString, isStringOrNull, type PresetCodec, type PresetSettings } from "./filterPresets.ts";
 import type { CardRow } from "./items.ts";
 
 export type VendorCost = {
-  /** The currency's item path, or a `/_currency/` or `/_focus/` key. */
+  /** The currency's item path, or a `/_currency/`, `/_focus/` or `/_standing/` key. */
   currency: string;
   name: string | null;
   /** The price, or the lowest it can be when the vendor varies it. */
@@ -36,7 +36,11 @@ export type VendorItem = {
   /** Offered only in some rotations. */
   rotates: boolean;
   purchase_limit: number | null;
-  /** Whether you hold enough of every currency; null when that is not known. */
+  /** The standing rank a standing offer needs, by name; null for other offers. */
+  rank: string | null;
+  /** The in-game number of that rank; null for other offers and an unknown rank. */
+  rank_number: number | null;
+  /** Whether you hold enough of every currency and, for a standing offer, have the rank; null when that is not known. */
   can_afford: boolean | null;
 };
 
@@ -61,10 +65,14 @@ export type VendorStore = {
   total: number;
   /** For a rotating trader: its visit. */
   visit: VendorVisit | null;
+  /** For an NPC that sells for a syndicate's standing: that syndicate. */
+  syndicate: string | null;
+  /** Your standing with that syndicate; null without one and before a scan read it. */
+  standing: StoreStanding | null;
 };
 
 /** The sidebar groups in order; a group the backend adds later comes last. */
-export const VENDOR_GROUPS: readonly string[] = ["Hubs", "Cetus", "Fortuna", "Necralisk", "Rotating"];
+export const VENDOR_GROUPS: readonly string[] = ["Hubs", "Cetus", "Fortuna", "Necralisk", "Chrysalith", "Drifter's Camp", "Rotating"];
 
 /** The stores in sidebar order: group by group, the backend's order within each. */
 export function orderVendors(stores: readonly VendorStore[]): VendorStore[] {
@@ -107,7 +115,11 @@ export const vendorPresetCodec: PresetCodec<VendorFilters> = {
   encode: (f) => f,
 };
 
-/** The items of a store the filters leave, by name; search matches the name, category or a currency. */
+/**
+ * The items of a store the filters leave: offers without a rank first, then
+ * by the rank they need, then by name. Search matches the name, category or a
+ * currency.
+ */
 export function filterVendorItems(store: Pick<VendorStore, "items">, filters: Omit<VendorFilters, "vendor">): VendorItem[] {
   const q = filters.search.trim().toLowerCase();
   return store.items
@@ -120,7 +132,7 @@ export function filterVendorItems(store: Pick<VendorStore, "items">, filters: Om
         item.category.toLowerCase().includes(q) ||
         item.prices.some((p) => p.name?.toLowerCase().includes(q)),
     )
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => (a.rank_number ?? -1) - (b.rank_number ?? -1) || a.name.localeCompare(b.name));
 }
 
 const amount = (cost: Pick<VendorCost, "min" | "max">) =>
@@ -143,4 +155,58 @@ export function visitSummary(visit: VendorVisit, nowMs: number): string {
   const where = here ? `At ${visit.location} until ${when(visit.expiry_ms)}` : `Next at ${visit.location} on ${when(visit.activation_ms)}`;
   const offers = visit.offers_current && here ? "these are the current offers" : `offers from the visit seen ${when(visit.offers_seen * 1000)}`;
   return `${where} · ${offers}`;
+}
+
+/**
+ * The syndicates whose store is sold by NPCs, with each NPC's merchant name
+ * in the syndicate data and its vendor id
+ * (`NPC_STORES` in `src/backend/crates/data/src/vendors.rs`). The Syndicates
+ * tab no longer lists them.
+ */
+export const NPC_SYNDICATES: Readonly<Record<string, ReadonlyArray<readonly [merchant: string, vendor: string]>>> = {
+  Ostron: [
+    ["Hok", "hok"],
+    ["Old Man Suumbaat", "old-man-suumbaat"],
+    ["Fisher Hai-Luk", "hai-luk"],
+    ["Master Teasonai", "master-teasonai"],
+  ],
+  "Solaris United": [
+    ["Rude Zuud", "rude-zuud"],
+    ["Legs", "legs"],
+    ["The Business", "the-business"],
+    ["Smokefinger", "smokefinger"],
+  ],
+  Entrati: [
+    ["Father", "father"],
+    ["Daughter", "daughter"],
+    ["Son", "son"],
+    ["Otak", "otak"],
+  ],
+  Necraloid: [["Loid", "loid"]],
+  "The Holdfasts": [
+    ["Hombask", "hombask"],
+    ["Cavalero", "cavalero"],
+  ],
+  "Kahl's Garrison": [["Chipper", "chipper"]],
+};
+
+/**
+ * Syndicates presets for a syndicate whose NPCs now sell on the Vendors tab
+ * become Vendors presets: for the preset's merchant, or the syndicate's first
+ * NPC without one. Search and Missing only carry over; Can buy now becomes
+ * Can afford.
+ */
+export function withVendorPresets(settings: PresetSettings): PresetSettings {
+  return {
+    ...settings,
+    presets: settings.presets.map((p) => {
+      if (p.module !== "syndicates") return p;
+      const filters = decodeStoreFilters(p.filters);
+      const npcs = filters?.syndicate ? NPC_SYNDICATES[filters.syndicate] : undefined;
+      if (!filters || !npcs) return p;
+      const vendor = npcs.find(([merchant]) => merchant === filters.merchant)?.[1] ?? npcs[0]?.[1] ?? null;
+      const moved: VendorFilters = { vendor, search: filters.search, missingOnly: filters.missingOnly, affordableOnly: filters.canBuyOnly };
+      return { ...p, module: "vendors", filters: vendorPresetCodec.encode(moved) };
+    }),
+  };
 }

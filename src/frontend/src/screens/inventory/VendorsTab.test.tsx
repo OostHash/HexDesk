@@ -68,4 +68,16 @@ describe("VendorsTab", () => {
     const screen = await renderTab("?scenario=empty");
     await expect.element(screen.getByText("No vendor data yet")).toBeVisible();
   });
+
+  it("shows an NPC's standing offers with your standing and the rank they need", async () => {
+    const screen = await renderTab();
+    const nav = screen.getByRole("navigation", { name: "Vendors" });
+    await expect.element(nav.getByRole("button", { name: /^Hok R3 · 0%/ })).toBeVisible();
+    await userEvent.click(nav.getByRole("button", { name: /^Hai-Luk/ }));
+    await expect.element(screen.getByText("Rank 3 · Trusted · 8,000 standing")).toBeVisible();
+    await expect.element(card("Murkray Bait").getByText(/^R5/)).toBeVisible();
+    await expect.element(card("Murkray Bait").getByText("Can afford")).not.toBeInTheDocument();
+    await expect.element(card("Lanzo Fishing Spear").getByRole("definition").filter({ hasText: "500" })).toBeVisible();
+    await expect.element(card("Charc Electroplax").getByText(/^R\d/)).not.toBeInTheDocument();
+  });
 });

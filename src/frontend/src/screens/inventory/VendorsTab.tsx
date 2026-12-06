@@ -6,6 +6,7 @@ import { summariesOf, useCardMeta, useItemSummaries } from "../../api/items";
 import { prioritisePrice, useLivePrices, useQueuePrices } from "../../api/market";
 import { useFilterPresets } from "../../api/presets";
 import { useSaveSettings, useSettings } from "../../api/settings";
+import { rankLabel, standingSummary, type StoreStanding } from "../../domain/completionist";
 import { percent } from "../../domain/foundry";
 import { cardSubline, itemRows, limitRows, rankRows } from "../../domain/items";
 import { priceOf } from "../../domain/market";
@@ -37,6 +38,7 @@ import { openItemWindow } from "../../state/itemWindow";
 import { useMinuteNow } from "../../state/useNow";
 import { ItemCard, type ItemCardProps } from "./ItemCard";
 import { StatusBadge } from "./StatusBadge";
+import { RankBadge } from "./StoreBadges";
 
 const NO_STORES: readonly VendorStore[] = [];
 
@@ -115,7 +117,18 @@ function VendorNav({ stores, active, onSelect }: { stores: readonly VendorStore[
                     <SidebarItem
                       active={store.id === active}
                       label={store.name}
-                      badge={<span className="text-xs text-muted tabular-nums">{percent({ done: store.complete, total: store.total })}%</span>}
+                      badge={
+                        <span className="text-xs text-muted tabular-nums">
+                          {store.standing && (
+                            <span
+                              title={`${store.syndicate ?? ""} rank ${String(store.standing.rank)}${store.standing.rank_title ? `: ${store.standing.rank_title}` : ""}`}
+                            >
+                              <span className={cn(store.standing.rank < 0 && "text-danger")}>{rankLabel(store.standing)}</span> ·{" "}
+                            </span>
+                          )}
+                          {percent({ done: store.complete, total: store.total })}%
+                        </span>
+                      }
                       onClick={() => {
                         onSelect(store.id);
                       }}
@@ -136,16 +149,30 @@ function VendorBadges({ item }: { item: VendorItem }) {
     <>
       {(item.status === "blueprint" || item.status === "subsumed") && <StatusBadge status={item.status} />}
       {item.can_afford === true && (
-        <Badge tone="success" icon={Wallet} title="You hold enough of every currency it costs">
+        <Badge tone="success" icon={Wallet} title="You hold enough of every currency it costs, and the rank it needs">
           Can afford
         </Badge>
       )}
+      {item.rank_number !== null && item.rank !== null && <RankBadge rankNo={item.rank_number} rank={item.rank} />}
       {item.rotates && (
         <Badge variant="outline" icon={RotateCw} title="Offered only in some rotations">
           Rotates
         </Badge>
       )}
     </>
+  );
+}
+
+/** Your rank and standing with the syndicate an NPC sells for, above its cards. */
+function StandingLine({ syndicate, standing }: { syndicate: string; standing: StoreStanding | null }) {
+  if (!standing) {
+    return <p className="text-xs text-muted">{syndicate} standing not read yet. The memory scan reads it while Warframe runs.</p>;
+  }
+  const readAt = standing.read_at === null ? null : new Date(standing.read_at);
+  return (
+    <p className="text-xs text-muted tabular-nums" title={readAt ? `Read ${readAt.toLocaleString()}` : undefined}>
+      {syndicate} · <span className="font-semibold text-text">{standingSummary(standing)}</span>
+    </p>
   );
 }
 
@@ -303,6 +330,7 @@ export function VendorsTab() {
               />
             </div>
             {active.visit && <VisitLine visit={active.visit} />}
+            {active.syndicate && <StandingLine syndicate={active.syndicate} standing={active.standing} />}
             <ProgressBar
               name={`${active.name} progress`}
               value={active.complete}
@@ -330,7 +358,7 @@ export function VendorsTab() {
                 icon={CircleCheckBig}
                 title={
                   affordableOnly
-                    ? "Nothing you hold the currency for."
+                    ? "Nothing you can afford with your currencies, rank and standing."
                     : missingOnly
                       ? "Nothing missing — all items complete!"
                       : search
@@ -341,7 +369,8 @@ export function VendorsTab() {
             ) : (
               <ul className={CARD_GRID} style={cardGridStyle(11, cardScale)}>
                 {pageItems.map((item) => (
-                  <ItemCard key={item.unique_name} {...cardFor(item)} />
+                  // An NPC can sell one item both for standing and for another currency.
+                  <ItemCard key={`${item.unique_name} ${item.prices.map((p) => p.currency).join(" ")}`} {...cardFor(item)} />
                 ))}
               </ul>
             )}
