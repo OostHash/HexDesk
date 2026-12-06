@@ -1,0 +1,71 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { clearMocks } from "@tauri-apps/api/mocks";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { render } from "vitest-browser-react";
+import "../../theme/index.css";
+import { installMocks } from "../../dev/installMocks";
+import { VendorsTab } from "./VendorsTab";
+
+async function renderTab(search = "") {
+  installMocks(search);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <VendorsTab />
+    </QueryClientProvider>,
+  );
+}
+
+describe("VendorsTab", () => {
+  beforeEach(() => {
+    sessionStorage.removeItem("ff-mock-settings");
+    localStorage.removeItem("ff-page-size-vendors");
+  });
+  afterEach(() => {
+    clearMocks();
+  });
+
+  const card = (name: string) => page.getByRole("article").filter({ hasText: name });
+
+  it("lists the vendors by group with their collected percentage", async () => {
+    const screen = await renderTab();
+    const nav = screen.getByRole("navigation", { name: "Vendors" });
+    for (const group of ["Hubs", "Cetus", "Rotating"]) {
+      await expect.element(nav.getByRole("heading", { name: group })).toBeVisible();
+    }
+    await expect.element(nav.getByRole("button", { name: /^Teshin 33%/ })).toHaveAttribute("aria-current", "page");
+    await expect.element(nav.getByRole("button", { name: /^Baro Ki'Teer 50%/ })).toBeVisible();
+  });
+
+  it("shows each card's price, whether you can afford it and whether it rotates", async () => {
+    const screen = await renderTab();
+    await expect.element(card("Kuva").getByText("Can afford")).toBeVisible();
+    await expect.element(card("Kuva").getByText("Rotates")).toBeVisible();
+    await expect.element(card("Kuva").getByRole("definition").filter({ hasText: "20 for 10000" })).toBeVisible();
+    await expect.element(card("Primary Arcane Adapter").getByText("Can afford")).not.toBeInTheDocument();
+    await expect.element(screen.getByText("Teshin · 1 / 3 collected · 33%")).toBeVisible();
+  });
+
+  it("filters to what you can afford from the Filters dropdown", async () => {
+    const screen = await renderTab();
+    await userEvent.click(page.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(page.getByRole("group", { name: "Currency" }).getByRole("button", { name: "Can afford" }));
+    await userEvent.keyboard("{Escape}");
+    await expect.element(card("Kuva")).toBeVisible();
+    await expect.element(card("Primary Arcane Adapter")).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("button", { name: "Filters (1)" })).toBeVisible();
+  });
+
+  it("shows a rotating trader's next visit and that its offers are remembered", async () => {
+    const screen = await renderTab();
+    await userEvent.click(screen.getByRole("navigation", { name: "Vendors" }).getByRole("button", { name: /^Baro Ki'Teer/ }));
+    await expect.element(screen.getByText(/^Next at Kronia Relay \(Saturn\) on .+ · offers from the visit seen /)).toBeVisible();
+    await expect.element(card("Prisma Grakata").getByRole("definition").filter({ hasText: "500" })).toBeVisible();
+  });
+
+  it("shows an empty state without vendor data", async () => {
+    const screen = await renderTab("?scenario=empty");
+    await expect.element(screen.getByText("No vendor data yet")).toBeVisible();
+  });
+});

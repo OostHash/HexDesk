@@ -4,6 +4,8 @@ import { invoke } from "./invoke";
 /** The stores hold ownership, so they are under ["items"], which catalogue and inventory events refresh. */
 export const catalogKeys = {
   syndicates: ["items", "syndicates"] as const,
+  /** Also refreshed with the worldstate, which brings the rotating traders' offers. */
+  vendors: ["items", "vendors"] as const,
 };
 
 /** Syndicate stores and dojo research labs in one list (backend order, labs last). */
@@ -14,6 +16,15 @@ export function useSyndicateStores() {
       const [syndicates, labs] = await Promise.all([invoke("get_syndicate_stores"), invoke("get_research_lab_stores")]);
       return [...syndicates, ...labs];
     },
+    staleTime: Infinity,
+  });
+}
+
+/** Vendors and rotating traders (backend order: catalogue vendors, then the traders). */
+export function useVendorStores() {
+  return useQuery({
+    queryKey: catalogKeys.vendors,
+    queryFn: () => invoke("get_vendor_stores"),
     staleTime: Infinity,
   });
 }

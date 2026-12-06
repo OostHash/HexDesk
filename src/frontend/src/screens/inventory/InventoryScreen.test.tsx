@@ -148,11 +148,15 @@ describe("InventoryScreen", () => {
     await expect.element(screen.getByText("No items found.")).toBeVisible();
   });
 
-  it("has the syndicate stores and the research labs as tabs of their own", async () => {
+  it("has the syndicate stores, the research labs and the vendors as tabs of their own", async () => {
     const screen = await renderScreen();
     const tabs = screen.getByRole("tablist", { name: "Inventory" }).getByRole("tab");
-    await expect.poll(() => tabs.elements().map((t) => t.textContent)).toEqual(["Items", "Prime Sets", "Mods & Arcanes", "Syndicates", "Labs"]);
+    await expect
+      .poll(() => tabs.elements().map((t) => t.textContent))
+      .toEqual(["Items", "Prime Sets", "Mods & Arcanes", "Syndicates", "Labs", "Vendors"]);
     await userEvent.click(screen.getByRole("tab", { name: "Labs" }));
     await expect.element(screen.getByRole("navigation", { name: "Labs" })).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Vendors" }));
+    await expect.element(screen.getByRole("navigation", { name: "Vendors" })).toBeVisible();
   });
 });

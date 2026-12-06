@@ -23,6 +23,7 @@ import { cardMeta, itemDetails, USED_IN } from "./items";
 import { overlayFixtures } from "./overlays";
 import { debugFixtures } from "./debug";
 import { currentMockSettings, loadSettings, ocrModelStatus, redownloadOcrModels, removeOcrModels, saveSettings, setOcrModels } from "./settings";
+import { vendorStores } from "./vendors";
 import { worldstate } from "./worldstate";
 import { watchesFrom, type WatchedFissure } from "../../domain/fissures";
 import { modInfo } from "./modInfo";
@@ -611,6 +612,7 @@ export const fixtures: Fixtures = {
   },
   get_syndicate_stores: { default: () => withStatus(syndicateStores.default(undefined)), empty: () => [] },
   get_research_lab_stores: { default: () => withStatus(researchLabStores.default(undefined)), empty: () => [] },
+  get_vendor_stores: vendorStores,
   // No image server in mock mode: images use their fallback, so screenshots never hit the network.
   get_img_cache_dir: { default: () => "" },
   get_all_items: { default: (args) => [...allItems.default(args), ...INVENTORY_ITEMS, ...FOUNDRY_RELICS, ...MARKET_ITEMS], empty: () => [] },

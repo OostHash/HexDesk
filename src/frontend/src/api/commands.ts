@@ -15,6 +15,7 @@ import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domai
 import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
 import type { OcrModelStatus } from "../domain/settings";
 import type { RevertInfo, WfmAuction, WfmManagedOrder, WfmSessionData, Whisper } from "../domain/trading";
+import type { VendorStore } from "../domain/vendors";
 import type { WorldState } from "../domain/worldstate.types";
 
 type CommandSpec = { args: InvokeArgs | undefined; result: unknown };
@@ -45,6 +46,7 @@ export interface CommandMap {
   /** Cached companion-API inventory; only consumedSuits (Helminth) is used so far. */
   get_syndicate_stores: { args: undefined; result: SyndicateStore[] };
   get_research_lab_stores: { args: undefined; result: SyndicateStore[] };
+  get_vendor_stores: { args: undefined; result: VendorStore[] };
   /** Base URL of the local image server, e.g. "http://127.0.0.1:51234". */
   get_img_cache_dir: { args: undefined; result: string };
   get_all_items: { args: undefined; result: CatalogItem[] };
