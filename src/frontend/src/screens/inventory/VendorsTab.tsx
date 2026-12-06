@@ -1,4 +1,4 @@
-import { ChevronDown, CircleCheckBig, Database, RefreshCw, RotateCw, SlidersHorizontal, Wallet } from "lucide-react";
+import { ChevronDown, ChevronRight, CircleCheckBig, Database, RefreshCw, RotateCw, SlidersHorizontal, Wallet } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl, useVendorStores } from "../../api/catalog";
 import { useCrafting } from "../../api/inventory";
@@ -96,26 +96,60 @@ function VendorFiltersPopover({ filters, onChange }: { filters: VendorFilters; o
   );
 }
 
-/** The vendor sidebar: the groups with their vendors, each with its collected percentage. */
-function VendorNav({ stores, active, onSelect }: { stores: readonly VendorStore[]; active: string; onSelect: (id: string) => void }) {
+/**
+ * The vendor sidebar: the groups with their vendors, each with its collected
+ * percentage. Groups fold, so the list stays short; the open vendor's group
+ * opens by itself.
+ */
+function VendorNav({ stores, active, onSelect }: { stores: readonly VendorStore[]; active: VendorStore; onSelect: (id: string) => void }) {
   const id = useId();
   const groups = [...new Set(stores.map((s) => s.group))];
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set([active.group]));
+  // A vendor opened from a preset can be in a folded group: open it with it.
+  const [seenGroup, setSeenGroup] = useState(active.group);
+  if (seenGroup !== active.group) {
+    setSeenGroup(active.group);
+    if (!open.has(active.group)) setOpen(new Set([...open, active.group]));
+  }
+  const toggle = (group: string) => {
+    const next = new Set(open);
+    if (next.has(group)) next.delete(group);
+    else next.add(group);
+    setOpen(next);
+  };
   return (
-    <nav aria-label="Vendors" className="flex w-56 shrink-0 flex-col gap-3 overflow-y-auto border-e border-border p-2">
+    <nav aria-label="Vendors" className="flex w-56 shrink-0 flex-col gap-1 overflow-y-auto border-e border-border p-2">
       {groups.map((group) => {
-        const headingId = `${id}-${group}`;
+        const inGroup = stores.filter((s) => s.group === group);
+        const listId = `${id}-${group}`;
+        const expanded = open.has(group);
+        const done = inGroup.reduce((sum, s) => sum + s.complete, 0);
+        const total = inGroup.reduce((sum, s) => sum + s.total, 0);
         return (
-          <section key={group} aria-labelledby={headingId} className="flex flex-col gap-0.5">
-            <h2 id={headingId} className="px-3 pt-1 pb-0.5 text-xs text-muted">
-              {group}
+          <section key={group} className="flex flex-col gap-0.5">
+            <h2 className="text-xs text-muted">
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={listId}
+                className="flex w-full items-center gap-1 rounded-md px-2 py-1 hover:bg-hover hover:text-text"
+                onClick={() => {
+                  toggle(group);
+                }}
+              >
+                {expanded ? <ChevronDown aria-hidden="true" className="size-3" /> : <ChevronRight aria-hidden="true" className="size-3" />}
+                <span className="flex-1 text-start">{group}</span>
+                <span className="tabular-nums">
+                  {inGroup.length} · {percent({ done, total })}%
+                </span>
+              </button>
             </h2>
-            <ul className="flex flex-col gap-0.5">
-              {stores
-                .filter((s) => s.group === group)
-                .map((store) => (
+            {expanded && (
+              <ul id={listId} className="flex flex-col gap-0.5">
+                {inGroup.map((store) => (
                   <li key={store.id}>
                     <SidebarItem
-                      active={store.id === active}
+                      active={store.id === active.id}
                       label={store.name}
                       badge={
                         <span className="text-xs text-muted tabular-nums">
@@ -135,7 +169,8 @@ function VendorNav({ stores, active, onSelect }: { stores: readonly VendorStore[
                     />
                   </li>
                 ))}
-            </ul>
+              </ul>
+            )}
           </section>
         );
       })}
@@ -296,7 +331,7 @@ export function VendorsTab() {
       <div className="flex min-h-0 flex-1">
         <VendorNav
           stores={ordered}
-          active={active.id}
+          active={active}
           onSelect={(id) => {
             setFilters({ ...DEFAULT_VENDOR_FILTERS, vendor: id, missingOnly, affordableOnly });
           }}
