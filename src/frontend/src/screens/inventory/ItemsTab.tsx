@@ -29,12 +29,13 @@ import { Badge, Card, Chip, EmptyState, Skeleton } from "../../primitives/displa
 import { SearchInput, Select } from "../../primitives/forms";
 import { Button } from "../../primitives/actions";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
+import { InventorySidebar } from "../../patterns/InventorySidebar";
 import { TableScaleProvider, useTableScale } from "../../patterns/TableScale";
 import { ItemImagesContext } from "../../patterns/ItemImage";
 import { useShowImages, ViewControls, type View } from "../../patterns/ViewControls";
 import { Popover } from "../../primitives/overlay";
 import { cn } from "../../primitives/cn";
-import { Pagination, SidebarItem } from "../../primitives/navigation";
+import { Pagination } from "../../primitives/navigation";
 import { ChangeBadge, FavoriteButton, ItemCard, MasteryBadge, PriceBadges, type ItemCardProps } from "./ItemCard";
 import { useInventoryFilters } from "../../state/inventoryFilters";
 import { useMinuteNow } from "../../state/useNow";
@@ -245,31 +246,49 @@ export function ItemsTab() {
   return (
     <ItemImagesContext value={showImages}>
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Inventory categories" className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-e border-border p-2">
-          <ul className="flex flex-col gap-0.5">
-            {CATEGORIES.map((c) => {
-              const owned = counts.owned[c.id] ?? 0;
-              const total = counts.total[c.id] ?? 0;
-              return (
-                <li key={c.id}>
-                  <SidebarItem
-                    active={filters.category === c.id}
-                    label={c.label}
-                    badge={<span className="text-xs text-muted tabular-nums">{owned > 0 ? `${fmt(owned)} / ${fmt(total)}` : fmt(total)}</span>}
-                    onClick={() => {
-                      set({ category: c.id });
-                    }}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-          {listStatus && (
-            <p className="mt-auto px-3 pt-3 text-xs text-muted">
-              {fmt(listStatus.count)} items · {fmt(listStatus.recipe_count)} recipes
-            </p>
-          )}
-        </nav>
+        <InventorySidebar
+          label="Items"
+          all={(() => {
+            const category = CATEGORIES.find((c) => c.id === "all");
+            if (!category) return undefined;
+            const owned = counts.owned[category.id] ?? 0;
+            const total = counts.total[category.id] ?? 0;
+            return {
+              id: category.id,
+              label: category.label,
+              active: filters.category === category.id,
+              badge: <span className="text-xs text-muted tabular-nums">{owned > 0 ? `${fmt(owned)} / ${fmt(total)}` : fmt(total)}</span>,
+              onSelect: () => {
+                set({ category: category.id });
+              },
+            };
+          })()}
+          sections={[
+            {
+              id: "categories",
+              rows: CATEGORIES.filter((category) => category.id !== "all").map((category) => {
+                const owned = counts.owned[category.id] ?? 0;
+                const total = counts.total[category.id] ?? 0;
+                return {
+                  id: category.id,
+                  label: category.label,
+                  active: filters.category === category.id,
+                  badge: <span className="text-xs text-muted tabular-nums">{owned > 0 ? `${fmt(owned)} / ${fmt(total)}` : fmt(total)}</span>,
+                  onSelect: () => {
+                    set({ category: category.id });
+                  },
+                };
+              }),
+            },
+          ]}
+          footer={
+            listStatus && (
+              <p className="mt-auto px-3 pt-3 text-xs text-muted">
+                {fmt(listStatus.count)} items · {fmt(listStatus.recipe_count)} recipes
+              </p>
+            )
+          }
+        />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3">

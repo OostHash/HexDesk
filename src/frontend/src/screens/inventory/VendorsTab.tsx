@@ -1,5 +1,5 @@
-import { ChevronDown, ChevronRight, CircleCheckBig, Database, RefreshCw, RotateCw, SlidersHorizontal, Wallet } from "lucide-react";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { ChevronDown, CircleCheckBig, Database, RefreshCw, RotateCw, SlidersHorizontal, Wallet } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl, useVendorStores } from "../../api/catalog";
 import { useCrafting } from "../../api/inventory";
 import { summariesOf, useCardMeta, useItemSummaries } from "../../api/items";
@@ -15,7 +15,9 @@ import {
   filterVendorItems,
   orderVendors,
   priceRows,
+  vendorGroupSelection,
   vendorPresetCodec,
+  vendorSelectionGroup,
   visitSummary,
   type VendorFilters,
   type VendorItem,
@@ -23,6 +25,7 @@ import {
   type VendorVisit,
 } from "../../domain/vendors";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
+import { InventorySidebar } from "../../patterns/InventorySidebar";
 import { ItemImagesContext } from "../../patterns/ItemImage";
 import { pageAfterResize, usePage, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 import { PresetBar } from "../../patterns/PresetBar";
@@ -31,7 +34,7 @@ import { Button } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
 import { Alert, Badge, Chip, EmptyState, ProgressBar, Skeleton } from "../../primitives/display";
 import { SearchInput } from "../../primitives/forms";
-import { Pagination, SidebarItem } from "../../primitives/navigation";
+import { Pagination } from "../../primitives/navigation";
 import { Popover } from "../../primitives/overlay";
 import { openItemInfo } from "../../state/itemInfo";
 import { openItemWindow } from "../../state/itemWindow";
@@ -96,92 +99,104 @@ function VendorFiltersPopover({ filters, onChange }: { filters: VendorFilters; o
   );
 }
 
-/**
- * The vendor sidebar: the groups with their vendors, each with its collected
- * percentage. Groups fold, so the list stays short; the open vendor's group
- * opens by itself.
- */
-function VendorNav({ stores, active, onSelect }: { stores: readonly VendorStore[]; active: VendorStore; onSelect: (id: string) => void }) {
-  const id = useId();
+/** All offers, selectable group totals and vendors nested under expandable groups. */
+function VendorNav({
+  stores,
+  selection,
+  onSelect,
+}: {
+  stores: readonly VendorStore[];
+  selection: string | null;
+  onSelect: (id: string | null) => void;
+}) {
   const groups = [...new Set(stores.map((s) => s.group))];
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set([active.group]));
-  // A vendor opened from a preset can be in a folded group: open it with it.
-  const [seenGroup, setSeenGroup] = useState(active.group);
-  if (seenGroup !== active.group) {
-    setSeenGroup(active.group);
-    if (!open.has(active.group)) setOpen(new Set([...open, active.group]));
-  }
-  const toggle = (group: string) => {
-    const next = new Set(open);
-    if (next.has(group)) next.delete(group);
-    else next.add(group);
-    setOpen(next);
-  };
-  return (
-    <nav aria-label="Vendors" className="flex w-56 shrink-0 flex-col gap-1 overflow-y-auto border-e border-border p-2">
-      {groups.map((group) => {
-        const inGroup = stores.filter((s) => s.group === group);
-        const listId = `${id}-${group}`;
-        const expanded = open.has(group);
-        const done = inGroup.reduce((sum, s) => sum + s.complete, 0);
-        const total = inGroup.reduce((sum, s) => sum + s.total, 0);
-        return (
-          <section key={group} className="flex flex-col gap-0.5">
-            <h2 className="text-xs text-muted">
-              <button
-                type="button"
-                aria-expanded={expanded}
-                aria-controls={listId}
-                className="flex w-full items-center gap-1 rounded-md px-2 py-1 hover:bg-hover hover:text-text"
-                onClick={() => {
-                  toggle(group);
-                }}
+  const allDone = stores.reduce((sum, store) => sum + store.complete, 0);
+  const allTotal = stores.reduce((sum, store) => sum + store.total, 0);
+  const selectedVendor = stores.find((s) => s.id === selection);
+  const selectedGroup = vendorSelectionGroup(selection);
+  const initialGroup = selectedVendor?.group ?? selectedGroup ?? groups[0];
+
+  const treeGroups = groups.map((group) => {
+    const inGroup = stores.filter((store) => store.group === group);
+    const done = inGroup.reduce((sum, store) => sum + store.complete, 0);
+    const total = inGroup.reduce((sum, store) => sum + store.total, 0);
+    const groupSelection = vendorGroupSelection(group);
+
+    return {
+      id: group,
+      value: groupSelection,
+      label: group,
+      badge: (
+        <span
+          className="text-xs text-muted tabular-nums"
+          title={`${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} offers collected · ${String(inGroup.length)} vendors`}
+        >
+          {done.toLocaleString("en-US")} / {total.toLocaleString("en-US")}
+        </span>
+      ),
+      selected: selection === groupSelection,
+      rows: inGroup.map((store) => ({
+        id: store.id,
+        label: store.name,
+        active: store.id === selection,
+        onSelect: () => {
+          onSelect(store.id);
+        },
+        badge: (
+          <span className="text-xs text-muted tabular-nums">
+            {store.standing && (
+              <span
+                title={`${store.syndicate ?? ""} rank ${String(store.standing.rank)}${store.standing.rank_title ? `: ${store.standing.rank_title}` : ""}`}
               >
-                {expanded ? <ChevronDown aria-hidden="true" className="size-3" /> : <ChevronRight aria-hidden="true" className="size-3" />}
-                <span className="flex-1 text-start">{group}</span>
-                <span className="tabular-nums">
-                  {inGroup.length} · {percent({ done, total })}%
-                </span>
-              </button>
-            </h2>
-            {expanded && (
-              <ul id={listId} className="flex flex-col gap-0.5">
-                {inGroup.map((store) => (
-                  <li key={store.id}>
-                    <SidebarItem
-                      active={store.id === active.id}
-                      label={store.name}
-                      badge={
-                        <span className="text-xs text-muted tabular-nums">
-                          {store.standing && (
-                            <span
-                              title={`${store.syndicate ?? ""} rank ${String(store.standing.rank)}${store.standing.rank_title ? `: ${store.standing.rank_title}` : ""}`}
-                            >
-                              <span className={cn(store.standing.rank < 0 && "text-danger")}>{rankLabel(store.standing)}</span> ·{" "}
-                            </span>
-                          )}
-                          {percent({ done: store.complete, total: store.total })}%
-                        </span>
-                      }
-                      onClick={() => {
-                        onSelect(store.id);
-                      }}
-                    />
-                  </li>
-                ))}
-              </ul>
+                <span className={cn(store.standing.rank < 0 && "text-danger")}>{rankLabel(store.standing)}</span> ·{" "}
+              </span>
             )}
-          </section>
-        );
-      })}
-    </nav>
+            {store.complete.toLocaleString("en-US")} / {store.total.toLocaleString("en-US")}
+          </span>
+        ),
+      })),
+    };
+  });
+
+  return (
+    <InventorySidebar
+      label="Vendors"
+      all={{
+        id: "all",
+        label: "All",
+        active: selection === null,
+        onSelect: () => {
+          onSelect(null);
+        },
+        badge: (
+          <span
+            className="text-xs text-muted tabular-nums"
+            title={`${allDone.toLocaleString("en-US")} of ${allTotal.toLocaleString("en-US")} vendor offers collected`}
+          >
+            {allDone.toLocaleString("en-US")} / {allTotal.toLocaleString("en-US")}
+          </span>
+        ),
+      }}
+      branches={treeGroups.map((group) => ({
+        id: group.id,
+        label: group.label,
+        badge: group.badge,
+        active: group.selected,
+        defaultExpanded: group.id === initialGroup,
+        rows: group.rows,
+        onSelect: () => {
+          onSelect(group.value);
+        },
+      }))}
+    />
   );
 }
 
 /** What a vendor adds to an item card: the status when the count does not say it, whether you can afford it, and whether it rotates. */
-function VendorBadges({ item }: { item: VendorItem }) {
+function VendorBadges({ item, vendor }: { item: VendorItem; vendor?: string | undefined }) {
   return (
     <>
+      {vendor && <Badge variant="outline">{vendor}</Badge>}
       {(item.status === "blueprint" || item.status === "subsumed") && <StatusBadge status={item.status} />}
       {item.can_afford === true && (
         <Badge tone="success" icon={Wallet} title="You hold enough of every currency it costs, and the rank it needs">
@@ -244,24 +259,43 @@ export function VendorsTab() {
   const summaryById = useMemo(() => new Map(summariesOf(summaries.data).map((i) => [i.unique_name, i])), [summaries.data]);
   const building = useMemo(() => new Set(crafting.map((c) => c.unique_name)), [crafting]);
   const ordered = useMemo(() => orderVendors(stores.data ?? NO_STORES), [stores.data]);
-  const active = ordered.find((s) => s.id === selected) ?? ordered[0];
-  // Clearing keeps the open vendor: only its filters go back.
-  const presets = useFilterPresets(vendorPresetCodec, filters, setFilters, { ...DEFAULT_VENDOR_FILTERS, vendor: selected });
-  const items = useMemo(
-    () => (active ? filterVendorItems(active, { search, missingOnly, affordableOnly }) : []),
-    [active, search, missingOnly, affordableOnly],
+  const active = ordered.find((s) => s.id === selected);
+  const groups = useMemo(() => [...new Set(ordered.map((store) => store.group))], [ordered]);
+  const requestedGroup = vendorSelectionGroup(selected);
+  const activeGroup = requestedGroup && groups.includes(requestedGroup) ? requestedGroup : null;
+  const visibleSelection = active?.id ?? (activeGroup ? vendorGroupSelection(activeGroup) : null);
+  const scopeStores = useMemo(
+    () => (active ? [active] : activeGroup ? ordered.filter((store) => store.group === activeGroup) : ordered),
+    [active, activeGroup, ordered],
   );
-  const pager = usePage(items.length, pageSize, filters);
+  const scopeLabel = active?.name ?? activeGroup ?? "All";
+  const scopeComplete = scopeStores.reduce((sum, store) => sum + store.complete, 0);
+  const scopeTotal = scopeStores.reduce((sum, store) => sum + store.total, 0);
+  // Clearing a preset keeps the current vendor/group scope.
+  const presets = useFilterPresets(vendorPresetCodec, filters, setFilters, { ...DEFAULT_VENDOR_FILTERS, vendor: selected });
+  const entries = useMemo(
+    () =>
+      scopeStores
+        .flatMap((store) => filterVendorItems(store, { search, missingOnly, affordableOnly }).map((item) => ({ store, item })))
+        .sort(
+          (a, b) =>
+            (a.item.rank_number ?? -1) - (b.item.rank_number ?? -1) ||
+            a.item.name.localeCompare(b.item.name) ||
+            ordered.indexOf(a.store) - ordered.indexOf(b.store),
+        ),
+    [scopeStores, search, missingOnly, affordableOnly, ordered],
+  );
+  const pager = usePage(entries.length, pageSize, filters);
   const scroller = useScrollTopOn(pager.page);
-  const pageItems = items.slice(pager.start, pager.end);
-  useQueuePrices(useMemo(() => pageItems.flatMap((item) => summaryById.get(subjectOf(item))?.market_slug ?? []), [pageItems, summaryById]));
+  const pageEntries = entries.slice(pager.start, pager.end);
+  useQueuePrices(useMemo(() => pageEntries.flatMap(({ item }) => summaryById.get(subjectOf(item))?.market_slug ?? []), [pageEntries, summaryById]));
 
   /**
    * The Inventory card of what a vendor item is about: a mod looks like it
    * does in Mods & Arcanes, anything else like it does in Items. The vendor
    * adds its price.
    */
-  const cardFor = (item: VendorItem): ItemCardProps => {
+  const cardFor = (item: VendorItem, vendor: string | undefined): ItemCardProps => {
     const subject = subjectOf(item);
     const summary = summaryById.get(subject);
     const meta = cardMeta[subject];
@@ -297,7 +331,7 @@ export function VendorsTab() {
       onToggleFavorite: () => {
         toggleFavorite(subject);
       },
-      badges: <VendorBadges item={item} />,
+      badges: <VendorBadges item={item} vendor={vendor} />,
       rows: limitRows([...priceRows(item), ...details]),
     };
   };
@@ -320,28 +354,35 @@ export function VendorsTab() {
       </Alert>,
     );
   }
-  if (!active) {
+  if (ordered.length === 0) {
     return padded(<EmptyState icon={Database} title="No vendor data yet" description="Refresh the item database from Settings." />);
   }
 
-  const pct = percent({ done: active.complete, total: active.total });
+  const pct = percent({ done: scopeComplete, total: scopeTotal });
+  const scopeHeading = active ? active.name : activeGroup ? `${activeGroup} offers` : "All vendor offers";
 
   return (
     <ItemImagesContext value={showImages}>
       <div className="flex min-h-0 flex-1">
         <VendorNav
           stores={ordered}
-          active={active}
+          selection={visibleSelection}
           onSelect={(id) => {
             setFilters({ ...DEFAULT_VENDOR_FILTERS, vendor: id, missingOnly, affordableOnly });
           }}
         />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold text-text">{scopeHeading}</h2>
+              <span className="text-xs text-muted tabular-nums">
+                {!active && !activeGroup ? "Across all vendors" : `${String(scopeStores.length)} vendor${scopeStores.length === 1 ? "" : "s"}`}
+              </span>
+            </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <SearchInput
-                label={`Search ${active.name}`}
-                placeholder="Search items…"
+                label={`Search ${scopeLabel === "All" ? "all vendor offers" : scopeLabel}`}
+                placeholder="Search vendor offers…"
                 value={search}
                 onValueChange={(next) => {
                   set({ search: next });
@@ -364,31 +405,31 @@ export function VendorsTab() {
                 onImagesChange={setShowImages}
               />
             </div>
-            {active.visit && <VisitLine visit={active.visit} />}
-            {active.syndicate && <StandingLine syndicate={active.syndicate} standing={active.standing} />}
+            {active?.visit && <VisitLine visit={active.visit} />}
+            {active?.syndicate && <StandingLine syndicate={active.syndicate} standing={active.standing} />}
             <ProgressBar
-              name={`${active.name} progress`}
-              value={active.complete}
-              max={active.total}
-              label={`${active.name} · ${String(active.complete)} / ${String(active.total)} collected · ${String(pct)}%`}
+              name={`${scopeHeading} progress`}
+              value={scopeComplete}
+              max={scopeTotal}
+              label={`${String(scopeComplete)} / ${String(scopeTotal)} offers collected · ${String(pct)}%`}
             />
             <Pagination
               page={pager.page}
               pageCount={pager.pageCount}
               onPageChange={pager.setPage}
-              summary={`${String(items.length)} shown`}
+              summary={`${String(entries.length)} offers shown`}
               compact
             />
           </div>
           <div
             ref={scroller}
             role="region"
-            aria-label={`${active.name} items`}
+            aria-label={`${scopeHeading} items`}
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region is operable (axe scrollable-region-focusable)
             tabIndex={0}
             className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 lg:p-6"
           >
-            {items.length === 0 ? (
+            {entries.length === 0 ? (
               <EmptyState
                 icon={CircleCheckBig}
                 title={
@@ -398,14 +439,17 @@ export function VendorsTab() {
                       ? "Nothing missing — all items complete!"
                       : search
                         ? "No items match your search."
-                        : "This vendor sells nothing."
+                        : "No offers in this selection."
                 }
               />
             ) : (
               <ul className={CARD_GRID} style={cardGridStyle(11, cardScale)}>
-                {pageItems.map((item) => (
+                {pageEntries.map(({ item, store }) => (
                   // An NPC can sell one item both for standing and for another currency.
-                  <ItemCard key={`${item.unique_name} ${item.prices.map((p) => p.currency).join(" ")}`} {...cardFor(item)} />
+                  <ItemCard
+                    key={`${store.id} ${item.unique_name} ${item.prices.map((p) => p.currency).join(" ")}`}
+                    {...cardFor(item, active ? undefined : store.name)}
+                  />
                 ))}
               </ul>
             )}

@@ -34,16 +34,16 @@ describe("VendorsTab", () => {
   it("lists the vendors in folded groups with their collected percentage", async () => {
     await renderTab();
     for (const group of ["Hubs", "Cetus", "Rotating"]) {
-      await expect.element(nav().getByRole("heading", { name: new RegExp(`^${group} `) })).toBeVisible();
+      await expect.element(nav().getByRole("button", { name: new RegExp(`^${group} `) })).toBeVisible();
     }
     // Only the open vendor's group starts unfolded.
-    await expect.element(nav().getByRole("button", { name: /^Hubs 3 · / })).toHaveAttribute("aria-expanded", "true");
-    await expect.element(nav().getByRole("button", { name: /^Teshin 33%/ })).toHaveAttribute("aria-current", "page");
-    await expect.element(nav().getByRole("button", { name: /^Rotating 1 · 50%/ })).toHaveAttribute("aria-expanded", "false");
+    await expect.element(nav().getByRole("button", { name: /^Hubs 2 \/ 5/ })).toHaveAttribute("aria-expanded", "true");
+    await expect.element(nav().getByRole("button", { name: /^Teshin 1 \/ 3/ })).toBeVisible();
+    await expect.element(nav().getByRole("button", { name: /^Rotating 1 \/ 2/ })).toHaveAttribute("aria-expanded", "false");
     await expect.element(nav().getByRole("button", { name: /^Baro Ki'Teer/ })).not.toBeInTheDocument();
 
     await unfold("Rotating");
-    await expect.element(nav().getByRole("button", { name: /^Baro Ki'Teer 50%/ })).toBeVisible();
+    await expect.element(nav().getByRole("button", { name: /^Baro Ki'Teer/ })).toBeVisible();
     await unfold("Hubs");
     await expect.element(nav().getByRole("button", { name: /^Teshin/ })).not.toBeInTheDocument();
   });
@@ -54,7 +54,8 @@ describe("VendorsTab", () => {
     await expect.element(card("Kuva").getByText("Rotates")).toBeVisible();
     await expect.element(card("Kuva").getByRole("definition").filter({ hasText: "20 for 10000" })).toBeVisible();
     await expect.element(card("Primary Arcane Adapter").getByText("Can afford")).not.toBeInTheDocument();
-    await expect.element(screen.getByText("Teshin · 1 / 3 collected · 33%")).toBeVisible();
+    await userEvent.click(nav().getByRole("button", { name: /^Teshin/ }));
+    await expect.element(screen.getByText(/1 \/ 3 offers collected/)).toBeVisible();
   });
 
   it("filters to what you can afford from the Filters dropdown", async () => {
@@ -83,7 +84,7 @@ describe("VendorsTab", () => {
   it("shows an NPC's standing offers with your standing and the rank they need", async () => {
     const screen = await renderTab();
     await unfold("Cetus");
-    await expect.element(nav().getByRole("button", { name: /^Hok R3 · 0%/ })).toBeVisible();
+    await expect.element(nav().getByRole("button", { name: /^Hok/ })).toBeVisible();
     await userEvent.click(nav().getByRole("button", { name: /^Hai-Luk/ }));
     await expect.element(screen.getByText("Rank 3 · Trusted · 8,000 standing")).toBeVisible();
     await expect.element(card("Murkray Bait").getByText(/^R5/)).toBeVisible();

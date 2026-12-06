@@ -69,8 +69,8 @@ describe("StoresTab", () => {
   it("lists the syndicates by group with their collected percentage", async () => {
     const screen = await renderTab();
     const nav = screen.getByRole("navigation", { name: "Syndicates" });
-    await expect.element(nav.getByRole("heading", { name: "Main Syndicates" })).toBeVisible();
-    await expect.element(nav.getByRole("heading", { name: "Open World" })).toBeVisible();
+    await expect.element(nav.getByRole("button", { name: /^Main Syndicates/ })).toBeVisible();
+    await expect.element(nav.getByRole("button", { name: /^Open World/ })).toBeVisible();
     // Syndicates whose NPCs sell on the Vendors tab are not listed here.
     await expect.element(nav.getByRole("button", { name: /^Ostron/ })).not.toBeInTheDocument();
     await expect.element(nav.getByRole("button", { name: /^Steel Meridian R2 · 50%/ })).toHaveAttribute("aria-current", "page");

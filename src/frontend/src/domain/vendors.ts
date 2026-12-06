@@ -74,6 +74,12 @@ export type VendorStore = {
 /** The sidebar groups in order; a group the backend adds later comes last. */
 export const VENDOR_GROUPS: readonly string[] = ["Hubs", "Cetus", "Fortuna", "Necralisk", "Chrysalith", "Drifter's Camp", "Rotating"];
 
+/** A selected sidebar group shares the same filter field as a selected vendor. */
+const GROUP_SELECTION_PREFIX = "group:";
+export const vendorGroupSelection = (group: string) => `${GROUP_SELECTION_PREFIX}${group}`;
+export const vendorSelectionGroup = (selection: string | null): string | null =>
+  selection?.startsWith(GROUP_SELECTION_PREFIX) ? selection.slice(GROUP_SELECTION_PREFIX.length) : null;
+
 /** The stores in sidebar order: group by group, the backend's order within each. */
 export function orderVendors(stores: readonly VendorStore[]): VendorStore[] {
   const rank = (group: string) => {
@@ -88,7 +94,7 @@ export function orderVendors(stores: readonly VendorStore[]): VendorStore[] {
 
 /** What the Vendors tab filters on. */
 export type VendorFilters = {
-  /** The open vendor's id; null opens the first. */
+  /** Selected vendor id, `group:<name>`, or null for all vendors. */
   vendor: string | null;
   search: string;
   missingOnly: boolean;

@@ -106,7 +106,7 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
 
   it("filters sets by category, the built item and search", async () => {
     const screen = await renderScreen();
-    const nav = screen.getByRole("navigation", { name: "Prime set categories" });
+    const nav = screen.getByRole("navigation", { name: "Prime Sets" });
     // The fixture's primes are all Primary weapons.
     await userEvent.click(nav.getByRole("button", { name: /^Warframes/ }));
     await expect.element(screen.getByText("No sets match.")).toBeVisible();
@@ -209,12 +209,13 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
   it("shows mods with copies per rank and opens the market from the price", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
-    const nav = screen.getByRole("navigation", { name: "Mod and arcane categories" });
+    const nav = screen.getByRole("navigation", { name: "Mods & Arcanes" });
     await userEvent.click(nav.getByRole("button", { name: /^All arcanes/ }));
     await expect.element(screen.getByText("2 shown", { exact: false })).toBeVisible();
     await userEvent.click(nav.getByRole("button", { name: /^All mods/ }));
     await expect.element(screen.getByText("Blind Rage")).toBeVisible();
     await expect.element(screen.getByText("Arcane Energize")).not.toBeInTheDocument();
+    await userEvent.click(nav.getByRole("button", { name: /^All mods/ }));
     await userEvent.click(nav.getByRole("button", { name: /^Primary/ }));
     await expect.element(screen.getByText("Rank 10 (max)").first()).toBeVisible();
     await expect.element(screen.getByText("Rifle · Madurai")).toBeVisible();
@@ -226,7 +227,7 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
   it("shows your own rivens and the veiled ones, and opens a riven in Rivens", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
-    const nav = screen.getByRole("navigation", { name: "Mod and arcane categories" });
+    const nav = screen.getByRole("navigation", { name: "Mods & Arcanes" });
     await userEvent.click(nav.getByRole("button", { name: /^Rivens/ }));
     const lato = setCard("Lato Visi-crita-tis");
     await expect.element(lato.getByText("Pistol riven · Naramon")).toBeVisible();
