@@ -52,7 +52,9 @@ pub use refresh::{Schedule, Task};
 pub use relic_value::{drop_rates, relic_values, MetricValue, Refined, RelicValue, SquadValue};
 pub use relics::{relic_counts, relic_views, RelicCounts, RelicOwned, RelicView, RewardView};
 pub use status::{Availability, CacheStatus, CacheStatuses, Source};
-pub use stores::{research_lab_stores, syndicate_stores, Store, StoreItem};
+pub use stores::{
+    research_lab_stores, store_for_tag, syndicate_stores, Store, StoreItem, StoreStanding,
+};
 pub use summary::{
     ducats_per_plat, inventory_counts, item_summaries, listed, mod_group_counts, with_mod_info,
     with_prices, InventoryCounts, ItemSummary, ModGroupCounts, ModInfo,

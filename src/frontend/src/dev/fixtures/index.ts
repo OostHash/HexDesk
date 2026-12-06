@@ -37,7 +37,7 @@ import {
   type RelicSource,
   type RelicValue,
 } from "../../domain/relics";
-import type { RankProgress, SyndicateItem, SyndicateStore } from "../../domain/completionist";
+import type { RankProgress, StoreStanding, SyndicateItem, SyndicateStore } from "../../domain/completionist";
 import type { ItemView } from "../../domain/items";
 import type { ItemSummary, RecentChange, SellFromTable } from "../../domain/inventory";
 import type { Need, Recipe, RecipeComponent } from "../../domain/foundry";
@@ -297,6 +297,14 @@ function ranked(store: string, tier: string, lab: boolean) {
   return { merchant, rank, rank_order: order, rank_number: number };
 }
 
+/** The backend's `can_buy` (`src/backend/crates/data/src/stores.rs`): rank and standing must both allow it. */
+function canBuy(standing: StoreStanding | undefined, price: number | null, rank: { rank: string; rank_number: number | null }): boolean | null {
+  if (!standing || price === null) return null;
+  if (rank.rank === "") return standing.standing >= price;
+  if (rank.rank_number === null) return null;
+  return standing.rank >= rank.rank_number && standing.standing >= price;
+}
+
 /** The backend works out each store item's status; here from the fixture quantities. */
 function withStatus(stores: readonly RawSyndicateStore[]): SyndicateStore[] {
   const qty = (id: string, fallback: number) => QUANTITIES[id] ?? fallback;
@@ -319,12 +327,14 @@ function withStatus(stores: readonly RawSyndicateStore[]): SyndicateStore[] {
             ? "complete"
             : "none";
       const resultOwned = result ? qty(result, item.result_owned) : 0;
-      return { ...item, owned, result_owned: resultOwned, status, ...ranked(store.name, item.tier, store.name.endsWith("Lab")) };
+      const rank = ranked(store.name, item.tier, store.name.endsWith("Lab"));
+      return { ...item, owned, result_owned: resultOwned, status, ...rank, can_buy: canBuy(store.standing, item.standing, rank) };
     });
     // The backend counts the complete items of each store, per merchant and per rank.
     const merchantNames = [...new Set(items.flatMap((i) => (i.merchant === null ? [] : [i.merchant])))];
     return {
       ...store,
+      standing: store.standing ?? null,
       items,
       ...progress(items),
       merchants: merchantNames.map((key) => ({ key, ...progress(items.filter((i) => i.merchant === key)) })),

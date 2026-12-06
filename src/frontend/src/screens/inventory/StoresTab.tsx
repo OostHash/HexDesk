@@ -11,12 +11,15 @@ import {
   groupByTier,
   itemStatus,
   labPresetCodec,
+  rankLabel,
   standingRows,
+  standingSummary,
   STORE_TAB_GROUPS,
   SYNDICATE_GROUPS,
   SYNDICATE_META,
   syndicateGroup,
   syndicatePresetCodec,
+  type StoreStanding,
   type StoreTab,
   type SyndicateFilters,
   type SyndicateItem,
@@ -98,9 +101,18 @@ function PillGroup(props: {
   );
 }
 
-/** The Filters dropdown of a store tab. */
-function StoreFiltersPopover({ filters, onChange }: { filters: SyndicateFilters; onChange: (patch: Partial<SyndicateFilters>) => void }) {
-  const active = filters.missingOnly ? 1 : 0;
+/** The Filters dropdown of a store tab. Research labs sell for clan research, so only Syndicates filters on standing. */
+function StoreFiltersPopover({
+  tab,
+  filters,
+  onChange,
+}: {
+  tab: StoreTab;
+  filters: SyndicateFilters;
+  onChange: (patch: Partial<SyndicateFilters>) => void;
+}) {
+  const withStanding = tab === "syndicates";
+  const active = (filters.missingOnly ? 1 : 0) + (withStanding && filters.canBuyOnly ? 1 : 0);
   return (
     <Popover
       label="Filters"
@@ -133,8 +145,36 @@ function StoreFiltersPopover({ filters, onChange }: { filters: SyndicateFilters;
             Missing only
           </Chip>
         </div>
+        {withStanding && (
+          <>
+            <span className="mt-2 text-xs font-semibold text-muted">Standing</span>
+            <div role="group" aria-label="Standing" className="flex flex-wrap gap-1">
+              <Chip
+                active={filters.canBuyOnly}
+                onActiveChange={(canBuyOnly) => {
+                  onChange({ canBuyOnly });
+                }}
+              >
+                Can buy now
+              </Chip>
+            </div>
+          </>
+        )}
       </div>
     </Popover>
+  );
+}
+
+/** Your rank and standing with the open store, above its cards. */
+function StandingLine({ standing }: { standing: StoreStanding | null }) {
+  if (!standing) {
+    return <p className="text-xs text-muted">Standing not read yet. The memory scan reads it while Warframe runs.</p>;
+  }
+  const readAt = standing.read_at === null ? null : new Date(standing.read_at);
+  return (
+    <p className="text-xs text-muted tabular-nums" title={readAt ? `Read ${readAt.toLocaleString()}` : undefined}>
+      <span className="font-semibold text-text">{standingSummary(standing)}</span>
+    </p>
   );
 }
 
@@ -174,7 +214,16 @@ function StoreNav({
                   <SidebarItem
                     active={store.name === active}
                     label={store.name}
-                    badge={<span className="text-xs text-muted tabular-nums">{percent({ done: store.complete, total: store.total })}%</span>}
+                    badge={
+                      <span className="text-xs text-muted tabular-nums">
+                        {store.standing && (
+                          <span title={`Rank ${String(store.standing.rank)}${store.standing.rank_title ? `: ${store.standing.rank_title}` : ""}`}>
+                            <span className={cn(store.standing.rank < 0 && "text-danger")}>{rankLabel(store.standing)}</span> ·{" "}
+                          </span>
+                        )}
+                        {percent({ done: store.complete, total: store.total })}%
+                      </span>
+                    }
                     onClick={() => {
                       onSelect(store.name);
                     }}
@@ -210,6 +259,8 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
   const [showImages, setShowImages] = useShowImages(tab);
   const [filters, setFilters] = useState<SyndicateFilters>(DEFAULT_SYNDICATE_FILTERS);
   const { syndicate: selected, merchant, rank, search, missingOnly } = filters;
+  // Labs have no standing, so a Can buy now carried over from Syndicates does not apply.
+  const canBuyOnly = tab === "syndicates" && filters.canBuyOnly;
   const set = (patch: Partial<SyndicateFilters>) => {
     setFilters({ ...filters, ...patch });
   };
@@ -229,11 +280,11 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
   const tiers = useMemo(
     () =>
       active
-        ? groupByTier(active, { search, missingOnly }).filter(
+        ? groupByTier(active, { search, missingOnly, canBuyOnly }).filter(
             (t) => (merchant === null || t.merchant === merchant) && (rank === null || t.rank === rank),
           )
         : [],
-    [active, search, missingOnly, merchant, rank],
+    [active, search, missingOnly, canBuyOnly, merchant, rank],
   );
   // One grid, no headings: lowest rank first, then merchant (store order), then name.
   const entries = useMemo(() => {
@@ -293,7 +344,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
       onToggleFavorite: () => {
         toggleFavorite(subject);
       },
-      badges: <StoreBadges status={itemStatus(item)} merchant={tier.merchant} rank={tier.rank} rankNo={tier.rankNumber} />,
+      badges: <StoreBadges status={itemStatus(item)} merchant={tier.merchant} rank={tier.rank} rankNo={tier.rankNumber} canBuy={item.can_buy} />,
       rows: limitRows([...standingRows(item), ...details]),
     };
   };
@@ -340,7 +391,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
           stores={ordered}
           active={active.name}
           onSelect={(name) => {
-            setFilters({ ...DEFAULT_SYNDICATE_FILTERS, syndicate: name, missingOnly });
+            setFilters({ ...DEFAULT_SYNDICATE_FILTERS, syndicate: name, missingOnly, canBuyOnly: filters.canBuyOnly });
           }}
         />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -356,7 +407,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
                 size="sm"
                 className="w-64"
               />
-              <StoreFiltersPopover filters={filters} onChange={set} />
+              <StoreFiltersPopover tab={tab} filters={filters} onChange={set} />
               <PresetBar model={presets} label={label} />
               <ViewControls
                 screen={tab}
@@ -401,6 +452,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
                 )}
               </div>
             )}
+            {tab === "syndicates" && <StandingLine standing={active.standing} />}
             <ProgressBar
               name={`${active.name} progress`}
               value={active.complete}
@@ -428,7 +480,15 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
             {entries.length === 0 ? (
               <EmptyState
                 icon={CircleCheckBig}
-                title={missingOnly ? "Nothing missing — all items complete!" : search ? "No items match your search." : "No items in this store."}
+                title={
+                  canBuyOnly
+                    ? "Nothing to buy now with your rank and standing."
+                    : missingOnly
+                      ? "Nothing missing — all items complete!"
+                      : search
+                        ? "No items match your search."
+                        : "No items in this store."
+                }
               />
             ) : (
               <ul className={CARD_GRID} style={cardGridStyle(11, cardScale)}>

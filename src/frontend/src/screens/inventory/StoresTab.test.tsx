@@ -71,7 +71,9 @@ describe("StoresTab", () => {
     const nav = screen.getByRole("navigation", { name: "Syndicates" });
     await expect.element(nav.getByRole("heading", { name: "Main Syndicates" })).toBeVisible();
     await expect.element(nav.getByRole("heading", { name: "Open World" })).toBeVisible();
-    await expect.element(nav.getByRole("button", { name: /^Steel Meridian 50%/ })).toHaveAttribute("aria-current", "page");
+    await expect.element(nav.getByRole("button", { name: /^Steel Meridian R2 · 50%/ })).toHaveAttribute("aria-current", "page");
+    // A syndicate without standing from a scan shows only its percentage.
+    await expect.element(nav.getByRole("button", { name: /^Arbiters of Hexis 0%/ })).toBeVisible();
     await expect.element(nav.getByRole("button", { name: /^Tenno Lab/ })).not.toBeInTheDocument();
   });
 
@@ -86,6 +88,26 @@ describe("StoresTab", () => {
     await expect.element(card("Vaykor Marelok").getByText("Blueprint", { exact: true })).not.toBeInTheDocument();
     await expect.element(screen.getByRole("heading", { name: /Brave/ })).not.toBeInTheDocument();
     await expect.element(screen.getByText("Steel Meridian · 3 / 6 collected · 50%")).toBeVisible();
+  });
+
+  it("shows your rank and standing above the cards and which items you can buy now", async () => {
+    const screen = await renderTab();
+    await expect.element(screen.getByText("Rank 2 · Valiant · 30,000 standing · 12,000 left today")).toBeVisible();
+    await expect.element(card("Justice Blades").getByText("Can buy")).toBeVisible();
+    await expect.element(card("Vigorous Swap").getByText("Can buy")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("navigation", { name: "Syndicates" }).getByRole("button", { name: /^Arbiters of Hexis/ }));
+    await expect.element(screen.getByText(/^Standing not read yet/)).toBeVisible();
+  });
+
+  it("filters to what you can buy now from the Filters dropdown", async () => {
+    const screen = await renderTab();
+    await userEvent.click(page.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(page.getByRole("group", { name: "Standing" }).getByRole("button", { name: "Can buy now" }));
+    await userEvent.keyboard("{Escape}");
+    await expect.element(card("Justice Blades")).toBeVisible();
+    await expect.element(card("Vigorous Swap")).not.toBeInTheDocument();
+    await expect.element(card("Vaykor Hek Blueprint")).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("button", { name: "Filters (1)" })).toBeVisible();
   });
 
   it("opens another store from the sidebar", async () => {
@@ -139,6 +161,9 @@ describe("StoresTab", () => {
     await expect.element(rhino.getByText(/^R\d/)).not.toBeInTheDocument();
     await expect.element(rhino.getByText("Standing")).not.toBeInTheDocument();
     await expect.element(screen.getByRole("group", { name: "Category" })).toBeVisible();
+    await expect.element(screen.getByText(/^Standing not read yet/)).not.toBeInTheDocument();
+    await userEvent.click(page.getByRole("button", { name: /^Filters/ }));
+    await expect.element(page.getByRole("group", { name: "Standing" })).not.toBeInTheDocument();
   });
 
   it("opens the item window on what a blueprint builds", async () => {

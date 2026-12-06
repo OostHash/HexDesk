@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { groupByTier, itemStatus, standingRows, SYNDICATE_META, type SyndicateItem } from "../../src/domain/completionist.ts";
+import {
+  groupByTier,
+  itemStatus,
+  rankLabel,
+  standingRows,
+  standingSummary,
+  SYNDICATE_META,
+  type SyndicateItem,
+} from "../../src/domain/completionist.ts";
 import { domainColors } from "../../src/theme/domain.ts";
 
 const item = (i: Partial<SyndicateItem>): SyndicateItem => ({
@@ -16,6 +24,7 @@ const item = (i: Partial<SyndicateItem>): SyndicateItem => ({
   rank_number: null,
   standing: null,
   quantity: 1,
+  can_buy: null,
   ...i,
 });
 
@@ -46,6 +55,32 @@ describe("groupByTier", () => {
     expect(groupByTier(store, { search: "sigil", missingOnly: false }).map((g) => g.tier)).toEqual(["Brave"]);
     const owned = { ...store, items: store.items.map((i) => (i.unique_name === "/a" ? { ...i, status: "complete" as const } : i)) };
     expect(groupByTier(owned, { search: "", missingOnly: true }).map((g) => g.tier)).toEqual(["Valiant", "Mystery"]);
+  });
+
+  it("keeps only what can be bought now, leaving out items where that is not known", () => {
+    const buyable = {
+      ...store,
+      items: store.items.map((i) => ({ ...i, can_buy: i.unique_name === "/a" ? true : i.unique_name === "/b" ? false : null })),
+    };
+    const names = (canBuyOnly: boolean) =>
+      groupByTier(buyable, { search: "", missingOnly: false, canBuyOnly }).flatMap((g) => g.items.map((i) => i.name));
+    expect(names(true)).toEqual(["Alpha"]);
+    expect(names(false)).toEqual(["Alpha", "Beta", "Gamma"]);
+  });
+});
+
+describe("standing", () => {
+  it("summarises rank, title, standing and what is left today", () => {
+    expect(standingSummary({ standing: 12000, rank: 3, rank_title: "Trusted", daily_left: 8000, read_at: 1 })).toBe(
+      "Rank 3 · Trusted · 12,000 standing · 8,000 left today",
+    );
+    expect(standingSummary({ standing: -100, rank: -1, rank_title: null, daily_left: null, read_at: null })).toBe("Rank -1 · -100 standing");
+  });
+
+  it("labels the rank for the sidebar", () => {
+    expect(rankLabel({ rank: 5 })).toBe("R5");
+    expect(rankLabel({ rank: 0 })).toBe("R0");
+    expect(rankLabel({ rank: -2 })).toBe("-R2");
   });
 });
 

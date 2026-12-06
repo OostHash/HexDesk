@@ -36,8 +36,11 @@ describe("page presets", () => {
       sort: "plat" as const,
     };
     expect(roundTrip(modPresetCodec, mods)).toEqual(mods);
-    const syndicates = { syndicate: "Ostron", merchant: "Fisher Hai-Luk", rank: "Neutral", search: "lure", missingOnly: true };
+    const syndicates = { syndicate: "Ostron", merchant: "Fisher Hai-Luk", rank: "Neutral", search: "lure", missingOnly: true, canBuyOnly: true };
     expect(roundTrip(syndicatePresetCodec, syndicates)).toEqual(syndicates);
+    // A preset saved before Can buy now existed reads with it off.
+    const older = { syndicate: "Ostron", merchant: null, rank: null, search: "", missingOnly: false };
+    expect(syndicatePresetCodec.decode(older)).toEqual({ ...older, canBuyOnly: false });
     const planner = {
       ...DEFAULT_PLANNER_FILTERS,
       metric: "ducat" as const,
