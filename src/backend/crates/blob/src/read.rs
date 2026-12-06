@@ -5,12 +5,29 @@ use crate::section_read::{SectionContent, SectionState};
 use crate::sections::{Scalar, Section, SectionKind};
 use crate::{
     compute_riven_mod_name, xp_to_rank, ArchonShard, BlobPendingRecipe, BlobRivenEntry,
-    BlobRivenStat, BlobStackableEntry, BlobUniqueEntry, ModCount, RivenState,
+    BlobRivenStat, BlobStackableEntry, BlobStanding, BlobUniqueEntry, LeftOutStanding, ModCount,
+    RivenState,
 };
 use serde_json::Value;
 use std::collections::HashMap;
 
 const ARRAY: &str = "an array";
+
+/// The most standing, positive or negative, an `Affiliations` entry can
+/// plausibly hold. Store syndicates stop near 132,000 and Nightwave counts
+/// higher, so only a broken value is refused.
+const MAX_STANDING: i64 = 100_000_000;
+
+/// The standing ranks an `Affiliations` entry can plausibly hold. Store
+/// syndicates go from -2 to 5; Nightwave ranks go far higher.
+const RANK_RANGE: std::ops::RangeInclusive<i64> = -10..=1000;
+
+/// The most standing one daily pool can plausibly have left. The real caps
+/// stay below 50,000.
+const MAX_DAILY_STANDING: u64 = 1_000_000;
+
+/// The longest syndicate tag that is accepted.
+const MAX_TAG_LEN: usize = 64;
 
 /// Reads one section. `value` is `None` when the blob does not have it.
 pub(crate) fn read_section(section: &Section, value: Option<&Value>) -> SectionState {
@@ -22,6 +39,12 @@ pub(crate) fn read_section(section: &Section, value: Option<&Value>) -> SectionS
             let number = match scalar {
                 // Mastery rank is never negative; a negative value is not a rank.
                 Scalar::MasteryRank => value.as_u64().map(|v| v as i64),
+                Scalar::DailyStanding => {
+                    match value.as_u64().filter(|v| *v <= MAX_DAILY_STANDING) {
+                        Some(v) => Some(v as i64),
+                        None => return unreadable("a number from 0 to 1000000"),
+                    }
+                }
                 _ => value.as_i64(),
             };
             match number {
@@ -97,8 +120,91 @@ pub(crate) fn read_section(section: &Section, value: Option<&Value>) -> SectionS
             }
             SectionContent::ConsumedSuits(suits)
         }
+        SectionKind::Affiliations => {
+            let Some(arr) = value.as_array() else {
+                return unreadable(ARRAY);
+            };
+            read_affiliations(arr)
+        }
     };
     SectionState::Read(content)
+}
+
+/// Reads `Affiliations`: one entry per syndicate with a `Tag`, a `Standing`
+/// and a `Title`, the rank. The game leaves out a `Standing` or `Title` of 0.
+/// An entry without a valid tag, with a wrong-typed or implausible field, or
+/// with a tag seen before, is left out with its reason; the other entries are
+/// still read.
+fn read_affiliations(arr: &[Value]) -> SectionContent {
+    let mut entries: Vec<BlobStanding> = Vec::new();
+    let mut left_out = Vec::new();
+    for (index, e) in arr.iter().enumerate() {
+        let tag = e
+            .get("Tag")
+            .and_then(Value::as_str)
+            .filter(|t| is_valid_tag(t))
+            .map(String::from);
+        let mut leave_out = |reason: &str| {
+            left_out.push(LeftOutStanding {
+                index,
+                tag: tag.clone(),
+                reason: reason.to_string(),
+            });
+        };
+        if !e.is_object() {
+            leave_out("not an object");
+            continue;
+        }
+        let Some(valid_tag) = tag.clone() else {
+            leave_out("no valid Tag");
+            continue;
+        };
+        let standing = match e.get("Standing") {
+            None => 0,
+            Some(v) => match v.as_i64() {
+                Some(s) if s.abs() <= MAX_STANDING => s,
+                Some(_) => {
+                    leave_out("Standing out of range");
+                    continue;
+                }
+                None => {
+                    leave_out("Standing is not a whole number");
+                    continue;
+                }
+            },
+        };
+        let rank = match e.get("Title") {
+            None => 0,
+            Some(v) => match v.as_i64() {
+                Some(r) if RANK_RANGE.contains(&r) => r as i32,
+                Some(_) => {
+                    leave_out("Title out of range");
+                    continue;
+                }
+                None => {
+                    leave_out("Title is not a whole number");
+                    continue;
+                }
+            },
+        };
+        if entries.iter().any(|known| known.tag == valid_tag) {
+            leave_out("Tag seen before");
+            continue;
+        }
+        entries.push(BlobStanding {
+            tag: valid_tag,
+            standing,
+            rank,
+        });
+    }
+    SectionContent::Standing { entries, left_out }
+}
+
+/// A tag is a short game identifier such as `CetusSyndicate`.
+fn is_valid_tag(tag: &str) -> bool {
+    !tag.is_empty()
+        && tag.len() <= MAX_TAG_LEN
+        && tag.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
 fn unreadable(expected: &'static str) -> SectionState {

@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use hexdesk_catalogue::{Catalogue, RecipeComponent, SyndicateOffer, WfcdItem};
+use hexdesk_model::{Standing, SyndicateStanding};
 use serde::Serialize;
 
 use crate::holdings::{offer_status, Holdings, OfferStatus};
@@ -363,6 +364,10 @@ pub struct StoreItem {
     pub standing: Option<u32>,
     /// How many one purchase gives; 1 in a research lab.
     pub quantity: u32,
+    /// Whether the player's rank and standing allow buying it now; `None`
+    /// when that is not known: no standing for the store, no price, or a
+    /// rank the store's list does not have.
+    pub can_buy: Option<bool>,
 }
 
 /// Each store's ranks, lowest first. A list that starts at "Neutral" counts
@@ -603,6 +608,27 @@ pub struct Store {
     /// entries without a merchant count every item of the store; an
     /// open-world store also has entries for each merchant.
     pub ranks: Vec<RankProgress>,
+    /// The player's standing with the syndicate; `None` for a research lab
+    /// and while no scan has read it.
+    pub standing: Option<StoreStanding>,
+}
+
+/// The player's standing with the syndicate of a store.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StoreStanding {
+    /// Negative with a syndicate that opposes the player.
+    pub standing: i64,
+    /// Negative below neutral.
+    pub rank: i32,
+    /// The rank's name, such as "Kin"; `None` for a rank below neutral and
+    /// for a store without a list of ranks.
+    pub rank_title: Option<String>,
+    /// Standing that can still be earned today; `None` for a store without
+    /// a daily pool and while no scan read the pool today.
+    pub daily_left: Option<i64>,
+    /// When the scan that read the standing was taken, in milliseconds since
+    /// the Unix epoch.
+    pub read_at: Option<i64>,
 }
 
 /// Complete and total items under one merchant.
@@ -628,9 +654,177 @@ pub struct RankProgress {
 }
 
 /// Every syndicate store: the known syndicates in [`SYNDICATE_ORDER`], then
-/// any other syndicate the catalogue lists.
-pub fn syndicate_stores(catalogue: &Catalogue, holdings: &Holdings) -> Vec<Store> {
-    syndicates(&catalogue.syndicate_catalog, holdings)
+/// any other syndicate the catalogue lists. Each store has the player's
+/// standing as of `now`, in milliseconds since the Unix epoch, and each item
+/// whether it can be bought now.
+pub fn syndicate_stores(
+    catalogue: &Catalogue,
+    holdings: &Holdings,
+    standing: &Standing,
+    now: i64,
+) -> Vec<Store> {
+    with_standing(
+        syndicates(&catalogue.syndicate_catalog, holdings),
+        standing,
+        now,
+    )
+}
+
+/// Each store's syndicate tag in the account blob, and the daily pool its
+/// standing counts against. Operational Supply has no daily pool.
+const STORE_TAGS: &[(&str, &str, Option<&str>)] = &[
+    (
+        "Steel Meridian",
+        "SteelMeridianSyndicate",
+        Some("DailyAffiliation"),
+    ),
+    (
+        "Arbiters of Hexis",
+        "ArbitersSyndicate",
+        Some("DailyAffiliation"),
+    ),
+    (
+        "Cephalon Suda",
+        "CephalonSudaSyndicate",
+        Some("DailyAffiliation"),
+    ),
+    (
+        "The Perrin Sequence",
+        "PerrinSyndicate",
+        Some("DailyAffiliation"),
+    ),
+    ("Red Veil", "RedVeilSyndicate", Some("DailyAffiliation")),
+    ("New Loka", "NewLokaSyndicate", Some("DailyAffiliation")),
+    ("Ostron", "CetusSyndicate", Some("DailyAffiliationCetus")),
+    (
+        "Solaris United",
+        "SolarisSyndicate",
+        Some("DailyAffiliationSolaris"),
+    ),
+    (
+        "Entrati",
+        "EntratiSyndicate",
+        Some("DailyAffiliationEntrati"),
+    ),
+    (
+        "Necraloid",
+        "NecraloidSyndicate",
+        Some("DailyAffiliationNecraloid"),
+    ),
+    (
+        "The Holdfasts",
+        "ZarimanSyndicate",
+        Some("DailyAffiliationZariman"),
+    ),
+    (
+        "Kahl's Garrison",
+        "KahlSyndicate",
+        Some("DailyAffiliationKahl"),
+    ),
+    (
+        "Cavia",
+        "EntratiLabSyndicate",
+        Some("DailyAffiliationCavia"),
+    ),
+    (
+        "The Quills",
+        "QuillsSyndicate",
+        Some("DailyAffiliationQuills"),
+    ),
+    ("Vox Solaris", "VoxSyndicate", Some("DailyAffiliationVox")),
+    (
+        "Ventkids",
+        "VentKidsSyndicate",
+        Some("DailyAffiliationVentkids"),
+    ),
+    (
+        "Cephalon Simaris",
+        "LibrarySyndicate",
+        Some("DailyAffiliationLibrary"),
+    ),
+    ("Conclave", "ConclaveSyndicate", Some("DailyAffiliationPvp")),
+    ("Operational Supply", "EventSyndicate", None),
+];
+
+/// The store whose standing an account blob keeps under `tag`; `None` for a
+/// tag no store uses, such as Nightwave's.
+pub fn store_for_tag(tag: &str) -> Option<&'static str> {
+    STORE_TAGS
+        .iter()
+        .find(|(_, t, _)| *t == tag)
+        .map(|(store, ..)| *store)
+}
+
+/// Daily pools reset at 00:00 UTC.
+const DAY_MS: i64 = 86_400_000;
+
+/// Fills in each store's standing and each item's `can_buy`.
+fn with_standing(mut stores: Vec<Store>, standing: &Standing, now: i64) -> Vec<Store> {
+    let daily_fresh = standing
+        .daily_read_at
+        .is_some_and(|at| at.div_euclid(DAY_MS) == now.div_euclid(DAY_MS));
+    for store in &mut stores {
+        let Some((_, tag, pool)) = STORE_TAGS.iter().find(|(name, ..)| *name == store.name) else {
+            continue;
+        };
+        // A scan lists only the syndicates the player has standing or a rank
+        // with, so a store missing from a scan is neutral.
+        let neutral = SyndicateStanding {
+            standing: 0,
+            rank: 0,
+        };
+        let Some(own) = standing
+            .syndicates
+            .get(*tag)
+            .copied()
+            .or(standing.read_at.map(|_| neutral))
+        else {
+            continue;
+        };
+        let daily_left = pool
+            .filter(|_| daily_fresh)
+            .and_then(|pool| standing.daily_left.get(pool).copied());
+        store.standing = Some(StoreStanding {
+            standing: own.standing,
+            rank: own.rank,
+            rank_title: rank_title(&store.name, own.rank),
+            daily_left,
+            read_at: standing.read_at,
+        });
+        for item in &mut store.items {
+            item.can_buy = can_buy(item, own.standing, own.rank);
+        }
+    }
+    stores
+}
+
+/// The name of standing rank `rank` in a store. Rank 0 is "Neutral" in
+/// every store with ranks.
+fn rank_title(store: &str, rank: i32) -> Option<String> {
+    let (_, ranks) = STORE_RANKS.iter().find(|(name, _)| *name == store)?;
+    let index = if ranks.first() == Some(&"Neutral") {
+        rank
+    } else if rank == 0 {
+        return Some("Neutral".to_string());
+    } else {
+        rank - 1
+    };
+    usize::try_from(index)
+        .ok()
+        .and_then(|i| ranks.get(i))
+        .map(|title| (*title).to_string())
+}
+
+/// Whether a player with `standing` at `rank` can buy `item` now. An item
+/// without a rank, such as at Cephalon Simaris, needs only the standing.
+fn can_buy(item: &StoreItem, standing: i64, rank: i32) -> Option<bool> {
+    let price = i64::from(item.standing?);
+    let rank_ok = if item.rank.is_empty() {
+        true
+    } else {
+        rank >= i32::try_from(item.rank_number?).ok()?
+    };
+    Some(rank_ok && standing >= price)
 }
 
 /// Every dojo research lab in [`LABS`]. Each listed name is looked up in the
@@ -665,12 +859,14 @@ fn syndicates(catalog: &HashMap<String, Vec<SyndicateOffer>>, holdings: &Holding
                 rank_number: None,
                 standing: offer.standing,
                 quantity: offer.quantity,
+                can_buy: None,
             })
             .collect(),
         complete: 0,
         total: 0,
         merchants: Vec::new(),
         ranks: Vec::new(),
+        standing: None,
     };
     let mut stores: Vec<Store> = SYNDICATE_ORDER
         .iter()
@@ -719,6 +915,7 @@ fn labs(
                 total: 0,
                 merchants: Vec::new(),
                 ranks: Vec::new(),
+                standing: None,
             }
         })
         .collect();
@@ -759,6 +956,7 @@ fn lab_item(
         rank_number: None,
         standing: None,
         quantity: 1,
+        can_buy: None,
     })
 }
 
@@ -1209,5 +1407,204 @@ mod tests {
                 total: 1,
             }]
         );
+    }
+
+    fn priced(unique_name: &str, tier: &str, standing: Option<u32>) -> SyndicateOffer {
+        SyndicateOffer {
+            unique_name: unique_name.to_string(),
+            name: unique_name.to_string(),
+            category: "Mods".to_string(),
+            image_name: None,
+            tier: tier.to_string(),
+            ducats: None,
+            result_unique: None,
+            standing,
+            quantity: 1,
+        }
+    }
+
+    /// Standing read at `read_at` with the given syndicates and daily pools.
+    fn player_standing(
+        syndicates: &[(&str, i64, i32)],
+        daily: &[(&str, i64)],
+        read_at: i64,
+    ) -> Standing {
+        Standing {
+            syndicates: syndicates
+                .iter()
+                .map(|&(tag, standing, rank)| {
+                    let own = hexdesk_model::SyndicateStanding { standing, rank };
+                    (tag.to_string(), own)
+                })
+                .collect(),
+            read_at: Some(read_at),
+            daily_left: daily
+                .iter()
+                .map(|&(pool, left)| (pool.to_string(), left))
+                .collect(),
+            daily_read_at: Some(read_at),
+        }
+    }
+
+    /// Noon UTC on some day, in milliseconds since the Unix epoch.
+    const NOON: i64 = 20_000 * DAY_MS + DAY_MS / 2;
+
+    fn stores_with(standing: &Standing, now: i64) -> Vec<Store> {
+        let catalog = HashMap::from([
+            (
+                "Ostron".to_string(),
+                vec![
+                    priced("/Trusted", "(Hok), Trusted", Some(10_000)),
+                    priced("/Kin", "(Hok), Kin", Some(30_000)),
+                    priced("/Pricey", "(Hok), Visitor", Some(20_000)),
+                    priced("/Free", "(Hok), Neutral", None),
+                    priced("/Odd", "(Hok), Mystery", Some(1)),
+                ],
+            ),
+            (
+                "Red Veil".to_string(),
+                vec![priced("/Veil", "Revered", Some(5_000))],
+            ),
+            (
+                "Cephalon Simaris".to_string(),
+                vec![priced("/Scan", "", Some(50_000))],
+            ),
+            (
+                "Steel Meridian".to_string(),
+                vec![priced("/Steel", "Brave", Some(1_000))],
+            ),
+            (
+                "Operational Supply".to_string(),
+                vec![priced("/Event", "Neutral", Some(100))],
+            ),
+        ]);
+        with_standing(syndicates(&catalog, &Holdings::default()), standing, now)
+    }
+
+    fn sample_standing(read_at: i64) -> Standing {
+        player_standing(
+            &[
+                ("CetusSyndicate", 12_000, 3),
+                ("RedVeilSyndicate", -100, -1),
+                ("LibrarySyndicate", 60_000, 0),
+                ("EventSyndicate", 500, 0),
+                ("RadioLegionSyndicate", 90_000, 30),
+            ],
+            &[
+                ("DailyAffiliationCetus", 8_000),
+                ("DailyAffiliation", 20_000),
+            ],
+            read_at,
+        )
+    }
+
+    #[test]
+    fn each_item_says_whether_rank_and_standing_allow_buying_it() {
+        let stores = stores_with(&sample_standing(NOON), NOON);
+        let ostron = lab(&stores, "Ostron");
+        assert_eq!(entry(ostron, "/Trusted").can_buy, Some(true));
+        // The rank is too low.
+        assert_eq!(entry(ostron, "/Kin").can_buy, Some(false));
+        // The rank is high enough, the standing is not.
+        assert_eq!(entry(ostron, "/Pricey").can_buy, Some(false));
+        // No price, or a rank the store's list does not have.
+        assert_eq!(entry(ostron, "/Free").can_buy, None);
+        assert_eq!(entry(ostron, "/Odd").can_buy, None);
+        // Below neutral with negative standing.
+        assert_eq!(
+            entry(lab(&stores, "Red Veil"), "/Veil").can_buy,
+            Some(false)
+        );
+        // Cephalon Simaris has no ranks; only the standing counts.
+        assert_eq!(
+            entry(lab(&stores, "Cephalon Simaris"), "/Scan").can_buy,
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn a_store_the_scan_does_not_list_is_neutral() {
+        let stores = stores_with(&sample_standing(NOON), NOON);
+        let steel = lab(&stores, "Steel Meridian");
+        let own = steel.standing.clone().unwrap();
+        assert_eq!((own.standing, own.rank), (0, 0));
+        assert_eq!(own.rank_title, Some("Neutral".to_string()));
+        assert_eq!(entry(steel, "/Steel").can_buy, Some(false));
+    }
+
+    #[test]
+    fn without_a_scan_the_stores_say_nothing_about_standing() {
+        let stores = stores_with(&Standing::default(), NOON);
+        assert!(stores.iter().all(|store| store.standing.is_none()));
+        assert!(stores
+            .iter()
+            .flat_map(|store| &store.items)
+            .all(|item| item.can_buy.is_none()));
+    }
+
+    #[test]
+    fn each_store_has_the_players_rank_and_standing() {
+        let stores = stores_with(&sample_standing(NOON), NOON);
+        assert_eq!(
+            lab(&stores, "Ostron").standing,
+            Some(StoreStanding {
+                standing: 12_000,
+                rank: 3,
+                rank_title: Some("Trusted".to_string()),
+                daily_left: Some(8_000),
+                read_at: Some(NOON),
+            })
+        );
+        let veil = lab(&stores, "Red Veil").standing.clone().unwrap();
+        assert_eq!(
+            (veil.standing, veil.rank, veil.rank_title),
+            (-100, -1, None)
+        );
+        assert_eq!(veil.daily_left, Some(20_000));
+        let simaris = lab(&stores, "Cephalon Simaris").standing.clone().unwrap();
+        assert_eq!(simaris.rank_title, None);
+        let event = lab(&stores, "Operational Supply").standing.clone().unwrap();
+        assert_eq!(event.rank_title, Some("Neutral".to_string()));
+        assert_eq!(event.daily_left, None);
+    }
+
+    #[test]
+    fn rank_titles_follow_each_stores_list() {
+        assert_eq!(rank_title("Red Veil", 0), Some("Neutral".to_string()));
+        assert_eq!(rank_title("Red Veil", 1), Some("Respected".to_string()));
+        assert_eq!(rank_title("Red Veil", 5), Some("Exalted".to_string()));
+        assert_eq!(rank_title("Red Veil", 6), None);
+        assert_eq!(rank_title("Red Veil", -2), None);
+        assert_eq!(rank_title("Ostron", 0), Some("Neutral".to_string()));
+        assert_eq!(rank_title("Ostron", 5), Some("Kin".to_string()));
+        assert_eq!(rank_title("Cephalon Simaris", 0), None);
+    }
+
+    #[test]
+    fn a_daily_pool_read_before_the_reset_is_not_shown() {
+        let yesterday = NOON - DAY_MS;
+        let stores = stores_with(&sample_standing(yesterday), NOON);
+        let ostron = lab(&stores, "Ostron").standing.clone().unwrap();
+        assert_eq!(ostron.daily_left, None);
+        assert_eq!(ostron.standing, 12_000);
+
+        // Read one minute before midnight UTC, looked at one minute after.
+        let midnight = 20_001 * DAY_MS;
+        let stores = stores_with(&sample_standing(midnight - 60_000), midnight + 60_000);
+        assert_eq!(
+            lab(&stores, "Ostron").standing.clone().unwrap().daily_left,
+            None
+        );
+    }
+
+    #[test]
+    fn tags_map_to_their_store() {
+        assert_eq!(store_for_tag("CetusSyndicate"), Some("Ostron"));
+        assert_eq!(store_for_tag("LibrarySyndicate"), Some("Cephalon Simaris"));
+        assert_eq!(store_for_tag("RadioLegionSyndicate"), None);
+        // Every store with standing is in the store order.
+        assert!(STORE_TAGS
+            .iter()
+            .all(|(store, ..)| SYNDICATE_ORDER.contains(store)));
     }
 }

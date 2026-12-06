@@ -30,7 +30,7 @@ pub use bounds::{
 };
 pub use inventory::{
     xp_to_rank, ArchonShard, BlobInventory, BlobPendingRecipe, BlobRivenEntry, BlobRivenStat,
-    BlobStackableEntry, BlobUniqueEntry, ModCount, RivenState,
+    BlobStackableEntry, BlobStanding, BlobUniqueEntry, LeftOutStanding, ModCount, RivenState,
 };
 pub use parse::{read_blob, BlobReject};
 pub use region_source::{RecordedRegions, RegionSource};

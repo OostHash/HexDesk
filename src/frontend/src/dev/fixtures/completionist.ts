@@ -1,4 +1,4 @@
-import type { SyndicateItem } from "../../domain/completionist";
+import type { StoreStanding, SyndicateItem } from "../../domain/completionist";
 import type { Fixture } from "./scenario";
 
 /**
@@ -8,9 +8,13 @@ import type { Fixture } from "./scenario";
  * screenshots never depend on the network.
  */
 
-/** A store item as the catalogue lists it; the backend adds its status and rank (see index.ts). */
-export type RawSyndicateItem = Omit<SyndicateItem, "status" | "merchant" | "rank" | "rank_order" | "rank_number">;
-export type RawSyndicateStore = { name: string; items: RawSyndicateItem[] };
+/** A store item as the catalogue lists it; the backend adds its status, rank and whether it can be bought (see index.ts). */
+export type RawSyndicateItem = Omit<SyndicateItem, "status" | "merchant" | "rank" | "rank_order" | "rank_number" | "can_buy">;
+/** A store as the catalogue lists it, with the player's standing from the scan. */
+export type RawSyndicateStore = { name: string; items: RawSyndicateItem[]; standing?: StoreStanding };
+
+/** A fixed scan time, so screenshots do not change from day to day. */
+const READ_AT = Date.UTC(2026, 0, 15, 12, 0, 0);
 
 const item = (unique_name: string, name: string, category: string, tier: string, extra: Partial<RawSyndicateItem> = {}): RawSyndicateItem => ({
   unique_name,
@@ -49,6 +53,7 @@ export const CONSUMED_SUITS = ["/Warframes/Rhino"];
 const syndicates: RawSyndicateStore[] = [
   {
     name: "Steel Meridian",
+    standing: { standing: 30000, rank: 2, rank_title: "Valiant", daily_left: 12000, read_at: READ_AT },
     items: [
       item("/Mods/Syndicate/Meridian/Battle", "Scattered Justice", "Mods", "Brave", { standing: 25000 }),
       item("/Mods/Syndicate/Meridian/Sigil", "Steel Meridian Sigil", "Sigils", "Brave", { standing: 1000 }),
@@ -73,6 +78,7 @@ const syndicates: RawSyndicateStore[] = [
   },
   {
     name: "Ostron",
+    standing: { standing: 8000, rank: 3, rank_title: "Trusted", daily_left: null, read_at: READ_AT },
     items: [
       item("/Mods/Syndicate/Ostron/Plate", "Fish Plate", "Misc", "Visitor"),
       item("/Mods/Syndicate/Ostron/Zaw", "Zaw Strike", "Melee", "Trusted"),

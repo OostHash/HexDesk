@@ -32,6 +32,8 @@ pub enum SectionKind {
     PendingRecipes,
     /// The Helminth, with the Warframes it consumed.
     Helminth,
+    /// Standing and rank per syndicate.
+    Affiliations,
 }
 
 /// The numbers the blob holds as top-level fields.
@@ -42,10 +44,17 @@ pub enum Scalar {
     Platinum,
     FreePlatinum,
     MasteryRank,
+    /// Standing that can still be earned today in one daily pool. The
+    /// section's name says which pool.
+    DailyStanding,
 }
 
 const fn section(name: &'static str, kind: SectionKind) -> Section {
     Section { name, kind }
+}
+
+const fn daily(name: &'static str) -> Section {
+    section(name, SectionKind::Scalar(Scalar::DailyStanding))
 }
 
 /// Every section the parser reads, in the order it reads them. Items are
@@ -87,6 +96,23 @@ pub const SECTIONS: &[Section] = &[
     section("WeaponSkins", SectionKind::WeaponSkins),
     section("PendingRecipes", SectionKind::PendingRecipes),
     section("InfestedFoundry", SectionKind::Helminth),
+    section("Affiliations", SectionKind::Affiliations),
+    // The six main syndicates share `DailyAffiliation`; every other pool
+    // belongs to one syndicate.
+    daily("DailyAffiliation"),
+    daily("DailyAffiliationPvp"),
+    daily("DailyAffiliationLibrary"),
+    daily("DailyAffiliationCetus"),
+    daily("DailyAffiliationQuills"),
+    daily("DailyAffiliationSolaris"),
+    daily("DailyAffiliationVentkids"),
+    daily("DailyAffiliationVox"),
+    daily("DailyAffiliationEntrati"),
+    daily("DailyAffiliationNecraloid"),
+    daily("DailyAffiliationZariman"),
+    daily("DailyAffiliationKahl"),
+    daily("DailyAffiliationCavia"),
+    daily("DailyAffiliationHex"),
 ];
 
 #[cfg(test)]

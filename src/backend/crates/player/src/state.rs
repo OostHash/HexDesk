@@ -3,7 +3,7 @@
 //!
 //! The state holds only ownership: counts, ranks, mastery, subsumed
 //! warframes, shards, forma, modular builds and rivens, keyed by item
-//! identity. Names, categories, prices and every other fact about an item
+//! identity, and the player's syndicate standing. Names, categories, prices and every other fact about an item
 //! come from the catalogue or the market when they are needed, so a stored
 //! state never disagrees with them.
 //!
@@ -14,8 +14,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use hexdesk_blob::{ArchonShard, BlobInventory, BlobRivenEntry, BlobUniqueEntry, ModCount};
-use hexdesk_model::ItemId;
+use hexdesk_blob::{
+    ArchonShard, BlobInventory, BlobRivenEntry, BlobUniqueEntry, ModCount, Scalar, SectionKind,
+    SECTIONS,
+};
+use hexdesk_model::{ItemId, Standing, SyndicateStanding};
 use serde::{Deserialize, Serialize};
 
 /// The rank items are capped at for mastery. Raw XP can go past it.
@@ -33,6 +36,9 @@ pub struct PlayerState {
     /// Every owned riven mod, veiled and revealed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rivens: Vec<BlobRivenEntry>,
+    /// Standing and rank per syndicate, and what is left of each daily pool.
+    #[serde(default, skip_serializing_if = "Standing::is_empty")]
+    pub standing: Standing,
 }
 
 /// What the player owns of one item.
@@ -305,7 +311,41 @@ impl PlayerState {
             items,
             mastery_rank: (blob.mastery_level > 0).then_some(blob.mastery_level),
             rivens: blob.rivens.clone(),
+            standing: Standing {
+                syndicates: blob
+                    .standing
+                    .iter()
+                    .map(|s| {
+                        let standing = SyndicateStanding {
+                            standing: s.standing,
+                            rank: s.rank,
+                        };
+                        (s.tag.clone(), standing)
+                    })
+                    .collect(),
+                read_at: None,
+                daily_left: blob
+                    .daily_standing
+                    .iter()
+                    .map(|(pool, &left)| (pool.clone(), left))
+                    .collect(),
+                daily_read_at: None,
+            },
         }
+    }
+
+    /// Sets when the standing in this state was read: the time `scan` last
+    /// read `Affiliations`, and the latest time it read a daily pool.
+    pub fn stamp_standing(&mut self, scan: &crate::ScanState) {
+        self.standing.read_at = SECTIONS
+            .iter()
+            .find(|s| s.kind == SectionKind::Affiliations)
+            .and_then(|s| scan.read_at(s.name));
+        self.standing.daily_read_at = SECTIONS
+            .iter()
+            .filter(|s| s.kind == SectionKind::Scalar(Scalar::DailyStanding))
+            .filter_map(|s| scan.read_at(s.name))
+            .max();
     }
 }
 

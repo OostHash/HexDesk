@@ -1,6 +1,6 @@
 use crate::{
-    BlobInventory, BlobPendingRecipe, BlobRivenEntry, BlobStackableEntry, BlobUniqueEntry,
-    ModCount, Scalar, Section, SectionKind,
+    BlobInventory, BlobPendingRecipe, BlobRivenEntry, BlobStackableEntry, BlobStanding,
+    BlobUniqueEntry, LeftOutStanding, ModCount, Scalar, Section, SectionKind,
 };
 use std::collections::HashMap;
 
@@ -56,6 +56,11 @@ pub enum SectionContent {
     PendingRecipes(Vec<BlobPendingRecipe>),
     /// Warframe paths the Helminth consumed.
     ConsumedSuits(Vec<String>),
+    /// Standing per syndicate, with the entries that were left out.
+    Standing {
+        entries: Vec<BlobStanding>,
+        left_out: Vec<LeftOutStanding>,
+    },
 }
 
 impl SectionContent {
@@ -75,6 +80,10 @@ impl SectionContent {
             SectionKind::Mastery => SectionContent::Mastery(HashMap::new()),
             SectionKind::PendingRecipes => SectionContent::PendingRecipes(Vec::new()),
             SectionKind::Helminth => SectionContent::ConsumedSuits(Vec::new()),
+            SectionKind::Affiliations => SectionContent::Standing {
+                entries: Vec::new(),
+                left_out: Vec::new(),
+            },
         }
     }
 
@@ -141,15 +150,19 @@ impl BlobRead {
             let SectionState::Read(content) = &read.state else {
                 continue;
             };
-            add_to_inventory(read.section.kind, content, &mut inv);
+            add_to_inventory(read.section, content, &mut inv);
         }
         inv
     }
 }
 
-fn add_to_inventory(kind: SectionKind, content: &SectionContent, inv: &mut BlobInventory) {
+fn add_to_inventory(section: Section, content: &SectionContent, inv: &mut BlobInventory) {
+    let kind = section.kind;
     match content {
         SectionContent::Scalar(v) => match kind {
+            SectionKind::Scalar(Scalar::DailyStanding) => {
+                inv.daily_standing.insert(section.name.to_string(), *v);
+            }
             SectionKind::Scalar(Scalar::Credits) => inv.credits = *v,
             SectionKind::Scalar(Scalar::Endo) => inv.endo = *v,
             SectionKind::Scalar(Scalar::Platinum) => inv.platinum = *v,
@@ -186,5 +199,6 @@ fn add_to_inventory(kind: SectionKind, content: &SectionContent, inv: &mut BlobI
             inv.pending_recipes.extend(recipes.iter().cloned());
         }
         SectionContent::ConsumedSuits(suits) => inv.consumed_suits.extend(suits.iter().cloned()),
+        SectionContent::Standing { entries, .. } => inv.standing.extend(entries.iter().cloned()),
     }
 }

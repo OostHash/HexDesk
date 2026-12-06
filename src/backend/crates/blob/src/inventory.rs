@@ -102,6 +102,32 @@ pub struct BlobInventory {
     pub consumed_suits: Vec<String>,
     /// All owned riven mods (veiled and revealed).
     pub rivens: Vec<BlobRivenEntry>,
+    /// Standing and rank per syndicate, from `Affiliations`.
+    pub standing: Vec<BlobStanding>,
+    /// Standing that can still be earned today, per daily pool such as
+    /// `DailyAffiliationCetus`.
+    pub daily_standing: HashMap<String, i64>,
+}
+
+/// The player's standing with one syndicate.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BlobStanding {
+    /// The syndicate's tag, such as `CetusSyndicate`.
+    pub tag: String,
+    /// Standing; negative with a syndicate that opposes the player.
+    pub standing: i64,
+    /// Standing rank; negative below neutral.
+    pub rank: i32,
+}
+
+/// An `Affiliations` entry that was left out, and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LeftOutStanding {
+    /// Where the entry stands in the section, from 0.
+    pub index: usize,
+    /// The entry's tag, when it has a valid one.
+    pub tag: Option<String>,
+    pub reason: String,
 }
 
 /// One owned unique item (warframe, weapon, companion, archwing, amp, mech).

@@ -166,4 +166,22 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
+
+    #[test]
+    fn standing_survives_a_restart() {
+        let state: PlayerState = serde_json::from_value(serde_json::json!({
+            "standing": {
+                "syndicates": {"CetusSyndicate": {"standing": -1200, "rank": 2}},
+                "read_at": 1_700_000_000_000_i64,
+                "daily_left": {"DailyAffiliationCetus": 9000},
+                "daily_read_at": 1_700_000_000_000_i64
+            }
+        }))
+        .unwrap();
+        assert!(!state.standing.is_empty());
+        let path = temp_file("standing", "{}");
+        save_player_state(&path, &state).unwrap();
+        assert_eq!(load_player_state(&path).standing, state.standing);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
 }
