@@ -16,10 +16,11 @@ import {
   type SetValue,
 } from "../../domain/market";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
+import { InventorySidebar } from "../../patterns/InventorySidebar";
 import { ItemImage, ItemImagesContext } from "../../patterns/ItemImage";
 import { useShowImages, ViewControls } from "../../patterns/ViewControls";
 import { pageAfterResize, usePage, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
-import { Pagination, SidebarItem } from "../../primitives/navigation";
+import { Pagination } from "../../primitives/navigation";
 import { cn } from "../../primitives/cn";
 import { Badge, Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
 import { SearchInput, Select } from "../../primitives/forms";
@@ -139,40 +140,58 @@ export function SetsTab() {
   return (
     <ItemImagesContext value={showImages}>
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Prime set categories" className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-e border-border p-2">
-          <ul className="flex flex-col gap-0.5">
-            {SET_GROUPS.map((g) => {
-              const owned = counts.with_parts[g.id] ?? 0;
-              const all = counts.total[g.id] ?? 0;
-              return (
-                <li key={g.id}>
-                  <SidebarItem
-                    active={filters.group === g.id}
-                    label={g.label}
-                    badge={<span className="text-xs text-muted tabular-nums">{owned > 0 ? `${fmt(owned)} / ${fmt(all)}` : fmt(all)}</span>}
-                    onClick={() => {
-                      set({ group: g.id });
-                    }}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-          <dl aria-label="Ducats" className="mt-auto flex flex-col gap-1 border-t border-border px-3 pt-3 pb-1 text-xs text-muted">
-            <div className="flex items-center justify-between gap-2">
-              <dt>In owned parts</dt>
-              <dd>
-                <DucatBadge value={counts.ducats} />
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <dt>From dupes</dt>
-              <dd>
-                <DucatBadge value={counts.spare_ducats} />
-              </dd>
-            </div>
-          </dl>
-        </nav>
+        <InventorySidebar
+          label="Prime Sets"
+          all={(() => {
+            const group = SET_GROUPS.find((entry) => entry.id === "all");
+            if (!group) return undefined;
+            const owned = counts.with_parts[group.id] ?? 0;
+            const total = counts.total[group.id] ?? 0;
+            return {
+              id: group.id,
+              label: group.label,
+              active: filters.group === group.id,
+              badge: <span className="text-xs text-muted tabular-nums">{owned > 0 ? `${fmt(owned)} / ${fmt(total)}` : fmt(total)}</span>,
+              onSelect: () => {
+                set({ group: group.id });
+              },
+            };
+          })()}
+          sections={[
+            {
+              id: "sets",
+              rows: SET_GROUPS.filter((group) => group.id !== "all").map((group) => {
+                const owned = counts.with_parts[group.id] ?? 0;
+                const total = counts.total[group.id] ?? 0;
+                return {
+                  id: group.id,
+                  label: group.label,
+                  active: filters.group === group.id,
+                  badge: <span className="text-xs text-muted tabular-nums">{owned > 0 ? `${fmt(owned)} / ${fmt(total)}` : fmt(total)}</span>,
+                  onSelect: () => {
+                    set({ group: group.id });
+                  },
+                };
+              }),
+            },
+          ]}
+          footer={
+            <dl aria-label="Ducats" className="mt-auto flex flex-col gap-1 border-t border-border px-3 pt-3 pb-1 text-xs text-muted">
+              <div className="flex items-center justify-between gap-2">
+                <dt>In owned parts</dt>
+                <dd>
+                  <DucatBadge value={counts.ducats} />
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt>From dupes</dt>
+                <dd>
+                  <DucatBadge value={counts.spare_ducats} />
+                </dd>
+              </div>
+            </dl>
+          }
+        />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

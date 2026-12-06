@@ -7,6 +7,7 @@ pub(crate) mod export_plus;
 mod fetch;
 pub(crate) mod relics;
 pub(crate) mod syndicates;
+pub(crate) mod vendors;
 pub(crate) mod wfcd_items;
 pub mod wiki;
 
@@ -61,6 +62,12 @@ const DICT_EN_URLS: [&str; 2] = [
     "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/dict.en.json",
     "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/HEAD/dict.en.json",
 ];
+/// What the in-game vendors sell, by vendor manifest. Which vendors HexDesk
+/// shows is decided in [`vendors`].
+const VENDORS_URLS: [&str; 2] = [
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportVendors.json",
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/HEAD/ExportVendors.json",
+];
 const SYNDICATES_URL: &str =
     "https://raw.githubusercontent.com/WFCD/warframe-drop-data/gh-pages/data/syndicates.json";
 /// HexDesk's own mirror, so the ducat exceptions table can be corrected
@@ -111,6 +118,7 @@ pub fn source_policies() -> Vec<hexdesk_model::SourcePolicy> {
 pub const EXPORT_RECIPES: &str = "ExportRecipes";
 pub const EXPORT_RESOURCES: &str = "ExportResources";
 pub const DICT_EN: &str = "dict_en";
+pub const EXPORT_VENDORS: &str = "ExportVendors";
 pub const SYNDICATES: &str = "syndicates";
 pub const DUCAT_EXCEPTIONS: &str = "DucatExceptions";
 
@@ -199,6 +207,12 @@ pub fn sources() -> Vec<Source> {
         Bounds::around(36_182),
     ));
     specs.push(extra(
+        EXPORT_VENDORS,
+        &VENDORS_URLS,
+        Shape::Vendors,
+        Bounds::around(96),
+    ));
+    specs.push(extra(
         SYNDICATES,
         &[SYNDICATES_URL],
         Shape::Syndicates,
@@ -234,6 +248,7 @@ mod tests {
         urls.extend(RECIPES_URLS.iter().map(|url| url.to_string()));
         urls.extend(RESOURCES_URLS.iter().map(|url| url.to_string()));
         urls.extend(DICT_EN_URLS.iter().map(|url| url.to_string()));
+        urls.extend(VENDORS_URLS.iter().map(|url| url.to_string()));
         urls.push(SYNDICATES_URL.to_string());
         urls.push(DUCAT_EXCEPTIONS_URL.to_string());
         urls.push(wiki::VOID_MODULE_URL.to_string());

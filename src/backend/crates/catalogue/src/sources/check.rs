@@ -19,6 +19,8 @@ pub enum Shape {
     Dictionary,
     /// Offers by syndicate.
     Syndicates,
+    /// Public Export Plus vendor manifests by path.
+    Vendors,
     /// Ducat values by item name.
     DucatExceptions,
 }
@@ -139,6 +141,14 @@ pub(crate) fn parse(shape: Shape, bounds: Bounds, body: &str) -> Result<Value, B
                     .is_some_and(|list| !list.is_empty() && list.iter().all(|o| is_text(o, "item")))
             })?
         }
+        Shape::Vendors => count_entries(object(&json, "vendor manifests by path")?, |path, v| {
+            is_path(path)
+                && v["items"].as_array().is_some_and(|items| {
+                    items
+                        .iter()
+                        .all(|item| item["storeItem"].as_str().is_some_and(is_path))
+                })
+        })?,
         Shape::DucatExceptions => {
             let values = object(&json["exceptions"], "ducats by item name")?;
             count_entries(values, |_, ducats| {
@@ -198,6 +208,7 @@ mod tests {
             Shape::Resources,
             Shape::Dictionary,
             Shape::Syndicates,
+            Shape::Vendors,
             Shape::DucatExceptions,
         ] {
             assert!(matches!(refused(shape, "[]"), BodyError::Shape(_)));
@@ -232,6 +243,45 @@ mod tests {
                 total: 3
             }
         );
+    }
+
+    #[test]
+    fn vendor_manifests_need_items_with_a_store_path() {
+        let offer = |store: Value| json!({ "storeItem": store, "quantity": 1 });
+        let body = |second: Value| {
+            json!({
+                "/Vendors/A": { "items": [offer(json!("/Lotus/StoreItems/A"))] },
+                "/Vendors/B": second,
+            })
+            .to_string()
+        };
+        assert!(parse(Shape::Vendors, FEW, &body(json!({ "items": [] }))).is_ok());
+        for second in [
+            json!({ "items": [offer(json!("A"))] }),
+            json!({ "items": [offer(json!(5))] }),
+            json!({ "items": {} }),
+            json!({}),
+        ] {
+            assert!(
+                matches!(
+                    refused(Shape::Vendors, &body(second.clone())),
+                    BodyError::Records { .. }
+                ),
+                "{second}"
+            );
+        }
+        let manifests = |n: usize| {
+            let map: Map<String, Value> = (0..n)
+                .map(|i| (format!("/Vendors/{i}"), json!({ "items": [] })))
+                .collect();
+            Value::Object(map).to_string()
+        };
+        for n in [0, 1, 5] {
+            assert!(
+                matches!(refused(Shape::Vendors, &manifests(n)), BodyError::Count(_)),
+                "{n} manifests"
+            );
+        }
     }
 
     #[test]

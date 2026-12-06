@@ -20,6 +20,8 @@ type Props = {
   rankNo: number | null;
   /** Whether your rank and standing allow buying it now; null when not known. */
   canBuy?: boolean | null;
+  /** Store name, shown when cards from several stores share one view. */
+  storeName?: string | undefined;
 };
 
 /**
@@ -27,7 +29,7 @@ type Props = {
  * needs, the merchant, and the status when the count does not say it (a
  * blueprint you have not built, a warframe the Helminth took).
  */
-export function StoreBadges({ status, merchant, rank, rankNo, canBuy = null }: Props) {
+export function StoreBadges({ status, merchant, rank, rankNo, canBuy = null, storeName }: Props) {
   return (
     <>
       {(status === "blueprint" || status === "subsumed") && <StatusBadge status={status} />}
@@ -42,6 +44,7 @@ export function StoreBadges({ status, merchant, rank, rankNo, canBuy = null }: P
           {merchant}
         </Badge>
       )}
+      {storeName && <Badge variant="outline">{storeName}</Badge>}
     </>
   );
 }

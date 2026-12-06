@@ -20,8 +20,9 @@ import { type ItemSummary, type ModGroupCounts } from "../../domain/inventory";
 import { matchMod } from "../../domain/modSearch";
 import { Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
 import { SearchInput, Select } from "../../primitives/forms";
-import { Pagination, SidebarItem } from "../../primitives/navigation";
+import { Pagination } from "../../primitives/navigation";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
+import { InventorySidebar } from "../../patterns/InventorySidebar";
 import { ItemImagesContext } from "../../patterns/ItemImage";
 import { useShowImages, ViewControls } from "../../patterns/ViewControls";
 import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
@@ -30,7 +31,7 @@ import type { MarketTarget } from "../../domain/market";
 
 const NO_RIVENS: OwnedRivens = { rivens: [], veiled: {}, counts: { owned: 0, total: 0 }, unrevealed: 0 };
 
-const SECTION_LABEL = { all: "All mods and arcanes", mods: "Mods", arcanes: "Arcanes" } as const;
+const SECTION_LABEL = { mods: "All mods", arcanes: "All arcanes" } as const;
 
 const RIVEN_GROUP = "mod-riven";
 
@@ -121,29 +122,51 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   return (
     <ItemImagesContext value={showImages}>
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Mod and arcane categories" className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-e border-border p-2">
-          {(["all", "mods", "arcanes"] as const).map((section) => (
-            <ul key={section} aria-label={SECTION_LABEL[section]} className="flex flex-col gap-0.5">
-              {section !== "all" && <li className="px-3 pt-3 pb-1 text-xs font-semibold text-muted">{SECTION_LABEL[section]}</li>}
-              {MOD_GROUPS.filter((g) => g.section === section).map((g) => {
-                const owned = counts.owned[g.id] ?? 0;
-                const total = counts.total[g.id] ?? 0;
-                return (
-                  <li key={g.id}>
-                    <SidebarItem
-                      active={filters.group === g.id}
-                      label={g.label}
-                      badge={<span className="text-xs text-muted tabular-nums">{owned > 0 ? `${fmt(owned)} / ${fmt(total)}` : fmt(total)}</span>}
-                      onClick={() => {
-                        set({ group: g.id });
-                      }}
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          ))}
-        </nav>
+        <InventorySidebar
+          label="Mods & Arcanes"
+          all={(() => {
+            const group = MOD_GROUPS.find((entry) => entry.id === "all");
+            if (!group) return undefined;
+            const owned = counts.owned[group.id] ?? 0;
+            const total = counts.total[group.id] ?? 0;
+            return {
+              id: group.id,
+              label: group.label,
+              active: filters.group === group.id,
+              badge: <span className="text-xs text-muted tabular-nums">{owned > 0 ? `${fmt(owned)} / ${fmt(total)}` : fmt(total)}</span>,
+              onSelect: () => {
+                set({ group: group.id });
+              },
+            };
+          })()}
+          branches={(["mods", "arcanes"] as const).map((section) => ({
+            id: section,
+            label: SECTION_LABEL[section],
+            active: filters.group === section,
+            defaultExpanded: true,
+            onSelect: () => {
+              set({ group: section });
+            },
+            badge: (
+              <span className="text-xs text-muted tabular-nums">
+                {fmt(counts.owned[section] ?? 0)} / {fmt(counts.total[section] ?? 0)}
+              </span>
+            ),
+            rows: MOD_GROUPS.filter((group) => group.section === section && group.id !== section).map((group) => {
+              const owned = counts.owned[group.id] ?? 0;
+              const total = counts.total[group.id] ?? 0;
+              return {
+                id: group.id,
+                label: group.label,
+                active: filters.group === group.id,
+                badge: <span className="text-xs text-muted tabular-nums">{owned > 0 ? `${fmt(owned)} / ${fmt(total)}` : fmt(total)}</span>,
+                onSelect: () => {
+                  set({ group: group.id });
+                },
+              };
+            }),
+          }))}
+        />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

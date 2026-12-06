@@ -110,6 +110,7 @@ fn build_catalogue() -> Catalogue {
             resources: Some(&resources),
             dict: Some(&dict),
             ducat_exceptions: Some(&ducat_exceptions),
+            vendors: None,
         },
         wiki_reward_names(),
         corrections,

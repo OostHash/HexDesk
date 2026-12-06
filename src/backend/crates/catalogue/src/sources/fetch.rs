@@ -13,7 +13,8 @@ use tracing::{info, warn};
 
 use super::check::{self, BodyError};
 use super::{
-    Source, CATEGORIES, DICT_EN, DUCAT_EXCEPTIONS, EXPORT_RECIPES, EXPORT_RESOURCES, SYNDICATES,
+    Source, CATEGORIES, DICT_EN, DUCAT_EXCEPTIONS, EXPORT_RECIPES, EXPORT_RESOURCES,
+    EXPORT_VENDORS, SYNDICATES,
 };
 
 /// Where raw upstream bodies live between builds, keyed by source name.
@@ -345,6 +346,7 @@ fn fetch_checked(
         resources: bodies.get(EXPORT_RESOURCES),
         dict: bodies.get(DICT_EN),
         ducat_exceptions: bodies.get(DUCAT_EXCEPTIONS),
+        vendors: bodies.get(EXPORT_VENDORS),
     })?;
     if let Err(e) = limits.check(&result, bodies.contains_key(EXPORT_RECIPES)) {
         warn!(reason = %e, "Catalogue build rejected");
@@ -356,6 +358,7 @@ fn fetch_checked(
         recipes = result.recipes.len(),
         relic_rewards = result.relic_rewards.len(),
         syndicates = result.syndicate_catalog.len(),
+        vendors = result.vendors.len(),
         dispositions = result.weapon_dispositions.len(),
         "catalogue rebuilt"
     );
