@@ -15,6 +15,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The item window shows the information of the set for a part of a prime set.
 - Syndicate items show what they cost in standing, per bundle where one
   purchase gives more than one, such as 5 specters.
+- The Syndicates tab shows your rank and standing with each syndicate, read
+  by the inventory scan: the rank next to each store in the sidebar, and
+  above the cards your rank, standing and the standing you can still earn
+  today. Items you can buy now with your rank and standing are marked, and
+  the Filters menu has Can buy now. The standing is kept when HexDesk
+  restarts.
 - Settings shows whether the OCR models are downloaded and verified. They can
   be downloaded again or removed there, and a bar shows how far a download is.
 
