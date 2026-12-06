@@ -21,6 +21,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   today. Items you can buy now with your rank and standing are marked, and
   the Filters menu has Can buy now. The standing is kept when HexDesk
   restarts.
+- Inventory has a Vendors tab after Labs: what vendors such as Teshin,
+  Arbitration Honors, Palladino, Nightwave, Acrithis and the open-world
+  traders sell, and Baro Ki'Teer and Varzia under Rotating. Each card shows
+  what it costs in every currency, whether you hold enough of it, and
+  whether the item is only offered in some rotations. Baro and Varzia show
+  where and when they are next; while they are away their last offers stay
+  visible, also after HexDesk restarts. The Filters menu has Missing only and
+  Can afford, and search also finds items by the currency they cost.
 - Settings shows whether the OCR models are downloaded and verified. They can
   be downloaded again or removed there, and a bar shows how far a download is.
 
