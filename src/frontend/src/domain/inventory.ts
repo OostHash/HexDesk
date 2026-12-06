@@ -8,7 +8,7 @@ import { matchesTerms, splitSearchTerms } from "./relics.ts";
  */
 
 export const CATEGORIES: ReadonlyArray<{ id: string; label: string }> = [
-  { id: "all", label: "All Owned" },
+  { id: "all", label: "All" },
   { id: "Resources", label: "Resources" },
   { id: "Mods", label: "Mods" },
   { id: "Relics", label: "Relics" },

@@ -14,6 +14,7 @@ const PAGES: ReadonlyArray<{ value: PresetModule; label: string }> = [
   { value: "mods", label: "Inventory: Mods & Arcanes" },
   { value: "syndicates", label: "Inventory: Syndicates" },
   { value: "labs", label: "Inventory: Labs" },
+  { value: "vendors", label: "Inventory: Vendors" },
   { value: "foundry", label: "Foundry: Equipment" },
   { value: "relics", label: "Relics: Browser" },
   { value: "planner", label: "Relics: Planner" },

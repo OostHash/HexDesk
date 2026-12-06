@@ -296,6 +296,9 @@ fn apply_catalogue(
     if result.syndicate_catalog.is_empty() {
         result.syndicate_catalog = previous.syndicate_catalog.clone();
     }
+    if result.vendors.is_empty() {
+        result.vendors = previous.vendors.clone();
+    }
     let catalogue = Catalogue::from_parts(result, details, state.catalogue.corrections.clone());
     let count = catalogue.items.len();
 
@@ -350,6 +353,7 @@ fn load_catalogue(path: &Path, corrections: HashMap<String, CorrectionEntry>) ->
                 blueprint_results: HashMap::new(),
                 wiki_reward_names: Default::default(),
                 syndicate_catalog: HashMap::new(),
+                vendors: Vec::new(),
                 weapon_dispositions: HashMap::new(),
             };
             Catalogue::from_parts(result, hexdesk_items::Index::default(), corrections)

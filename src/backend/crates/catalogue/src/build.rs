@@ -15,6 +15,7 @@ use crate::sources::relics::{
     parse_relics_rewards,
 };
 use crate::sources::syndicates::parse_syndicate_store_catalog;
+use crate::sources::vendors::{parse_vendor_catalog, VendorNames};
 use crate::sources::wfcd_items::{strip_tags, wfcd_category_to_display};
 use crate::types::{FetchResult, RecipeComponent, WfcdItem};
 
@@ -32,6 +33,7 @@ pub struct Bodies<'a> {
     pub resources: Option<&'a serde_json::Value>,
     pub dict: Option<&'a serde_json::Value>,
     pub ducat_exceptions: Option<&'a serde_json::Value>,
+    pub vendors: Option<&'a serde_json::Value>,
 }
 
 /// Builds the catalogue from the source bodies. Fails only when the WFCD
@@ -53,6 +55,7 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         resources: resources_json,
         dict: dict_json,
         ducat_exceptions: ducat_exceptions_json,
+        vendors: vendors_json,
     } = bodies;
     let mut items: Vec<WfcdItem> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
@@ -826,6 +829,16 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         }
     }
 
+    // Vendors are named after the finished items, so they run last.
+    let vendors = parse_vendor_catalog(
+        vendors_json,
+        &VendorNames {
+            items: items.iter().map(|i| (i.unique_name.as_str(), i)).collect(),
+            resolver: &resolver,
+            blueprint_results: &bp_to_result,
+        },
+    );
+
     // Riven dispositions are the omegaAttenuation values already in the item list.
     let weapon_dispositions: HashMap<String, f32> = items
         .iter()
@@ -842,6 +855,7 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         // Filled in by the caller, which fetches them separately.
         wiki_reward_names: HashSet::new(),
         syndicate_catalog,
+        vendors,
         weapon_dispositions,
     })
 }

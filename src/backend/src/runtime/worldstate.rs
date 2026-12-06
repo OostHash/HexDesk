@@ -6,7 +6,9 @@ use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use hexdesk_data::{Fetched, Source};
-use hexdesk_worldstate::{check_names, check_news, check_worldstate, Names, NamesKind};
+use hexdesk_worldstate::{
+    check_names, check_news, check_worldstate, Names, NamesKind, TraderMemory,
+};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use tauri::{Emitter, Manager};
@@ -22,16 +24,53 @@ pub(crate) struct Worldstate {
     raw: RwLock<Option<Arc<serde_json::Value>>>,
     names: RwLock<Arc<Names>>,
     news: RwLock<Option<Arc<serde_json::Value>>>,
+    /// The last valid offers of Baro Ki'Teer and Varzia.
+    traders: RwLock<Arc<TraderMemory>>,
 }
 
+/// Where the last valid trader offers are kept. It is observed data, not
+/// derived from a build, so a version change leaves it in place.
+const TRADERS_FILE: &str = "trader_offers.json";
+
 impl Worldstate {
-    /// Starts with the stored names; the worldstate and news come with the
-    /// first refresh.
+    /// Starts with the stored names and trader offers; the worldstate and
+    /// news come with the first refresh.
     pub(crate) fn load(cache_dir: &Path) -> Worldstate {
+        let traders = std::fs::read(cache_dir.join(TRADERS_FILE))
+            .map(|bytes| TraderMemory::from_stored(&bytes))
+            .unwrap_or_default();
         Worldstate {
             names: RwLock::new(Arc::new(stored_names(cache_dir))),
+            traders: RwLock::new(Arc::new(traders)),
             ..Worldstate::default()
         }
+    }
+
+    pub(crate) fn traders(&self) -> Arc<TraderMemory> {
+        Arc::clone(&self.traders.read().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    /// Takes in the trader offers of a checked worldstate, and stores them
+    /// when they changed. A refused list is logged and changes nothing.
+    fn remember_traders(&self, raw: &Value, cache_dir: &Path) {
+        let (next, refused) = self.traders().remember(raw);
+        for (trader, reason) in refused {
+            warn!(target: "hexdesk::worldstate", ?trader, reason = %reason, "Trader offers rejected");
+        }
+        let Some(next) = next else { return };
+        match serde_json::to_vec(&next) {
+            Ok(bytes) => {
+                if let Err(error) =
+                    hexdesk_persist::atomic_write(&cache_dir.join(TRADERS_FILE), &bytes)
+                {
+                    warn!(target: "hexdesk::worldstate", %error, "Trader offers could not be stored");
+                }
+            }
+            Err(error) => {
+                warn!(target: "hexdesk::worldstate", %error, "Trader offers could not be serialized")
+            }
+        }
+        *self.traders.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(next);
     }
 
     pub(crate) fn raw(&self) -> Option<Arc<serde_json::Value>> {
@@ -182,6 +221,9 @@ pub(crate) fn refresh(app: &tauri::AppHandle, _force: bool) -> Result<(), String
         },
         Err(e) => return failed(&state, "worldstate", had_data, e),
     };
+    state
+        .worldstate
+        .remember_traders(&raw, &crate::app::paths::cache_dir());
     state.worldstate.publish_raw(raw);
     set_status(&state, "worldstate", Source::Refreshed, None);
     let _ = app.emit(events::WORLDSTATE_UPDATED, ());
@@ -348,6 +390,36 @@ mod tests {
             names.text("/Lotus/Language/Events/Example"),
             "Example Event"
         );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn trader_offers_are_stored_and_survive_a_restart() {
+        let dir = std::env::temp_dir().join("hexdesk-worldstate-traders");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let date = |ms: i64| serde_json::json!({ "$date": { "$numberLong": ms.to_string() } });
+        let raw = serde_json::json!({
+            "Time": 1_800_000_000,
+            "VoidTraders": [{
+                "Activation": date(1_000), "Expiry": date(2_000), "Node": "MercuryHUB",
+                "Manifest": [{ "ItemType": "/Lotus/StoreItems/A", "PrimePrice": 100, "RegularPrice": 50_000 }],
+            }],
+        });
+
+        let first = Worldstate::load(&dir);
+        assert!(first.traders().baro.is_none());
+        first.remember_traders(&raw, &dir);
+        assert!(first.traders().baro.is_some());
+
+        let away = serde_json::json!({ "Time": 1_800_000_055, "VoidTraders": [] });
+        first.remember_traders(&away, &dir);
+        let restarted = Worldstate::load(&dir);
+        assert_eq!(restarted.traders(), first.traders());
+
+        std::fs::write(dir.join(TRADERS_FILE), "{ broken").unwrap();
+        assert!(Worldstate::load(&dir).traders().baro.is_none());
 
         let _ = std::fs::remove_dir_all(&dir);
     }

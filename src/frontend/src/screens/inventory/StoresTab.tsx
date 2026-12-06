@@ -1,5 +1,5 @@
 import { ChevronDown, CircleCheckBig, Database, RefreshCw, SlidersHorizontal } from "lucide-react";
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl, useSyndicateStores } from "../../api/catalog";
 import { useCrafting } from "../../api/inventory";
 import { summariesOf, useCardMeta, useItemSummaries } from "../../api/items";
@@ -30,6 +30,7 @@ import { percent } from "../../domain/foundry";
 import { cardSubline, itemRows, limitRows, rankRows } from "../../domain/items";
 import { priceOf } from "../../domain/market";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
+import { InventorySidebar } from "../../patterns/InventorySidebar";
 import { ItemImagesContext } from "../../patterns/ItemImage";
 import { pageAfterResize, usePage, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 import { PresetBar } from "../../patterns/PresetBar";
@@ -38,7 +39,7 @@ import { Button } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
 import { Alert, Chip, EmptyState, ProgressBar, Skeleton, domainTone } from "../../primitives/display";
 import { SearchInput } from "../../primitives/forms";
-import { Pagination, SidebarItem } from "../../primitives/navigation";
+import { Pagination } from "../../primitives/navigation";
 import { Popover } from "../../primitives/overlay";
 import { openItemInfo } from "../../state/itemInfo";
 import { openItemWindow } from "../../state/itemWindow";
@@ -60,6 +61,9 @@ const TAB: Readonly<Record<StoreTab, { label: string; codec: typeof syndicatePre
 type PillOption = { key: string; complete: number; total: number };
 const NO_PILLS: readonly PillOption[] = [];
 const NO_STORES: readonly SyndicateStore[] = [];
+const ALL_STORES = "__all_stores__";
+const STORE_GROUP_PREFIX = "__store_group__:";
+const storeGroupSelection = (group: string) => `${STORE_GROUP_PREFIX}${group}`;
 
 /** Single-choice filter pills: "All …" plus one pill per option with collected/total. */
 function PillGroup(props: {
@@ -187,54 +191,81 @@ function StoreNav({
 }: {
   tab: StoreTab;
   stores: readonly SyndicateStore[];
-  active: string | undefined;
-  onSelect: (name: string) => void;
+  active: string | null;
+  onSelect: (name: string | null) => void;
 }) {
-  const id = useId();
   const groups = STORE_TAB_GROUPS[tab];
-  // One group needs no heading: the tab already names it.
-  const headed = groups.length > 1;
+  const complete = stores.reduce((sum, store) => sum + store.complete, 0);
+  const total = stores.reduce((sum, store) => sum + store.total, 0);
+  const grouped = groups.flatMap((group) => {
+    const inGroup = stores.filter((store) => syndicateGroup(store.name) === group);
+    if (inGroup.length === 0) return [];
+    const label = SYNDICATE_GROUPS.find((entry) => entry.id === group)?.label ?? group;
+    return [
+      {
+        id: group,
+        label,
+        groupId: storeGroupSelection(group),
+        complete: inGroup.reduce((sum, store) => sum + store.complete, 0),
+        total: inGroup.reduce((sum, store) => sum + store.total, 0),
+        rows: inGroup.map((store) => ({
+          id: store.name,
+          label: store.name,
+          active: store.name === active,
+          badge: (
+            <span className="text-xs text-muted tabular-nums">
+              {store.standing && (
+                <span title={`Rank ${String(store.standing.rank)}${store.standing.rank_title ? `: ${store.standing.rank_title}` : ""}`}>
+                  <span className={cn(store.standing.rank < 0 && "text-danger")}>{rankLabel(store.standing)}</span> ·{" "}
+                </span>
+              )}
+              {percent({ done: store.complete, total: store.total })}%
+            </span>
+          ),
+          onSelect: () => {
+            onSelect(store.name);
+          },
+        })),
+      },
+    ];
+  });
   return (
-    <nav aria-label={TAB[tab].label} className="flex w-56 shrink-0 flex-col gap-3 overflow-y-auto border-e border-border p-2">
-      {groups.map((group) => {
-        const inGroup = stores.filter((s) => syndicateGroup(s.name) === group);
-        if (inGroup.length === 0) return null;
-        const headingId = `${id}-${group}`;
-        const label = SYNDICATE_GROUPS.find((g) => g.id === group)?.label ?? group;
-        return (
-          <section key={group} aria-labelledby={headed ? headingId : undefined} className="flex flex-col gap-0.5">
-            {headed && (
-              <h2 id={headingId} className="px-3 pt-1 pb-0.5 text-xs text-muted">
-                {label}
-              </h2>
-            )}
-            <ul className="flex flex-col gap-0.5">
-              {inGroup.map((store) => (
-                <li key={store.name}>
-                  <SidebarItem
-                    active={store.name === active}
-                    label={store.name}
-                    badge={
-                      <span className="text-xs text-muted tabular-nums">
-                        {store.standing && (
-                          <span title={`Rank ${String(store.standing.rank)}${store.standing.rank_title ? `: ${store.standing.rank_title}` : ""}`}>
-                            <span className={cn(store.standing.rank < 0 && "text-danger")}>{rankLabel(store.standing)}</span> ·{" "}
-                          </span>
-                        )}
-                        {percent({ done: store.complete, total: store.total })}%
-                      </span>
-                    }
-                    onClick={() => {
-                      onSelect(store.name);
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </nav>
+    <InventorySidebar
+      label={TAB[tab].label}
+      all={{
+        id: "all",
+        label: "All",
+        active: active === ALL_STORES,
+        badge: (
+          <span className="text-xs text-muted tabular-nums">
+            {complete.toLocaleString("en-US")} / {total.toLocaleString("en-US")}
+          </span>
+        ),
+        onSelect: () => {
+          onSelect(ALL_STORES);
+        },
+      }}
+      sections={tab === "labs" ? grouped.map(({ id, rows }) => ({ id, rows })) : []}
+      branches={
+        tab === "syndicates"
+          ? grouped.map((group) => ({
+              id: group.id,
+              label: group.label,
+              active: active === group.groupId,
+              defaultExpanded: true,
+              badge: (
+                <span className="text-xs text-muted tabular-nums">
+                  {group.complete.toLocaleString("en-US")} / {group.total.toLocaleString("en-US")}
+                </span>
+              ),
+              onSelect: () => {
+                onSelect(group.groupId);
+              },
+              rows: group.rows,
+            }))
+          : []
+      }
+    />
   );
 }
 
@@ -259,6 +290,10 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
   const [showImages, setShowImages] = useShowImages(tab);
   const [filters, setFilters] = useState<SyndicateFilters>(DEFAULT_SYNDICATE_FILTERS);
   const { syndicate: selected, merchant, rank, search, missingOnly } = filters;
+  const allSelected = selected === ALL_STORES;
+  const selectedGroup = selected?.startsWith(STORE_GROUP_PREFIX) ? selected.slice(STORE_GROUP_PREFIX.length) : null;
+  const groupedSelected = selectedGroup !== null;
+  const multiStoreView = allSelected || groupedSelected;
   // Labs have no standing, so a Can buy now carried over from Syndicates does not apply.
   const canBuyOnly = tab === "syndicates" && filters.canBuyOnly;
   const set = (patch: Partial<SyndicateFilters>) => {
@@ -274,26 +309,26 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
   }, [stores.data, tab]);
   // The sidebar order: group by group, stores in the backend's order within each.
   const ordered = useMemo(() => STORE_TAB_GROUPS[tab].flatMap((group) => inTab.filter((s) => syndicateGroup(s.name) === group)), [inTab, tab]);
-  const active = ordered.find((s) => s.name === selected) ?? ordered[0];
+  const active = multiStoreView ? undefined : (ordered.find((s) => s.name === selected) ?? ordered[0]);
+  const scopedStores = useMemo(
+    () => (allSelected ? ordered : selectedGroup ? ordered.filter((store) => syndicateGroup(store.name) === selectedGroup) : active ? [active] : []),
+    [allSelected, ordered, selectedGroup, active],
+  );
   // Clearing keeps the open store: only its filters go back.
   const presets = useFilterPresets(codec, filters, setFilters, { ...DEFAULT_SYNDICATE_FILTERS, syndicate: selected });
-  const tiers = useMemo(
-    () =>
-      active
-        ? groupByTier(active, { search, missingOnly, canBuyOnly }).filter(
-            (t) => (merchant === null || t.merchant === merchant) && (rank === null || t.rank === rank),
-          )
-        : [],
-    [active, search, missingOnly, canBuyOnly, merchant, rank],
-  );
-  // One grid, no headings: lowest rank first, then merchant (store order), then name.
+  // All and category groups show their offers in tab order; one store keeps its pill filters.
   const entries = useMemo(() => {
-    const rankIndex = (t: TierGroup) => t.rankOrder ?? Number.MAX_SAFE_INTEGER;
-    return tiers
-      .map((tier, t) => ({ tier, t }))
-      .sort((a, b) => rankIndex(a.tier) - rankIndex(b.tier) || a.t - b.t)
-      .flatMap(({ tier }) => tier.items.map((item) => ({ item, tier })));
-  }, [tiers]);
+    return scopedStores.flatMap((store) => {
+      const tiers = groupByTier(store, { search, missingOnly, canBuyOnly }).filter(
+        (tier) => multiStoreView || ((merchant === null || tier.merchant === merchant) && (rank === null || tier.rank === rank)),
+      );
+      const rankIndex = (tier: TierGroup) => tier.rankOrder ?? Number.MAX_SAFE_INTEGER;
+      return tiers
+        .map((tier, index) => ({ tier, index }))
+        .sort((a, b) => rankIndex(a.tier) - rankIndex(b.tier) || a.index - b.index)
+        .flatMap(({ tier }) => tier.items.map((item) => ({ item, tier, store })));
+    });
+  }, [multiStoreView, scopedStores, search, missingOnly, canBuyOnly, merchant, rank]);
   const pager = usePage(entries.length, pageSize, filters);
   const scroller = useScrollTopOn(pager.page);
   const pageEntries = entries.slice(pager.start, pager.end);
@@ -308,7 +343,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
    * in Mods & Arcanes, anything else like it does in Items. The store adds its
    * standing price, rank and merchant.
    */
-  const cardFor = (item: SyndicateItem, tier: TierGroup): ItemCardProps => {
+  const cardFor = (item: SyndicateItem, tier: TierGroup, storeName?: string): ItemCardProps => {
     const subject = subjectOf(item);
     const summary = summaryById.get(subject);
     const meta = cardMeta[subject];
@@ -344,7 +379,16 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
       onToggleFavorite: () => {
         toggleFavorite(subject);
       },
-      badges: <StoreBadges status={itemStatus(item)} merchant={tier.merchant} rank={tier.rank} rankNo={tier.rankNumber} canBuy={item.can_buy} />,
+      badges: (
+        <StoreBadges
+          status={itemStatus(item)}
+          merchant={tier.merchant}
+          rank={tier.rank}
+          rankNo={tier.rankNumber}
+          canBuy={item.can_buy}
+          storeName={storeName}
+        />
+      ),
       rows: limitRows([...standingRows(item), ...details]),
     };
   };
@@ -367,7 +411,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
       </Alert>,
     );
   }
-  if (!active) {
+  if (!active && (!multiStoreView || scopedStores.length === 0)) {
     return padded(
       stores.data.length === 0 ? (
         <EmptyState icon={Database} title="No data yet" description="Refresh the item database from Settings." />
@@ -381,7 +425,11 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
     );
   }
 
-  const pct = percent({ done: active.complete, total: active.total });
+  const scopeComplete = scopedStores.reduce((sum, store) => sum + store.complete, 0);
+  const scopeTotal = scopedStores.reduce((sum, store) => sum + store.total, 0);
+  const groupName = selectedGroup ? (SYNDICATE_GROUPS.find((group) => group.id === selectedGroup)?.label ?? selectedGroup) : null;
+  const scopeName = active?.name ?? groupName ?? `All ${label.toLowerCase()}`;
+  const pct = percent({ done: scopeComplete, total: scopeTotal });
 
   return (
     <ItemImagesContext value={showImages}>
@@ -389,7 +437,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
         <StoreNav
           tab={tab}
           stores={ordered}
-          active={active.name}
+          active={selected ?? active?.name ?? null}
           onSelect={(name) => {
             setFilters({ ...DEFAULT_SYNDICATE_FILTERS, syndicate: name, missingOnly, canBuyOnly: filters.canBuyOnly });
           }}
@@ -398,7 +446,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
           <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <SearchInput
-                label={`Search ${active.name}`}
+                label={`Search ${scopeName}`}
                 placeholder="Search items…"
                 value={search}
                 onValueChange={(next) => {
@@ -422,7 +470,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
                 onImagesChange={setShowImages}
               />
             </div>
-            {(merchants.length > 1 || ranks.length > 1) && (
+            {!multiStoreView && (merchants.length > 1 || ranks.length > 1) && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 {merchants.length > 1 && (
                   <PillGroup
@@ -452,14 +500,14 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
                 )}
               </div>
             )}
-            {tab === "syndicates" && <StandingLine standing={active.standing} />}
+            {!multiStoreView && tab === "syndicates" && active && <StandingLine standing={active.standing} />}
             <ProgressBar
-              name={`${active.name} progress`}
-              value={active.complete}
-              max={active.total}
-              label={`${active.name} · ${String(active.complete)} / ${String(active.total)} collected · ${String(pct)}%`}
+              name={`${scopeName} progress`}
+              value={scopeComplete}
+              max={scopeTotal}
+              label={`${scopeName} · ${String(scopeComplete)} / ${String(scopeTotal)} collected · ${String(pct)}%`}
               tone="domain"
-              style={toneOf(active.name)}
+              {...(active ? { style: toneOf(active.name) } : {})}
             />
             <Pagination
               page={pager.page}
@@ -472,7 +520,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
           <div
             ref={scroller}
             role="region"
-            aria-label={`${active.name} items`}
+            aria-label={`${scopeName} items`}
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrollable region is operable (axe scrollable-region-focusable)
             tabIndex={0}
             className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 lg:p-6"
@@ -487,13 +535,15 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
                       ? "Nothing missing — all items complete!"
                       : search
                         ? "No items match your search."
-                        : "No items in this store."
+                        : multiStoreView
+                          ? "No items in these stores."
+                          : "No items in this store."
                 }
               />
             ) : (
               <ul className={CARD_GRID} style={cardGridStyle(11, cardScale)}>
-                {pageEntries.map(({ item, tier }) => (
-                  <ItemCard key={item.unique_name} {...cardFor(item, tier)} />
+                {pageEntries.map(({ item, tier, store }) => (
+                  <ItemCard key={`${store.name}:${item.unique_name}`} {...cardFor(item, tier, multiStoreView ? store.name : undefined)} />
                 ))}
               </ul>
             )}

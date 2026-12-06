@@ -17,6 +17,8 @@
 //!   owned of each reward, and [`RelicValue`]: what running it is worth.
 //! - [`Store`]: the syndicate stores and dojo research labs with what is
 //!   owned of each offer.
+//! - [`VendorStore`]: the vendors and rotating traders with what is owned of
+//!   each offer and whether the player holds the currency for it.
 //! - [`SetValue`] and [`SellFrom`]: what prime parts and sets fetch, in
 //!   platinum and in ducats.
 //! - [`TradeReport`] and [`SnapshotReport`]: the Statistics screen's trade
@@ -37,6 +39,7 @@ mod stores;
 mod summary;
 mod trade_report;
 mod value;
+mod vendors;
 mod view;
 
 pub use crafting::{
@@ -66,5 +69,9 @@ pub use trade_report::{
 pub use value::{
     better_deal, price_queue_order, set_values, Best, Deal, PartValue, SellFrom, SetValue,
     DUCAT_TIERS, SELL_FROM_RANGE,
+};
+pub use vendors::{
+    vendor_stores, RotatingOffer, RotatingStock, VendorCost, VendorItem, VendorStore, VendorVisit,
+    ROTATING,
 };
 pub use view::{item_view, relic_sources_of, ComponentView, ItemView, RelicSource, UseView};

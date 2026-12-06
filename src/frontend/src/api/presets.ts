@@ -14,10 +14,11 @@ import {
   type PresetSettings,
 } from "../domain/filterPresets";
 import { withLabPresets } from "../domain/completionist";
+import { withVendorPresets } from "../domain/vendors";
 import { useSaveSettings, useSettings } from "./settings";
 
 /** The stored presets, each under the page it belongs to. */
-const readPresets = (stored: unknown): PresetSettings => withLabPresets(parsePresetSettings(stored));
+const readPresets = (stored: unknown): PresetSettings => withVendorPresets(withLabPresets(parsePresetSettings(stored)));
 
 /**
  * Filter presets of one screen, stored in the shared settings file

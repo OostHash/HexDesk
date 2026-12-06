@@ -11,7 +11,7 @@ use crate::build::{build, Bodies};
 use crate::corrections::CorrectionEntry;
 use crate::list::{build_list, craftable_list, weapon_list, CatalogItem};
 use crate::rules::patch_items;
-use crate::types::{FetchResult, RecipeComponent, RelicReward, SyndicateOffer, WfcdItem};
+use crate::types::{FetchResult, RecipeComponent, RelicReward, SyndicateOffer, Vendor, WfcdItem};
 
 /// The WFCD category files the details index is built from: mods, arcanes,
 /// gear, and the other items the item window shows.
@@ -57,6 +57,8 @@ pub struct Catalogue {
     pub wiki_reward_names: HashSet<String>,
     /// syndicate name → what its store sells.
     pub syndicate_catalog: HashMap<String, Vec<SyndicateOffer>>,
+    /// The vendors HexDesk shows, and what they sell.
+    pub vendors: Vec<Vendor>,
     /// weapon unique_name → riven disposition.
     pub weapon_dispositions: HashMap<String, f32>,
     /// Details of the items of [`DETAIL_CATEGORIES`].
@@ -97,6 +99,7 @@ impl Catalogue {
             blueprint_results: result.blueprint_results,
             wiki_reward_names: result.wiki_reward_names,
             syndicate_catalog: result.syndicate_catalog,
+            vendors: result.vendors,
             weapon_dispositions: result.weapon_dispositions,
             details,
             corrections,
@@ -116,6 +119,7 @@ impl Catalogue {
             blueprint_results: self.blueprint_results.clone(),
             wiki_reward_names: self.wiki_reward_names.clone(),
             syndicate_catalog: self.syndicate_catalog.clone(),
+            vendors: self.vendors.clone(),
             weapon_dispositions: self.weapon_dispositions.clone(),
         }
     }

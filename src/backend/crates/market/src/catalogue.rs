@@ -133,6 +133,7 @@ mod tests {
                 .collect(),
             wiki_reward_names: Default::default(),
             syndicate_catalog: HashMap::new(),
+            vendors: Vec::new(),
             weapon_dispositions: HashMap::new(),
             details: Default::default(),
             corrections: HashMap::new(),

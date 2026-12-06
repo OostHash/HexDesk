@@ -10,7 +10,7 @@
  * keep the names of the stored format; "inventory" is Inventory → Items,
  * "foundry" is Foundry → Equipment and "market" is Market → Listings.
  */
-export type PresetModule = "inventory" | "sets" | "mods" | "syndicates" | "labs" | "foundry" | "relics" | "planner" | "market";
+export type PresetModule = "inventory" | "sets" | "mods" | "syndicates" | "labs" | "vendors" | "foundry" | "relics" | "planner" | "market";
 
 export type StoredPreset = {
   id: string;
@@ -37,7 +37,7 @@ export type PresetCodec<F> = {
   encode: (filters: F) => unknown;
 };
 
-const MODULES: readonly PresetModule[] = ["inventory", "sets", "mods", "syndicates", "labs", "foundry", "relics", "planner", "market"];
+const MODULES: readonly PresetModule[] = ["inventory", "sets", "mods", "syndicates", "labs", "vendors", "foundry", "relics", "planner", "market"];
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 // ── Decoding helpers for codecs ─────────────────────────────────────────────
