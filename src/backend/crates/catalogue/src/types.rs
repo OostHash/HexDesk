@@ -77,6 +77,52 @@ fn one() -> u32 {
     1
 }
 
+/// A vendor and what it sells.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Vendor {
+    /// Stable id, such as `teshin`.
+    pub id: String,
+    pub name: String,
+    /// Where the vendor is, such as `Hubs` or `Cetus`; the sidebar groups by it.
+    pub group: String,
+    pub offers: Vec<VendorOffer>,
+}
+
+/// One item a vendor sells.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct VendorOffer {
+    pub unique_name: String,
+    pub name: String,
+    pub category: String,
+    pub image_name: Option<String>,
+    /// For a blueprint: the unique_name of what it crafts.
+    pub result_unique: Option<String>,
+    /// How many one purchase gives.
+    pub quantity: u32,
+    /// What one purchase costs, all parts together. Empty when the price is
+    /// random or the source gives no valid price.
+    pub prices: Vec<VendorPrice>,
+    /// The vendor picks the price from a pool each time the item is offered.
+    pub random_price: bool,
+    /// The item is offered only in some rotations.
+    pub rotates: bool,
+    /// How often the item can be bought per rotation.
+    pub purchase_limit: Option<u32>,
+}
+
+/// One part of a price.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct VendorPrice {
+    /// The item path of the currency, `/_currency/Credits` or
+    /// `/_currency/Platinum`, or `/_focus/<School>` for focus.
+    pub currency: String,
+    /// The currency's display name; `None` when no name table knows it.
+    pub name: Option<String>,
+    /// The price, or the lowest it can be when the vendor varies it.
+    pub min: u32,
+    pub max: u32,
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct FetchResult {
     pub items: Vec<WfcdItem>,
@@ -99,6 +145,9 @@ pub struct FetchResult {
     pub wiki_reward_names: HashSet<String>,
     /// syndicate name → items available for purchase from that syndicate's store
     pub syndicate_catalog: HashMap<String, Vec<SyndicateOffer>>,
+    /// The vendors HexDesk shows, from ExportVendors.
+    #[serde(default)]
+    pub vendors: Vec<Vendor>,
     /// weapon unique_name → omegaAttenuation (riven disposition), from the
     /// WFCD item data.
     pub weapon_dispositions: HashMap<String, f32>,

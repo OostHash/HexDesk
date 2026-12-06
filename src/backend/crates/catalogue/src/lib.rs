@@ -4,10 +4,10 @@
 //! The app fetches the bodies [`sources`] lists and hands them to
 //! [`Catalogue::build`], which returns one snapshot: the items and the lists
 //! the screens show, recipes, relic drops and rewards, blueprint names,
-//! syndicate offerings, riven dispositions and item details.
+//! syndicate offerings, vendor offerings, riven dispositions and item details.
 //!
 //! - [`sources`]: the upstream files, and one module per source that parses
-//!   it: WFCD items and relics, Public Export Plus, syndicates, the wiki
+//!   it: WFCD items and relics, Public Export Plus, syndicates, vendors, the wiki
 //!   reward names and the ducat exceptions. [`sources::fetch_sources`] probes
 //!   them with I/O injected and resolves the bodies into one build.
 //! - [`build`]: the rules that join the sources into one catalogue.
@@ -35,4 +35,7 @@ pub use rules::{fix_category, patch_items};
 pub use sets::{prime_sets, PrimeSet};
 pub use snapshot::{details_index, Catalogue, DETAIL_CATEGORIES};
 pub use sources::wfcd_items::fallback_items;
-pub use types::{FetchResult, RecipeComponent, RelicReward, SyndicateOffer, WfcdItem};
+pub use types::{
+    FetchResult, RecipeComponent, RelicReward, SyndicateOffer, Vendor, VendorOffer, VendorPrice,
+    WfcdItem,
+};
