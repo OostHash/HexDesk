@@ -322,7 +322,7 @@ describe("mods", () => {
     expect(names({ traits: ["augment"] })).toEqual([]);
     expect(names({ ranks: [10] })).toEqual(["Serration"]);
     expect(names({ ranks: [5] })).toEqual([]);
-    expect(activeModFilterCount({ ...DEFAULT_MOD_FILTERS, rarity: ["Rare"], ranks: [10, "unranked"] })).toBe(3);
+    expect(activeModFilterCount({ ...DEFAULT_MOD_FILTERS, rarity: ["Rare"], ranks: [10, "unranked"] })).toBe(1);
   });
 
   it("lists rivens in their own group", () => {

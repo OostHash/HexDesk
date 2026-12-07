@@ -3,7 +3,7 @@
  * Pure functions.
  */
 
-import { decodeFields, isBool, isString, isStringOrNull, type PresetCodec, type PresetSettings } from "./filterPresets.ts";
+import { decodeFields, isBool, isString, isStringOrNull, oneOf, type PresetCodec, type PresetSettings } from "./filterPresets.ts";
 import { matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
 import type { CardRow } from "./items.ts";
 import { matchSearch } from "./search.ts";
@@ -254,6 +254,8 @@ export type SyndicateFilters = {
   /** The item category, such as "Mods" or "Primary"; null for every category. */
   category: string | null;
   search: string;
+  /** The card order; "default" keeps the store's merchant and rank order. */
+  sort: SyndicateSort;
   owned: boolean;
   notOwned: boolean;
   complete: boolean;
@@ -264,12 +266,16 @@ export type SyndicateFilters = {
   canBuyOnly: boolean;
 };
 
+export const SYNDICATE_SORTS = ["default", "name", "owned", "standing"] as const;
+export type SyndicateSort = (typeof SYNDICATE_SORTS)[number];
+
 export const DEFAULT_SYNDICATE_FILTERS: SyndicateFilters = {
   syndicate: null,
   merchant: null,
   rank: null,
   category: null,
   search: "",
+  sort: "default",
   owned: false,
   notOwned: false,
   complete: false,
@@ -287,6 +293,7 @@ export const decodeStoreFilters = (v: unknown) => {
     rank: isStringOrNull,
     category: isStringOrNull,
     search: isString,
+    sort: oneOf(SYNDICATE_SORTS),
     owned: isBool,
     notOwned: isBool,
     complete: isBool,
@@ -302,7 +309,7 @@ export const decodeStoreFilters = (v: unknown) => {
 
 export const syndicatePresetCodec: PresetCodec<SyndicateFilters> = { module: "syndicates", decode: decodeStoreFilters, encode: (f) => f };
 
-/** Labs presets: the same filters, where the rank pills are the lab's categories. */
+/** Labs presets store the lab's research category in the tier's rank field. */
 export const labPresetCodec: PresetCodec<SyndicateFilters> = { module: "labs", decode: decodeStoreFilters, encode: (f) => f };
 
 /**
@@ -376,3 +383,22 @@ export const storeItemSearchMatch = (store: string, item: SyndicateItem, search:
     { label: "Merchant", values: item.merchant ? [item.merchant] : [] },
     { label: "Standing rank", values: item.rank ? [item.rank] : [] },
   ]);
+
+/**
+ * Orders store offers the way the Sort select asks. "default" keeps the order
+ * the caller built (merchant, rank and name); the other sorts compare the
+ * cards and fall back to the name so equal values stay in a stable order.
+ */
+export function sortStoreOffers<T extends { item: SyndicateItem; tier: TierGroup }>(
+  entries: readonly T[],
+  sort: SyndicateSort,
+  ownedOf: (item: SyndicateItem) => number = (item) => item.owned,
+): T[] {
+  if (sort === "default") return [...entries];
+  const byName = (a: T, b: T) => a.item.name.localeCompare(b.item.name);
+  return [...entries].sort((a, b) => {
+    if (sort === "name") return byName(a, b);
+    if (sort === "owned") return ownedOf(b.item) - ownedOf(a.item) || byName(a, b);
+    return (a.item.standing ?? Number.MAX_SAFE_INTEGER) - (b.item.standing ?? Number.MAX_SAFE_INTEGER) || byName(a, b);
+  });
+}

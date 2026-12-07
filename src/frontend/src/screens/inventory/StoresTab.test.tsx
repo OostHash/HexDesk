@@ -58,6 +58,8 @@ describe("StoresTab", () => {
   beforeEach(() => {
     sessionStorage.removeItem("ff-mock-settings");
     localStorage.removeItem("ff-page-size-syndicates");
+    localStorage.removeItem("ff-toolbar-filters-syndicates");
+    localStorage.removeItem("ff-toolbar-filters-labs");
   });
   afterEach(() => {
     clearMocks();
@@ -118,23 +120,50 @@ describe("StoresTab", () => {
     await expect.element(screen.getByRole("searchbox", { name: "Search Arbiters of Hexis" })).toBeVisible();
   });
 
-  it("filters to one rank with the rank pills", async () => {
+  it("filters to one standing rank from the toolbar", async () => {
     const screen = await renderTab();
-    await userEvent.click(screen.getByRole("group", { name: "Rank" }).getByRole("button", { name: /^R1 ?Brave/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Rank: Any" }));
+    const rank = page.getByRole("dialog", { name: "Rank" });
+    await userEvent.click(rank.getByRole("button", { name: /^R1 Brave/ }));
+    await expect.element(screen.getByRole("button", { name: "Rank: R1" })).toBeVisible();
     await expect.element(card("Scattered Justice")).toBeVisible();
     await expect.element(card("Justice Blades")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "All ranks" }));
+    await userEvent.click(rank.getByRole("button", { name: "Any rank" }));
     await expect.element(card("Justice Blades")).toBeVisible();
   });
 
-  it("filters to one category with the category pills", async () => {
+  it("filters to one category with the category navigator", async () => {
     const screen = await renderTab();
-    await userEvent.click(screen.getByRole("group", { name: "Category" }).getByRole("button", { name: /^Mods/ }));
+    const categories = screen.getByRole("navigation", { name: "Categories" });
+    await userEvent.click(categories.getByRole("button", { name: /^Mods/ }));
+    await expect.element(categories.getByRole("button", { name: /^Mods/ })).toHaveAttribute("aria-current", "page");
     await expect.element(card("Scattered Justice")).toBeVisible();
     await expect.element(card("Steel Meridian Sigil")).not.toBeInTheDocument();
     await expect.element(card("Vaykor Hek Blueprint")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "All categories" }));
+    await userEvent.click(categories.getByRole("button", { name: "All categories" }));
     await expect.element(card("Steel Meridian Sigil")).toBeVisible();
+  });
+
+  it("toggles the group with the chevron or by reselecting its name", async () => {
+    const screen = await renderTab();
+    const nav = screen.getByRole("navigation", { name: "Syndicates" });
+    const mods = screen.getByRole("navigation", { name: "Categories" }).getByRole("button", { name: /^Mods/ });
+    await userEvent.click(mods);
+    await userEvent.click(nav.getByRole("button", { name: "Collapse Main Syndicates", exact: true }));
+    await expect.element(nav.getByRole("button", { name: /^Steel Meridian/ })).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("searchbox", { name: "Search Steel Meridian" })).toBeVisible();
+    await expect.element(mods).toHaveAttribute("aria-current", "page");
+    const group = nav.getByRole("button", { name: /^Main Syndicates / });
+    await userEvent.click(group);
+    await expect.element(screen.getByRole("searchbox", { name: "Search Main Syndicates" })).toBeVisible();
+    await expect.element(group).toHaveAttribute("aria-expanded", "true");
+    await userEvent.click(mods);
+    await userEvent.click(group);
+    await expect.element(nav.getByRole("button", { name: "Expand Main Syndicates", exact: true })).toHaveAttribute("aria-expanded", "false");
+    await expect.element(mods).toHaveAttribute("aria-current", "page");
+    await userEvent.click(group);
+    await expect.element(nav.getByRole("button", { name: /^Steel Meridian/ })).toBeVisible();
+    await expect.element(mods).toHaveAttribute("aria-current", "page");
   });
 
   it("filters to missing items from the Filters dropdown and resets with Clear filters", async () => {
@@ -144,6 +173,42 @@ describe("StoresTab", () => {
     await expect.element(screen.getByRole("button", { name: "Filters (1)" })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     await expect.element(card("Scattered Justice")).toBeVisible();
+  });
+
+  it("sorts the cards by name, owned count and standing", async () => {
+    await renderTab();
+    const first = () => page.getByRole("article").first();
+    const sort = () => page.getByRole("combobox", { name: "Sort" });
+    await expect.element(first()).toMatchTextContent("Scattered Justice");
+    await userEvent.selectOptions(sort(), "name");
+    await expect.element(first()).toMatchTextContent("Justice Blades");
+    await userEvent.selectOptions(sort(), "standing");
+    await expect.element(first()).toMatchTextContent("Steel Meridian Sigil");
+    await userEvent.selectOptions(sort(), "owned");
+    await expect.element(first()).toMatchTextContent("Scattered Justice");
+  });
+
+  it("keeps the cards in store order on Labs, without a standing sort", async () => {
+    await renderTab("labs");
+    await expect.element(page.getByRole("combobox", { name: "Sort" }).getByRole("option", { name: "Standing (low first)" })).not.toBeInTheDocument();
+    await userEvent.selectOptions(page.getByRole("combobox", { name: "Sort" }), "name");
+    await expect.element(page.getByRole("article").first()).toMatchTextContent("Banshee Blueprint");
+  });
+
+  it("places one filter on the toolbar and back, per screen", async () => {
+    await renderTab();
+    await userEvent.click(page.getByRole("button", { name: /^Filters/ }));
+    const dialog = page.getByRole("dialog", { name: "Filters" });
+    await userEvent.click(dialog.getByRole("button", { name: "Edit toolbar filters" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Complete", pressed: false }));
+    await expect.element(dialog.getByRole("button", { name: "Complete", pressed: true })).toBeVisible();
+    await expect.element(page.getByRole("group", { name: "Complete" }).getByRole("button", { name: "Incomplete" })).toBeVisible();
+    expect(localStorage.getItem("ff-toolbar-filters-syndicates")).toBe('["complete"]');
+    expect(localStorage.getItem("ff-toolbar-filters-labs")).toBeNull();
+    await userEvent.click(dialog.getByRole("button", { name: "Complete", pressed: true }));
+    await userEvent.click(dialog.getByRole("button", { name: "Finish editing toolbar filters" }));
+    await expect.element(dialog.getByRole("group", { name: "Ownership" }).getByRole("button", { name: "Incomplete" })).toBeVisible();
+    expect(localStorage.getItem("ff-toolbar-filters-syndicates")).toBe("[]");
   });
 
   it("saves and applies a Syndicates preset", async () => {
@@ -172,7 +237,11 @@ describe("StoresTab", () => {
     await expect.element(rhino.getByText("Helminth")).toBeVisible();
     await expect.element(rhino.getByText(/^R\d/)).not.toBeInTheDocument();
     await expect.element(rhino.getByText("Standing")).not.toBeInTheDocument();
-    await expect.element(screen.getByRole("group", { name: "Category" })).toBeVisible();
+    const categories = screen.getByRole("navigation", { name: "Categories" });
+    await userEvent.click(categories.getByRole("button", { name: /^Warframes/ }));
+    await expect.element(categories.getByRole("button", { name: /^Warframes/ })).toHaveAttribute("aria-current", "page");
+    await expect.element(rhino).toBeVisible();
+    await expect.element(screen.getByText("2 shown", { exact: true })).toBeVisible();
     await expect.element(screen.getByText(/^Standing not read yet/)).not.toBeInTheDocument();
     await userEvent.click(page.getByRole("button", { name: /^Filters/ }));
     await expect.element(page.getByRole("group", { name: "Standing" })).not.toBeInTheDocument();

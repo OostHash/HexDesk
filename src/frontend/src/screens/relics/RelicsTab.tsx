@@ -23,7 +23,7 @@ import { Button } from "../../primitives/actions";
 import { Table, type TableColumn } from "../../primitives/data";
 import { Alert, Card, EmptyState, Skeleton } from "../../primitives/display";
 import { toast } from "../../primitives/overlay";
-import { SearchInput, Select } from "../../primitives/forms";
+import { Select } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
 import { cn } from "../../primitives/cn";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
@@ -33,7 +33,7 @@ import { useShowImages, ViewControls, type View } from "../../patterns/ViewContr
 import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 import { RelicCard, type RelicCardShared } from "./RelicCard";
 import { RelicFiltersPopover } from "./RelicFiltersPopover";
-import { ConceptBadge } from "../../patterns/FilterControls";
+import { FilterSearch, ConceptBadge } from "../../patterns/FilterControls";
 
 const VIEW_KEY = "ff-view-relic";
 
@@ -170,7 +170,8 @@ export function RelicsTab({ values }: Props) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <SearchInput
+            <FilterSearch
+              clear={presets.clear}
               label="Search relics and rewards"
               placeholder="Relic or reward names…"
               value={filters.search}
@@ -180,28 +181,33 @@ export function RelicsTab({ values }: Props) {
               size="sm"
               className="w-72"
             />
-            <RelicFiltersPopover filters={filters} onChange={update} />
+            <RelicFiltersPopover screen="relics" filters={filters} onChange={update} />
           </div>
 
+          <PresetBar
+            model={presets}
+            label="Relics"
+            sort={
+              <label className="flex min-w-0 items-center gap-2 text-xs text-muted">
+                Sort
+                <Select
+                  size="sm"
+                  value={filters.sort}
+                  onChange={(event) => {
+                    update({ sort: event.target.value as RelicFilters["sort"] });
+                  }}
+                  className="w-40 min-w-0"
+                >
+                  {SORTS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            }
+          />
           <div className="flex flex-wrap items-center gap-3">
-            <PresetBar model={presets} label="Relics" />
-            <label className="flex items-center gap-2 text-xs text-muted">
-              Sort
-              <Select
-                size="sm"
-                value={filters.sort}
-                onChange={(event) => {
-                  update({ sort: event.target.value as RelicFilters["sort"] });
-                }}
-                className="w-40"
-              >
-                {SORTS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </Select>
-            </label>
             <ViewControls
               screen="relics"
               view={view}

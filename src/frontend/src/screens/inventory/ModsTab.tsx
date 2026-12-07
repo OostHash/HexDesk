@@ -5,6 +5,7 @@ import { prioritisePrice, useLivePrices, useQueuePrices } from "../../api/market
 import { DEFAULT_MOD_FILTERS, modPresetCodec, priceOf, visibleMods, type ModFilters } from "../../domain/market";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
+import { FilterSearch } from "../../patterns/FilterControls";
 import { cardSubline, limitRows, MOD_GROUPS, modDisplayName, rankRows } from "../../domain/items";
 import { summariesOf, useCardMeta, useInventoryCounts, useItemSummaries, useModGroupCounts } from "../../api/items";
 import { useOwnedRivens } from "../../api/rivens";
@@ -19,7 +20,7 @@ import { ModFiltersPopover } from "./ModFiltersPopover";
 import { type ItemSummary, type ModGroupCounts } from "../../domain/inventory";
 import { matchMod } from "../../domain/modSearch";
 import { Card, EmptyState, Skeleton } from "../../primitives/display";
-import { SearchInput, Select } from "../../primitives/forms";
+import { Select } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
 import { InventorySidebar } from "../../patterns/InventorySidebar";
@@ -173,7 +174,8 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <SearchInput
+              <FilterSearch
+                clear={presets.clear}
                 label="Search mods and arcanes"
                 placeholder="Name, element, polarity, effect…"
                 value={filters.search}
@@ -183,25 +185,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                 size="sm"
                 className="w-64"
               />
-              <ModFiltersPopover filters={filters} ranks={ranks} onChange={set} />
-              <PresetBar model={presets} label="Mods & Arcanes" />
-              <label className="flex items-center gap-2 text-xs text-muted">
-                Sort
-                <Select
-                  size="sm"
-                  value={filters.sort}
-                  onChange={(e) => {
-                    set({ sort: e.target.value as ModFilters["sort"] });
-                  }}
-                  className="w-40"
-                >
-                  {(Object.keys(SORT_LABEL) as Array<ModFilters["sort"]>).map((m) => (
-                    <option key={m} value={m}>
-                      {SORT_LABEL[m]}
-                    </option>
-                  ))}
-                </Select>
-              </label>
+              <ModFiltersPopover screen="mods" filters={filters} ranks={ranks} onChange={set} />
               <ViewControls
                 screen="mods"
                 scale={cardScale}
@@ -215,6 +199,29 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                 onImagesChange={setShowImages}
               />
             </div>
+            <PresetBar
+              model={presets}
+              label="Mods & Arcanes"
+              sort={
+                <label className="flex min-w-0 items-center gap-2 text-xs text-muted">
+                  Sort
+                  <Select
+                    size="sm"
+                    value={filters.sort}
+                    onChange={(e) => {
+                      set({ sort: e.target.value as ModFilters["sort"] });
+                    }}
+                    className="w-40 min-w-0"
+                  >
+                    {(Object.keys(SORT_LABEL) as Array<ModFilters["sort"]>).map((m) => (
+                      <option key={m} value={m}>
+                        {SORT_LABEL[m]}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              }
+            />
             <Pagination
               page={current}
               pageCount={pageCount}

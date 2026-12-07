@@ -23,12 +23,12 @@ import { pageAfterResize, usePage, usePageSize, useScrollTopOn } from "../../pat
 import { Pagination } from "../../primitives/navigation";
 import { cn } from "../../primitives/cn";
 import { Badge, Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
-import { SearchInput, Select } from "../../primitives/forms";
+import { Select } from "../../primitives/forms";
 import { DucatBadge, fmt } from "../../patterns/MarketBadges";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
 import { SetFiltersPopover } from "./SetFiltersPopover";
-import { ConceptBadge } from "../../patterns/FilterControls";
+import { FilterSearch, ConceptBadge } from "../../patterns/FilterControls";
 import { openPartInfo, openSetInfo, SetPartsTable, SetValueLine, useSetData } from "./SetParts";
 
 const SORT_LABEL: Readonly<Record<SetFilters["sort"], string>> = {
@@ -191,7 +191,8 @@ export function SetsTab() {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <SearchInput
+              <FilterSearch
+                clear={presets.clear}
                 label="Search sets"
                 placeholder="Set, part, vaulted, category…"
                 value={filters.search}
@@ -219,25 +220,7 @@ export function SetsTab() {
                   Dupes
                 </Chip>
               </div>
-              <SetFiltersPopover filters={filters} onChange={set} />
-              <PresetBar model={presets} label="Prime Sets" />
-              <label className="flex items-center gap-2 text-xs text-muted">
-                Sort
-                <Select
-                  size="sm"
-                  value={filters.sort}
-                  onChange={(e) => {
-                    set({ sort: e.target.value as SetFilters["sort"] });
-                  }}
-                  className="w-40"
-                >
-                  {(Object.keys(SORT_LABEL) as Array<SetFilters["sort"]>).map((m) => (
-                    <option key={m} value={m}>
-                      {SORT_LABEL[m]}
-                    </option>
-                  ))}
-                </Select>
-              </label>
+              <SetFiltersPopover screen="sets" filters={filters} onChange={set} />
               <ViewControls
                 screen="sets"
                 scale={cardScale}
@@ -251,6 +234,29 @@ export function SetsTab() {
                 onImagesChange={setShowImages}
               />
             </div>
+            <PresetBar
+              model={presets}
+              label="Prime Sets"
+              sort={
+                <label className="flex min-w-0 items-center gap-2 text-xs text-muted">
+                  Sort
+                  <Select
+                    size="sm"
+                    value={filters.sort}
+                    onChange={(e) => {
+                      set({ sort: e.target.value as SetFilters["sort"] });
+                    }}
+                    className="w-40 min-w-0"
+                  >
+                    {(Object.keys(SORT_LABEL) as Array<SetFilters["sort"]>).map((m) => (
+                      <option key={m} value={m}>
+                        {SORT_LABEL[m]}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              }
+            />
             <Pagination
               page={pager.page}
               pageCount={pager.pageCount}

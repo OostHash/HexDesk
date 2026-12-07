@@ -444,7 +444,6 @@ export const activeModFilterCount = (f: ModFilters) =>
   f.rarity.length +
   f.polarity.length +
   f.traits.length +
-  f.ranks.length +
   Number(f.owned) +
   Number(f.notOwned) +
   Number(f.complete) +

@@ -1,9 +1,24 @@
 import { ChevronDown, SlidersHorizontal } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { FILTER_CONCEPTS, conceptLabel, type FilterConceptId, type FilterPolarity } from "../lib/filterVocabulary";
+import { Button } from "../primitives/actions";
 import { cn } from "../primitives/cn";
 import { Badge, Chip, Icon } from "../primitives/display";
+import { SearchInput } from "../primitives/forms";
 import { Popover } from "../primitives/overlay";
+import type { PresetBarModel } from "./PresetBar";
+
+/** Search and its filter reset stay together when the toolbar wraps. */
+export function FilterSearch({ clear, className, ...search }: ComponentProps<typeof SearchInput> & { clear: PresetBarModel["clear"] }) {
+  return (
+    <div className="flex min-w-0 max-w-full items-center gap-2">
+      <SearchInput {...search} className={cn("min-w-0", className)} />
+      <Button size="sm" variant="ghost" disabled={clear.disabled} onClick={clear.run}>
+        {clear.label}
+      </Button>
+    </div>
+  );
+}
 
 export function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -16,7 +31,7 @@ export function FilterGroup({ label, children }: { label: string; children: Reac
   );
 }
 
-export function FiltersPopover({ active, children, className }: { active: number; children: ReactNode; className?: string }) {
+export function FiltersPopover({ active, children, className }: { active: number; children: ReactNode; className?: string | undefined }) {
   return (
     <Popover
       label="Filters"

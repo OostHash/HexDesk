@@ -33,14 +33,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   are away their last offers stay visible, also after HexDesk restarts. The
   Filters menu has Missing only and Can afford, and search also finds items
   by the currency they cost.
-- Syndicates and Vendors have category pills like Labs: pick one category,
-  such as Mods or Primary, to see only its offers, with how many of them you
-  have collected.
+- Syndicates, Labs and Vendors have a category navigator with collection
+  counts for each category. The chevron opens or closes a store group
+  independently of the current selection.
 - Settings shows whether the OCR models are downloaded and verified. They can
   be downloaded again or removed there, and a bar shows how far a download is.
+- The Syndicates, Labs and Vendors tabs have a Sort menu: store order, name,
+  owned count, and on Syndicates the standing price.
+- Every collection screen can move individual filters out of the Filters menu
+  onto the toolbar and move them back. HexDesk remembers the choice per screen.
 
 ### Changed
 
+- Collection toolbars have Clear filters next to search, with sort, presets
+  and pinned preset chips on the row below.
+- Items, Mods & Arcanes and Syndicates use the same Rank control next to
+  Filters.
 - Syndicate stores and dojo research labs moved from Foundry to Inventory, as
   the Syndicates and Labs tabs. Each tab lists its stores in a sidebar with
   how much of each you have collected, and has the toolbar of the other

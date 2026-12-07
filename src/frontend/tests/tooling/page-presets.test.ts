@@ -42,6 +42,7 @@ describe("page presets", () => {
       merchant: "Fisher Hai-Luk",
       rank: "Neutral",
       search: "lure",
+      sort: "standing" as const,
       incomplete: true,
       canBuyOnly: true,
     };
@@ -66,6 +67,7 @@ describe("page presets", () => {
     expect(setPresetCodec.decode({ built: ["mine"] })).toBeNull();
     expect(modPresetCodec.decode({ ranks: [-1] })).toBeNull();
     expect(syndicatePresetCodec.decode({ syndicate: 3 })).toBeNull();
+    expect(syndicatePresetCodec.decode({ sort: "plat" })).toBeNull();
     expect(plannerPresetCodec.decode({ squad: 5 })).toBeNull();
     expect(plannerPresetCodec.decode({ eras: ["Lith"] })).toBeNull();
     expect(plannerPresetCodec.decode({ sort: { id: "radiant" } })).toBeNull();

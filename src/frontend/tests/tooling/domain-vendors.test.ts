@@ -4,6 +4,7 @@ import {
   filterVendorItems,
   orderVendors,
   priceRows,
+  sortVendorOffers,
   vendorPresetCodec,
   visitSummary,
   withVendorPresets,
@@ -91,6 +92,18 @@ describe("vendors", () => {
     expect(filterVendorItems({ items }, DEFAULT_VENDOR_FILTERS).map((i) => i.name)).toEqual(["Fish", "Spear", "Bait"]);
   });
 
+  it("orders offers by the selected sort", () => {
+    const offers = [
+      { store: store("a", "Hubs"), item: item({ name: "Zeta", rank_number: 1, owned: 0 }) },
+      { store: store("b", "Hubs"), item: item({ name: "Alpha", rank_number: 2, owned: 3 }) },
+      { store: store("c", "Hubs"), item: item({ name: "Beta", owned: 1 }) },
+    ];
+    const names = (sort: Parameters<typeof sortVendorOffers>[1]) => sortVendorOffers(offers, sort).map((offer) => offer.item.name);
+    expect(names("default")).toEqual(["Beta", "Zeta", "Alpha"]);
+    expect(names("name")).toEqual(["Alpha", "Beta", "Zeta"]);
+    expect(names("owned")).toEqual(["Alpha", "Beta", "Zeta"]);
+  });
+
   it("says where a rotating trader is and which visit its offers are from", () => {
     const visit: VendorVisit = {
       activation_ms: 1_000_000,
@@ -106,7 +119,7 @@ describe("vendors", () => {
   });
 
   it("keeps every filter in a preset and refuses filters of another shape", () => {
-    const filters = { vendor: "teshin", category: "Mods", search: "kuva", missingOnly: true, affordableOnly: true };
+    const filters = { vendor: "teshin", category: "Mods", search: "kuva", sort: "owned" as const, missingOnly: true, affordableOnly: true };
     expect(vendorPresetCodec.decode(JSON.parse(JSON.stringify(vendorPresetCodec.encode(filters))))).toEqual(filters);
     expect(vendorPresetCodec.decode({ vendor: 3 })).toBeNull();
     expect(vendorPresetCodec.decode({ search: "x" })).toEqual({ ...DEFAULT_VENDOR_FILTERS, search: "x" });
@@ -118,14 +131,22 @@ describe("vendors", () => {
     const moved = withVendorPresets({
       restorePreviousFiltersOnPresetClick: false,
       presets: [
-        preset("fisher", { ...stores, syndicate: "Ostron", merchant: "Fisher Hai-Luk", search: "bait", canBuyOnly: true, category: "Fish" }),
+        preset("fisher", {
+          ...stores,
+          syndicate: "Ostron",
+          merchant: "Fisher Hai-Luk",
+          search: "bait",
+          canBuyOnly: true,
+          category: "Fish",
+          sort: "owned",
+        }),
         preset("ostron", { ...stores, syndicate: "Ostron", missingOnly: true }),
         preset("meridian", { ...stores, syndicate: "Steel Meridian" }),
       ],
     }).presets;
     expect(moved.map((p) => [p.module, p.filters])).toEqual([
-      ["vendors", { vendor: "hai-luk", category: "Fish", search: "bait", missingOnly: false, affordableOnly: true }],
-      ["vendors", { vendor: "hok", category: null, search: "", missingOnly: true, affordableOnly: false }],
+      ["vendors", { vendor: "hai-luk", category: "Fish", search: "bait", sort: "owned", missingOnly: false, affordableOnly: true }],
+      ["vendors", { vendor: "hok", category: null, search: "", sort: "default", missingOnly: true, affordableOnly: false }],
       ["syndicates", { ...stores, syndicate: "Steel Meridian" }],
     ]);
   });

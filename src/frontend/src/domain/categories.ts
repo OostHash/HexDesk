@@ -1,5 +1,5 @@
 /**
- * Collection progress per item category, for the category pills of the store
+ * Collection progress per item category, for the category navigation of the store
  * and vendor tabs. Pure functions.
  */
 
