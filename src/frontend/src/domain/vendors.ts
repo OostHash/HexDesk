@@ -96,6 +96,8 @@ export function orderVendors(stores: readonly VendorStore[]): VendorStore[] {
 export type VendorFilters = {
   /** Selected vendor id, `group:<name>`, or null for all vendors. */
   vendor: string | null;
+  /** The item category, such as "Mods" or "Fish"; null for every category. */
+  category: string | null;
   search: string;
   missingOnly: boolean;
   /** Only items you hold the currency for. */
@@ -104,6 +106,7 @@ export type VendorFilters = {
 
 export const DEFAULT_VENDOR_FILTERS: VendorFilters = {
   vendor: null,
+  category: null,
   search: "",
   missingOnly: false,
   affordableOnly: false,
@@ -114,6 +117,7 @@ export const vendorPresetCodec: PresetCodec<VendorFilters> = {
   decode: (v) =>
     decodeFields(v, DEFAULT_VENDOR_FILTERS, {
       vendor: isStringOrNull,
+      category: isStringOrNull,
       search: isString,
       missingOnly: isBool,
       affordableOnly: isBool,
@@ -129,6 +133,7 @@ export const vendorPresetCodec: PresetCodec<VendorFilters> = {
 export function filterVendorItems(store: Pick<VendorStore, "items">, filters: Omit<VendorFilters, "vendor">): VendorItem[] {
   const q = filters.search.trim().toLowerCase();
   return store.items
+    .filter((item) => filters.category === null || item.category === filters.category)
     .filter((item) => !(filters.missingOnly && item.status === "complete"))
     .filter((item) => !filters.affordableOnly || item.can_afford === true)
     .filter(
@@ -199,8 +204,8 @@ export const NPC_SYNDICATES: Readonly<Record<string, ReadonlyArray<readonly [mer
 /**
  * Syndicates presets for a syndicate whose NPCs now sell on the Vendors tab
  * become Vendors presets: for the preset's merchant, or the syndicate's first
- * NPC without one. Search and Missing only carry over; Can buy now becomes
- * Can afford.
+ * NPC without one. Category, search and Incomplete carry over; Can buy now
+ * becomes Can afford.
  */
 export function withVendorPresets(settings: PresetSettings): PresetSettings {
   return {
@@ -211,7 +216,13 @@ export function withVendorPresets(settings: PresetSettings): PresetSettings {
       const npcs = filters?.syndicate ? NPC_SYNDICATES[filters.syndicate] : undefined;
       if (!filters || !npcs) return p;
       const vendor = npcs.find(([merchant]) => merchant === filters.merchant)?.[1] ?? npcs[0]?.[1] ?? null;
-      const moved: VendorFilters = { vendor, search: filters.search, missingOnly: filters.missingOnly, affordableOnly: filters.canBuyOnly };
+      const moved: VendorFilters = {
+        vendor,
+        category: filters.category,
+        search: filters.search,
+        missingOnly: filters.incomplete,
+        affordableOnly: filters.canBuyOnly,
+      };
       return { ...p, module: "vendors", filters: vendorPresetCodec.encode(moved) };
     }),
   };

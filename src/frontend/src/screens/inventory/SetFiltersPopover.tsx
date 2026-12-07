@@ -5,6 +5,7 @@ import { Button } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
 import { Chip } from "../../primitives/display";
 import { Popover } from "../../primitives/overlay";
+import { ConceptChip } from "../../patterns/FilterControls";
 
 function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -60,40 +61,72 @@ export function SetFiltersPopover({ filters, onChange }: { filters: SetFilters; 
           </Chip>
         </Group>
         <Group label="Built item">
-          <Chip
+          <ConceptChip
+            concept="owned"
             active={filters.built.includes("owned")}
             onActiveChange={() => {
               onChange({ built: toggleIn(filters.built, "owned") });
             }}
-          >
-            Owned
-          </Chip>
-          <Chip
+          />
+          <ConceptChip
+            concept="owned"
+            polarity="negative"
             active={filters.built.includes("notowned")}
             onActiveChange={() => {
               onChange({ built: toggleIn(filters.built, "notowned") });
             }}
-          >
-            Not owned
-          </Chip>
+          />
+        </Group>
+        <Group label="Completion">
+          <ConceptChip
+            concept="complete"
+            active={filters.complete}
+            onActiveChange={(complete) => {
+              onChange({ complete });
+            }}
+          />
+          <ConceptChip
+            concept="complete"
+            polarity="negative"
+            active={filters.incomplete}
+            onActiveChange={(incomplete) => {
+              onChange({ incomplete });
+            }}
+          />
         </Group>
         <Group label="Vault">
-          <Chip
+          <ConceptChip
+            concept="vaulted"
             active={filters.vault.includes("vaulted")}
             onActiveChange={() => {
               onChange({ vault: toggleIn(filters.vault, "vaulted") });
             }}
-          >
-            Vaulted
-          </Chip>
-          <Chip
+          />
+          <ConceptChip
+            concept="vaulted"
+            polarity="negative"
             active={filters.vault.includes("unvaulted")}
             onActiveChange={() => {
               onChange({ vault: toggleIn(filters.vault, "unvaulted") });
             }}
-          >
-            Unvaulted
-          </Chip>
+          />
+        </Group>
+        <Group label="Foundry">
+          <ConceptChip
+            concept="building"
+            active={filters.building.includes("building")}
+            onActiveChange={() => {
+              onChange({ building: toggleIn(filters.building, "building") });
+            }}
+          />
+          <ConceptChip
+            concept="building"
+            polarity="negative"
+            active={filters.building.includes("notbuilding")}
+            onActiveChange={() => {
+              onChange({ building: toggleIn(filters.building, "notbuilding") });
+            }}
+          />
         </Group>
         {active > 0 && (
           <Button
@@ -104,8 +137,11 @@ export function SetFiltersPopover({ filters, onChange }: { filters: SetFilters; 
               onChange({
                 missingOne: DEFAULT_SET_FILTERS.missingOne,
                 ducatSpares: DEFAULT_SET_FILTERS.ducatSpares,
+                complete: DEFAULT_SET_FILTERS.complete,
+                incomplete: DEFAULT_SET_FILTERS.incomplete,
                 built: DEFAULT_SET_FILTERS.built,
                 vault: DEFAULT_SET_FILTERS.vault,
+                building: DEFAULT_SET_FILTERS.building,
               });
             }}
           >

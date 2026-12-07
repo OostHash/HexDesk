@@ -259,12 +259,18 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
   it("saves and applies a Mods & Arcanes preset", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
-    const owned = screen.getByRole("button", { name: "Owned", exact: true });
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    let owned = page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Owned", exact: true });
     await userEvent.click(owned);
     await savePreset("Owned mods");
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    owned = page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Owned", exact: true });
     await expect.element(owned).toHaveAttribute("aria-pressed", "false");
+    await userEvent.keyboard("{Escape}");
     await applyPreset("Owned mods");
+    await userEvent.click(screen.getByRole("button", { name: "Filters (1)" }));
+    owned = page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Owned", exact: true });
     await expect.element(owned).toHaveAttribute("aria-pressed", "true");
   });
 

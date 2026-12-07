@@ -60,7 +60,7 @@ pub use stores::{
 };
 pub use summary::{
     ducats_per_plat, inventory_counts, item_summaries, listed, mod_group_counts, with_mod_info,
-    with_prices, InventoryCounts, ItemSummary, ModGroupCounts, ModInfo,
+    with_prices, with_sources, InventoryCounts, ItemSummary, ModGroupCounts, ModInfo,
 };
 pub use trade_report::{
     display_item_name, snapshot_report, trade_category, trade_report, CategoryStat, ItemStat,

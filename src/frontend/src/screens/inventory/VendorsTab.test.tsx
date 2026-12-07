@@ -68,6 +68,15 @@ describe("VendorsTab", () => {
     await expect.element(screen.getByRole("button", { name: "Filters (1)" })).toBeVisible();
   });
 
+  it("filters to one category with the category pills", async () => {
+    const screen = await renderTab();
+    await userEvent.click(screen.getByRole("group", { name: "Category" }).getByRole("button", { name: /^Mods/ }));
+    await expect.element(card("Primed Chamber")).toBeVisible();
+    await expect.element(card("Kuva")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "All categories" }));
+    await expect.element(card("Kuva")).toBeVisible();
+  });
+
   it("shows a rotating trader's next visit and that its offers are remembered", async () => {
     const screen = await renderTab();
     await unfold("Rotating");

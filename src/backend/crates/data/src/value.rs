@@ -342,6 +342,8 @@ mod tests {
             tradeable: true,
             mastered: false,
             collected: owned > 0,
+            syndicates: Vec::new(),
+            relics: Vec::new(),
             mod_info: None,
             plat: None,
             ducats_per_plat: None,

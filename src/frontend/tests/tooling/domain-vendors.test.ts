@@ -81,6 +81,7 @@ describe("vendors", () => {
     expect(names({})).toEqual(["Adapter", "Arms", "Kuva"]);
     expect(names({ missingOnly: true })).toEqual(["Adapter", "Arms"]);
     expect(names({ affordableOnly: true })).toEqual(["Arms", "Kuva"]);
+    expect(names({ category: "Resources" })).toEqual(["Kuva"]);
     expect(names({ search: "essence" })).toEqual(["Adapter"]);
     expect(names({ search: "resour" })).toEqual(["Kuva"]);
   });
@@ -105,7 +106,7 @@ describe("vendors", () => {
   });
 
   it("keeps every filter in a preset and refuses filters of another shape", () => {
-    const filters = { vendor: "teshin", search: "kuva", missingOnly: true, affordableOnly: true };
+    const filters = { vendor: "teshin", category: "Mods", search: "kuva", missingOnly: true, affordableOnly: true };
     expect(vendorPresetCodec.decode(JSON.parse(JSON.stringify(vendorPresetCodec.encode(filters))))).toEqual(filters);
     expect(vendorPresetCodec.decode({ vendor: 3 })).toBeNull();
     expect(vendorPresetCodec.decode({ search: "x" })).toEqual({ ...DEFAULT_VENDOR_FILTERS, search: "x" });
@@ -117,14 +118,14 @@ describe("vendors", () => {
     const moved = withVendorPresets({
       restorePreviousFiltersOnPresetClick: false,
       presets: [
-        preset("fisher", { ...stores, syndicate: "Ostron", merchant: "Fisher Hai-Luk", search: "bait", canBuyOnly: true }),
+        preset("fisher", { ...stores, syndicate: "Ostron", merchant: "Fisher Hai-Luk", search: "bait", canBuyOnly: true, category: "Fish" }),
         preset("ostron", { ...stores, syndicate: "Ostron", missingOnly: true }),
         preset("meridian", { ...stores, syndicate: "Steel Meridian" }),
       ],
     }).presets;
     expect(moved.map((p) => [p.module, p.filters])).toEqual([
-      ["vendors", { vendor: "hai-luk", search: "bait", missingOnly: false, affordableOnly: true }],
-      ["vendors", { vendor: "hok", search: "", missingOnly: true, affordableOnly: false }],
+      ["vendors", { vendor: "hai-luk", category: "Fish", search: "bait", missingOnly: false, affordableOnly: true }],
+      ["vendors", { vendor: "hok", category: null, search: "", missingOnly: true, affordableOnly: false }],
       ["syndicates", { ...stores, syndicate: "Steel Meridian" }],
     ]);
   });

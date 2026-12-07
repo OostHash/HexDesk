@@ -2,6 +2,7 @@ import type { CardMeta, CardRow } from "./items.ts";
 import { modDisplayName } from "./items.ts";
 import type { ModInfo } from "./inventory.ts";
 import type { ModFilters } from "./market.ts";
+import { matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
 import { matchMod } from "./modSearch.ts";
 import type { CatalogItem } from "./relics.ts";
 import type { OwnedRivens, VeiledRivens } from "./rivens.ts";
@@ -98,11 +99,14 @@ export function visibleRivens(
     // Rivens are neither augments nor exilus mods.
     if (f.traits.length > 0) return false;
     const facts = e.kind === "riven" ? { ...e.riven, count: 1 } : { ...e, polarity: null };
-    if (f.owned && facts.count === 0) return false;
+    if (!matchesConcept(selectionFromBooleans(f.owned, f.notOwned), facts.count > 0)) return false;
     if (f.polarity.length > 0 && !f.polarity.includes(facts.polarity ?? "")) return false;
     // A placeholder you do not own has no rank to match.
     if (f.ranks.length > 0 && (facts.count === 0 || !f.ranks.some((k) => (k === "unranked" ? facts.rank === 0 : k === facts.rank)))) return false;
-    return !f.incomplete || facts.incomplete;
+    if (!matchesConcept(selectionFromBooleans(f.complete, f.incomplete), facts.count > 0 && !facts.incomplete)) return false;
+    if (!matchesConcept(selectionFromBooleans(f.tradeable, f.notTradeable), true)) return false;
+    if (f.recent) return false;
+    return true;
   };
   const price = (e: RivenEntry) => (e.kind === "veiled" ? ctx.price(e.item) : 0);
   const byName = (a: RivenEntry, b: RivenEntry) => nameOf(a).localeCompare(nameOf(b), "en");

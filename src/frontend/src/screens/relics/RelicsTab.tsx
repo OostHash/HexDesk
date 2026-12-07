@@ -1,20 +1,19 @@
-import { CheckCheck, Lock, RefreshCw, SearchX } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { RefreshCw, SearchX } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useImageBaseUrl } from "../../api/catalog";
 import { useFilterPresets } from "../../api/presets";
 import { useDropData, useDropRates, useRelicCounts } from "../../api/relics";
 import {
   DEFAULT_RELIC_FILTERS,
-  ERAS,
   filterRelics,
   highlightTerms,
-  matchesTerms,
+  rewardMatchesSearch,
   REFINEMENTS,
   REFINEMENT_LABEL,
   relicDone,
+  relicSearchMatch,
   type RelicValue,
   relicPresetCodec,
-  splitSearchTerms,
   type RelicDrop,
   type RelicFilters,
 } from "../../domain/relics";
@@ -22,7 +21,7 @@ import { PresetBar } from "../../patterns/PresetBar";
 import { TileGrid } from "../../patterns/TileGrid";
 import { Button } from "../../primitives/actions";
 import { Table, type TableColumn } from "../../primitives/data";
-import { Alert, Badge, Card, Chip, EmptyState, Skeleton, domainTone } from "../../primitives/display";
+import { Alert, Card, EmptyState, Skeleton } from "../../primitives/display";
 import { toast } from "../../primitives/overlay";
 import { SearchInput, Select } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
@@ -33,6 +32,8 @@ import { ItemImagesContext } from "../../patterns/ItemImage";
 import { useShowImages, ViewControls, type View } from "../../patterns/ViewControls";
 import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 import { RelicCard, type RelicCardShared } from "./RelicCard";
+import { RelicFiltersPopover } from "./RelicFiltersPopover";
+import { ConceptBadge } from "../../patterns/FilterControls";
 
 const VIEW_KEY = "ff-view-relic";
 
@@ -45,21 +46,6 @@ const SORTS: ReadonlyArray<{ value: RelicFilters["sort"]; label: string }> = [
   { value: "az", label: "A–Z" },
   { value: "za", label: "Z–A" },
 ];
-
-function toggle<T>(list: readonly T[], value: T): T[] {
-  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
-}
-
-function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1">
-      <span aria-hidden="true" className="me-1 text-xs text-muted">
-        {label}
-      </span>
-      {children}
-    </div>
-  );
-}
 
 type Props = { values: ReadonlyMap<string, RelicValue> };
 
@@ -87,8 +73,8 @@ export function RelicsTab({ values }: Props) {
   const ctx = useMemo(() => ({ values }), [values]);
   const visible = useMemo(() => filterRelics(drops.data ?? [], filters, ctx), [drops.data, filters, ctx]);
   const ownedCount = useRelicCounts().owned;
-  const highlight = highlightTerms(splitSearchTerms(filters.search));
-  const rewardMatches = highlight.length > 0 && visible.some((d) => d.rewards.some((r) => matchesTerms(highlight, r.itemName)));
+  const highlight = highlightTerms(filters.search);
+  const rewardMatches = highlight.length > 0 && visible.some((d) => d.rewards.some((r) => rewardMatchesSearch(highlight, r.itemName)));
   const pageCount = Math.ceil(visible.length / pageSize);
   const current = Math.min(page, Math.max(0, pageCount - 1));
   const scroller = useScrollTopOn(current);
@@ -101,16 +87,18 @@ export function RelicsTab({ values }: Props) {
       {
         id: "name",
         header: "Relic",
-        cell: (d) => (
-          <span className="flex items-center gap-2">
-            {d.fullName}
-            {d.vaulted === true && (
-              <Badge tone="danger" variant="outline" icon={Lock}>
-                Vaulted
-              </Badge>
-            )}
-          </span>
-        ),
+        cell: (d) => {
+          const reason = relicSearchMatch(d, filters.search).reason;
+          return (
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex items-center gap-2">
+                {d.fullName}
+                {d.vaulted === true && <ConceptBadge concept="vaulted" />}
+              </span>
+              {reason && <span className="truncate text-xs text-muted">{reason}</span>}
+            </span>
+          );
+        },
       },
       { id: "owned", header: "Owned", width: "sm", cell: (d) => d.owned.total, align: "end" },
       {
@@ -128,15 +116,10 @@ export function RelicsTab({ values }: Props) {
         id: "status",
         header: "Status",
         width: "md",
-        cell: (d) =>
-          relicDone(d, filters.ignoreFormaKuva) ? (
-            <Badge tone="domain" style={domainTone("ducat")} icon={CheckCheck}>
-              All obtained
-            </Badge>
-          ) : null,
+        cell: (d) => (relicDone(d, filters.ignoreFormaKuva) ? <ConceptBadge concept="complete" /> : null),
       },
     ],
-    [filters.ignoreFormaKuva],
+    [filters.ignoreFormaKuva, filters.search],
   );
 
   if (drops.isPending) {
@@ -189,7 +172,7 @@ export function RelicsTab({ values }: Props) {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <SearchInput
               label="Search relics and rewards"
-              placeholder="Relic or item names (comma-separated)…"
+              placeholder="Relic or reward names…"
               value={filters.search}
               onValueChange={(search) => {
                 update({ search });
@@ -197,77 +180,7 @@ export function RelicsTab({ values }: Props) {
               size="sm"
               className="w-72"
             />
-            <FilterGroup label="Era">
-              {ERAS.map((era) => (
-                <Chip
-                  key={era}
-                  active={filters.eras.includes(era.toLowerCase())}
-                  onActiveChange={() => {
-                    update({ eras: toggle(filters.eras, era.toLowerCase()) });
-                  }}
-                >
-                  {era}
-                </Chip>
-              ))}
-            </FilterGroup>
-            <FilterGroup label="Show">
-              <Chip
-                active={filters.ownership.includes("owned")}
-                onActiveChange={() => {
-                  update({ ownership: toggle(filters.ownership, "owned") });
-                }}
-              >
-                Owned
-              </Chip>
-              <Chip
-                active={filters.ownership.includes("notowned")}
-                onActiveChange={() => {
-                  update({ ownership: toggle(filters.ownership, "notowned") });
-                }}
-              >
-                Not owned
-              </Chip>
-              <Chip
-                active={filters.vault.includes("vaulted")}
-                onActiveChange={() => {
-                  update({ vault: toggle(filters.vault, "vaulted") });
-                }}
-              >
-                Vaulted
-              </Chip>
-              <Chip
-                active={filters.vault.includes("unvaulted")}
-                onActiveChange={() => {
-                  update({ vault: toggle(filters.vault, "unvaulted") });
-                }}
-              >
-                Unvaulted
-              </Chip>
-              <Chip
-                active={filters.completion.includes("complete")}
-                onActiveChange={() => {
-                  update({ completion: toggle(filters.completion, "complete") });
-                }}
-              >
-                Completed
-              </Chip>
-              <Chip
-                active={filters.completion.includes("incomplete")}
-                onActiveChange={() => {
-                  update({ completion: toggle(filters.completion, "incomplete") });
-                }}
-              >
-                Uncompleted
-              </Chip>
-              <Chip
-                active={filters.ignoreFormaKuva}
-                onActiveChange={(ignoreFormaKuva) => {
-                  update({ ignoreFormaKuva });
-                }}
-              >
-                Ignore Forma/Kuva
-              </Chip>
-            </FilterGroup>
+            <RelicFiltersPopover filters={filters} onChange={update} />
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

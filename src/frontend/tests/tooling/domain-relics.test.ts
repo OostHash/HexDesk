@@ -3,9 +3,9 @@ import {
   DEFAULT_RELIC_FILTERS,
   filterRelics,
   plannerRows,
+  parseSearch,
   relicDone,
   rewardDone,
-  splitSearchTerms,
   type DropReward,
   type MetricValue,
   type Rarity,
@@ -88,7 +88,7 @@ describe("filters and sorting", () => {
   const drops = [lith, owning(meso, { intact: 1 })];
 
   it("searches relic and reward names, comma-separated OR", () => {
-    expect(splitSearchTerms(" ash , barrel ")).toEqual(["ash", "barrel"]);
+    expect(parseSearch(" ash , barrel ")).toEqual([["ash"], ["barrel"]]);
     expect(filterRelics(drops, { ...DEFAULT_RELIC_FILTERS, search: "ash" }, ctx).map((d) => d.fullName)).toEqual(["Meso B2"]);
     expect(filterRelics(drops, { ...DEFAULT_RELIC_FILTERS, search: "ash, barrel" }, ctx)).toHaveLength(2);
   });
@@ -115,10 +115,10 @@ describe("planner", () => {
         ducat: { ...metric(1, { intact: 1, radiant: 5 }, "radiant"), rewards: [0, 15, 45] },
       },
     });
-    const rows = plannerRows(drops, { metric: "ducat", squad: 2, eras: ["lith"], vault: "all", ownedOnly: false }, ctx);
+    const rows = plannerRows(drops, { metric: "ducat", squad: 2, eras: ["lith"], vault: [], ownership: [] }, ctx);
     expect(rows.map((r) => r.drop.fullName)).toEqual(["Lith A1"]);
     expect(rows[0]).toMatchObject({ best: "radiant", gain: 4, values: [0, 15, 45] });
-    expect(plannerRows(drops, { metric: "ducat", squad: 1, eras: ["meso"], vault: "all", ownedOnly: false }, ctx)[0]).toMatchObject({
+    expect(plannerRows(drops, { metric: "ducat", squad: 1, eras: ["meso"], vault: [], ownership: [] }, ctx)[0]).toMatchObject({
       best: "intact",
       gain: 0,
       values: [0],

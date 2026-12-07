@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use hexdesk_catalogue::rules::prime_set_prefix;
-use hexdesk_catalogue::CatalogItem;
+use hexdesk_catalogue::{CatalogItem, Catalogue};
 use hexdesk_data::{Copies, Holdings, InventoryCounts, ItemSummary, ItemView, ModGroupCounts};
 use hexdesk_items::CardMeta;
 use hexdesk_market::entries;
@@ -162,12 +162,12 @@ pub(crate) fn get_inventory_counts(state: State<'_, AppState>) -> InventoryCount
 /// Every catalogue item with what the player owns, and how Mods & Arcanes
 /// files each mod and arcane.
 fn all_summaries(state: &AppState) -> Vec<ItemSummary> {
+    let catalogue = state.catalogue.current();
+    let relic_drops = named_relic_drops(&catalogue);
     let mut summaries =
         hexdesk_data::item_summaries(listed_items(state), &holdings(state), &market_slugs(state));
-    hexdesk_data::with_mod_info(
-        &mut summaries,
-        &state.catalogue.current().details.card_metas(),
-    );
+    hexdesk_data::with_sources(&mut summaries, &catalogue.syndicate_catalog, &relic_drops);
+    hexdesk_data::with_mod_info(&mut summaries, &catalogue.details.card_metas());
     summaries
 }
 
@@ -178,11 +178,37 @@ pub(crate) fn get_mod_group_counts(state: State<'_, AppState>) -> ModGroupCounts
 }
 
 fn craftable_summaries(state: &AppState) -> Vec<ItemSummary> {
-    hexdesk_data::item_summaries(
-        state.catalogue.current().craftable(),
+    let catalogue = state.catalogue.current();
+    let relic_drops = named_relic_drops(&catalogue);
+    let mut summaries = hexdesk_data::item_summaries(
+        catalogue.craftable(),
         &holdings(state),
         &market_slugs(state),
-    )
+    );
+    hexdesk_data::with_sources(&mut summaries, &catalogue.syndicate_catalog, &relic_drops);
+    summaries
+}
+
+/// Item paths to the display names of the relics that drop them.
+fn named_relic_drops(catalogue: &Catalogue) -> HashMap<String, Vec<String>> {
+    let mut names = HashMap::new();
+    for relic in catalogue.relics() {
+        names.insert(relic.unique_name.clone(), relic.full_name.clone());
+        for id in relic.refinements.iter().flatten() {
+            names.insert(id.clone(), relic.full_name.clone());
+        }
+    }
+    catalogue
+        .relic_drops
+        .iter()
+        .map(|(item, relics)| {
+            let names = relics
+                .iter()
+                .filter_map(|relic| names.get(relic).cloned())
+                .collect();
+            (item.clone(), names)
+        })
+        .collect()
 }
 
 /// Every craftable item with what the player owns of it.

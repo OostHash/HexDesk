@@ -27,6 +27,7 @@ import {
   type RewardCard,
   type RewardComponent,
 } from "../../domain/relicReward";
+import { conceptLabel } from "../../domain/filterVocabulary";
 import { cn } from "../../primitives/cn";
 import { Badge, domainTone, Icon } from "../../primitives/display";
 import { OVERLAY_DIVIDER, OVERLAY_HEADING, OVERLAY_PANEL, OVERLAY_PANEL_HIGHLIGHT } from "./overlayStyles";
@@ -90,7 +91,7 @@ function Card({ card, left, width, best }: { card: RewardCard; left: number; wid
   const complete = card.completeParts ?? 0;
   const facts = [
     card.ducats !== undefined && card.ducats > 0 ? `${fmt(card.ducats)} ducats` : undefined,
-    card.vaulted ? "Vaulted" : undefined,
+    card.vaulted ? conceptLabel("vaulted") : undefined,
   ].filter((f): f is string => f !== undefined);
   return (
     <article

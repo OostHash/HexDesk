@@ -1,9 +1,10 @@
 import { decodeFields, isBool, isString, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
+import { matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
 import type { ItemSummary, ModRankFilter } from "./inventory.ts";
 import { matchMod } from "./modSearch.ts";
 import { modDisplayName, type CardMeta } from "./items.ts";
 import type { CatalogItem } from "./relics.ts";
-import { matchesTerms, splitSearchTerms } from "./relics.ts";
+import { matchSearch } from "./search.ts";
 
 /**
  * Market logic (part 1: Prime Sets, Mods & Arcanes, item window).
@@ -97,6 +98,7 @@ export type SetFilters = {
   search: string;
   hasParts: boolean;
   complete: boolean;
+  incomplete: boolean;
   dupes: boolean;
   missingOne: boolean;
   /** Only sets with a spare part that is better traded for ducats than sold. */
@@ -105,6 +107,8 @@ export type SetFilters = {
   built: Array<"owned" | "notowned">;
   /** Both or neither selected: no filter. */
   vault: Array<"vaulted" | "unvaulted">;
+  /** Both or neither selected: no filter. */
+  building: Array<"building" | "notbuilding">;
   sort: "value" | "plat" | "ducats" | "az" | "za";
 };
 
@@ -113,16 +117,19 @@ export const DEFAULT_SET_FILTERS: SetFilters = {
   search: "",
   hasParts: false,
   complete: false,
+  incomplete: false,
   dupes: false,
   missingOne: false,
   ducatSpares: false,
   built: [],
   vault: [],
+  building: [],
   sort: "value",
 };
 
 /** Filters in the Filters menu that are set; the toolbar chips are not counted. */
-export const activeSetFilterCount = (f: SetFilters) => (f.missingOne ? 1 : 0) + (f.ducatSpares ? 1 : 0) + f.built.length + f.vault.length;
+export const activeSetFilterCount = (f: SetFilters) =>
+  (f.missingOne ? 1 : 0) + (f.ducatSpares ? 1 : 0) + (f.incomplete ? 1 : 0) + f.built.length + f.vault.length + f.building.length;
 
 /** Prime Sets presets keep every filter and the sort. */
 export const setPresetCodec: PresetCodec<SetFilters> = {
@@ -133,11 +140,13 @@ export const setPresetCodec: PresetCodec<SetFilters> = {
       search: isString,
       hasParts: isBool,
       complete: isBool,
+      incomplete: isBool,
       dupes: isBool,
       missingOne: isBool,
       ducatSpares: isBool,
       built: listOf(oneOf(["owned", "notowned"])),
       vault: listOf(oneOf(["vaulted", "unvaulted"])),
+      building: listOf(oneOf(["building", "notbuilding"])),
       sort: oneOf(["value", "plat", "ducats", "az", "za"]),
     }),
   encode: (f) => f,
@@ -244,33 +253,35 @@ export type SetRow = {
  * "vaulted" for a vaulted set, or its navigator category. `reason` says what
  * matched when the name did not.
  */
-export function matchSet(set: PrimeSet, vaulted: boolean, terms: readonly string[]): { match: boolean; reason: string | null } {
-  if (terms.length === 0 || matchesTerms(terms, set.name)) return { match: true, reason: null };
-  const part = set.parts.map((p) => partLabel(p.name, set.name)).find((label) => matchesTerms(terms, label));
-  if (part) return { match: true, reason: `Part: ${part}` };
-  if (vaulted && matchesTerms(terms, "vaulted")) return { match: true, reason: "Vaulted" };
+export function matchSet(set: PrimeSet, vaulted: boolean, search: string): { match: boolean; reason: string | null } {
   const group = SET_GROUPS.find((g) => g.id === set.group)?.label;
-  if (group && matchesTerms(terms, group)) return { match: true, reason: group };
-  return { match: false, reason: null };
+  const result = matchSearch(search, [
+    { label: "Name", values: [set.name], primary: true },
+    { label: "Part", values: set.parts.map((part) => partLabel(part.name, set.name)) },
+    { label: "Status", values: vaulted ? ["Vaulted"] : ["Unvaulted"], exact: true },
+    { label: "Category", values: group ? [group] : [] },
+  ]);
+  return { match: result.matched, reason: result.reason };
 }
 
-export function visibleSets(sets: readonly PrimeSet[], f: SetFilters, ctx: SetContext): SetRow[] {
-  const terms = splitSearchTerms(f.search);
+export function visibleSets(sets: readonly PrimeSet[], f: SetFilters, ctx: SetContext, building: ReadonlySet<string> = new Set()): SetRow[] {
   const rows = sets
     .filter((s) => f.group === "all" || s.group === f.group)
     .flatMap((set) => {
       const summary = summarizeSet(set, ctx);
-      const { match, reason } = matchSet(set, summary.vaulted, terms);
+      const { match, reason } = matchSet(set, summary.vaulted, f.search);
       return match ? [{ set, summary, value: setValue(set, ctx), reason }] : [];
     })
     .filter(({ set, summary: s }) => {
       if (f.hasParts && s.owned === 0) return false;
-      if (f.complete && !s.complete) return false;
+      if (!matchesConcept(selectionFromBooleans(f.complete, f.incomplete), s.complete)) return false;
       if (f.dupes && !s.dupes) return false;
       if (f.missingOne && s.owned !== set.parts.length - 1) return false;
       if (f.ducatSpares && !s.ducatSpares) return false;
       if (f.built.length === 1 && (f.built[0] === "owned") !== s.itemOwned) return false;
       if (f.vault.length === 1 && (f.vault[0] === "vaulted") !== s.vaulted) return false;
+      const isBuilding = building.has(set.parent.unique_name) || set.parts.some((part) => building.has(part.unique_name));
+      if (f.building.length === 1 && (f.building[0] === "building") !== isBuilding) return false;
       return true;
     });
   const byName = (a: SetRow, b: SetRow) => a.set.name.localeCompare(b.set.name);
@@ -366,8 +377,15 @@ export type ModFilters = {
   group: string;
   /** Only what you own. */
   owned: boolean;
+  /** Only what you do not own. */
+  notOwned: boolean;
+  /** Only mods with a copy at max rank. */
+  complete: boolean;
   /** Only mods you own with no copy at the max rank yet. */
   incomplete: boolean;
+  tradeable: boolean;
+  notTradeable: boolean;
+  recent: boolean;
   sort: "qty" | "plat" | "az" | "za";
   /** Rarities to show (any of them); empty shows every rarity. */
   rarity: readonly string[];
@@ -385,7 +403,12 @@ export const DEFAULT_MOD_FILTERS: ModFilters = {
   search: "",
   group: "all",
   owned: false,
+  notOwned: false,
+  complete: false,
   incomplete: false,
+  tradeable: false,
+  notTradeable: false,
+  recent: false,
   sort: "qty",
   rarity: [],
   polarity: [],
@@ -401,7 +424,12 @@ export const modPresetCodec: PresetCodec<ModFilters> = {
       search: isString,
       group: isString,
       owned: isBool,
+      notOwned: isBool,
+      complete: isBool,
       incomplete: isBool,
+      tradeable: isBool,
+      notTradeable: isBool,
+      recent: isBool,
       sort: oneOf(["qty", "plat", "az", "za"]),
       rarity: listOf(isString),
       polarity: listOf(isString),
@@ -411,8 +439,19 @@ export const modPresetCodec: PresetCodec<ModFilters> = {
   encode: (f) => f,
 };
 
-/** How many of the popover filters (rarity, polarity, traits, ranks) are set. */
-export const activeModFilterCount = (f: ModFilters) => f.rarity.length + f.polarity.length + f.traits.length + f.ranks.length;
+/** How many filters in the Mods & Arcanes popover are set. */
+export const activeModFilterCount = (f: ModFilters) =>
+  f.rarity.length +
+  f.polarity.length +
+  f.traits.length +
+  f.ranks.length +
+  Number(f.owned) +
+  Number(f.notOwned) +
+  Number(f.complete) +
+  Number(f.incomplete) +
+  Number(f.tradeable) +
+  Number(f.notTradeable) +
+  Number(f.recent);
 
 /** A mod or arcane the Mods & Arcanes screen lists. */
 export const isModOrArcane = (i: CatalogItem) => i.category === "Mods" || i.category === "Arcanes";
@@ -420,7 +459,7 @@ export const isModOrArcane = (i: CatalogItem) => i.category === "Mods" || i.cate
 export function visibleMods(
   catalog: readonly ItemSummary[],
   f: ModFilters,
-  ctx: { prices: PriceMap; meta: Readonly<Record<string, CardMeta>> },
+  ctx: { prices: PriceMap; meta: Readonly<Record<string, CardMeta>>; recent?: ReadonlySet<string> },
 ): ItemSummary[] {
   const q = f.search.trim().toLowerCase();
   const price = (i: ItemSummary) => priceOf(ctx.prices, i.market_slug) ?? 0;
@@ -438,8 +477,11 @@ export function visibleMods(
         const byRank = i.copies?.by_rank ?? {};
         if (!f.ranks.some((r) => (byRank[r === "unranked" ? "0" : String(r)] ?? 0) > 0)) return false;
       }
-      if (f.owned && count(i) === 0) return false;
-      if (f.incomplete && !i.mod_info.incomplete) return false;
+      if (!matchesConcept(selectionFromBooleans(f.owned, f.notOwned), count(i) > 0)) return false;
+      const complete = count(i) > 0 && !i.mod_info.incomplete;
+      if (!matchesConcept(selectionFromBooleans(f.complete, f.incomplete), complete)) return false;
+      if (!matchesConcept(selectionFromBooleans(f.tradeable, f.notTradeable), i.tradeable)) return false;
+      if (f.recent && !ctx.recent?.has(i.unique_name)) return false;
       return true;
     })
     .sort((a, b) => {

@@ -47,10 +47,10 @@ async function applyPreset(name: string) {
   await userEvent.keyboard("{Escape}");
 }
 
-/** Turns Missing only on or off in the Filters dropdown. */
-async function toggleMissingOnly() {
+/** Turns Incomplete on or off in the Filters dropdown. */
+async function toggleIncomplete() {
   await userEvent.click(page.getByRole("button", { name: /^Filters/ }));
-  await userEvent.click(page.getByRole("group", { name: "Progress" }).getByRole("button", { name: "Missing only" }));
+  await userEvent.click(page.getByRole("group", { name: "Ownership" }).getByRole("button", { name: "Incomplete" }));
   await userEvent.keyboard("{Escape}");
 }
 
@@ -127,9 +127,19 @@ describe("StoresTab", () => {
     await expect.element(card("Justice Blades")).toBeVisible();
   });
 
+  it("filters to one category with the category pills", async () => {
+    const screen = await renderTab();
+    await userEvent.click(screen.getByRole("group", { name: "Category" }).getByRole("button", { name: /^Mods/ }));
+    await expect.element(card("Scattered Justice")).toBeVisible();
+    await expect.element(card("Steel Meridian Sigil")).not.toBeInTheDocument();
+    await expect.element(card("Vaykor Hek Blueprint")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "All categories" }));
+    await expect.element(card("Steel Meridian Sigil")).toBeVisible();
+  });
+
   it("filters to missing items from the Filters dropdown and resets with Clear filters", async () => {
     const screen = await renderTab();
-    await toggleMissingOnly();
+    await toggleIncomplete();
     await expect.element(card("Scattered Justice")).not.toBeInTheDocument();
     await expect.element(screen.getByRole("button", { name: "Filters (1)" })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
@@ -138,7 +148,7 @@ describe("StoresTab", () => {
 
   it("saves and applies a Syndicates preset", async () => {
     const screen = await renderTab();
-    await toggleMissingOnly();
+    await toggleIncomplete();
     await savePreset("Missing");
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     await expect.element(card("Scattered Justice")).toBeVisible();
@@ -182,6 +192,8 @@ describe("StoresTab", () => {
       tradeable: false,
       mastered: false,
       collected: false,
+      syndicates: [],
+      relics: [],
       plat: null,
       ducats_per_plat: null,
     };

@@ -1,6 +1,7 @@
 import type { PresetCodec } from "./filterPresets.ts";
+import { conceptLabel, matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
 import type { ItemSummary } from "./inventory.ts";
-import { matchesTerms, splitSearchTerms } from "./relics.ts";
+import { matchSearch } from "./search.ts";
 
 /**
  * Foundry logic.
@@ -83,9 +84,16 @@ export type FoundryFilters = {
   filterUnmastered: boolean;
   filterOwned: boolean;
   filterUnowned: boolean;
+  filterComplete: boolean;
+  filterIncomplete: boolean;
   filterReady: boolean;
   /** Only items a Foundry job is building. */
   filterBuilding: boolean;
+  filterNotBuilding: boolean;
+  filterTradeable: boolean;
+  filterUntradeable: boolean;
+  /** Syndicate stores to include; empty includes every store. */
+  filterSyndicates: readonly string[];
   filterLvlCap: boolean;
   ignoreFormaKuva: boolean;
 };
@@ -101,8 +109,14 @@ export const DEFAULT_FOUNDRY_FILTERS: FoundryFilters = {
   filterUnmastered: false,
   filterOwned: false,
   filterUnowned: false,
+  filterComplete: false,
+  filterIncomplete: false,
   filterReady: false,
   filterBuilding: false,
+  filterNotBuilding: false,
+  filterTradeable: false,
+  filterUntradeable: false,
+  filterSyndicates: [],
   filterLvlCap: false,
   ignoreFormaKuva: false,
 };
@@ -113,30 +127,31 @@ export const pageSizeFrom = (v: unknown): PageSize => ((PAGE_SIZES as readonly u
 
 /** Filters except "Ready", which needs recipes (see `applyReadyFilter`). */
 export function filterItems(items: readonly FoundryItem[], f: FoundryFilters): FoundryItem[] {
-  const terms = splitSearchTerms(f.search);
   return items.filter((i) => {
     if (f.activeCat !== "All" && i.category !== f.activeCat) return false;
-    if (!matchesTerms(terms, i.name)) return false;
-    if (f.filterPrime && !i.prime) return false;
-    if (f.filterNonPrime && i.prime) return false;
-    if (f.filterVaulted && i.vaulted !== true) return false;
-    if (f.filterUnvaulted && i.vaulted !== false) return false;
-    if (f.filterMastered || f.filterUnmastered) {
-      if (!i.masterable) return false;
-      if (f.filterMastered ? !i.mastered : i.mastered) return false;
-    }
-    if (f.filterOwned || f.filterUnowned) {
-      if (f.ignoreFormaKuva && i.forma_or_kuva) {
-        if (!f.filterOwned) return false;
-      } else {
-        const owned = i.owned > 0;
-        if (f.filterOwned ? !owned : owned) return false;
-      }
-    }
+    if (!foundrySearchMatch(i, f.search).matched) return false;
+    if (!matchesConcept(selectionFromBooleans(f.filterPrime, f.filterNonPrime), i.prime)) return false;
+    if (!matchesConcept(selectionFromBooleans(f.filterVaulted, f.filterUnvaulted), i.vaulted)) return false;
+    if (!matchesConcept(selectionFromBooleans(f.filterMastered, f.filterUnmastered), i.masterable === true ? i.mastered : null)) return false;
+    const owned = (f.ignoreFormaKuva && i.forma_or_kuva) || i.owned > 0;
+    if (!matchesConcept(selectionFromBooleans(f.filterOwned, f.filterUnowned), owned)) return false;
+    const complete = (f.ignoreFormaKuva && i.forma_or_kuva) || i.collected;
+    if (!matchesConcept(selectionFromBooleans(f.filterComplete, f.filterIncomplete), complete)) return false;
+    if (!matchesConcept(selectionFromBooleans(f.filterTradeable, f.filterUntradeable), i.tradeable)) return false;
+    if (f.filterSyndicates.length > 0 && !f.filterSyndicates.some((store) => i.syndicates.includes(store))) return false;
     if (f.filterLvlCap && !(i.max_level_cap != null && i.max_level_cap > 30)) return false;
     return true;
   });
 }
+
+/** Search fields shared by Foundry filtering and its match explanation. */
+export const foundrySearchMatch = (item: FoundryItem, search: string) =>
+  matchSearch(search, [
+    { label: "Name", values: [item.name], primary: true },
+    { label: "Category", values: [item.category] },
+    { label: "Syndicate", values: item.syndicates },
+    { label: "Relic", values: item.relics },
+  ]);
 
 export function applyReadyFilter(items: readonly FoundryItem[], f: FoundryFilters, recipes: ReadonlyMap<string, Recipe>): FoundryItem[] {
   if (!f.filterReady) return [...items];
@@ -150,10 +165,10 @@ export type FoundryStatus = "all" | "building" | "ready" | "missing" | "unmaster
 
 export const FOUNDRY_STATUSES: ReadonlyArray<{ id: FoundryStatus; label: string }> = [
   { id: "all", label: "All" },
-  { id: "building", label: "Building" },
+  { id: "building", label: conceptLabel("building") },
   { id: "ready", label: "Ready to build" },
-  { id: "missing", label: "Missing" },
-  { id: "unmastered", label: "Unmastered" },
+  { id: "missing", label: conceptLabel("owned", "negative") },
+  { id: "unmastered", label: conceptLabel("mastered", "negative") },
 ];
 
 /** The pill that matches the filters; "all" when none of the status flags is set. */
@@ -171,6 +186,7 @@ export function withStatus(f: FoundryFilters, status: FoundryStatus): FoundryFil
     ...f,
     filterReady: status === "ready",
     filterBuilding: status === "building",
+    filterNotBuilding: status === "building" ? false : f.filterNotBuilding,
     filterUnowned: status === "missing",
     filterOwned: status === "missing" ? false : f.filterOwned,
     filterUnmastered: status === "unmastered",
@@ -187,7 +203,7 @@ export const FOUNDRY_SORTS: ReadonlyArray<{ id: FoundrySort; label: string }> = 
   { id: "name-asc", label: "Name, A–Z" },
   { id: "name-desc", label: "Name, Z–A" },
   { id: "unmastered", label: "Unmastered first" },
-  { id: "missing", label: "Missing first" },
+  { id: "missing", label: "Not owned first" },
   { id: "category", label: "Category" },
 ];
 
@@ -222,8 +238,8 @@ export function sortItems(items: readonly FoundryItem[], sort: FoundrySort): Fou
 
 /** Items being built (`get_building_items`), when the Building status is on; otherwise all of them. */
 export function applyBuildingFilter(items: readonly FoundryItem[], f: FoundryFilters, building: ReadonlySet<string>): FoundryItem[] {
-  if (!f.filterBuilding) return [...items];
-  return items.filter((i) => building.has(i.unique_name));
+  const selected = selectionFromBooleans(f.filterBuilding, f.filterNotBuilding);
+  return items.filter((i) => matchesConcept(selected, building.has(i.unique_name)));
 }
 
 /** Collected and total items of one category (get_foundry_progress). */
@@ -236,11 +252,7 @@ export function patchFilters(f: FoundryFilters, patch: Partial<FoundryFilters>):
   const next = { ...f, ...patch };
   if (patch.search !== undefined && patch.search !== "") next.activeCat = "All";
   if (patch.activeCat !== undefined) next.search = "";
-  if (patch.filterMastered) next.filterUnmastered = false;
-  if (patch.filterUnmastered) next.filterMastered = false;
   if (patch.filterLvlCap) next.activeCat = "All";
-  if (patch.filterOwned) next.filterUnowned = false;
-  if (patch.filterUnowned) next.filterOwned = false;
   return next;
 }
 
@@ -319,6 +331,13 @@ export function foundryPresetCodec(activeCat: string): PresetCodec<FoundryFilter
       for (const k of BOOL_KEYS) out[k] = v[k] === true;
       // Presets saved before Building was a filter do not have it: they are off.
       out.filterBuilding = v.filterBuilding === true;
+      out.filterNotBuilding = v.filterNotBuilding === true;
+      out.filterComplete = v.filterComplete === true;
+      out.filterIncomplete = v.filterIncomplete === true;
+      out.filterTradeable = v.filterTradeable === true;
+      out.filterUntradeable = v.filterUntradeable === true;
+      out.filterSyndicates =
+        Array.isArray(v.filterSyndicates) && v.filterSyndicates.every((store) => typeof store === "string") ? v.filterSyndicates : [];
       return out;
     },
     encode: (f) => {

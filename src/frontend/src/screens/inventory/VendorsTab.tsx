@@ -7,6 +7,7 @@ import { prioritisePrice, useLivePrices, useQueuePrices } from "../../api/market
 import { useFilterPresets } from "../../api/presets";
 import { useSaveSettings, useSettings } from "../../api/settings";
 import { rankLabel, standingSummary, type StoreStanding } from "../../domain/completionist";
+import { categoryProgress } from "../../domain/categories";
 import { percent } from "../../domain/foundry";
 import { cardSubline, itemRows, limitRows, rankRows } from "../../domain/items";
 import { priceOf } from "../../domain/market";
@@ -28,6 +29,7 @@ import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale
 import { InventorySidebar } from "../../patterns/InventorySidebar";
 import { ItemImagesContext } from "../../patterns/ItemImage";
 import { pageAfterResize, usePage, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
+import { PillGroup } from "../../patterns/PillGroup";
 import { PresetBar } from "../../patterns/PresetBar";
 import { useShowImages, ViewControls } from "../../patterns/ViewControls";
 import { Button } from "../../primitives/actions";
@@ -251,7 +253,7 @@ export function VendorsTab() {
   const [pageSize, setPageSize] = usePageSize("vendors");
   const [showImages, setShowImages] = useShowImages("vendors");
   const [filters, setFilters] = useState<VendorFilters>(DEFAULT_VENDOR_FILTERS);
-  const { vendor: selected, search, missingOnly, affordableOnly } = filters;
+  const { vendor: selected, category, search, missingOnly, affordableOnly } = filters;
   const set = (patch: Partial<VendorFilters>) => {
     setFilters({ ...filters, ...patch });
   };
@@ -273,17 +275,18 @@ export function VendorsTab() {
   const scopeTotal = scopeStores.reduce((sum, store) => sum + store.total, 0);
   // Clearing a preset keeps the current vendor/group scope.
   const presets = useFilterPresets(vendorPresetCodec, filters, setFilters, { ...DEFAULT_VENDOR_FILTERS, vendor: selected });
+  const categories = useMemo(() => categoryProgress(scopeStores.flatMap((store) => store.items)), [scopeStores]);
   const entries = useMemo(
     () =>
       scopeStores
-        .flatMap((store) => filterVendorItems(store, { search, missingOnly, affordableOnly }).map((item) => ({ store, item })))
+        .flatMap((store) => filterVendorItems(store, { category, search, missingOnly, affordableOnly }).map((item) => ({ store, item })))
         .sort(
           (a, b) =>
             (a.item.rank_number ?? -1) - (b.item.rank_number ?? -1) ||
             a.item.name.localeCompare(b.item.name) ||
             ordered.indexOf(a.store) - ordered.indexOf(b.store),
         ),
-    [scopeStores, search, missingOnly, affordableOnly, ordered],
+    [scopeStores, category, search, missingOnly, affordableOnly, ordered],
   );
   const pager = usePage(entries.length, pageSize, filters);
   const scroller = useScrollTopOn(pager.page);
@@ -407,6 +410,17 @@ export function VendorsTab() {
             </div>
             {active?.visit && <VisitLine visit={active.visit} />}
             {active?.syndicate && <StandingLine syndicate={active.syndicate} standing={active.standing} />}
+            {categories.length > 1 && (
+              <PillGroup
+                label="Category"
+                allLabel="All categories"
+                options={categories}
+                value={category}
+                onChange={(next) => {
+                  set({ category: next });
+                }}
+              />
+            )}
             <ProgressBar
               name={`${scopeHeading} progress`}
               value={scopeComplete}

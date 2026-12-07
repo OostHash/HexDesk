@@ -174,6 +174,15 @@ function summarize<T extends CatalogItem>(items: readonly T[]): Array<T & ItemSu
     const mastered = cap !== null && rank >= cap;
     const owns = copies && copies.total > 0 ? { total: copies.total, by_rank: copies.by_rank } : null;
     const info = modInfo({ ...item, copies: owns }, meta[id]);
+    const syndicates = syndicateStores
+      .default(undefined)
+      .filter((store) => store.items.some((offer) => offer.unique_name === id || offer.result_unique === id))
+      .map((store) => store.name)
+      .sort();
+    const relicName = new Map(
+      relicViews().flatMap((relic) => relic.refinements.flatMap((refinement) => (refinement ? [[refinement, relic.fullName] as const] : []))),
+    );
+    const relics = (RELIC_DROPS[id] ?? []).flatMap((relic) => relicName.get(relic) ?? []).sort();
     return {
       ...item,
       owned,
@@ -185,6 +194,8 @@ function summarize<T extends CatalogItem>(items: readonly T[]): Array<T & ItemSu
       tradeable: listed.tradeable_wfm ?? (slug !== null || (item.ducats ?? 0) > 0 || modLike),
       mastered,
       collected: item.masterable === true ? mastered : owned > 0,
+      syndicates,
+      relics,
       ...(info ? { mod_info: info } : {}),
       plat: prices[id] ?? null,
       ducats_per_plat: item.ducats != null && item.ducats > 0 && prices[id] != null && prices[id] > 0 ? item.ducats / prices[id] : null,

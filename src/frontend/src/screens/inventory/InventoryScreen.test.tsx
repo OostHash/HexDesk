@@ -83,7 +83,8 @@ describe("InventoryScreen", () => {
     await userEvent.fill(search(), "ferrite, plastids");
     await expect.element(screen.getByText("2 items")).toBeVisible();
     await userEvent.fill(search(), "rhino");
-    await userEvent.click(screen.getByRole("button", { name: "Owned", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    await userEvent.click(page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Owned", exact: true }));
     await expect.element(screen.getByText("No items found.")).toBeVisible();
   });
 

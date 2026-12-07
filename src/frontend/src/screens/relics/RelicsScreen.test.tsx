@@ -53,8 +53,10 @@ describe("RelicsScreen — relics", () => {
 
   it("filters by era and ownership", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("button", { name: "Lith", pressed: false }));
-    await userEvent.click(screen.getByRole("button", { name: "Owned", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const filters = page.getByRole("dialog", { name: "Filters" });
+    await userEvent.click(filters.getByRole("button", { name: "Lith", pressed: false }));
+    await userEvent.click(filters.getByRole("button", { name: "Owned", exact: true }));
     await expect.element(screen.getByText("2 relics · 5 owned")).toBeVisible();
   });
 
@@ -102,9 +104,9 @@ describe("RelicsScreen — planner", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Planner" }));
     await expect.element(screen.getByText("5 relics")).toBeVisible();
     await expect.element(screen.getByRole("columnheader", { name: "Radiant" })).toHaveAttribute("aria-sort", "descending");
-    await userEvent.click(screen.getByRole("button", { name: "Owned only" }));
+    await userEvent.click(screen.getByRole("button", { name: "Owned", exact: true }));
     await expect.element(screen.getByText("40 relics")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Owned only" }));
+    await userEvent.click(screen.getByRole("button", { name: "Owned", exact: true }));
     await userEvent.click(screen.getByRole("button", { name: "Lith B1" }));
     await expect.element(page.getByRole("dialog", { name: "Lith B1" })).toBeVisible();
     await expect.element(page.getByRole("dialog").getByRole("table")).toBeVisible();
@@ -113,7 +115,7 @@ describe("RelicsScreen — planner", () => {
   it("saves and applies a Planner preset with its sort", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("tab", { name: "Planner" }));
-    await userEvent.click(screen.getByRole("button", { name: "Owned only" }));
+    await userEvent.click(screen.getByRole("button", { name: "Owned", exact: true }));
     await userEvent.click(screen.getByRole("columnheader", { name: "Intact" }).getByRole("button"));
     const intact = screen.getByRole("columnheader", { name: "Intact" });
     const sortBefore = intact.element().getAttribute("aria-sort");

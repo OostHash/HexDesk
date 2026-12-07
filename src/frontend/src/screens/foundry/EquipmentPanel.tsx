@@ -11,6 +11,7 @@ import {
   filterItems,
   FOUNDRY_SORTS,
   FOUNDRY_STATUSES,
+  foundrySearchMatch,
   foundrySortFrom,
   foundryPresetCodec,
   patchFilters,
@@ -37,6 +38,7 @@ import { Alert, Card, Chip, EmptyState, Skeleton } from "../../primitives/displa
 import { SearchInput, Select } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
 import { CraftCard, FoundryWikiMenu, RecipeButton, StatusBadges, TrackButton, type CraftInfo } from "./CraftCard";
+import { FoundryFiltersPopover } from "./FoundryFiltersPopover";
 import { useCraftInfo } from "./useCraftInfo";
 
 const VIEW_KEY = "ff-view-foundry";
@@ -49,35 +51,6 @@ const SORT_KEY = "ff-sort-foundry";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const EMPTY_ITEMS: FoundryItem[] = [];
-
-type ChipDef = { key: keyof FoundryFilters; label: string };
-/** Filter chips next to the status pills; Ready/Missing/Unmastered are status pills. */
-const CHIP_GROUPS: ReadonlyArray<{ label: string; chips: readonly ChipDef[] }> = [
-  {
-    label: "Prime and vault",
-    chips: [
-      { key: "filterPrime", label: "Prime" },
-      { key: "filterNonPrime", label: "Non-Prime" },
-      { key: "filterVaulted", label: "Vaulted" },
-      { key: "filterUnvaulted", label: "Unvaulted" },
-    ],
-  },
-  {
-    label: "Ownership",
-    chips: [
-      { key: "filterOwned", label: "Owned" },
-      // Treats Forma and Kuva as always owned when filtering.
-      { key: "ignoreFormaKuva", label: "Count Forma/Kuva as owned" },
-    ],
-  },
-  {
-    label: "Mastery",
-    chips: [
-      { key: "filterMastered", label: "Mastered" },
-      { key: "filterLvlCap", label: "Level cap above 30" },
-    ],
-  },
-];
 
 type Props = {
   filters: FoundryFilters;
@@ -113,6 +86,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const presets = useFilterPresets(codec, filters, onFiltersChange, DEFAULT_FOUNDRY_FILTERS);
 
   const items = craftable.data ?? EMPTY_ITEMS;
+  const syndicates = useMemo(() => [...new Set(items.flatMap((item) => item.syndicates))].sort(), [items]);
   const progress = useFoundryProgress();
   const catProgress = progress[filters.activeCat] ?? { done: 0, total: 0 };
   // Chosen in the toolbar; an older stored setting counts until then.
@@ -159,7 +133,10 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const pageRecipes = useRecipes(pageIds, allRecipes === null);
 
   const recipeOf = (id: string): Recipe | null => allRecipes?.get(id) ?? pageRecipes?.get(id) ?? null;
-  const info = (item: FoundryItem) => infoFor(item, recipeOf(item.unique_name));
+  const info = (item: FoundryItem): CraftInfo => ({
+    ...infoFor(item, recipeOf(item.unique_name)),
+    reason: foundrySearchMatch(item, filters.search).reason,
+  });
 
   const collected = `${fmt(catProgress.done)} / ${fmt(catProgress.total)} collected (${String(percent(catProgress))}%)`;
   const cardCtx = { ...ctx, showParts: showRecipes };
@@ -185,9 +162,12 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
       id: "name",
       header: "Item",
       cell: (r) => (
-        <span className="flex min-w-0 items-center gap-2">
-          <ItemImage size="sm" sources={imageSources(r.item.unique_name, baseUrl)} name={r.item.name} />
-          <RecipeButton item={r.item} onOpen={onOpen} />
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex min-w-0 items-center gap-2">
+            <ItemImage size="sm" sources={imageSources(r.item.unique_name, baseUrl)} name={r.item.name} />
+            <RecipeButton item={r.item} onOpen={onOpen} />
+          </span>
+          {r.reason && <span className="truncate text-xs text-muted">{r.reason}</span>}
         </span>
       ),
     },
@@ -230,7 +210,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <SearchInput
               label="Search recipes"
-              placeholder="Search recipes (comma-separated)…"
+              placeholder="Name, category, syndicate, relic…"
               value={filters.search}
               onValueChange={(search) => {
                 set({ search });
@@ -255,21 +235,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
                 );
               })}
             </div>
-            {CHIP_GROUPS.map((g) => (
-              <div key={g.label} role="group" aria-label={g.label} className="flex flex-wrap gap-1">
-                {g.chips.map((c) => (
-                  <Chip
-                    key={c.key}
-                    active={filters[c.key] as boolean}
-                    onActiveChange={(v) => {
-                      set({ [c.key]: v });
-                    }}
-                  >
-                    {c.label}
-                  </Chip>
-                ))}
-              </div>
-            ))}
+            <FoundryFiltersPopover filters={filters} syndicates={syndicates} onChange={set} />
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <PresetBar model={presets} label="Foundry" />

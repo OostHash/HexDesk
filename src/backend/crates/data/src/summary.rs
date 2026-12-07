@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use hexdesk_catalogue::rules::{is_riven, is_veiled_riven, mastery_cap};
-use hexdesk_catalogue::CatalogItem;
+use hexdesk_catalogue::{CatalogItem, SyndicateOffer};
 use hexdesk_items::CardMeta;
 use serde::Serialize;
 
@@ -33,6 +33,10 @@ pub struct ItemSummary {
     /// Done for the collection: mastered for a masterable item, owned for the
     /// rest.
     pub collected: bool,
+    /// Syndicate stores that sell the item or its blueprint, sorted by name.
+    pub syndicates: Vec<String>,
+    /// Relics that drop the item, sorted by name.
+    pub relics: Vec<String>,
     /// How Mods & Arcanes files and filters a mod or arcane; `None` for
     /// other items and until [`with_mod_info`] runs.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -107,10 +111,46 @@ pub fn summarize(
         } else {
             owned > 0
         },
+        syndicates: Vec::new(),
+        relics: Vec::new(),
         mod_info: None,
         plat: None,
         ducats_per_plat: None,
         item,
+    }
+}
+
+/// Fills in where each item is sold and which relics drop it.
+pub fn with_sources(
+    items: &mut [ItemSummary],
+    syndicate_catalog: &HashMap<String, Vec<SyndicateOffer>>,
+    relic_drops: &HashMap<String, Vec<String>>,
+) {
+    let mut stores_by_item: HashMap<&str, BTreeSet<&str>> = HashMap::new();
+    for (store, offers) in syndicate_catalog {
+        for offer in offers {
+            stores_by_item
+                .entry(offer.unique_name.as_str())
+                .or_default()
+                .insert(store.as_str());
+            if let Some(result) = offer.result_unique.as_deref() {
+                stores_by_item
+                    .entry(result)
+                    .or_default()
+                    .insert(store.as_str());
+            }
+        }
+    }
+    for summary in items {
+        let id = summary.item.unique_name.as_str();
+        summary.syndicates = stores_by_item
+            .get(id)
+            .into_iter()
+            .flat_map(|stores| stores.iter().map(|store| (*store).to_string()))
+            .collect();
+        summary.relics = relic_drops.get(id).cloned().unwrap_or_default();
+        summary.relics.sort();
+        summary.relics.dedup();
     }
 }
 
@@ -391,6 +431,39 @@ mod tests {
         vaulted.vaulted = Some(false);
         assert!(summary_of(vaulted, false).prime);
         assert!(!summary_of(item("Lex", "Secondary"), false).prime);
+    }
+
+    #[test]
+    fn sources_include_blueprint_stores_and_relic_drops() {
+        let mut items = vec![
+            summary_of(item("Blueprint", "Blueprints"), false),
+            summary_of(item("Result", "Primary"), false),
+        ];
+        let offer = SyndicateOffer {
+            unique_name: "/Blueprint".to_string(),
+            name: "Blueprint".to_string(),
+            category: "Blueprints".to_string(),
+            image_name: None,
+            tier: "Brave".to_string(),
+            ducats: None,
+            result_unique: Some("/Result".to_string()),
+            standing: Some(5_000),
+            quantity: 1,
+        };
+        with_sources(
+            &mut items,
+            &HashMap::from([
+                ("Steel Meridian".to_string(), vec![offer.clone()]),
+                ("Arbiters of Hexis".to_string(), vec![offer]),
+            ]),
+            &HashMap::from([(
+                "/Blueprint".to_string(),
+                vec!["Lith A1".to_string(), "Lith A1".to_string()],
+            )]),
+        );
+        assert_eq!(items[0].syndicates, ["Arbiters of Hexis", "Steel Meridian"]);
+        assert_eq!(items[0].relics, ["Lith A1"]);
+        assert_eq!(items[1].syndicates, ["Arbiters of Hexis", "Steel Meridian"]);
     }
 
     #[test]

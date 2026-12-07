@@ -1,6 +1,7 @@
 import type { PresetCodec } from "./filterPresets.ts";
+import { matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
 import type { CatalogItem } from "./relics.ts";
-import { matchesTerms, splitSearchTerms } from "./relics.ts";
+import { matchSearch } from "./search.ts";
 
 /**
  * Inventory logic.
@@ -47,11 +48,22 @@ export type InventoryFilters = {
   category: string;
   search: string;
   filterOwned: boolean;
+  filterUnowned: boolean;
+  filterComplete: boolean;
+  filterIncomplete: boolean;
   filterRecent: boolean;
   filterPrime: boolean;
+  filterNonPrime: boolean;
   filterVaulted: boolean;
   filterUnvaulted: boolean;
   filterTradeable: boolean;
+  filterUntradeable: boolean;
+  filterMastered: boolean;
+  filterUnmastered: boolean;
+  filterBuilding: boolean;
+  filterNotBuilding: boolean;
+  /** Syndicate stores to include; empty includes every store. */
+  filterSyndicates: readonly string[];
   /** Mod ranks to show (any of them); empty shows every rank. */
   filterRank: readonly ModRankFilter[];
   sortMode: SortMode;
@@ -69,11 +81,21 @@ export const DEFAULT_INVENTORY_FILTERS: InventoryFilters = {
   category: "all",
   search: "",
   filterOwned: false,
+  filterUnowned: false,
+  filterComplete: false,
+  filterIncomplete: false,
   filterRecent: false,
   filterPrime: false,
+  filterNonPrime: false,
   filterVaulted: false,
   filterUnvaulted: false,
   filterTradeable: false,
+  filterUntradeable: false,
+  filterMastered: false,
+  filterUnmastered: false,
+  filterBuilding: false,
+  filterNotBuilding: false,
+  filterSyndicates: [],
   filterRank: [],
   sortMode: "qty-desc",
 };
@@ -116,6 +138,10 @@ export type ItemSummary = InventoryCatalogItem & {
   mastered: boolean;
   /** Done for the collection: mastered for masterable items, owned for the rest. */
   collected: boolean;
+  /** Syndicate stores that sell the item or its blueprint. */
+  syndicates: readonly string[];
+  /** Relics that drop the item. */
+  relics: readonly string[];
   /** How Mods & Arcanes files and filters a mod or arcane; absent for other items. */
   mod_info?: ModInfo;
   /** The current market price in platinum; null without one. */
@@ -159,6 +185,8 @@ export type InventoryRow = {
   plat: number | null;
   ducats: number | null;
   mastery: number;
+  /** Why the search matched when the item name did not. */
+  reason: string | null;
 };
 
 export type InventoryContext = {
@@ -167,6 +195,7 @@ export type InventoryContext = {
   pricesReady: boolean;
   /** Items that changed recently, by uniqueName. */
   recent: ReadonlyMap<string, RecentChange>;
+  building?: ReadonlySet<string>;
 };
 
 /** Sort used now: price sorts fall back to `fallback` until prices are ready. */
@@ -175,21 +204,30 @@ export function effectiveSort(f: InventoryFilters, pricesReady: boolean, fallbac
 }
 
 export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbackSort: SortMode = "qty-desc"): { rows: InventoryRow[] } {
-  const terms = splitSearchTerms(f.search);
   const sort = effectiveSort(f, ctx.pricesReady, fallbackSort);
   const rows: InventoryRow[] = [];
   for (const item of ctx.items) {
     if (f.category !== "all" && item.category !== f.category) continue;
-    if (!matchesTerms(terms, item.name)) continue;
+    const search = matchSearch(f.search, [
+      { label: "Name", values: [item.name], primary: true },
+      { label: "Category", values: [item.category] },
+      { label: "Syndicate", values: item.syndicates },
+      { label: "Relic", values: item.relics },
+    ]);
+    if (!search.matched) continue;
     const qty = item.owned;
-    if (f.filterOwned && qty === 0) continue;
+    if (!matchesConcept(selectionFromBooleans(f.filterOwned, f.filterUnowned), qty > 0)) continue;
+    if (!matchesConcept(selectionFromBooleans(f.filterComplete, f.filterIncomplete), item.collected)) continue;
     if (f.filterRecent && !ctx.recent.has(item.unique_name)) continue;
-    if (f.filterPrime && !item.prime) continue;
-    if (f.filterVaulted && item.vaulted !== true) continue;
-    if (f.filterUnvaulted && item.vaulted !== false) continue;
+    if (!matchesConcept(selectionFromBooleans(f.filterPrime, f.filterNonPrime), item.prime)) continue;
+    if (!matchesConcept(selectionFromBooleans(f.filterVaulted, f.filterUnvaulted), item.vaulted)) continue;
     const plat = item.plat;
     const ducats = item.ducats ?? null;
-    if (f.filterTradeable && !item.tradeable) continue;
+    if (!matchesConcept(selectionFromBooleans(f.filterTradeable, f.filterUntradeable), item.tradeable)) continue;
+    const mastered = item.masterable === true ? item.mastered : null;
+    if (!matchesConcept(selectionFromBooleans(f.filterMastered, f.filterUnmastered), mastered)) continue;
+    if (!matchesConcept(selectionFromBooleans(f.filterBuilding, f.filterNotBuilding), ctx.building?.has(item.unique_name) ?? false)) continue;
+    if (f.filterSyndicates.length > 0 && !f.filterSyndicates.some((store) => item.syndicates.includes(store))) continue;
     if (sort.startsWith("ducat-ratio")) {
       if (!(plat !== null && plat > 0 && ducats !== null && ducats > 0)) continue;
     } else if (sort.startsWith("plat")) {
@@ -202,7 +240,7 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
       if (!counts) continue;
       if (!f.filterRank.some((r) => (counts.by_rank[r === "unranked" ? "0" : String(r)] ?? 0) > 0)) continue;
     }
-    rows.push({ item, qty, plat, ducats, mastery: item.mastery });
+    rows.push({ item, qty, plat, ducats, mastery: item.mastery, reason: search.reason });
   }
   const byName = (a: InventoryRow, b: InventoryRow) => a.item.name.localeCompare(b.item.name);
   const ratio = (r: InventoryRow) => r.item.ducats_per_plat ?? 0;
@@ -311,11 +349,21 @@ export const inventoryPresetCodec: PresetCodec<InventoryFilters> = {
       category: v.category,
       search: v.search,
       filterOwned: v.filterOwned === true,
+      filterUnowned: v.filterUnowned === true,
+      filterComplete: v.filterComplete === true,
+      filterIncomplete: v.filterIncomplete === true,
       filterRecent: v.filterRecent === true,
       filterPrime: v.filterPrime === true,
+      filterNonPrime: v.filterNonPrime === true,
       filterVaulted: v.filterVaulted === true,
       filterUnvaulted: v.filterUnvaulted === true,
       filterTradeable: v.filterTradeable === true,
+      filterUntradeable: v.filterUntradeable === true,
+      filterMastered: v.filterMastered === true,
+      filterUnmastered: v.filterUnmastered === true,
+      filterBuilding: v.filterBuilding === true,
+      filterNotBuilding: v.filterNotBuilding === true,
+      filterSyndicates: Array.isArray(v.filterSyndicates) && v.filterSyndicates.every((store) => typeof store === "string") ? v.filterSyndicates : [],
       filterRank,
       sortMode,
     };

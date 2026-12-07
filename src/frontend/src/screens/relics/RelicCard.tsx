@@ -1,10 +1,10 @@
-import { Check, CheckCheck, Lock, Search } from "lucide-react";
+import { Check, CheckCheck, Search } from "lucide-react";
 import { imageSources } from "../../api/catalog";
 import {
-  matchesTerms,
   REFINEMENTS,
   REFINEMENT_LABEL,
   relicDone,
+  rewardMatchesSearch,
   rewardDone,
   type DropRates,
   type DropReward,
@@ -12,6 +12,7 @@ import {
   type RelicDrop,
 } from "../../domain/relics";
 import { ItemImage } from "../../patterns/ItemImage";
+import { ConceptBadge } from "../../patterns/FilterControls";
 import { cn } from "../../primitives/cn";
 import { Badge, Card, domainTone } from "../../primitives/display";
 
@@ -33,7 +34,7 @@ type Shared = {
 function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) {
   const state = { owned: reward.owned, complete: rewardDone(reward, shared.ignoreFormaKuva) };
   const chance = shared.rates?.intact[reward.rarity];
-  const highlighted = shared.highlight.length > 0 && matchesTerms(shared.highlight, reward.itemName);
+  const highlighted = shared.highlight.length > 0 && rewardMatchesSearch(shared.highlight, reward.itemName);
   const label = reward.itemName.replace(" Blueprint", " BP");
   return (
     <li
@@ -84,16 +85,8 @@ export function RelicCard({ drop, shared }: { drop: RelicDrop; shared: Shared })
         <header className="flex items-center gap-2">
           <ItemImage sources={imageSources(drop.uniqueName, shared.baseUrl)} name={drop.fullName} />
           <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{drop.fullName}</h3>
-          {vaulted && (
-            <Badge tone="danger" variant="outline" icon={Lock}>
-              Vaulted
-            </Badge>
-          )}
-          {complete && (
-            <Badge tone="domain" style={domainTone("ducat")} icon={CheckCheck}>
-              All obtained
-            </Badge>
-          )}
+          {vaulted && <ConceptBadge concept="vaulted" />}
+          {complete && <ConceptBadge concept="complete" />}
           <span className="text-base font-semibold tabular-nums" aria-label={`${String(counts.total)} owned`}>
             ×{counts.total}
           </span>

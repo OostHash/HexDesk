@@ -1,4 +1,5 @@
 import type { CardMeta } from "./items.ts";
+import { parseSearch } from "./search.ts";
 
 /**
  * Search for Mods & Arcanes. A query matches when the whole query is part of
@@ -79,12 +80,19 @@ function matchWord(word: string, name: string, meta: CardMeta | undefined): stri
  */
 export function matchMod(query: string, name: string, meta: CardMeta | undefined): { matched: boolean; reason: string | null } {
   const q = query.trim().toLowerCase();
-  if (!q || name.toLowerCase().includes(q)) return { matched: true, reason: null };
-  const reasons: string[] = [];
-  for (const word of q.split(/\s+/)) {
-    const why = matchWord(word, name, meta);
-    if (why === undefined) return { matched: false, reason: null };
-    if (why !== null && !reasons.includes(why)) reasons.push(why);
+  if (!q) return { matched: true, reason: null };
+  for (const group of parseSearch(q)) {
+    const reasons: string[] = [];
+    let matched = true;
+    for (const word of group) {
+      const why = matchWord(word, name, meta);
+      if (why === undefined) {
+        matched = false;
+        break;
+      }
+      if (why !== null && !reasons.includes(why)) reasons.push(why);
+    }
+    if (matched) return { matched: true, reason: reasons.length > 0 ? reasons.join(" · ") : null };
   }
-  return { matched: true, reason: reasons.length > 0 ? reasons.join(" · ") : null };
+  return { matched: false, reason: null };
 }
