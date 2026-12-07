@@ -103,7 +103,8 @@ export function visibleRivens(
     if (f.polarity.length > 0 && !f.polarity.includes(facts.polarity ?? "")) return false;
     // A placeholder you do not own has no rank to match.
     if (f.ranks.length > 0 && (facts.count === 0 || !f.ranks.some((k) => (k === "unranked" ? facts.rank === 0 : k === facts.rank)))) return false;
-    if (!matchesConcept(selectionFromBooleans(f.complete, f.incomplete), facts.count > 0 && !facts.incomplete)) return false;
+    // A placeholder you do not own has nothing to be complete or incomplete about.
+    if (!matchesConcept(selectionFromBooleans(f.complete, f.incomplete), facts.count === 0 ? null : !facts.incomplete)) return false;
     if (!matchesConcept(selectionFromBooleans(f.tradeable, f.notTradeable), true)) return false;
     if (f.recent) return false;
     return true;
