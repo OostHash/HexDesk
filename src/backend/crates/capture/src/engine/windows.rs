@@ -85,7 +85,7 @@ pub(crate) fn recognize(bmp: &[u8], width: u32, height: u32) -> Result<TextRead,
         for word in step("words", line.Words())? {
             let r = step("bounding-rect", word.BoundingRect())?;
             words.push(Word {
-                text: step("word-text", word.Text())?.to_string(),
+                text: step("word-text", word.Text())?.to_string_lossy(),
                 left: r.X / w,
                 top: r.Y / h,
                 width: r.Width / w,
@@ -93,7 +93,7 @@ pub(crate) fn recognize(bmp: &[u8], width: u32, height: u32) -> Result<TextRead,
             });
         }
         lines.push(Line {
-            text: step("line-text", line.Text())?.to_string(),
+            text: step("line-text", line.Text())?.to_string_lossy(),
             words,
         });
     }
@@ -116,6 +116,6 @@ pub(crate) fn languages() -> Vec<String> {
     (0..count)
         .filter_map(|i| langs.GetAt(i).ok())
         .filter_map(|lang| lang.LanguageTag().ok())
-        .map(|tag| tag.to_string())
+        .map(|tag| tag.to_string_lossy())
         .collect()
 }
