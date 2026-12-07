@@ -4,7 +4,9 @@
  */
 
 import { decodeFields, isBool, isString, isStringOrNull, type PresetCodec, type PresetSettings } from "./filterPresets.ts";
+import { matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
 import type { CardRow } from "./items.ts";
+import { matchSearch } from "./search.ts";
 
 export type SyndicateItem = {
   unique_name: string;
@@ -243,14 +245,21 @@ export type TierGroup = {
   items: SyndicateItem[];
 };
 
-/** What the Syndicates and Labs tabs filter on: the open store and its pills, search, Missing only and Can buy now. */
+/** What the Syndicates and Labs tabs filter on. */
 export type SyndicateFilters = {
   /** The open store; null opens the tab's first. */
   syndicate: string | null;
   merchant: string | null;
   rank: string | null;
+  /** The item category, such as "Mods" or "Primary"; null for every category. */
+  category: string | null;
   search: string;
-  missingOnly: boolean;
+  owned: boolean;
+  notOwned: boolean;
+  complete: boolean;
+  incomplete: boolean;
+  tradeable: boolean;
+  notTradeable: boolean;
   /** Only items your rank and standing allow buying now. */
   canBuyOnly: boolean;
 };
@@ -259,21 +268,37 @@ export const DEFAULT_SYNDICATE_FILTERS: SyndicateFilters = {
   syndicate: null,
   merchant: null,
   rank: null,
+  category: null,
   search: "",
-  missingOnly: false,
+  owned: false,
+  notOwned: false,
+  complete: false,
+  incomplete: false,
+  tradeable: false,
+  notTradeable: false,
   canBuyOnly: false,
 };
 
 /** Syndicates and Labs filters as stored in a preset; null when they do not fit. */
-export const decodeStoreFilters = (v: unknown) =>
-  decodeFields(v, DEFAULT_SYNDICATE_FILTERS, {
+export const decodeStoreFilters = (v: unknown) => {
+  const decoded = decodeFields(v, DEFAULT_SYNDICATE_FILTERS, {
     syndicate: isStringOrNull,
     merchant: isStringOrNull,
     rank: isStringOrNull,
+    category: isStringOrNull,
     search: isString,
-    missingOnly: isBool,
+    owned: isBool,
+    notOwned: isBool,
+    complete: isBool,
+    incomplete: isBool,
+    tradeable: isBool,
+    notTradeable: isBool,
     canBuyOnly: isBool,
   });
+  if (!decoded) return null;
+  if (typeof v === "object" && v !== null && (v as Record<string, unknown>).missingOnly === true) decoded.incomplete = true;
+  return decoded;
+};
 
 export const syndicatePresetCodec: PresetCodec<SyndicateFilters> = { module: "syndicates", decode: decodeStoreFilters, encode: (f) => f };
 
@@ -298,19 +323,24 @@ export function withLabPresets(settings: PresetSettings): PresetSettings {
 /**
  * Items of one store grouped by tier: merchants in store order, ranks in the
  * store's order as the backend gives it (unknown ranks after), sorted by
- * name, filtered by search (name or category) and optionally to items that
- * are not complete or that can be bought now.
+ * name, filtered by category, search (name or category) and optionally to
+ * items that are not complete or that can be bought now.
  */
 export function groupByTier(
   store: Pick<SyndicateStore, "name" | "items">,
-  filter: { search: string; missingOnly: boolean; canBuyOnly?: boolean },
+  filter: Pick<SyndicateFilters, "category" | "search" | "owned" | "notOwned" | "complete" | "incomplete" | "tradeable" | "notTradeable"> & {
+    canBuyOnly?: boolean;
+    tradeableOf?: (item: SyndicateItem) => boolean | null;
+  },
 ): TierGroup[] {
-  const q = filter.search.trim().toLowerCase();
   const groups = new Map<string, SyndicateItem[]>();
   for (const item of store.items) {
-    if (filter.missingOnly && itemStatus(item) === "complete") continue;
+    if (filter.category !== null && item.category !== filter.category) continue;
+    if (!matchesConcept(selectionFromBooleans(filter.owned, filter.notOwned), item.owned > 0)) continue;
+    if (!matchesConcept(selectionFromBooleans(filter.complete, filter.incomplete), itemStatus(item) === "complete")) continue;
+    if (!matchesConcept(selectionFromBooleans(filter.tradeable, filter.notTradeable), filter.tradeableOf?.(item) ?? null)) continue;
     if (filter.canBuyOnly && item.can_buy !== true) continue;
-    if (q && !item.name.toLowerCase().includes(q) && !item.category.toLowerCase().includes(q)) continue;
+    if (!storeItemSearchMatch(store.name, item, filter.search).matched) continue;
     const list = groups.get(item.tier) ?? [];
     list.push(item);
     groups.set(item.tier, list);
@@ -337,3 +367,12 @@ export function groupByTier(
       return { tier, merchant, rank, rankOrder, rankNumber, items: sorted };
     });
 }
+
+export const storeItemSearchMatch = (store: string, item: SyndicateItem, search: string) =>
+  matchSearch(search, [
+    { label: "Name", values: [item.name], primary: true },
+    { label: "Category", values: [item.category] },
+    { label: "Syndicate", values: [store] },
+    { label: "Merchant", values: item.merchant ? [item.merchant] : [] },
+    { label: "Standing rank", values: item.rank ? [item.rank] : [] },
+  ]);

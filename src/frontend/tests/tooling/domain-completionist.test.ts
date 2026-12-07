@@ -6,6 +6,7 @@ import {
   standingRows,
   standingSummary,
   SYNDICATE_META,
+  DEFAULT_SYNDICATE_FILTERS,
   type SyndicateItem,
 } from "../../src/domain/completionist.ts";
 import { domainColors } from "../../src/theme/domain.ts";
@@ -27,6 +28,7 @@ const item = (i: Partial<SyndicateItem>): SyndicateItem => ({
   can_buy: null,
   ...i,
 });
+const storeFilters = (patch: Partial<typeof DEFAULT_SYNDICATE_FILTERS> = {}) => ({ ...DEFAULT_SYNDICATE_FILTERS, ...patch });
 
 describe("itemStatus", () => {
   it("is the status the backend gives", () => {
@@ -46,15 +48,22 @@ describe("groupByTier", () => {
   };
 
   it("follows the backend's rank order with unknown ranks last", () => {
-    const groups = groupByTier(store, { search: "", missingOnly: false });
+    const groups = groupByTier(store, storeFilters());
     expect(groups.map((g) => g.tier)).toEqual(["Brave", "Valiant", "Mystery"]);
     expect(groups.map((g) => g.rankNumber)).toEqual([1, 2, null]);
   });
 
   it("searches name and category and hides complete items", () => {
-    expect(groupByTier(store, { search: "sigil", missingOnly: false }).map((g) => g.tier)).toEqual(["Brave"]);
+    expect(groupByTier(store, storeFilters({ search: "sigil" })).map((g) => g.tier)).toEqual(["Brave"]);
     const owned = { ...store, items: store.items.map((i) => (i.unique_name === "/a" ? { ...i, status: "complete" as const } : i)) };
-    expect(groupByTier(owned, { search: "", missingOnly: true }).map((g) => g.tier)).toEqual(["Valiant", "Mystery"]);
+    expect(groupByTier(owned, storeFilters({ incomplete: true })).map((g) => g.tier)).toEqual(["Valiant", "Mystery"]);
+  });
+
+  it("keeps only the chosen category", () => {
+    const names = (category: string | null) => groupByTier(store, storeFilters({ category })).flatMap((g) => g.items.map((i) => i.name));
+    expect(names("Mods")).toEqual(["Beta", "Gamma"]);
+    expect(names("Sigil")).toEqual(["Alpha"]);
+    expect(names(null)).toEqual(["Alpha", "Beta", "Gamma"]);
   });
 
   it("keeps only what can be bought now, leaving out items where that is not known", () => {
@@ -62,8 +71,7 @@ describe("groupByTier", () => {
       ...store,
       items: store.items.map((i) => ({ ...i, can_buy: i.unique_name === "/a" ? true : i.unique_name === "/b" ? false : null })),
     };
-    const names = (canBuyOnly: boolean) =>
-      groupByTier(buyable, { search: "", missingOnly: false, canBuyOnly }).flatMap((g) => g.items.map((i) => i.name));
+    const names = (canBuyOnly: boolean) => groupByTier(buyable, { ...storeFilters(), canBuyOnly }).flatMap((g) => g.items.map((i) => i.name));
     expect(names(true)).toEqual(["Alpha"]);
     expect(names(false)).toEqual(["Alpha", "Beta", "Gamma"]);
   });
@@ -92,7 +100,7 @@ describe("merchant tiers", () => {
       name: "Ostron",
       items: [at("/1", "Hok", "Trusted", 3), at("/2", "Fisher Hai-Luk", "Neutral", 0), at("/3", "Hok", "Neutral", 0)],
     };
-    const groups = groupByTier(ostron, { search: "", missingOnly: false });
+    const groups = groupByTier(ostron, storeFilters());
     expect(groups.map((g) => [g.merchant, g.rank])).toEqual([
       ["Hok", "Neutral"],
       ["Hok", "Trusted"],

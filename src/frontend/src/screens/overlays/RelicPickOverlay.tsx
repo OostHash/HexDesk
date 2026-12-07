@@ -1,4 +1,4 @@
-import { Check, Lock, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isTauri } from "../../api/env";
 import { useOverlayDrag } from "../../api/overlayDrag";
@@ -23,6 +23,7 @@ import { IconButton } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
 import { Badge, domainTone, Icon } from "../../primitives/display";
 import { OVERLAY_DIVIDER, OVERLAY_HEADING, OVERLAY_INSET, OVERLAY_PANEL } from "./overlayStyles";
+import { FILTER_CONCEPTS, conceptLabel } from "../../domain/filterVocabulary";
 
 type Source = "idle" | "preview" | "live";
 
@@ -42,7 +43,7 @@ function RewardLegend() {
   return (
     <div aria-hidden="true" className={cn(REWARD_GRID, "text-xs text-muted")}>
       <span className="inline-flex items-center gap-1">
-        <Icon icon={Lock} size="xs" /> vaulted
+        <Icon icon={FILTER_CONCEPTS.vaulted.icon} size="xs" /> {conceptLabel("vaulted").toLowerCase()}
       </span>
       <span className="text-center">Chance</span>
       <span className="text-end">Plat</span>
@@ -63,7 +64,9 @@ function RewardRow({ reward, priority }: { reward: PickReward; priority: PickPri
     <li className={cn(REWARD_GRID, "border-b border-border py-1.5 text-sm last:border-b-0")}>
       <span className="flex min-w-0 items-center gap-1">
         <span className={cn("truncate", reward.owned ? "text-muted" : "font-medium")}>{reward.name}</span>
-        {reward.vaulted && <Icon icon={Lock} size="xs" label="vaulted" className="text-muted" />}
+        {reward.vaulted && (
+          <Icon icon={FILTER_CONCEPTS.vaulted.icon} size="xs" label={conceptLabel("vaulted").toLowerCase()} className="text-muted" />
+        )}
       </span>
       <Badge
         tone="domain"

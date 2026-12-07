@@ -35,6 +35,8 @@ const summary = (o: Partial<ItemSummary> & Pick<ItemSummary, "unique_name" | "na
   tradeable: false,
   mastered: false,
   collected: false,
+  syndicates: [],
+  relics: [],
   ...o,
 });
 const items: ItemSummary[] = [

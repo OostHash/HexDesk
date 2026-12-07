@@ -1,4 +1,4 @@
-import { ChevronRight, Lock } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useDropData, useDropRates } from "../../api/relics";
 import {
@@ -16,11 +16,12 @@ import {
 } from "../../domain/relics";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
+import { ConceptBadge, ConceptChip } from "../../patterns/FilterControls";
 import { TableScaleProvider, TableScaleStepper, useTableScale } from "../../patterns/TableScale";
 import { Button } from "../../primitives/actions";
 import { Table, type SortingState, type TableColumn } from "../../primitives/data";
 import { Badge, Chip, EmptyState, Skeleton, domainTone } from "../../primitives/display";
-import { RadioGroup } from "../../primitives/forms";
+import { RadioGroup, SearchInput } from "../../primitives/forms";
 import { Modal } from "../../primitives/overlay";
 import { RARITY_TONE } from "./RelicCard";
 
@@ -112,23 +113,22 @@ export function PlannerTab({ values }: Props) {
         header: "Relic",
         sortValue: (r) => r.drop.fullName,
         cell: (r) => (
-          <span className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              trailingIcon={ChevronRight}
-              aria-haspopup="dialog"
-              onClick={() => {
-                setDetail(r);
-              }}
-            >
-              {r.drop.fullName}
-            </Button>
-            {r.vaulted && (
-              <Badge tone="danger" variant="outline" icon={Lock}>
-                Vaulted
-              </Badge>
-            )}
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                trailingIcon={ChevronRight}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setDetail(r);
+                }}
+              >
+                {r.drop.fullName}
+              </Button>
+              {r.vaulted && <ConceptBadge concept="vaulted" />}
+            </span>
+            {r.reason && <span className="truncate text-xs text-muted">{r.reason}</span>}
           </span>
         ),
       },
@@ -187,6 +187,16 @@ export function PlannerTab({ values }: Props) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
+        <SearchInput
+          label="Search planner relics and rewards"
+          placeholder="Relic or reward names…"
+          value={options.search}
+          onValueChange={(search) => {
+            set({ search });
+          }}
+          size="sm"
+          className="w-72"
+        />
         <RadioGroup
           legend="Metric"
           hideLegend
@@ -215,20 +225,27 @@ export function PlannerTab({ values }: Props) {
             { value: "4", label: "4 players" },
           ]}
         />
-        <RadioGroup
-          legend="Vault"
-          hideLegend
-          appearance="segmented"
-          value={options.vault}
-          onValueChange={(vault) => {
-            set({ vault });
-          }}
-          options={[
-            { value: "all", label: "All" },
-            { value: "unvaulted", label: "Unvaulted" },
-            { value: "vaulted", label: "Vaulted" },
-          ]}
-        />
+        <div role="group" aria-label="Vault" className="flex items-center gap-1">
+          <ConceptChip
+            concept="vaulted"
+            active={options.vault.includes("vaulted")}
+            onActiveChange={() => {
+              set({
+                vault: options.vault.includes("vaulted") ? options.vault.filter((value) => value !== "vaulted") : [...options.vault, "vaulted"],
+              });
+            }}
+          />
+          <ConceptChip
+            concept="vaulted"
+            polarity="negative"
+            active={options.vault.includes("unvaulted")}
+            onActiveChange={() => {
+              set({
+                vault: options.vault.includes("unvaulted") ? options.vault.filter((value) => value !== "unvaulted") : [...options.vault, "unvaulted"],
+              });
+            }}
+          />
+        </div>
         <div role="group" aria-label="Era" className="flex items-center gap-1">
           <span aria-hidden="true" className="me-1 text-xs text-muted">
             Era
@@ -248,14 +265,64 @@ export function PlannerTab({ values }: Props) {
             ))}
           </div>
         </div>
-        <Chip
-          active={options.ownedOnly}
-          onActiveChange={(ownedOnly) => {
-            set({ ownedOnly });
-          }}
-        >
-          Owned only
-        </Chip>
+        <div role="group" aria-label="Ownership" className="flex items-center gap-1">
+          <ConceptChip
+            concept="owned"
+            active={options.ownership.includes("owned")}
+            onActiveChange={() => {
+              set({
+                ownership: options.ownership.includes("owned")
+                  ? options.ownership.filter((value) => value !== "owned")
+                  : [...options.ownership, "owned"],
+              });
+            }}
+          />
+          <ConceptChip
+            concept="owned"
+            polarity="negative"
+            active={options.ownership.includes("notowned")}
+            onActiveChange={() => {
+              set({
+                ownership: options.ownership.includes("notowned")
+                  ? options.ownership.filter((value) => value !== "notowned")
+                  : [...options.ownership, "notowned"],
+              });
+            }}
+          />
+        </div>
+        <div role="group" aria-label="Completion" className="flex items-center gap-1">
+          <ConceptChip
+            concept="complete"
+            active={options.completion.includes("complete")}
+            onActiveChange={() => {
+              set({
+                completion: options.completion.includes("complete")
+                  ? options.completion.filter((value) => value !== "complete")
+                  : [...options.completion, "complete"],
+              });
+            }}
+          />
+          <ConceptChip
+            concept="complete"
+            polarity="negative"
+            active={options.completion.includes("incomplete")}
+            onActiveChange={() => {
+              set({
+                completion: options.completion.includes("incomplete")
+                  ? options.completion.filter((value) => value !== "incomplete")
+                  : [...options.completion, "incomplete"],
+              });
+            }}
+          />
+          <Chip
+            active={options.ignoreFormaKuva}
+            onActiveChange={(ignoreFormaKuva) => {
+              set({ ignoreFormaKuva });
+            }}
+          >
+            Count Forma/Kuva as complete
+          </Chip>
+        </div>
         <PresetBar model={presets} label="Planner" />
         <TableScaleStepper value={tableScale} onChange={setTableScale} />
         <p aria-live="polite" className="ms-auto text-xs text-muted tabular-nums">
@@ -275,7 +342,7 @@ export function PlannerTab({ values }: Props) {
             setFilters({ ...filters, sort: first ? { id: first.id, desc: first.desc } : null });
           }}
           className="min-h-0 flex-1 rounded-none border-0"
-          empty={<EmptyState title="No relics match." description="Try turning off Owned only." />}
+          empty={<EmptyState title="No relics match." description="Change the search or filters." />}
         />
       </TableScaleProvider>
       <Details

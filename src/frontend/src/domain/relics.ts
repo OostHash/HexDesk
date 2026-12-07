@@ -1,4 +1,6 @@
-import { decodeFields, isBool, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
+import { decodeFields, isBool, isString, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
+import { matchSearch, searchTokens } from "./search.ts";
+export { parseSearch } from "./search.ts";
 
 /**
  * Relic logic, including the "Avg Plat" sort.
@@ -102,20 +104,16 @@ export const relicDone = (drop: RelicDrop, ignoreFormaKuva: boolean) => (ignoreF
 
 // ── Search ──────────────────────────────────────────────────────────────────
 
-/** Comma-separated terms, OR. */
-export function splitSearchTerms(value: string): string[] {
-  return value
-    .split(",")
-    .map((t) => t.trim().toLowerCase())
-    .filter(Boolean);
-}
+/** Words long enough to highlight rewards without lighting up most names. */
+export const highlightTerms = (search: string) => searchTokens(search).filter((term) => term.length > 1);
 
-export function matchesTerms(terms: readonly string[], ...values: readonly string[]): boolean {
-  return terms.length === 0 || terms.some((t) => values.some((v) => v.toLowerCase().includes(t)));
-}
+export const rewardMatchesSearch = (terms: readonly string[], value: string) => terms.some((term) => value.toLowerCase().includes(term));
 
-/** Terms long enough to highlight rewards (more than one character). */
-export const highlightTerms = (terms: readonly string[]) => terms.filter((t) => t.length > 1);
+export const relicSearchMatch = (drop: RelicDrop, search: string) =>
+  matchSearch(search, [
+    { label: "Name", values: [drop.fullName, drop.relicName], primary: true },
+    { label: "Reward", values: drop.rewards.map((reward) => reward.itemName) },
+  ]);
 
 // ── Prices ──────────────────────────────────────────────────────────────────
 
@@ -170,12 +168,11 @@ const pick = <T>(selected: readonly T[], yes: T, matches: boolean) => selected.l
 const avgIntact = (drop: RelicDrop, metric: Metric, ctx: RelicContext) => ctx.values.get(drop.uniqueName)?.[metric].intact_average ?? 0;
 
 export function filterRelics(drops: readonly RelicDrop[], f: RelicFilters, ctx: RelicContext): RelicDrop[] {
-  const terms = splitSearchTerms(f.search);
   const total = (d: RelicDrop) => d.owned.total;
   const list = drops.filter(
     (d) =>
       d.relicName !== "" &&
-      matchesTerms(terms, d.fullName, d.relicName, ...d.rewards.map((r) => r.itemName)) &&
+      relicSearchMatch(d, f.search).matched &&
       (f.eras.length === 0 || f.eras.includes(d.tier.toLowerCase())) &&
       pick(f.ownership, "owned", total(d) > 0) &&
       pick(f.vault, "vaulted", d.vaulted === true) &&
@@ -199,11 +196,14 @@ export function filterRelics(drops: readonly RelicDrop[], f: RelicFilters, ctx: 
 // ── Planner ─────────────────────────────────────────────────────────────────
 
 export type PlannerOptions = {
+  search: string;
   metric: Metric;
   squad: 1 | 2 | 3 | 4;
   eras: readonly string[];
-  vault: "all" | "vaulted" | "unvaulted";
-  ownedOnly: boolean;
+  vault: ReadonlyArray<"vaulted" | "unvaulted">;
+  ownership: ReadonlyArray<"owned" | "notowned">;
+  completion: ReadonlyArray<"complete" | "incomplete">;
+  ignoreFormaKuva: boolean;
 };
 
 /** The planner's options with its table sort: what a Planner preset keeps. */
@@ -213,28 +213,41 @@ export type PlannerFilters = PlannerOptions & {
 };
 
 export const DEFAULT_PLANNER_FILTERS: PlannerFilters = {
+  search: "",
   metric: "plat",
   squad: 1,
   eras: [],
-  vault: "all",
-  ownedOnly: true,
+  vault: [],
+  ownership: ["owned"],
+  completion: [],
+  ignoreFormaKuva: false,
   sort: { id: "radiant", desc: true },
 };
 
 export const plannerPresetCodec: PresetCodec<PlannerFilters> = {
   module: "planner",
-  decode: (v) =>
-    decodeFields(v, DEFAULT_PLANNER_FILTERS, {
+  decode: (v) => {
+    const decoded = decodeFields(v, DEFAULT_PLANNER_FILTERS, {
+      search: isString,
       metric: oneOf(["plat", "ducat"]),
       squad: oneOf([1, 2, 3, 4]),
       // The planner keeps eras in lower case.
       eras: listOf(oneOf(ERAS.map((era) => era.toLowerCase()))),
-      vault: oneOf(["all", "vaulted", "unvaulted"]),
-      ownedOnly: isBool,
+      vault: (value) => listOf(oneOf(["vaulted", "unvaulted"]))(value) || oneOf(["all", "vaulted", "unvaulted"])(value),
+      ownership: listOf(oneOf(["owned", "notowned"])),
+      completion: listOf(oneOf(["complete", "incomplete"])),
+      ignoreFormaKuva: isBool,
       sort: (s) =>
         s === null ||
         (typeof s === "object" && typeof (s as { id?: unknown }).id === "string" && typeof (s as { desc?: unknown }).desc === "boolean"),
-    }),
+    });
+    if (!decoded) return null;
+    const stored = v as Record<string, unknown>;
+    const vault = stored.vault;
+    decoded.vault = Array.isArray(vault) ? (vault as PlannerFilters["vault"]) : vault === "vaulted" || vault === "unvaulted" ? [vault] : [];
+    if (!("ownership" in stored)) decoded.ownership = stored.ownedOnly === false ? [] : ["owned"];
+    return decoded;
+  },
   encode: (f) => f,
 };
 
@@ -245,6 +258,8 @@ export type PlannerRow = {
   best: Refinement;
   owned: number;
   vaulted: boolean;
+  /** Why the search matched when the relic name did not. */
+  reason: string | null;
   /** Radiant minus Intact. */
   gain: number;
 };
@@ -255,11 +270,12 @@ export function plannerRows(drops: readonly RelicDrop[], o: PlannerOptions, ctx:
   return drops
     .filter((d) => {
       if (!d.relicName) return false;
+      if (!relicSearchMatch(d, o.search).matched) return false;
       const vaulted = d.vaulted === true;
-      if (o.ownedOnly && d.owned.total === 0) return false;
+      if (!pick(o.ownership, "owned", d.owned.total > 0)) return false;
+      if (!pick(o.completion, "complete", relicDone(d, o.ignoreFormaKuva))) return false;
       if (o.eras.length > 0 && !o.eras.includes(d.tier.toLowerCase())) return false;
-      if (o.vault === "vaulted" && !vaulted) return false;
-      if (o.vault === "unvaulted" && vaulted) return false;
+      if (!pick(o.vault, "vaulted", vaulted)) return false;
       return true;
     })
     .map((drop) => {
@@ -272,6 +288,7 @@ export function plannerRows(drops: readonly RelicDrop[], o: PlannerOptions, ctx:
         best: squad.best,
         owned: drop.owned.total,
         vaulted: drop.vaulted === true,
+        reason: relicSearchMatch(drop, o.search).reason,
         gain: squad.gain,
       };
     });

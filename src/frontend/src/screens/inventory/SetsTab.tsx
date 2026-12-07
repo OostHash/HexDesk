@@ -1,4 +1,4 @@
-import { Archive, CircleCheck, Copy as CopyIcon, Hammer, PackageOpen } from "lucide-react";
+import { Copy as CopyIcon, PackageOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
 import { useCrafting } from "../../api/inventory";
@@ -28,6 +28,7 @@ import { DucatBadge, fmt } from "../../patterns/MarketBadges";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
 import { SetFiltersPopover } from "./SetFiltersPopover";
+import { ConceptBadge } from "../../patterns/FilterControls";
 import { openPartInfo, openSetInfo, SetPartsTable, SetValueLine, useSetData } from "./SetParts";
 
 const SORT_LABEL: Readonly<Record<SetFilters["sort"], string>> = {
@@ -75,9 +76,7 @@ function SetCard({
             </h3>
             <span className="flex flex-wrap gap-1">
               {summary.complete ? (
-                <Badge tone="success" icon={CircleCheck}>
-                  Complete
-                </Badge>
+                <ConceptBadge concept="complete" />
               ) : (
                 <Badge>
                   {summary.owned} of {set.parts.length} parts
@@ -88,12 +87,8 @@ function SetCard({
                   Dupes
                 </Badge>
               )}
-              {building && (
-                <Badge tone="info" icon={Hammer}>
-                  Building
-                </Badge>
-              )}
-              {summary.vaulted && <Badge icon={Archive}>Vaulted</Badge>}
+              {building && <ConceptBadge concept="building" />}
+              {summary.vaulted && <ConceptBadge concept="vaulted" />}
             </span>
             {note && <p className="truncate text-xs text-accent">{note}</p>}
           </div>
@@ -122,7 +117,8 @@ export function SetsTab() {
   // Queues again when which sets have parts owned changes, as that changes the order.
   useQueueSetPrices(sets.map((s) => (s.owned_parts > 0 ? "1" : "0")).join(""));
 
-  const rows = useMemo(() => visibleSets(sets, filters, ctx), [sets, filters, ctx]);
+  const buildingItems = useMemo(() => new Set(crafting.map((job) => job.unique_name)), [crafting]);
+  const rows = useMemo(() => visibleSets(sets, filters, ctx, buildingItems), [sets, filters, ctx, buildingItems]);
   const counts = useSetCounts();
   const [pageSize, setPageSize] = usePageSize("sets");
   const [cardScale, setCardScale] = useCardScale("sets");
@@ -213,14 +209,6 @@ export function SetsTab() {
                   }}
                 >
                   Has parts
-                </Chip>
-                <Chip
-                  active={filters.complete}
-                  onActiveChange={(complete) => {
-                    set({ complete });
-                  }}
-                >
-                  Complete
                 </Chip>
                 <Chip
                   active={filters.dupes}

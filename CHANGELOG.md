@@ -33,6 +33,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   are away their last offers stay visible, also after HexDesk restarts. The
   Filters menu has Missing only and Can afford, and search also finds items
   by the currency they cost.
+- Syndicates and Vendors have category pills like Labs: pick one category,
+  such as Mods or Primary, to see only its offers, with how many of them you
+  have collected.
 - Settings shows whether the OCR models are downloaded and verified. They can
   be downloaded again or removed there, and a bar shows how far a download is.
 

@@ -18,7 +18,7 @@ import { ItemCard } from "./ItemCard";
 import { ModFiltersPopover } from "./ModFiltersPopover";
 import { type ItemSummary, type ModGroupCounts } from "../../domain/inventory";
 import { matchMod } from "../../domain/modSearch";
-import { Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
+import { Card, EmptyState, Skeleton } from "../../primitives/display";
 import { SearchInput, Select } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
@@ -28,6 +28,7 @@ import { useShowImages, ViewControls } from "../../patterns/ViewControls";
 import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 import { fmt } from "../../patterns/MarketBadges";
 import type { MarketTarget } from "../../domain/market";
+import { useRecentChanges } from "../../api/inventory";
 
 const NO_RIVENS: OwnedRivens = { rivens: [], veiled: {}, counts: { owned: 0, total: 0 }, unrevealed: 0 };
 
@@ -51,6 +52,8 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   const { prices } = useLivePrices();
   const baseUrl = useImageBaseUrl();
   const cardMeta = useCardMeta();
+  const recentChanges = useRecentChanges();
+  const recent = useMemo(() => new Set(recentChanges.keys()), [recentChanges]);
   const { data: settings } = useSettings();
   const saveSettings = useSaveSettings();
   const favoriteList = settings?.favorites;
@@ -91,8 +94,8 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
     (): Entry[] =>
       isRivens
         ? visibleRivens(all, rivenCards, veiled, filters, rivenCtx)
-        : visibleMods(all, filters, { prices, meta: cardMeta }).map((item) => ({ kind: "mod", item })),
-    [isRivens, all, rivenCards, veiled, filters, rivenCtx, prices, cardMeta],
+        : visibleMods(all, filters, { prices, meta: cardMeta, recent }).map((item) => ({ kind: "mod", item })),
+    [isRivens, all, rivenCards, veiled, filters, rivenCtx, prices, cardMeta, recent],
   );
   const ranks = useInventoryCounts().ranks;
   const modCounts = useModGroupCounts();
@@ -180,24 +183,6 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                 size="sm"
                 className="w-64"
               />
-              <div role="group" aria-label="Show" className="flex flex-wrap gap-1">
-                <Chip
-                  active={filters.owned}
-                  onActiveChange={(owned) => {
-                    set({ owned });
-                  }}
-                >
-                  Owned
-                </Chip>
-                <Chip
-                  active={filters.incomplete}
-                  onActiveChange={(incomplete) => {
-                    set({ incomplete });
-                  }}
-                >
-                  Incomplete
-                </Chip>
-              </div>
               <ModFiltersPopover filters={filters} ranks={ranks} onChange={set} />
               <PresetBar model={presets} label="Mods & Arcanes" />
               <label className="flex items-center gap-2 text-xs text-muted">

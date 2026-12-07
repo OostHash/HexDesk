@@ -1,4 +1,4 @@
-import { ChevronDown, CircleCheckBig, Database, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { CircleCheckBig, Database, RefreshCw } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl, useSyndicateStores } from "../../api/catalog";
 import { useCrafting } from "../../api/inventory";
@@ -14,6 +14,7 @@ import {
   rankLabel,
   standingRows,
   standingSummary,
+  storeItemSearchMatch,
   STORE_TAB_GROUPS,
   SYNDICATE_GROUPS,
   SYNDICATE_META,
@@ -26,6 +27,7 @@ import {
   type SyndicateStore,
   type TierGroup,
 } from "../../domain/completionist";
+import { categoryProgress } from "../../domain/categories";
 import { percent } from "../../domain/foundry";
 import { cardSubline, itemRows, limitRows, rankRows } from "../../domain/items";
 import { priceOf } from "../../domain/market";
@@ -33,6 +35,7 @@ import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale
 import { InventorySidebar } from "../../patterns/InventorySidebar";
 import { ItemImagesContext } from "../../patterns/ItemImage";
 import { pageAfterResize, usePage, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
+import { PillGroup, type PillOption } from "../../patterns/PillGroup";
 import { PresetBar } from "../../patterns/PresetBar";
 import { useShowImages, ViewControls } from "../../patterns/ViewControls";
 import { Button } from "../../primitives/actions";
@@ -40,9 +43,9 @@ import { cn } from "../../primitives/cn";
 import { Alert, Chip, EmptyState, ProgressBar, Skeleton, domainTone } from "../../primitives/display";
 import { SearchInput } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
-import { Popover } from "../../primitives/overlay";
 import { openItemInfo } from "../../state/itemInfo";
 import { openItemWindow } from "../../state/itemWindow";
+import { BooleanConceptPair, FilterGroup, FiltersPopover } from "../../patterns/FilterControls";
 import { ItemCard, type ItemCardProps } from "./ItemCard";
 import { StoreBadges } from "./StoreBadges";
 
@@ -58,52 +61,11 @@ const TAB: Readonly<Record<StoreTab, { label: string; codec: typeof syndicatePre
   labs: { label: "Labs", codec: labPresetCodec, rankLabel: "Category", allRanks: "All categories" },
 };
 
-type PillOption = { key: string; complete: number; total: number };
 const NO_PILLS: readonly PillOption[] = [];
 const NO_STORES: readonly SyndicateStore[] = [];
 const ALL_STORES = "__all_stores__";
 const STORE_GROUP_PREFIX = "__store_group__:";
 const storeGroupSelection = (group: string) => `${STORE_GROUP_PREFIX}${group}`;
-
-/** Single-choice filter pills: "All …" plus one pill per option with collected/total. */
-function PillGroup(props: {
-  label: string;
-  allLabel: string;
-  options: readonly PillOption[];
-  value: string | null;
-  onChange: (next: string | null) => void;
-  /** Text before the name, e.g. the rank number. */
-  prefix?: (key: string) => string | null;
-}) {
-  const { label, allLabel, options, value, onChange, prefix } = props;
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-1">
-      <Chip
-        active={value === null}
-        onActiveChange={() => {
-          onChange(null);
-        }}
-      >
-        {allLabel}
-      </Chip>
-      {options.map((o) => (
-        <Chip
-          key={o.key}
-          active={value === o.key}
-          onActiveChange={(on) => {
-            onChange(on ? o.key : null);
-          }}
-        >
-          {prefix?.(o.key) && <span className="font-semibold">{prefix(o.key)}</span>}
-          {o.key || "General"}
-          <span className="text-muted tabular-nums">
-            {o.complete}/{o.total}
-          </span>
-        </Chip>
-      ))}
-    </div>
-  );
-}
 
 /** The Filters dropdown of a store tab. Research labs sell for clan research, so only Syndicates filters on standing. */
 function StoreFiltersPopover({
@@ -116,56 +78,55 @@ function StoreFiltersPopover({
   onChange: (patch: Partial<SyndicateFilters>) => void;
 }) {
   const withStanding = tab === "syndicates";
-  const active = (filters.missingOnly ? 1 : 0) + (withStanding && filters.canBuyOnly ? 1 : 0);
+  const active =
+    Number(filters.owned) +
+    Number(filters.notOwned) +
+    Number(filters.complete) +
+    Number(filters.incomplete) +
+    Number(filters.tradeable) +
+    Number(filters.notTradeable) +
+    Number(withStanding && filters.canBuyOnly);
   return (
-    <Popover
-      label="Filters"
-      placement="bottom"
-      className="w-64"
-      trigger={(props) => (
-        <button
-          type="button"
-          className={cn(
-            "inline-flex h-control-sm items-center gap-1 rounded-md border px-2.5 text-xs hover:bg-hover hover:text-text",
-            active === 0 ? "border-border text-muted" : "border-accent text-text",
-          )}
-          {...props}
-        >
-          <SlidersHorizontal aria-hidden="true" className="size-3" />
-          Filters{active > 0 ? ` (${String(active)})` : ""}
-          <ChevronDown aria-hidden="true" className="size-3" />
-        </button>
-      )}
-    >
-      <div className="flex flex-col gap-1">
-        <span className="text-xs font-semibold text-muted">Progress</span>
-        <div role="group" aria-label="Progress" className="flex flex-wrap gap-1">
+    <FiltersPopover active={active} className="w-80">
+      <FilterGroup label="Ownership">
+        <BooleanConceptPair
+          concept="owned"
+          positive={filters.owned}
+          negative={filters.notOwned}
+          onChange={(polarity, value) => {
+            onChange(polarity === "positive" ? { owned: value } : { notOwned: value });
+          }}
+        />
+        <BooleanConceptPair
+          concept="complete"
+          positive={filters.complete}
+          negative={filters.incomplete}
+          onChange={(polarity, value) => {
+            onChange(polarity === "positive" ? { complete: value } : { incomplete: value });
+          }}
+        />
+        <BooleanConceptPair
+          concept="tradeable"
+          positive={filters.tradeable}
+          negative={filters.notTradeable}
+          onChange={(polarity, value) => {
+            onChange(polarity === "positive" ? { tradeable: value } : { notTradeable: value });
+          }}
+        />
+      </FilterGroup>
+      {withStanding && (
+        <FilterGroup label="Standing">
           <Chip
-            active={filters.missingOnly}
-            onActiveChange={(missingOnly) => {
-              onChange({ missingOnly });
+            active={filters.canBuyOnly}
+            onActiveChange={(canBuyOnly) => {
+              onChange({ canBuyOnly });
             }}
           >
-            Missing only
+            Can buy now
           </Chip>
-        </div>
-        {withStanding && (
-          <>
-            <span className="mt-2 text-xs font-semibold text-muted">Standing</span>
-            <div role="group" aria-label="Standing" className="flex flex-wrap gap-1">
-              <Chip
-                active={filters.canBuyOnly}
-                onActiveChange={(canBuyOnly) => {
-                  onChange({ canBuyOnly });
-                }}
-              >
-                Can buy now
-              </Chip>
-            </div>
-          </>
-        )}
-      </div>
-    </Popover>
+        </FilterGroup>
+      )}
+    </FiltersPopover>
   );
 }
 
@@ -289,7 +250,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
   const [pageSize, setPageSize] = usePageSize(tab);
   const [showImages, setShowImages] = useShowImages(tab);
   const [filters, setFilters] = useState<SyndicateFilters>(DEFAULT_SYNDICATE_FILTERS);
-  const { syndicate: selected, merchant, rank, search, missingOnly } = filters;
+  const { syndicate: selected, merchant, rank, search } = filters;
   const allSelected = selected === ALL_STORES;
   const selectedGroup = selected?.startsWith(STORE_GROUP_PREFIX) ? selected.slice(STORE_GROUP_PREFIX.length) : null;
   const groupedSelected = selectedGroup !== null;
@@ -319,16 +280,25 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
   // All and category groups show their offers in tab order; one store keeps its pill filters.
   const entries = useMemo(() => {
     return scopedStores.flatMap((store) => {
-      const tiers = groupByTier(store, { search, missingOnly, canBuyOnly }).filter(
-        (tier) => multiStoreView || ((merchant === null || tier.merchant === merchant) && (rank === null || tier.rank === rank)),
-      );
+      const tiers = groupByTier(store, {
+        search,
+        owned: filters.owned,
+        notOwned: filters.notOwned,
+        complete: filters.complete,
+        incomplete: filters.incomplete,
+        tradeable: filters.tradeable,
+        notTradeable: filters.notTradeable,
+        category: filters.category,
+        canBuyOnly,
+        tradeableOf: (item) => summaryById.get(subjectOf(item))?.tradeable ?? null,
+      }).filter((tier) => multiStoreView || ((merchant === null || tier.merchant === merchant) && (rank === null || tier.rank === rank)));
       const rankIndex = (tier: TierGroup) => tier.rankOrder ?? Number.MAX_SAFE_INTEGER;
       return tiers
         .map((tier, index) => ({ tier, index }))
         .sort((a, b) => rankIndex(a.tier) - rankIndex(b.tier) || a.index - b.index)
-        .flatMap(({ tier }) => tier.items.map((item) => ({ item, tier, store })));
+        .flatMap(({ tier }) => tier.items.map((item) => ({ item, tier, store, reason: storeItemSearchMatch(store.name, item, search).reason })));
     });
-  }, [multiStoreView, scopedStores, search, missingOnly, canBuyOnly, merchant, rank]);
+  }, [multiStoreView, scopedStores, search, filters, canBuyOnly, merchant, rank, summaryById]);
   const pager = usePage(entries.length, pageSize, filters);
   const scroller = useScrollTopOn(pager.page);
   const pageEntries = entries.slice(pager.start, pager.end);
@@ -337,13 +307,15 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
   const merchants = active?.merchants ?? NO_PILLS;
   const merchantRanks = useMemo(() => (active?.ranks ?? []).filter((r) => r.merchant === merchant), [active, merchant]);
   const ranks = useMemo(() => merchantRanks.map((r): PillOption => ({ key: r.rank, complete: r.complete, total: r.total })), [merchantRanks]);
+  // A syndicate's categories, like the category ranks Labs show as pills.
+  const categories = useMemo(() => categoryProgress(active?.items ?? []), [active]);
 
   /**
    * The Inventory card of what a store item is about: a mod looks like it does
    * in Mods & Arcanes, anything else like it does in Items. The store adds its
    * standing price, rank and merchant.
    */
-  const cardFor = (item: SyndicateItem, tier: TierGroup, storeName?: string): ItemCardProps => {
+  const cardFor = (item: SyndicateItem, tier: TierGroup, reason: string | null, storeName?: string): ItemCardProps => {
     const subject = subjectOf(item);
     const summary = summaryById.get(subject);
     const meta = cardMeta[subject];
@@ -357,6 +329,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
       icon: subject,
       baseUrl,
       subline: cardSubline(category, meta),
+      note: reason,
       rarity: meta?.rarity,
       count: owned === 0 ? "—" : owned.toLocaleString("en-US"),
       countLabel: owned === 0 ? "Not owned" : `${owned.toLocaleString("en-US")} owned`,
@@ -439,7 +412,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
           stores={ordered}
           active={selected ?? active?.name ?? null}
           onSelect={(name) => {
-            setFilters({ ...DEFAULT_SYNDICATE_FILTERS, syndicate: name, missingOnly, canBuyOnly: filters.canBuyOnly });
+            setFilters({ ...filters, syndicate: name, merchant: null, rank: null, category: null, search: "" });
           }}
         />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -470,8 +443,19 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
                 onImagesChange={setShowImages}
               />
             </div>
-            {!multiStoreView && (merchants.length > 1 || ranks.length > 1) && (
+            {!multiStoreView && (merchants.length > 1 || ranks.length > 1 || (tab === "syndicates" && categories.length > 1)) && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {tab === "syndicates" && categories.length > 1 && (
+                  <PillGroup
+                    label="Category"
+                    allLabel="All categories"
+                    options={categories}
+                    value={filters.category}
+                    onChange={(next) => {
+                      set({ category: next });
+                    }}
+                  />
+                )}
                 {merchants.length > 1 && (
                   <PillGroup
                     label="Merchant"
@@ -531,8 +515,8 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
                 title={
                   canBuyOnly
                     ? "Nothing to buy now with your rank and standing."
-                    : missingOnly
-                      ? "Nothing missing — all items complete!"
+                    : filters.incomplete
+                      ? "Nothing incomplete — all items complete!"
                       : search
                         ? "No items match your search."
                         : multiStoreView
@@ -542,8 +526,8 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
               />
             ) : (
               <ul className={CARD_GRID} style={cardGridStyle(11, cardScale)}>
-                {pageEntries.map(({ item, tier, store }) => (
-                  <ItemCard key={`${store.name}:${item.unique_name}`} {...cardFor(item, tier, multiStoreView ? store.name : undefined)} />
+                {pageEntries.map(({ item, tier, store, reason }) => (
+                  <ItemCard key={`${store.name}:${item.unique_name}`} {...cardFor(item, tier, reason, multiStoreView ? store.name : undefined)} />
                 ))}
               </ul>
             )}

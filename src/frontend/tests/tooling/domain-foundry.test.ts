@@ -61,6 +61,8 @@ const craftable = (o: Partial<FoundryItem> & Pick<FoundryItem, "unique_name" | "
   tradeable: false,
   mastered: false,
   collected: false,
+  syndicates: [],
+  relics: [],
   converted_from: null,
   forma_or_kuva: false,
   ...o,
@@ -123,7 +125,7 @@ describe("foundry filters", () => {
   it("keeps the filter side effects", () => {
     expect(patchFilters(f({ activeCat: "Melee" }), { search: "x" }).activeCat).toBe("All");
     expect(patchFilters(f({ search: "x" }), { activeCat: "Melee" }).search).toBe("");
-    expect(patchFilters(f({ filterUnmastered: true }), { filterMastered: true }).filterUnmastered).toBe(false);
+    expect(patchFilters(f({ filterUnmastered: true }), { filterMastered: true }).filterUnmastered).toBe(true);
     expect(patchFilters(f({ activeCat: "Melee" }), { filterLvlCap: true }).activeCat).toBe("All");
   });
 

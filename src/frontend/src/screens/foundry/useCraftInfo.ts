@@ -34,6 +34,7 @@ export function useCraftInfo(onOpen: (item: FoundryItem) => void) {
       forma: forma[id] ?? 0,
       shards: item.category === "Warframes" ? (shards[id] ?? []) : [],
       tracked: tracked.has(id),
+      reason: null,
     };
   };
 

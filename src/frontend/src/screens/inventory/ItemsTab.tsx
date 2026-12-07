@@ -1,4 +1,4 @@
-import { ChevronDown, Hammer, Layers, PackageOpen } from "lucide-react";
+import { ChevronDown, Layers, PackageOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
 import { useCrafting, useItemListStatus, useRecentChanges } from "../../api/inventory";
@@ -25,7 +25,7 @@ import {
 import { ItemImage } from "../../patterns/ItemImage";
 import { PresetBar } from "../../patterns/PresetBar";
 import { Table, type TableColumn } from "../../primitives/data";
-import { Badge, Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
+import { Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
 import { SearchInput, Select } from "../../primitives/forms";
 import { Button } from "../../primitives/actions";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
@@ -40,6 +40,8 @@ import { ChangeBadge, FavoriteButton, ItemCard, MasteryBadge, PriceBadges, type 
 import { useInventoryFilters } from "../../state/inventoryFilters";
 import { useMinuteNow } from "../../state/useNow";
 import { pageAfterResize, usePage, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
+import { ItemFiltersPopover } from "./ItemFiltersPopover";
+import { ConceptBadge } from "../../patterns/FilterControls";
 
 const VIEW_KEY = "ff-view-inventory";
 const readView = (): View => {
@@ -98,6 +100,7 @@ export function ItemsTab() {
   };
 
   const items = useMemo(() => summariesOf(summaries.data), [summaries.data]);
+  const syndicates = useMemo(() => [...new Set(items.flatMap((item) => item.syndicates))].sort(), [items]);
   /** An item's recent change with how long ago it was, for its badge. */
   const recentOf = (id: string) => {
     const change = recent.get(id);
@@ -105,9 +108,11 @@ export function ItemsTab() {
   };
   // The backend gives each item its price; none priced means the prices are not there (yet).
   const pricesReady = useMemo(() => items.some((i) => i.plat !== null), [items]);
+  const buildingByItem = useMemo(() => new Map(crafting.map((c) => [c.unique_name, c.item_name])), [crafting]);
+  const building = useMemo(() => new Set(buildingByItem.keys()), [buildingByItem]);
   const { rows } = useMemo(
-    () => visibleItems(filters, { items, pricesReady, recent }, fallbackSort),
-    [filters, items, pricesReady, recent, fallbackSort],
+    () => visibleItems(filters, { items, pricesReady, recent, building }, fallbackSort),
+    [filters, items, pricesReady, recent, building, fallbackSort],
   );
   // Pages of the size chosen in the toolbar; new filters start at page 1 again.
   const [pageSize, setPageSize] = usePageSize("inventory");
@@ -118,7 +123,6 @@ export function ItemsTab() {
   const ranks = counts.ranks;
   const favoriteList = settings?.favorites;
   const favorites = useMemo(() => new Set(Array.isArray(favoriteList) ? (favoriteList as string[]) : []), [favoriteList]);
-  const buildingByItem = useMemo(() => new Map(crafting.map((c) => [c.unique_name, c.item_name])), [crafting]);
 
   const toggleFavorite = (id: string) => {
     const next = favorites.has(id) ? [...favorites].filter((f) => f !== id) : [...favorites, id];
@@ -139,6 +143,7 @@ export function ItemsTab() {
       icon: item.unique_name,
       baseUrl,
       subline: cardSubline(item.category, meta),
+      note: row.reason,
       rarity: meta?.rarity,
       count: fmt(qty),
       countLabel: `${fmt(qty)} owned`,
@@ -190,24 +195,23 @@ export function ItemsTab() {
       id: "name",
       header: "Item",
       cell: (r) => (
-        <span className="flex items-center gap-2">
-          <ItemImage size="sm" sources={imageSources(r.item.unique_name, baseUrl)} name={r.item.name} />
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => {
-              openInfo(r.item);
-            }}
-            className="truncate rounded-sm hover:text-accent hover:underline"
-          >
-            {r.item.name}
-          </button>
-          <MasteryBadge rank={r.mastery} mastered={r.item.mastered} />
-          {buildingByItem.has(r.item.unique_name) && (
-            <Badge tone="info" icon={Hammer}>
-              Building
-            </Badge>
-          )}
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex items-center gap-2">
+            <ItemImage size="sm" sources={imageSources(r.item.unique_name, baseUrl)} name={r.item.name} />
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                openInfo(r.item);
+              }}
+              className="truncate rounded-sm hover:text-accent hover:underline"
+            >
+              {r.item.name}
+            </button>
+            <MasteryBadge rank={r.mastery} mastered={r.item.mastered} />
+            {buildingByItem.has(r.item.unique_name) && <ConceptBadge concept="building" />}
+          </span>
+          {r.reason && <span className="truncate text-xs text-muted">{r.reason}</span>}
         </span>
       ),
     },
@@ -295,7 +299,7 @@ export function ItemsTab() {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <SearchInput
                 label="Search items"
-                placeholder="Search items (comma-separated)…"
+                placeholder="Name, category, syndicate, relic…"
                 value={filters.search}
                 onValueChange={(search) => {
                   set({ search });
@@ -303,56 +307,7 @@ export function ItemsTab() {
                 size="sm"
                 className="w-72"
               />
-              <div role="group" aria-label="Filters" className="flex flex-wrap gap-1">
-                <Chip
-                  active={filters.filterOwned}
-                  onActiveChange={(v) => {
-                    set({ filterOwned: v });
-                  }}
-                >
-                  Owned
-                </Chip>
-                <Chip
-                  active={filters.filterRecent}
-                  onActiveChange={(v) => {
-                    set({ filterRecent: v });
-                  }}
-                >
-                  Changed recently
-                </Chip>
-                <Chip
-                  active={filters.filterPrime}
-                  onActiveChange={(v) => {
-                    set({ filterPrime: v });
-                  }}
-                >
-                  Prime
-                </Chip>
-                <Chip
-                  active={filters.filterVaulted}
-                  onActiveChange={(v) => {
-                    set({ filterVaulted: v });
-                  }}
-                >
-                  Vaulted
-                </Chip>
-                <Chip
-                  active={filters.filterUnvaulted}
-                  onActiveChange={(v) => {
-                    set({ filterUnvaulted: v });
-                  }}
-                >
-                  Unvaulted
-                </Chip>
-                <Chip
-                  active={filters.filterTradeable}
-                  onActiveChange={(v) => {
-                    set({ filterTradeable: v });
-                  }}
-                >
-                  Tradeable
-                </Chip>
-              </div>
+              <ItemFiltersPopover filters={filters} syndicates={syndicates} onChange={set} />
               {ranks.length > 0 && (
                 <Popover
                   label="Mod rank"

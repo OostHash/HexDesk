@@ -1,8 +1,9 @@
-import { CircleCheck, CircleDashed, FileText, Gem, Hammer, Lock, LockOpen, Skull, Sparkles, Star, Swords, Zap } from "lucide-react";
+import { CircleCheck, CircleDashed, FileText, Gem, Skull, Sparkles, Star, Swords, Zap } from "lucide-react";
 import { imageSources } from "../../api/catalog";
 import { openExternal } from "../../api/links";
 import { foundryWikiUrl, shardLabel, type ArchonShard, type ComponentStatus, type FoundryItem, type Recipe } from "../../domain/foundry";
 import { ItemImage } from "../../patterns/ItemImage";
+import { ConceptBadge } from "../../patterns/FilterControls";
 import { WikiMenu } from "../../patterns/WikiMenu";
 import { IconButton } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
@@ -22,6 +23,8 @@ export type CraftInfo = {
   forma: number;
   shards: readonly ArchonShard[];
   tracked: boolean;
+  /** Why the search matched when the item name did not. */
+  reason: string | null;
 };
 
 export type CraftContext = {
@@ -53,28 +56,14 @@ export function FoundryWikiMenu({ name }: { name: string }) {
 export function StatusBadges({ info }: { info: CraftInfo }) {
   return (
     <>
-      {info.owned && (
-        <Badge tone="success" icon={CircleCheck}>
-          Owned
-        </Badge>
-      )}
+      {info.owned && <ConceptBadge concept="owned" />}
       {info.ready && (
         <Badge tone="accent" icon={Zap}>
           Ready to build
         </Badge>
       )}
-      {info.mastered ? (
-        <Badge tone="domain" style={domainTone("mastered")} icon={Star}>
-          Mastered
-        </Badge>
-      ) : (
-        info.owned && info.rank !== null && info.rank > 0 && <Badge>Rank {info.rank}</Badge>
-      )}
-      {info.building && (
-        <Badge tone="info" icon={Hammer}>
-          Building
-        </Badge>
-      )}
+      {info.mastered ? <ConceptBadge concept="mastered" /> : info.owned && info.rank !== null && info.rank > 0 && <Badge>Rank {info.rank}</Badge>}
+      {info.building && <ConceptBadge concept="building" />}
     </>
   );
 }
@@ -84,16 +73,8 @@ function ExtraBadges({ info }: { info: CraftInfo }) {
   return (
     <>
       {item.mastery_req != null && item.mastery_req > 0 && <Badge variant="outline">MR {item.mastery_req}</Badge>}
-      {item.vaulted === true && (
-        <Badge tone="domain" style={domainTone("vaulted")} icon={Lock}>
-          Vaulted
-        </Badge>
-      )}
-      {item.vaulted === false && (
-        <Badge tone="domain" style={domainTone("owned")} icon={LockOpen}>
-          Unvaulted
-        </Badge>
-      )}
+      {item.vaulted === true && <ConceptBadge concept="vaulted" />}
+      {item.vaulted === false && <ConceptBadge concept="vaulted" polarity="negative" />}
       {item.converted_from !== null && (
         <Badge tone="domain" style={domainTone("kuva")} icon={Swords}>
           Lich / Sister
@@ -186,6 +167,7 @@ export function CraftCard({ info, ctx }: { info: CraftInfo; ctx: CraftContext })
               <RecipeButton item={item} onOpen={ctx.onOpen} />
             </h3>
             <p className="text-xs text-muted">{item.category}</p>
+            {info.reason && <p className="truncate text-xs text-muted">{info.reason}</p>}
           </div>
           <TrackButton
             name={item.name}

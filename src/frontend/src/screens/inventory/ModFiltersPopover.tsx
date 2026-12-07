@@ -5,6 +5,7 @@ import { Button } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
 import { Chip } from "../../primitives/display";
 import { Popover } from "../../primitives/overlay";
+import { BooleanConceptPair, ConceptChip } from "../../patterns/FilterControls";
 
 const RARITIES = ["Common", "Uncommon", "Rare", "Legendary"] as const;
 /** WFCD's polarity names, in the order the game's mod screen lists them. */
@@ -61,6 +62,41 @@ export function ModFiltersPopover({
       )}
     >
       <div className="flex flex-col gap-3">
+        <Group label="Ownership">
+          <BooleanConceptPair
+            concept="owned"
+            positive={filters.owned}
+            negative={filters.notOwned}
+            onChange={(polarity, value) => {
+              onChange(polarity === "positive" ? { owned: value } : { notOwned: value });
+            }}
+          />
+          <BooleanConceptPair
+            concept="complete"
+            positive={filters.complete}
+            negative={filters.incomplete}
+            onChange={(polarity, value) => {
+              onChange(polarity === "positive" ? { complete: value } : { incomplete: value });
+            }}
+          />
+        </Group>
+        <Group label="Availability">
+          <BooleanConceptPair
+            concept="tradeable"
+            positive={filters.tradeable}
+            negative={filters.notTradeable}
+            onChange={(polarity, value) => {
+              onChange(polarity === "positive" ? { tradeable: value } : { notTradeable: value });
+            }}
+          />
+          <ConceptChip
+            concept="recent"
+            active={filters.recent}
+            onActiveChange={(recent) => {
+              onChange({ recent });
+            }}
+          />
+        </Group>
         <Group label="Rarity">
           {RARITIES.map((r) => (
             <Chip
@@ -122,6 +158,13 @@ export function ModFiltersPopover({
             className="self-start"
             onClick={() => {
               onChange({
+                owned: DEFAULT_MOD_FILTERS.owned,
+                notOwned: DEFAULT_MOD_FILTERS.notOwned,
+                complete: DEFAULT_MOD_FILTERS.complete,
+                incomplete: DEFAULT_MOD_FILTERS.incomplete,
+                tradeable: DEFAULT_MOD_FILTERS.tradeable,
+                notTradeable: DEFAULT_MOD_FILTERS.notTradeable,
+                recent: DEFAULT_MOD_FILTERS.recent,
                 rarity: DEFAULT_MOD_FILTERS.rarity,
                 polarity: DEFAULT_MOD_FILTERS.polarity,
                 traits: DEFAULT_MOD_FILTERS.traits,
