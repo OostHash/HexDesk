@@ -1,4 +1,4 @@
-import { decodeFields, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
+import { decodeFields, isBool, isString, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
 import { matchSearch, searchTokens } from "./search.ts";
 export { parseSearch } from "./search.ts";
 
@@ -228,7 +228,7 @@ export const plannerPresetCodec: PresetCodec<PlannerFilters> = {
   module: "planner",
   decode: (v) => {
     const decoded = decodeFields(v, DEFAULT_PLANNER_FILTERS, {
-      search: (value) => (typeof value === "string" ? value : undefined),
+      search: isString,
       metric: oneOf(["plat", "ducat"]),
       squad: oneOf([1, 2, 3, 4]),
       // The planner keeps eras in lower case.
@@ -236,7 +236,7 @@ export const plannerPresetCodec: PresetCodec<PlannerFilters> = {
       vault: (value) => listOf(oneOf(["vaulted", "unvaulted"]))(value) || oneOf(["all", "vaulted", "unvaulted"])(value),
       ownership: listOf(oneOf(["owned", "notowned"])),
       completion: listOf(oneOf(["complete", "incomplete"])),
-      ignoreFormaKuva: (value) => (typeof value === "boolean" ? value : undefined),
+      ignoreFormaKuva: isBool,
       sort: (s) =>
         s === null ||
         (typeof s === "object" && typeof (s as { id?: unknown }).id === "string" && typeof (s as { desc?: unknown }).desc === "boolean"),
