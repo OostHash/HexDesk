@@ -101,12 +101,13 @@ describe("RelicsScreen — planner", () => {
 
   it("ranks owned relics by Radiant value and opens details", async () => {
     const screen = await renderScreen();
+    const owned = () => screen.getByRole("group", { name: "Ownership" }).getByRole("button", { name: "Owned", exact: true });
     await userEvent.click(screen.getByRole("tab", { name: "Planner" }));
     await expect.element(screen.getByText("5 relics")).toBeVisible();
     await expect.element(screen.getByRole("columnheader", { name: "Radiant" })).toHaveAttribute("aria-sort", "descending");
-    await userEvent.click(screen.getByRole("button", { name: "Owned", exact: true }));
+    await userEvent.click(owned());
     await expect.element(screen.getByText("40 relics")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Owned", exact: true }));
+    await userEvent.click(owned());
     await userEvent.click(screen.getByRole("button", { name: "Lith B1" }));
     await expect.element(page.getByRole("dialog", { name: "Lith B1" })).toBeVisible();
     await expect.element(page.getByRole("dialog").getByRole("table")).toBeVisible();
@@ -115,7 +116,7 @@ describe("RelicsScreen — planner", () => {
   it("saves and applies a Planner preset with its sort", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("tab", { name: "Planner" }));
-    await userEvent.click(screen.getByRole("button", { name: "Owned", exact: true }));
+    await userEvent.click(screen.getByRole("group", { name: "Ownership" }).getByRole("button", { name: "Owned", exact: true }));
     await userEvent.click(screen.getByRole("columnheader", { name: "Intact" }).getByRole("button"));
     const intact = screen.getByRole("columnheader", { name: "Intact" });
     const sortBefore = intact.element().getAttribute("aria-sort");

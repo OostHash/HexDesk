@@ -110,7 +110,11 @@ describe("InventoryScreen", () => {
 
   it("saves the current filters as a preset and clears them", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("button", { name: "Prime", exact: true }));
+    const primeChip = () =>
+      page.getByRole("dialog", { name: "Filters" }).getByRole("group", { name: "Type" }).getByRole("button", { name: "Prime", exact: true });
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(primeChip());
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "Presets" }));
     await userEvent.click(page.getByRole("button", { name: "Save current filters" }));
     await userEvent.fill(page.getByRole("textbox", { name: "Preset name" }), "Primes");
@@ -119,29 +123,42 @@ describe("InventoryScreen", () => {
     await userEvent.keyboard("{Escape}");
 
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    await expect.element(screen.getByRole("button", { name: "Prime", exact: true })).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await expect.element(primeChip()).toHaveAttribute("aria-pressed", "false");
+    await userEvent.keyboard("{Escape}");
     await expect.element(screen.getByRole("button", { name: "Restore filters" })).toBeVisible();
   });
 
   it("turns an active preset off with a second click", async () => {
     const screen = await renderScreen();
-    const prime = screen.getByRole("button", { name: "Prime", exact: true });
-    await userEvent.click(prime);
+    const primeChip = () =>
+      page.getByRole("dialog", { name: "Filters" }).getByRole("group", { name: "Type" }).getByRole("button", { name: "Prime", exact: true });
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(primeChip());
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "Presets" }));
     await userEvent.click(page.getByRole("button", { name: "Save current filters" }));
     await userEvent.fill(page.getByRole("textbox", { name: "Preset name" }), "Primes");
     await userEvent.click(page.getByRole("button", { name: "Save", exact: true }));
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(prime);
-    await expect.element(prime).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(primeChip());
+    await expect.element(primeChip()).toHaveAttribute("aria-pressed", "false");
+    await userEvent.keyboard("{Escape}");
 
     await userEvent.click(screen.getByRole("button", { name: "Presets" }));
     const preset = page.getByRole("button", { name: "Primes" });
     await userEvent.click(preset);
-    await expect.element(prime).toHaveAttribute("aria-pressed", "true");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await expect.element(primeChip()).toHaveAttribute("aria-pressed", "true");
+    await userEvent.keyboard("{Escape}");
     // "Restore previous filters" is off by default: the second click clears the preset's filters.
+    await userEvent.click(screen.getByRole("button", { name: "Presets" }));
     await userEvent.click(preset);
-    await expect.element(prime).toHaveAttribute("aria-pressed", "false");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await expect.element(primeChip()).toHaveAttribute("aria-pressed", "false");
   });
 
   it("shows an empty inventory", async () => {

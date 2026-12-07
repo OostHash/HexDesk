@@ -262,6 +262,7 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
     let owned = page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Owned", exact: true });
     await userEvent.click(owned);
+    await userEvent.keyboard("{Escape}");
     await savePreset("Owned mods");
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     await userEvent.click(screen.getByRole("button", { name: "Filters" }));
