@@ -157,6 +157,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Placed toolbar filters can be reordered reliably with their drag handles or
+  the Left and Right Arrow keys.
 - The Rank column of a mod's sellers and buyers in the item window shows
   each order's rank instead of always "—".
 - Trading no longer says "Offline — reconnecting" when nothing reconnects.
