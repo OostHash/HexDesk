@@ -1,5 +1,5 @@
-import { Pencil } from "lucide-react";
-import { useRef, useState, type DragEvent, type ReactNode } from "react";
+import { GripVertical, Pencil } from "lucide-react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { IconButton } from "../primitives/actions";
 import { cn } from "../primitives/cn";
 import { Chip } from "../primitives/display";
@@ -67,9 +67,11 @@ export function useToolbarFilters(screen: PageSizeScreen) {
   return [pinned, toggle, reorder] as const;
 }
 
-const dropEdge = (event: DragEvent<HTMLElement>): "before" | "after" => {
-  const bounds = event.currentTarget.getBoundingClientRect();
-  return event.clientX < bounds.left + bounds.width / 2 ? "before" : "after";
+type DropTarget = { id: string; edge: "before" | "after" };
+
+const dropEdge = (clientX: number, target: HTMLElement): DropTarget["edge"] => {
+  const bounds = target.getBoundingClientRect();
+  return clientX < bounds.left + bounds.width / 2 ? "before" : "after";
 };
 
 /**
@@ -94,8 +96,9 @@ export function ToolbarFilters({
   const [pinned, toggle, reorder] = useToolbarFilters(screen);
   const [editing, setEditing] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
-  const draggingRef = useRef<string | null>(null);
-  const [dropTarget, setDropTarget] = useState<{ id: string; edge: "before" | "after" } | null>(null);
+  const draggingRef = useRef<{ id: string; pointerId: number } | null>(null);
+  const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
+  const dropTargetRef = useRef<DropTarget | null>(null);
   const filters = groups.flatMap((group) => group.filters);
   const byId = new Map(filters.map((filter) => [filter.id, filter]));
   const onToolbar = pinned.flatMap((id) => {
@@ -105,6 +108,50 @@ export function ToolbarFilters({
   const inMenu = groups
     .map((group) => ({ ...group, filters: group.filters.filter((filter) => !pinned.includes(filter.id)) }))
     .filter((group) => group.filters.length > 0);
+
+  const updateDropTarget = (next: DropTarget | null) => {
+    dropTargetRef.current = next;
+    setDropTarget((current) => (current?.id === next?.id && current?.edge === next?.edge ? current : next));
+  };
+  const startDrag = (id: string, event: PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.focus();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    draggingRef.current = { id, pointerId: event.pointerId };
+    setDragging(id);
+    updateDropTarget(null);
+  };
+  const moveDrag = (event: PointerEvent<HTMLButtonElement>) => {
+    const drag = draggingRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-toolbar-filter-id]");
+    const targetId = target?.dataset.toolbarFilterId;
+    if (!target || !targetId || targetId === drag.id || !pinned.includes(targetId)) {
+      updateDropTarget(null);
+      return;
+    }
+    updateDropTarget({ id: targetId, edge: dropEdge(event.clientX, target) });
+  };
+  const endDrag = (event: PointerEvent<HTMLButtonElement>, commit: boolean) => {
+    const drag = draggingRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const target = dropTargetRef.current;
+    draggingRef.current = null;
+    setDragging(null);
+    updateDropTarget(null);
+    if (commit && target) reorder(drag.id, target.id, target.edge);
+  };
+  const moveWithKeyboard = (id: string, event: KeyboardEvent<HTMLButtonElement>) => {
+    const direction = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+    if (direction === 0) return;
+    const index = pinned.indexOf(id);
+    const target = pinned[index + direction];
+    if (!target) return;
+    event.preventDefault();
+    reorder(id, target, direction < 0 ? "before" : "after");
+  };
   return (
     <>
       <FiltersPopover active={active} className={className}>
@@ -122,7 +169,7 @@ export function ToolbarFilters({
         </div>
         {editing ? (
           <>
-            <p className="text-xs text-muted">Select filters to keep visible, then drag them on the toolbar to arrange them.</p>
+            <p className="text-xs text-muted">Select filters to keep visible, then drag their handles to arrange them.</p>
             {groups.map((group) => (
               <section key={group.label} className="flex flex-col gap-1">
                 <h3 className="text-xs font-semibold text-muted">{group.label}</h3>
@@ -159,49 +206,12 @@ export function ToolbarFilters({
       </FiltersPopover>
       {afterFilters}
       {onToolbar.map((filter) => (
-        /* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- The whole filter block is the native drag target. */
         <div
           key={filter.id}
           role="group"
           aria-label={filter.label}
-          draggable={editing}
-          title={editing ? `Drag ${filter.label} to reorder` : undefined}
-          className={cn(
-            "relative flex flex-wrap items-center gap-1",
-            editing && "cursor-grab rounded-md active:cursor-grabbing",
-            dragging === filter.id && "opacity-50",
-          )}
-          onDragStart={(event) => {
-            if (!editing) {
-              event.preventDefault();
-              return;
-            }
-            event.dataTransfer.effectAllowed = "move";
-            event.dataTransfer.setData("text/plain", filter.id);
-            draggingRef.current = filter.id;
-            setDragging(filter.id);
-          }}
-          onDragOver={(event) => {
-            const source = draggingRef.current ?? event.dataTransfer.getData("text/plain");
-            if (!editing || source === filter.id) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = "move";
-            setDropTarget({ id: filter.id, edge: dropEdge(event) });
-          }}
-          onDrop={(event) => {
-            const source = draggingRef.current ?? event.dataTransfer.getData("text/plain");
-            if (!editing || source === "" || source === filter.id) return;
-            event.preventDefault();
-            reorder(source, filter.id, dropEdge(event));
-            draggingRef.current = null;
-            setDragging(null);
-            setDropTarget(null);
-          }}
-          onDragEnd={() => {
-            draggingRef.current = null;
-            setDragging(null);
-            setDropTarget(null);
-          }}
+          data-toolbar-filter-id={filter.id}
+          className={cn("relative flex flex-wrap items-center gap-1", editing && "rounded-md", dragging === filter.id && "opacity-50")}
         >
           {dropTarget?.id === filter.id && (
             <span
@@ -210,6 +220,31 @@ export function ToolbarFilters({
                 "pointer-events-none absolute -inset-y-1 z-10 w-1 rounded-full bg-accent shadow-1",
                 dropTarget.edge === "before" ? "-left-1.5" : "-right-1.5",
               )}
+            />
+          )}
+          {editing && (
+            <IconButton
+              icon={GripVertical}
+              label={`Reorder ${filter.label}`}
+              title={`Reorder ${filter.label}. Drag or use the Left and Right Arrow keys.`}
+              size="sm"
+              className="touch-none cursor-grab active:cursor-grabbing"
+              onPointerDown={(event) => {
+                startDrag(filter.id, event);
+              }}
+              onPointerMove={moveDrag}
+              onPointerUp={(event) => {
+                endDrag(event, true);
+              }}
+              onPointerCancel={(event) => {
+                endDrag(event, false);
+              }}
+              onLostPointerCapture={(event) => {
+                endDrag(event, false);
+              }}
+              onKeyDown={(event) => {
+                moveWithKeyboard(filter.id, event);
+              }}
             />
           )}
           {filter.content}
