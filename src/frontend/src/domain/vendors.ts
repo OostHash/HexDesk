@@ -5,7 +5,7 @@
  */
 
 import { decodeStoreFilters, type ItemStatus, type StoreStanding } from "./completionist.ts";
-import { decodeFields, isBool, isString, isStringOrNull, type PresetCodec, type PresetSettings } from "./filterPresets.ts";
+import { decodeFields, isBool, isString, isStringOrNull, oneOf, type PresetCodec, type PresetSettings } from "./filterPresets.ts";
 import type { CardRow } from "./items.ts";
 
 export type VendorCost = {
@@ -99,15 +99,21 @@ export type VendorFilters = {
   /** The item category, such as "Mods" or "Fish"; null for every category. */
   category: string | null;
   search: string;
+  /** The offer order; "default" keeps the rank each offer needs, then its name. */
+  sort: VendorSort;
   missingOnly: boolean;
   /** Only items you hold the currency for. */
   affordableOnly: boolean;
 };
 
+export const VENDOR_SORTS = ["default", "name", "owned"] as const;
+export type VendorSort = (typeof VENDOR_SORTS)[number];
+
 export const DEFAULT_VENDOR_FILTERS: VendorFilters = {
   vendor: null,
   category: null,
   search: "",
+  sort: "default",
   missingOnly: false,
   affordableOnly: false,
 };
@@ -119,6 +125,7 @@ export const vendorPresetCodec: PresetCodec<VendorFilters> = {
       vendor: isStringOrNull,
       category: isStringOrNull,
       search: isString,
+      sort: oneOf(VENDOR_SORTS),
       missingOnly: isBool,
       affordableOnly: isBool,
     }),
@@ -130,7 +137,7 @@ export const vendorPresetCodec: PresetCodec<VendorFilters> = {
  * by the rank they need, then by name. Search matches the name, category or a
  * currency.
  */
-export function filterVendorItems(store: Pick<VendorStore, "items">, filters: Omit<VendorFilters, "vendor">): VendorItem[] {
+export function filterVendorItems(store: Pick<VendorStore, "items">, filters: Omit<VendorFilters, "vendor" | "sort">): VendorItem[] {
   const q = filters.search.trim().toLowerCase();
   return store.items
     .filter((item) => filters.category === null || item.category === filters.category)
@@ -144,6 +151,24 @@ export function filterVendorItems(store: Pick<VendorStore, "items">, filters: Om
         item.prices.some((p) => p.name?.toLowerCase().includes(q)),
     )
     .sort((a, b) => (a.rank_number ?? -1) - (b.rank_number ?? -1) || a.name.localeCompare(b.name));
+}
+
+/**
+ * Orders vendor offers the way the Sort select asks. "default" keeps the rank
+ * each offer needs, then its name; the other sorts compare the cards and fall
+ * back to the name, so equal values keep the store order.
+ */
+export function sortVendorOffers<T extends { item: VendorItem }>(
+  offers: readonly T[],
+  sort: VendorSort,
+  ownedOf: (item: VendorItem) => number = (item) => item.owned,
+): T[] {
+  const byName = (a: T, b: T) => a.item.name.localeCompare(b.item.name);
+  return [...offers].sort((a, b) => {
+    if (sort === "name") return byName(a, b);
+    if (sort === "owned") return ownedOf(b.item) - ownedOf(a.item) || byName(a, b);
+    return (a.item.rank_number ?? -1) - (b.item.rank_number ?? -1) || byName(a, b);
+  });
 }
 
 const amount = (cost: Pick<VendorCost, "min" | "max">) =>
@@ -220,6 +245,7 @@ export function withVendorPresets(settings: PresetSettings): PresetSettings {
         vendor,
         category: filters.category,
         search: filters.search,
+        sort: filters.sort === "name" || filters.sort === "owned" ? filters.sort : "default",
         missingOnly: filters.incomplete,
         affordableOnly: filters.canBuyOnly,
       };

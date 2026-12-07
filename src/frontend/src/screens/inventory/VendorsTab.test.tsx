@@ -21,6 +21,7 @@ describe("VendorsTab", () => {
   beforeEach(() => {
     sessionStorage.removeItem("ff-mock-settings");
     localStorage.removeItem("ff-page-size-vendors");
+    localStorage.removeItem("ff-toolbar-filters-vendors");
   });
   afterEach(() => {
     clearMocks();
@@ -29,7 +30,7 @@ describe("VendorsTab", () => {
   const card = (name: string) => page.getByRole("article").filter({ hasText: name });
   const nav = () => page.getByRole("navigation", { name: "Vendors" });
   /** Unfolds a sidebar group. */
-  const unfold = (group: string) => userEvent.click(nav().getByRole("button", { name: new RegExp(`^${group} `) }));
+  const unfold = (group: string) => userEvent.click(nav().getByRole("button", { name: `Expand ${group}`, exact: true }));
 
   it("lists the vendors in folded groups with their collected percentage", async () => {
     await renderTab();
@@ -37,15 +38,18 @@ describe("VendorsTab", () => {
       await expect.element(nav().getByRole("button", { name: new RegExp(`^${group} `) })).toBeVisible();
     }
     // Only the open vendor's group starts unfolded.
-    await expect.element(nav().getByRole("button", { name: /^Hubs 2 \/ 5/ })).toHaveAttribute("aria-expanded", "true");
+    await expect.element(nav().getByRole("button", { name: "Collapse Hubs" })).toHaveAttribute("aria-expanded", "true");
     await expect.element(nav().getByRole("button", { name: /^Teshin 1 \/ 3/ })).toBeVisible();
-    await expect.element(nav().getByRole("button", { name: /^Rotating 1 \/ 2/ })).toHaveAttribute("aria-expanded", "false");
+    await expect.element(nav().getByRole("button", { name: "Expand Rotating" })).toHaveAttribute("aria-expanded", "false");
     await expect.element(nav().getByRole("button", { name: /^Baro Ki'Teer/ })).not.toBeInTheDocument();
 
     await unfold("Rotating");
     await expect.element(nav().getByRole("button", { name: /^Baro Ki'Teer/ })).toBeVisible();
-    await unfold("Hubs");
+    await userEvent.click(nav().getByRole("button", { name: /^Teshin/ }));
+    await userEvent.click(nav().getByRole("button", { name: "Collapse Hubs" }));
     await expect.element(nav().getByRole("button", { name: /^Teshin/ })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("searchbox", { name: "Search Teshin" })).toBeVisible();
+    await expect.element(page.getByRole("heading", { name: "Teshin", exact: true })).not.toBeInTheDocument();
   });
 
   it("shows each card's price, whether you can afford it and whether it rotates", async () => {
@@ -68,13 +72,39 @@ describe("VendorsTab", () => {
     await expect.element(screen.getByRole("button", { name: "Filters (1)" })).toBeVisible();
   });
 
-  it("filters to one category with the category pills", async () => {
+  it("filters to one category with the category navigator", async () => {
     const screen = await renderTab();
-    await userEvent.click(screen.getByRole("group", { name: "Category" }).getByRole("button", { name: /^Mods/ }));
+    const categories = screen.getByRole("navigation", { name: "Categories" });
+    await expect.element(screen.getByRole("heading", { name: "All vendor offers" })).not.toBeInTheDocument();
+    await userEvent.click(categories.getByRole("button", { name: /^Mods/ }));
     await expect.element(card("Primed Chamber")).toBeVisible();
     await expect.element(card("Kuva")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "All categories" }));
+    await userEvent.click(categories.getByRole("button", { name: "All categories" }));
     await expect.element(card("Kuva")).toBeVisible();
+  });
+
+  it("sorts the offers by name and owned count", async () => {
+    await renderTab();
+    await userEvent.click(nav().getByRole("button", { name: /^Teshin/ }));
+    const sort = () => page.getByRole("combobox", { name: "Sort" });
+    await expect.element(sort()).toHaveValue("default");
+    await userEvent.selectOptions(sort(), "name");
+    await expect.element(page.getByRole("article").first()).toMatchTextContent("Kuva");
+    await userEvent.selectOptions(sort(), "owned");
+    await expect.element(page.getByRole("article").first()).toMatchTextContent("Teshin Arms Blueprint");
+  });
+
+  it("places one filter on the toolbar from the popover's edit mode", async () => {
+    await renderTab();
+    await userEvent.click(page.getByRole("button", { name: /^Filters/ }));
+    const dialog = page.getByRole("dialog", { name: "Filters" });
+    await userEvent.click(dialog.getByRole("button", { name: "Edit toolbar filters" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Can afford", pressed: false }));
+    await expect.element(dialog.getByRole("button", { name: "Can afford", pressed: true })).toBeVisible();
+    await expect.element(page.getByRole("group", { name: "Can afford" }).getByRole("button", { name: "Can afford" })).toBeVisible();
+    expect(localStorage.getItem("ff-toolbar-filters-vendors")).toBe('["affordable"]');
+    await userEvent.click(dialog.getByRole("button", { name: "Finish editing toolbar filters" }));
+    await expect.element(dialog.getByRole("button", { name: "Can afford" })).not.toBeInTheDocument();
   });
 
   it("shows a rotating trader's next visit and that its offers are remembered", async () => {

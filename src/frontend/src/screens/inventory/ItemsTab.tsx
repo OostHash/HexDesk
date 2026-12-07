@@ -1,4 +1,4 @@
-import { ChevronDown, Layers, PackageOpen } from "lucide-react";
+import { PackageOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
 import { useCrafting, useItemListStatus, useRecentChanges } from "../../api/inventory";
@@ -14,26 +14,22 @@ import {
   effectiveSort,
   inventoryPresetCodec,
   needsPrices,
-  toggleRank,
   visibleItems,
   type ItemSummary,
   type InventoryFilters,
   type InventoryRow,
-  type ModRankFilter,
   type SortMode,
 } from "../../domain/inventory";
 import { ItemImage } from "../../patterns/ItemImage";
 import { PresetBar } from "../../patterns/PresetBar";
 import { Table, type TableColumn } from "../../primitives/data";
-import { Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
-import { SearchInput, Select } from "../../primitives/forms";
-import { Button } from "../../primitives/actions";
+import { Card, EmptyState, Skeleton } from "../../primitives/display";
+import { Select } from "../../primitives/forms";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
 import { InventorySidebar } from "../../patterns/InventorySidebar";
 import { TableScaleProvider, useTableScale } from "../../patterns/TableScale";
 import { ItemImagesContext } from "../../patterns/ItemImage";
 import { useShowImages, ViewControls, type View } from "../../patterns/ViewControls";
-import { Popover } from "../../primitives/overlay";
 import { cn } from "../../primitives/cn";
 import { Pagination } from "../../primitives/navigation";
 import { ChangeBadge, FavoriteButton, ItemCard, MasteryBadge, PriceBadges, type ItemCardProps } from "./ItemCard";
@@ -41,7 +37,8 @@ import { useInventoryFilters } from "../../state/inventoryFilters";
 import { useMinuteNow } from "../../state/useNow";
 import { pageAfterResize, usePage, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 import { ItemFiltersPopover } from "./ItemFiltersPopover";
-import { ConceptBadge } from "../../patterns/FilterControls";
+import { OwnedRankFilter } from "./OwnedRankFilter";
+import { FilterSearch, ConceptBadge } from "../../patterns/FilterControls";
 
 const VIEW_KEY = "ff-view-inventory";
 const readView = (): View => {
@@ -61,14 +58,6 @@ const SORT_LABEL: Readonly<Record<SortMode, string>> = {
   "ducat-ratio-desc": "Ducats per platinum, high to low",
   "ducat-ratio-asc": "Ducats per platinum, low to high",
 };
-
-/** Button text of the rank filter: "Any", "Unranked", "5, 10" or "4 ranks". */
-const rankSummary = (ranks: readonly ModRankFilter[]) =>
-  ranks.length === 0
-    ? "Any"
-    : ranks.length > 2
-      ? `${String(ranks.length)} ranks`
-      : ranks.map((r) => (r === "unranked" ? "Unranked" : String(r))).join(", ");
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -297,7 +286,8 @@ export function ItemsTab() {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <SearchInput
+              <FilterSearch
+                clear={presets.clear}
                 label="Search items"
                 placeholder="Name, category, syndicate, relic…"
                 value={filters.search}
@@ -307,75 +297,46 @@ export function ItemsTab() {
                 size="sm"
                 className="w-72"
               />
-              <ItemFiltersPopover filters={filters} syndicates={syndicates} onChange={set} />
-              {ranks.length > 0 && (
-                <Popover
-                  label="Mod rank"
-                  placement="bottom"
-                  className="w-72"
-                  trigger={(props) => (
-                    <button
-                      type="button"
-                      className={cn(
-                        "inline-flex h-control-sm items-center gap-1 rounded-md border px-2.5 text-xs hover:bg-hover hover:text-text",
-                        filters.filterRank.length === 0 ? "border-border text-muted" : "border-accent text-text",
-                      )}
-                      {...props}
-                    >
-                      <Layers aria-hidden="true" className="size-3" />
-                      Rank: {rankSummary(filters.filterRank)}
-                      <ChevronDown aria-hidden="true" className="size-3" />
-                    </button>
-                  )}
-                >
-                  <div className="flex flex-col gap-2">
-                    <div role="group" aria-label="Mod rank" className="flex flex-wrap gap-1">
-                      {(["unranked", ...ranks] as const).map((r) => (
-                        <Chip
-                          key={r}
-                          active={filters.filterRank.includes(r)}
-                          onActiveChange={() => {
-                            set({ filterRank: toggleRank(filters.filterRank, r) });
-                          }}
-                        >
-                          {r === "unranked" ? "Unranked" : `Rank ${String(r)}`}
-                        </Chip>
-                      ))}
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={filters.filterRank.length === 0}
-                      onClick={() => {
-                        set({ filterRank: [] });
-                      }}
-                      className="self-start"
-                    >
-                      Any rank
-                    </Button>
-                  </div>
-                </Popover>
-              )}
+              <ItemFiltersPopover
+                screen="inventory"
+                filters={filters}
+                syndicates={syndicates}
+                onChange={set}
+                afterFilters={
+                  <OwnedRankFilter
+                    ranks={ranks}
+                    selected={filters.filterRank}
+                    onChange={(filterRank) => {
+                      set({ filterRank });
+                    }}
+                  />
+                }
+              />
             </div>
+            <PresetBar
+              model={presets}
+              label="Inventory"
+              sort={
+                <label className="flex min-w-0 items-center gap-2 text-xs text-muted">
+                  Sort
+                  <Select
+                    size="sm"
+                    value={filters.sortMode}
+                    onChange={(e) => {
+                      set({ sortMode: e.target.value as SortMode });
+                    }}
+                    className="w-56 min-w-0"
+                  >
+                    {(Object.keys(SORT_LABEL) as SortMode[]).map((m) => (
+                      <option key={m} value={m}>
+                        {SORT_LABEL[m]}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              }
+            />
             <div className="flex flex-wrap items-center gap-3">
-              <PresetBar model={presets} label="Inventory" />
-              <label className="flex items-center gap-2 text-xs text-muted">
-                Sort
-                <Select
-                  size="sm"
-                  value={filters.sortMode}
-                  onChange={(e) => {
-                    set({ sortMode: e.target.value as SortMode });
-                  }}
-                  className="w-56"
-                >
-                  {(Object.keys(SORT_LABEL) as SortMode[]).map((m) => (
-                    <option key={m} value={m}>
-                      {SORT_LABEL[m]}
-                    </option>
-                  ))}
-                </Select>
-              </label>
               <ViewControls
                 screen="inventory"
                 view={view}

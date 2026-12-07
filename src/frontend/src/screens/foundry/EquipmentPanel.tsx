@@ -30,12 +30,13 @@ import { TableScaleProvider, useTableScale } from "../../patterns/TableScale";
 import { ItemImage, ItemImagesContext } from "../../patterns/ItemImage";
 import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 import { PresetBar } from "../../patterns/PresetBar";
+import { FilterSearch } from "../../patterns/FilterControls";
 import { useShowImages, useShowRecipes, ViewControls, type View } from "../../patterns/ViewControls";
 import { Button } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
 import { Table, type TableColumn } from "../../primitives/data";
 import { Alert, Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
-import { SearchInput, Select } from "../../primitives/forms";
+import { Select } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
 import { CraftCard, FoundryWikiMenu, RecipeButton, StatusBadges, TrackButton, type CraftInfo } from "./CraftCard";
 import { FoundryFiltersPopover } from "./FoundryFiltersPopover";
@@ -208,7 +209,8 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <SearchInput
+            <FilterSearch
+              clear={presets.clear}
               label="Search recipes"
               placeholder="Name, category, syndicate, relic…"
               value={filters.search}
@@ -235,30 +237,35 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
                 );
               })}
             </div>
-            <FoundryFiltersPopover filters={filters} syndicates={syndicates} onChange={set} />
+            <FoundryFiltersPopover screen="foundry" filters={filters} syndicates={syndicates} onChange={set} />
           </div>
+          <PresetBar
+            model={presets}
+            label="Foundry"
+            sort={
+              <label className="flex min-w-0 items-center gap-2 text-xs text-muted">
+                Sort
+                <Select
+                  size="sm"
+                  value={sort}
+                  onChange={(e) => {
+                    const next = foundrySortFrom(e.target.value);
+                    setSort(next);
+                    setPage(0);
+                    localStorage.setItem(SORT_KEY, next);
+                  }}
+                  className="w-40 min-w-0"
+                >
+                  {FOUNDRY_SORTS.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            }
+          />
           <div className="flex flex-wrap items-center gap-3">
-            <PresetBar model={presets} label="Foundry" />
-            <label className="flex items-center gap-2 text-xs text-muted">
-              Sort
-              <Select
-                size="sm"
-                value={sort}
-                onChange={(e) => {
-                  const next = foundrySortFrom(e.target.value);
-                  setSort(next);
-                  setPage(0);
-                  localStorage.setItem(SORT_KEY, next);
-                }}
-                className="w-40"
-              >
-                {FOUNDRY_SORTS.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-              </Select>
-            </label>
             <ViewControls
               screen="foundry"
               view={view}

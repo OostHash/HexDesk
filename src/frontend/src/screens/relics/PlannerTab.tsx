@@ -16,12 +16,12 @@ import {
 } from "../../domain/relics";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
-import { ConceptBadge, ConceptChip } from "../../patterns/FilterControls";
+import { FilterSearch, ConceptBadge, ConceptChip } from "../../patterns/FilterControls";
 import { TableScaleProvider, TableScaleStepper, useTableScale } from "../../patterns/TableScale";
 import { Button } from "../../primitives/actions";
 import { Table, type SortingState, type TableColumn } from "../../primitives/data";
 import { Badge, Chip, EmptyState, Skeleton, domainTone } from "../../primitives/display";
-import { RadioGroup, SearchInput } from "../../primitives/forms";
+import { RadioGroup } from "../../primitives/forms";
 import { Modal } from "../../primitives/overlay";
 import { RARITY_TONE } from "./RelicCard";
 
@@ -186,148 +186,153 @@ export function PlannerTab({ values }: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
-        <SearchInput
-          label="Search planner relics and rewards"
-          placeholder="Relic or reward names…"
-          value={options.search}
-          onValueChange={(search) => {
-            set({ search });
-          }}
-          size="sm"
-          className="w-72"
-        />
-        <RadioGroup
-          legend="Metric"
-          hideLegend
-          appearance="segmented"
-          value={options.metric}
-          onValueChange={(metric) => {
-            set({ metric });
-          }}
-          options={[
-            { value: "plat", label: "Platinum" },
-            { value: "ducat", label: "Ducats" },
-          ]}
-        />
-        <RadioGroup
-          legend="Squad"
-          hideLegend
-          appearance="segmented"
-          value={String(options.squad) as "1" | "2" | "3" | "4"}
-          onValueChange={(squad) => {
-            set({ squad: Number(squad) as PlannerOptions["squad"] });
-          }}
-          options={[
-            { value: "1", label: "Solo" },
-            { value: "2", label: "2 players" },
-            { value: "3", label: "3 players" },
-            { value: "4", label: "4 players" },
-          ]}
-        />
-        <div role="group" aria-label="Vault" className="flex items-center gap-1">
-          <ConceptChip
-            concept="vaulted"
-            active={options.vault.includes("vaulted")}
-            onActiveChange={() => {
-              set({
-                vault: options.vault.includes("vaulted") ? options.vault.filter((value) => value !== "vaulted") : [...options.vault, "vaulted"],
-              });
+      <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <FilterSearch
+            clear={presets.clear}
+            label="Search planner relics and rewards"
+            placeholder="Relic or reward names…"
+            value={options.search}
+            onValueChange={(search) => {
+              set({ search });
             }}
+            size="sm"
+            className="w-72"
           />
-          <ConceptChip
-            concept="vaulted"
-            polarity="negative"
-            active={options.vault.includes("unvaulted")}
-            onActiveChange={() => {
-              set({
-                vault: options.vault.includes("unvaulted") ? options.vault.filter((value) => value !== "unvaulted") : [...options.vault, "unvaulted"],
-              });
+          <RadioGroup
+            legend="Metric"
+            hideLegend
+            appearance="segmented"
+            value={options.metric}
+            onValueChange={(metric) => {
+              set({ metric });
             }}
+            options={[
+              { value: "plat", label: "Platinum" },
+              { value: "ducat", label: "Ducats" },
+            ]}
           />
-        </div>
-        <div role="group" aria-label="Era" className="flex items-center gap-1">
-          <span aria-hidden="true" className="me-1 text-xs text-muted">
-            Era
-          </span>
-          <div className="flex flex-wrap gap-1">
-            {PLANNER_ERAS.map((era) => (
-              <Chip
-                key={era}
-                active={options.eras.includes(era.toLowerCase())}
-                onActiveChange={() => {
-                  const e = era.toLowerCase();
-                  set({ eras: options.eras.includes(e) ? options.eras.filter((x) => x !== e) : [...options.eras, e] });
-                }}
-              >
-                {era}
-              </Chip>
-            ))}
+          <RadioGroup
+            legend="Squad"
+            hideLegend
+            appearance="segmented"
+            value={String(options.squad) as "1" | "2" | "3" | "4"}
+            onValueChange={(squad) => {
+              set({ squad: Number(squad) as PlannerOptions["squad"] });
+            }}
+            options={[
+              { value: "1", label: "Solo" },
+              { value: "2", label: "2 players" },
+              { value: "3", label: "3 players" },
+              { value: "4", label: "4 players" },
+            ]}
+          />
+          <div role="group" aria-label="Vault" className="flex items-center gap-1">
+            <ConceptChip
+              concept="vaulted"
+              active={options.vault.includes("vaulted")}
+              onActiveChange={() => {
+                set({
+                  vault: options.vault.includes("vaulted") ? options.vault.filter((value) => value !== "vaulted") : [...options.vault, "vaulted"],
+                });
+              }}
+            />
+            <ConceptChip
+              concept="vaulted"
+              polarity="negative"
+              active={options.vault.includes("unvaulted")}
+              onActiveChange={() => {
+                set({
+                  vault: options.vault.includes("unvaulted")
+                    ? options.vault.filter((value) => value !== "unvaulted")
+                    : [...options.vault, "unvaulted"],
+                });
+              }}
+            />
           </div>
-        </div>
-        <div role="group" aria-label="Ownership" className="flex items-center gap-1">
-          <ConceptChip
-            concept="owned"
-            active={options.ownership.includes("owned")}
-            onActiveChange={() => {
-              set({
-                ownership: options.ownership.includes("owned")
-                  ? options.ownership.filter((value) => value !== "owned")
-                  : [...options.ownership, "owned"],
-              });
-            }}
-          />
-          <ConceptChip
-            concept="owned"
-            polarity="negative"
-            active={options.ownership.includes("notowned")}
-            onActiveChange={() => {
-              set({
-                ownership: options.ownership.includes("notowned")
-                  ? options.ownership.filter((value) => value !== "notowned")
-                  : [...options.ownership, "notowned"],
-              });
-            }}
-          />
-        </div>
-        <div role="group" aria-label="Completion" className="flex items-center gap-1">
-          <ConceptChip
-            concept="complete"
-            active={options.completion.includes("complete")}
-            onActiveChange={() => {
-              set({
-                completion: options.completion.includes("complete")
-                  ? options.completion.filter((value) => value !== "complete")
-                  : [...options.completion, "complete"],
-              });
-            }}
-          />
-          <ConceptChip
-            concept="complete"
-            polarity="negative"
-            active={options.completion.includes("incomplete")}
-            onActiveChange={() => {
-              set({
-                completion: options.completion.includes("incomplete")
-                  ? options.completion.filter((value) => value !== "incomplete")
-                  : [...options.completion, "incomplete"],
-              });
-            }}
-          />
-          <Chip
-            active={options.ignoreFormaKuva}
-            onActiveChange={(ignoreFormaKuva) => {
-              set({ ignoreFormaKuva });
-            }}
-          >
-            Count Forma/Kuva as complete
-          </Chip>
+          <div role="group" aria-label="Era" className="flex items-center gap-1">
+            <span aria-hidden="true" className="me-1 text-xs text-muted">
+              Era
+            </span>
+            <div className="flex flex-wrap gap-1">
+              {PLANNER_ERAS.map((era) => (
+                <Chip
+                  key={era}
+                  active={options.eras.includes(era.toLowerCase())}
+                  onActiveChange={() => {
+                    const e = era.toLowerCase();
+                    set({ eras: options.eras.includes(e) ? options.eras.filter((x) => x !== e) : [...options.eras, e] });
+                  }}
+                >
+                  {era}
+                </Chip>
+              ))}
+            </div>
+          </div>
+          <div role="group" aria-label="Ownership" className="flex items-center gap-1">
+            <ConceptChip
+              concept="owned"
+              active={options.ownership.includes("owned")}
+              onActiveChange={() => {
+                set({
+                  ownership: options.ownership.includes("owned")
+                    ? options.ownership.filter((value) => value !== "owned")
+                    : [...options.ownership, "owned"],
+                });
+              }}
+            />
+            <ConceptChip
+              concept="owned"
+              polarity="negative"
+              active={options.ownership.includes("notowned")}
+              onActiveChange={() => {
+                set({
+                  ownership: options.ownership.includes("notowned")
+                    ? options.ownership.filter((value) => value !== "notowned")
+                    : [...options.ownership, "notowned"],
+                });
+              }}
+            />
+          </div>
+          <div role="group" aria-label="Completion" className="flex items-center gap-1">
+            <ConceptChip
+              concept="complete"
+              active={options.completion.includes("complete")}
+              onActiveChange={() => {
+                set({
+                  completion: options.completion.includes("complete")
+                    ? options.completion.filter((value) => value !== "complete")
+                    : [...options.completion, "complete"],
+                });
+              }}
+            />
+            <ConceptChip
+              concept="complete"
+              polarity="negative"
+              active={options.completion.includes("incomplete")}
+              onActiveChange={() => {
+                set({
+                  completion: options.completion.includes("incomplete")
+                    ? options.completion.filter((value) => value !== "incomplete")
+                    : [...options.completion, "incomplete"],
+                });
+              }}
+            />
+            <Chip
+              active={options.ignoreFormaKuva}
+              onActiveChange={(ignoreFormaKuva) => {
+                set({ ignoreFormaKuva });
+              }}
+            >
+              Count Forma/Kuva as complete
+            </Chip>
+          </div>
+          <TableScaleStepper value={tableScale} onChange={setTableScale} />
+          <p aria-live="polite" className="ms-auto text-xs text-muted tabular-nums">
+            {rows.length} relics
+          </p>
         </div>
         <PresetBar model={presets} label="Planner" />
-        <TableScaleStepper value={tableScale} onChange={setTableScale} />
-        <p aria-live="polite" className="ms-auto text-xs text-muted tabular-nums">
-          {rows.length} relics
-        </p>
       </div>
 
       <TableScaleProvider scale={tableScale}>

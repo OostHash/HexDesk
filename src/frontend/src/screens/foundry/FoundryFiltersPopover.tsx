@@ -1,16 +1,20 @@
 import type { FoundryFilters } from "../../domain/foundry";
-import { BooleanConceptPair, FilterGroup, FiltersPopover } from "../../patterns/FilterControls";
-import { Button } from "../../primitives/actions";
+import type { FilterConceptId } from "../../lib/filterVocabulary";
+import { BooleanConceptPair } from "../../patterns/FilterControls";
+import type { PageSizeScreen } from "../../patterns/PageSize";
+import { ToolbarFilters, type ToolbarFilterGroup } from "../../patterns/ToolbarFilters";
 import { Chip } from "../../primitives/display";
 
 const toggle = (values: readonly string[], value: string) =>
   values.includes(value) ? values.filter((entry) => entry !== value) : [...values, value];
 
 export function FoundryFiltersPopover({
+  screen,
   filters,
   syndicates,
   onChange,
 }: {
+  screen: PageSizeScreen;
   filters: FoundryFilters;
   syndicates: readonly string[];
   onChange: (patch: Partial<FoundryFilters>) => void;
@@ -33,11 +37,7 @@ export function FoundryFiltersPopover({
     Number(filters.filterLvlCap) +
     Number(filters.ignoreFormaKuva) +
     filters.filterSyndicates.length;
-  const pair = (
-    concept: "owned" | "complete" | "vaulted" | "prime" | "mastered" | "tradeable" | "building",
-    positive: keyof FoundryFilters,
-    negative: keyof FoundryFilters,
-  ) => (
+  const pair = (concept: FilterConceptId, positive: keyof FoundryFilters, negative: keyof FoundryFilters) => (
     <BooleanConceptPair
       concept={concept}
       positive={filters[positive] as boolean}
@@ -47,82 +47,78 @@ export function FoundryFiltersPopover({
       }}
     />
   );
-  return (
-    <FiltersPopover active={active} className="w-96">
-      <FilterGroup label="Ownership">
-        {pair("owned", "filterOwned", "filterUnowned")}
-        {pair("complete", "filterComplete", "filterIncomplete")}
-      </FilterGroup>
-      <FilterGroup label="Progress">
-        {pair("mastered", "filterMastered", "filterUnmastered")}
-        {pair("building", "filterBuilding", "filterNotBuilding")}
-        <Chip
-          active={filters.filterLvlCap}
-          onActiveChange={(filterLvlCap) => {
-            onChange({ filterLvlCap });
-          }}
-        >
-          Level cap above 30
-        </Chip>
-        <Chip
-          active={filters.ignoreFormaKuva}
-          onActiveChange={(ignoreFormaKuva) => {
-            onChange({ ignoreFormaKuva });
-          }}
-        >
-          Count Forma/Kuva as owned
-        </Chip>
-      </FilterGroup>
-      <FilterGroup label="Type">
-        {pair("prime", "filterPrime", "filterNonPrime")}
-        {pair("vaulted", "filterVaulted", "filterUnvaulted")}
-        {pair("tradeable", "filterTradeable", "filterUntradeable")}
-      </FilterGroup>
-      {syndicates.length > 0 && (
-        <FilterGroup label="Syndicate">
-          {syndicates.map((syndicate) => (
+  const groups: ToolbarFilterGroup[] = [
+    {
+      label: "Ownership",
+      filters: [
+        { id: "owned", label: "Owned", content: pair("owned", "filterOwned", "filterUnowned") },
+        { id: "complete", label: "Complete", content: pair("complete", "filterComplete", "filterIncomplete") },
+      ],
+    },
+    {
+      label: "Progress",
+      filters: [
+        { id: "mastered", label: "Mastered", content: pair("mastered", "filterMastered", "filterUnmastered") },
+        { id: "building", label: "Building", content: pair("building", "filterBuilding", "filterNotBuilding") },
+        {
+          id: "level-cap",
+          label: "Level cap above 30",
+          content: (
             <Chip
-              key={syndicate}
-              active={filters.filterSyndicates.includes(syndicate)}
-              onActiveChange={() => {
-                onChange({ filterSyndicates: toggle(filters.filterSyndicates, syndicate) });
+              active={filters.filterLvlCap}
+              onActiveChange={(filterLvlCap) => {
+                onChange({ filterLvlCap });
               }}
             >
-              {syndicate}
+              Level cap above 30
             </Chip>
-          ))}
-        </FilterGroup>
-      )}
-      {active > 0 && (
-        <Button
-          size="sm"
-          variant="ghost"
-          className="self-start"
-          onClick={() => {
-            onChange({
-              filterPrime: false,
-              filterNonPrime: false,
-              filterVaulted: false,
-              filterUnvaulted: false,
-              filterMastered: false,
-              filterUnmastered: false,
-              filterOwned: false,
-              filterUnowned: false,
-              filterComplete: false,
-              filterIncomplete: false,
-              filterBuilding: false,
-              filterNotBuilding: false,
-              filterTradeable: false,
-              filterUntradeable: false,
-              filterLvlCap: false,
-              ignoreFormaKuva: false,
-              filterSyndicates: [],
-            });
-          }}
-        >
-          Clear filters
-        </Button>
-      )}
-    </FiltersPopover>
-  );
+          ),
+        },
+        {
+          id: "forma-kuva-owned",
+          label: "Count Forma/Kuva as owned",
+          content: (
+            <Chip
+              active={filters.ignoreFormaKuva}
+              onActiveChange={(ignoreFormaKuva) => {
+                onChange({ ignoreFormaKuva });
+              }}
+            >
+              Count Forma/Kuva as owned
+            </Chip>
+          ),
+        },
+      ],
+    },
+    {
+      label: "Type",
+      filters: [
+        { id: "prime", label: "Prime", content: pair("prime", "filterPrime", "filterNonPrime") },
+        { id: "vaulted", label: "Vaulted", content: pair("vaulted", "filterVaulted", "filterUnvaulted") },
+        { id: "tradeable", label: "Tradeable", content: pair("tradeable", "filterTradeable", "filterUntradeable") },
+      ],
+    },
+    ...(syndicates.length > 0
+      ? [
+          {
+            label: "Syndicate",
+            filters: syndicates.map((syndicate) => ({
+              id: `syndicate:${syndicate}`,
+              label: syndicate,
+              content: (
+                <Chip
+                  active={filters.filterSyndicates.includes(syndicate)}
+                  onActiveChange={() => {
+                    onChange({ filterSyndicates: toggle(filters.filterSyndicates, syndicate) });
+                  }}
+                >
+                  {syndicate}
+                </Chip>
+              ),
+            })),
+          },
+        ]
+      : []),
+  ];
+  return <ToolbarFilters screen={screen} active={active} groups={groups} className="w-96" />;
 }

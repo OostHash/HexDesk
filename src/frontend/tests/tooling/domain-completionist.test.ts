@@ -3,6 +3,7 @@ import {
   groupByTier,
   itemStatus,
   rankLabel,
+  sortStoreOffers,
   standingRows,
   standingSummary,
   SYNDICATE_META,
@@ -74,6 +75,31 @@ describe("groupByTier", () => {
     const names = (canBuyOnly: boolean) => groupByTier(buyable, { ...storeFilters(), canBuyOnly }).flatMap((g) => g.items.map((i) => i.name));
     expect(names(true)).toEqual(["Alpha"]);
     expect(names(false)).toEqual(["Alpha", "Beta", "Gamma"]);
+  });
+});
+
+describe("sortStoreOffers", () => {
+  const offers = () => {
+    const store = {
+      name: "Steel Meridian",
+      items: [
+        item({ unique_name: "/a", name: "Alpha", tier: "Valiant", rank_order: 2, standing: 5000 }),
+        item({ unique_name: "/z", name: "Zeta", tier: "Brave", rank_order: 1, owned: 3, standing: 100 }),
+        item({ unique_name: "/b", name: "Beta", tier: "Brave", rank_order: 1, owned: 1 }),
+      ],
+    };
+    return groupByTier(store, storeFilters()).flatMap((tier) => tier.items.map((entry) => ({ item: entry, tier })));
+  };
+  const names = (sort: Parameters<typeof sortStoreOffers>[1]) => sortStoreOffers(offers(), sort).map((entry) => entry.item.name);
+
+  it("keeps the store order by default", () => {
+    expect(names("default")).toEqual(["Beta", "Zeta", "Alpha"]);
+  });
+
+  it("orders by name, owned count and standing price", () => {
+    expect(names("name")).toEqual(["Alpha", "Beta", "Zeta"]);
+    expect(names("owned")).toEqual(["Zeta", "Beta", "Alpha"]);
+    expect(names("standing")).toEqual(["Zeta", "Alpha", "Beta"]);
   });
 });
 

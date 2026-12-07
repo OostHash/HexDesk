@@ -1,4 +1,4 @@
-import { ChevronDown, CircleCheckBig, Database, RefreshCw, RotateCw, SlidersHorizontal, Wallet } from "lucide-react";
+import { CircleCheckBig, Database, RefreshCw, RotateCw, Wallet } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl, useVendorStores } from "../../api/catalog";
 import { useCrafting } from "../../api/inventory";
@@ -16,28 +16,32 @@ import {
   filterVendorItems,
   orderVendors,
   priceRows,
+  sortVendorOffers,
   vendorGroupSelection,
   vendorPresetCodec,
   vendorSelectionGroup,
+  VENDOR_SORTS,
   visitSummary,
   type VendorFilters,
   type VendorItem,
+  type VendorSort,
   type VendorStore,
   type VendorVisit,
 } from "../../domain/vendors";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
-import { InventorySidebar } from "../../patterns/InventorySidebar";
+import { CategoryNavigator } from "../../patterns/CategoryNavigator";
+import { InventorySidebar, InventorySidebarStack } from "../../patterns/InventorySidebar";
 import { ItemImagesContext } from "../../patterns/ItemImage";
 import { pageAfterResize, usePage, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
-import { PillGroup } from "../../patterns/PillGroup";
 import { PresetBar } from "../../patterns/PresetBar";
+import { FilterSearch } from "../../patterns/FilterControls";
+import { ToolbarFilters, type ToolbarFilterGroup } from "../../patterns/ToolbarFilters";
 import { useShowImages, ViewControls } from "../../patterns/ViewControls";
 import { Button } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
 import { Alert, Badge, Chip, EmptyState, ProgressBar, Skeleton } from "../../primitives/display";
-import { SearchInput } from "../../primitives/forms";
+import { Select } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
-import { Popover } from "../../primitives/overlay";
 import { openItemInfo } from "../../state/itemInfo";
 import { openItemWindow } from "../../state/itemWindow";
 import { useMinuteNow } from "../../state/useNow";
@@ -47,58 +51,67 @@ import { RankBadge } from "./StoreBadges";
 
 const NO_STORES: readonly VendorStore[] = [];
 
+const SORT_LABEL: Readonly<Record<VendorSort, string>> = {
+  default: "Vendor order",
+  name: "Name (A–Z)",
+  owned: "Owned (most first)",
+};
+
 /** The item a vendor card is about: what a blueprint builds, else the item itself. */
 const subjectOf = (item: VendorItem) => item.result_unique ?? item.unique_name;
 
 /** The Filters dropdown: Missing only and Can afford. */
-function VendorFiltersPopover({ filters, onChange }: { filters: VendorFilters; onChange: (patch: Partial<VendorFilters>) => void }) {
+function VendorFiltersPopover({
+  screen,
+  filters,
+  onChange,
+}: {
+  screen: "vendors";
+  filters: VendorFilters;
+  onChange: (patch: Partial<VendorFilters>) => void;
+}) {
   const active = (filters.missingOnly ? 1 : 0) + (filters.affordableOnly ? 1 : 0);
-  return (
-    <Popover
-      label="Filters"
-      placement="bottom"
-      className="w-64"
-      trigger={(props) => (
-        <button
-          type="button"
-          className={cn(
-            "inline-flex h-control-sm items-center gap-1 rounded-md border px-2.5 text-xs hover:bg-hover hover:text-text",
-            active === 0 ? "border-border text-muted" : "border-accent text-text",
-          )}
-          {...props}
-        >
-          <SlidersHorizontal aria-hidden="true" className="size-3" />
-          Filters{active > 0 ? ` (${String(active)})` : ""}
-          <ChevronDown aria-hidden="true" className="size-3" />
-        </button>
-      )}
-    >
-      <div className="flex flex-col gap-1">
-        <span className="text-xs font-semibold text-muted">Progress</span>
-        <div role="group" aria-label="Progress" className="flex flex-wrap gap-1">
-          <Chip
-            active={filters.missingOnly}
-            onActiveChange={(missingOnly) => {
-              onChange({ missingOnly });
-            }}
-          >
-            Missing only
-          </Chip>
-        </div>
-        <span className="mt-2 text-xs font-semibold text-muted">Currency</span>
-        <div role="group" aria-label="Currency" className="flex flex-wrap gap-1">
-          <Chip
-            active={filters.affordableOnly}
-            onActiveChange={(affordableOnly) => {
-              onChange({ affordableOnly });
-            }}
-          >
-            Can afford
-          </Chip>
-        </div>
-      </div>
-    </Popover>
-  );
+  const groups: ToolbarFilterGroup[] = [
+    {
+      label: "Progress",
+      filters: [
+        {
+          id: "missing",
+          label: "Missing only",
+          content: (
+            <Chip
+              active={filters.missingOnly}
+              onActiveChange={(missingOnly) => {
+                onChange({ missingOnly });
+              }}
+            >
+              Missing only
+            </Chip>
+          ),
+        },
+      ],
+    },
+    {
+      label: "Currency",
+      filters: [
+        {
+          id: "affordable",
+          label: "Can afford",
+          content: (
+            <Chip
+              active={filters.affordableOnly}
+              onActiveChange={(affordableOnly) => {
+                onChange({ affordableOnly });
+              }}
+            >
+              Can afford
+            </Chip>
+          ),
+        },
+      ],
+    },
+  ];
+  return <ToolbarFilters screen={screen} active={active} groups={groups} className="w-64" />;
 }
 
 /** All offers, selectable group totals and vendors nested under expandable groups. */
@@ -253,7 +266,7 @@ export function VendorsTab() {
   const [pageSize, setPageSize] = usePageSize("vendors");
   const [showImages, setShowImages] = useShowImages("vendors");
   const [filters, setFilters] = useState<VendorFilters>(DEFAULT_VENDOR_FILTERS);
-  const { vendor: selected, category, search, missingOnly, affordableOnly } = filters;
+  const { vendor: selected, category, search, sort, missingOnly, affordableOnly } = filters;
   const set = (patch: Partial<VendorFilters>) => {
     setFilters({ ...filters, ...patch });
   };
@@ -276,18 +289,12 @@ export function VendorsTab() {
   // Clearing a preset keeps the current vendor/group scope.
   const presets = useFilterPresets(vendorPresetCodec, filters, setFilters, { ...DEFAULT_VENDOR_FILTERS, vendor: selected });
   const categories = useMemo(() => categoryProgress(scopeStores.flatMap((store) => store.items)), [scopeStores]);
-  const entries = useMemo(
-    () =>
-      scopeStores
-        .flatMap((store) => filterVendorItems(store, { category, search, missingOnly, affordableOnly }).map((item) => ({ store, item })))
-        .sort(
-          (a, b) =>
-            (a.item.rank_number ?? -1) - (b.item.rank_number ?? -1) ||
-            a.item.name.localeCompare(b.item.name) ||
-            ordered.indexOf(a.store) - ordered.indexOf(b.store),
-        ),
-    [scopeStores, category, search, missingOnly, affordableOnly, ordered],
-  );
+  const entries = useMemo(() => {
+    const offers = scopeStores.flatMap((store) =>
+      filterVendorItems(store, { category, search, missingOnly, affordableOnly }).map((item) => ({ store, item })),
+    );
+    return sortVendorOffers(offers, sort, (item) => summaryById.get(subjectOf(item))?.owned ?? (item.result_unique ? item.result_owned : item.owned));
+  }, [scopeStores, category, search, missingOnly, affordableOnly, sort, summaryById]);
   const pager = usePage(entries.length, pageSize, filters);
   const scroller = useScrollTopOn(pager.page);
   const pageEntries = entries.slice(pager.start, pager.end);
@@ -367,23 +374,27 @@ export function VendorsTab() {
   return (
     <ItemImagesContext value={showImages}>
       <div className="flex min-h-0 flex-1">
-        <VendorNav
-          stores={ordered}
-          selection={visibleSelection}
-          onSelect={(id) => {
-            setFilters({ ...DEFAULT_VENDOR_FILTERS, vendor: id, missingOnly, affordableOnly });
-          }}
-        />
+        <InventorySidebarStack>
+          <VendorNav
+            stores={ordered}
+            selection={visibleSelection}
+            onSelect={(id) => {
+              setFilters({ ...DEFAULT_VENDOR_FILTERS, vendor: id, sort, missingOnly, affordableOnly });
+            }}
+          />
+          <CategoryNavigator
+            options={categories}
+            value={category}
+            onChange={(next) => {
+              set({ category: next });
+            }}
+          />
+        </InventorySidebarStack>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-text">{scopeHeading}</h2>
-              <span className="text-xs text-muted tabular-nums">
-                {!active && !activeGroup ? "Across all vendors" : `${String(scopeStores.length)} vendor${scopeStores.length === 1 ? "" : "s"}`}
-              </span>
-            </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <SearchInput
+              <FilterSearch
+                clear={presets.clear}
                 label={`Search ${scopeLabel === "All" ? "all vendor offers" : scopeLabel}`}
                 placeholder="Search vendor offers…"
                 value={search}
@@ -393,8 +404,7 @@ export function VendorsTab() {
                 size="sm"
                 className="w-64"
               />
-              <VendorFiltersPopover filters={filters} onChange={set} />
-              <PresetBar model={presets} label="Vendors" />
+              <VendorFiltersPopover screen="vendors" filters={filters} onChange={set} />
               <ViewControls
                 screen="vendors"
                 scale={cardScale}
@@ -408,19 +418,31 @@ export function VendorsTab() {
                 onImagesChange={setShowImages}
               />
             </div>
+            <PresetBar
+              model={presets}
+              label="Vendors"
+              sort={
+                <label className="flex min-w-0 items-center gap-2 text-xs text-muted">
+                  Sort
+                  <Select
+                    size="sm"
+                    value={sort}
+                    onChange={(event) => {
+                      set({ sort: event.target.value as VendorSort });
+                    }}
+                    className="w-52 min-w-0"
+                  >
+                    {VENDOR_SORTS.map((option) => (
+                      <option key={option} value={option}>
+                        {SORT_LABEL[option]}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              }
+            />
             {active?.visit && <VisitLine visit={active.visit} />}
             {active?.syndicate && <StandingLine syndicate={active.syndicate} standing={active.standing} />}
-            {categories.length > 1 && (
-              <PillGroup
-                label="Category"
-                allLabel="All categories"
-                options={categories}
-                value={category}
-                onChange={(next) => {
-                  set({ category: next });
-                }}
-              />
-            )}
             <ProgressBar
               name={`${scopeHeading} progress`}
               value={scopeComplete}

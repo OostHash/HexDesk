@@ -119,10 +119,9 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await expect.element(setCard("Paris Prime")).toBeVisible();
     await userEvent.click(page.getByRole("group", { name: "Parts" }).getByRole("button", { name: "Trade for ducats" }));
     await expect.element(screen.getByRole("button", { name: "Filters (2)" })).toBeInTheDocument();
-    // The Filters menu has its own Clear filters, next to the one of the presets.
-    await userEvent.click(page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Clear filters" }));
-    await expect.element(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await expect.element(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
     await userEvent.fill(screen.getByRole("searchbox", { name: "Search sets" }), "ash, loki");
     await expect.element(screen.getByText(/ 2 shown$/)).toBeVisible();
   });
@@ -210,18 +209,38 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
     const nav = screen.getByRole("navigation", { name: "Mods & Arcanes" });
+    const allMods = nav.getByRole("button", { name: /^All mods/ });
+    const primary = nav.getByRole("button", { name: /^Primary/ });
     await userEvent.click(nav.getByRole("button", { name: /^All arcanes/ }));
     await expect.element(screen.getByText("2 shown", { exact: false })).toBeVisible();
-    await userEvent.click(nav.getByRole("button", { name: /^All mods/ }));
+    await userEvent.click(allMods);
     await expect.element(screen.getByText("Blind Rage")).toBeVisible();
     await expect.element(screen.getByText("Arcane Energize")).not.toBeInTheDocument();
-    await userEvent.click(nav.getByRole("button", { name: /^All mods/ }));
-    await userEvent.click(nav.getByRole("button", { name: /^Primary/ }));
+    await userEvent.click(allMods);
+    await expect.element(primary).not.toBeInTheDocument();
+    await userEvent.click(allMods);
+    await userEvent.click(primary);
     await expect.element(screen.getByText("Rank 10 (max)").first()).toBeVisible();
     await expect.element(screen.getByText("Rifle · Madurai")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: /^Serration: .* platinum, open the market$/ }));
     const dialog = page.getByRole("dialog", { name: /Serration/ });
     await expect.element(dialog.getByRole("spinbutton", { name: "Showing rank" })).toHaveValue(0);
+  });
+
+  it("uses the toolbar rank filter for owned mod copies", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
+    await expect.element(screen.getByText("Blind Rage")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Rank: Any" }));
+    const rank = page.getByRole("dialog", { name: "Mod rank" });
+    await userEvent.click(rank.getByRole("button", { name: "Rank 10" }));
+    await userEvent.click(rank.getByRole("button", { name: "Unranked" }));
+    await expect.element(screen.getByRole("button", { name: "Rank: Unranked, 10" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Filters", exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Serration", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Blind Rage")).not.toBeInTheDocument();
+    await userEvent.click(rank.getByRole("button", { name: "Any rank" }));
+    await expect.element(screen.getByText("Blind Rage")).toBeVisible();
   });
 
   it("shows your own rivens and the veiled ones, and opens a riven in Rivens", async () => {

@@ -15,6 +15,7 @@ import {
 } from "../../../api/trading";
 import { useFilterPresets } from "../../../api/presets";
 import { PresetBar } from "../../../patterns/PresetBar";
+import { FilterSearch } from "../../../patterns/FilterControls";
 import { TableScaleProvider, TableScaleStepper, useTableScale } from "../../../patterns/TableScale";
 import {
   auctionName,
@@ -29,7 +30,6 @@ import {
 import { Button, IconButton } from "../../../primitives/actions";
 import { Table, type TableColumn } from "../../../primitives/data";
 import { Badge, domainTone } from "../../../primitives/display";
-import { SearchInput } from "../../../primitives/forms";
 import { ConfirmDialog, toast } from "../../../primitives/overlay";
 import { fmt, type MarketTarget } from "../shared";
 import { AuctionEditModal } from "./AuctionEditModal";
@@ -309,19 +309,22 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
           }
         >
           <p className="text-xs text-muted">To post a new listing, open a set or part in the Prime Sets tab.</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <SearchInput
-              label="Search listings"
-              placeholder="Search listings…"
-              value={search}
-              onValueChange={(next) => {
-                setFilters({ search: next });
-              }}
-              size="sm"
-              className="w-64"
-            />
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <FilterSearch
+                clear={presets.clear}
+                label="Search listings"
+                placeholder="Search listings…"
+                value={search}
+                onValueChange={(next) => {
+                  setFilters({ search: next });
+                }}
+                size="sm"
+                className="w-64"
+              />
+              <TableScaleStepper value={tableScale} onChange={setTableScale} />
+            </div>
             <PresetBar model={presets} label="Listings" />
-            <TableScaleStepper value={tableScale} onChange={setTableScale} />
           </div>
           <Table
             label="Active listings"

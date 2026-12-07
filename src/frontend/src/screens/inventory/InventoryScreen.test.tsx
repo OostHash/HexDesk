@@ -30,6 +30,7 @@ describe("InventoryScreen", () => {
     resetInventoryFilters();
     localStorage.removeItem("ff-view-inventory");
     localStorage.removeItem("ff-page-size-inventory");
+    localStorage.removeItem("ff-toolbar-filters-inventory");
     sessionStorage.removeItem("ff-mock-settings");
   });
   afterEach(() => {
@@ -45,6 +46,18 @@ describe("InventoryScreen", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /^Secondary/ }));
     await expect.element(screen.getByRole("article").filter({ hasText: "Lato" }).getByText("Building")).toBeVisible();
+  });
+
+  it("keeps search, sorting and view controls on separate toolbar rows", async () => {
+    const screen = await renderScreen();
+    const bounds = (role: "button" | "combobox" | "navigation" | "searchbox", name: string) =>
+      screen.getByRole(role, { name, exact: true }).element().getBoundingClientRect();
+    await expect.element(screen.getByRole("navigation", { name: "Pagination" })).toBeVisible();
+    expect(bounds("button", "Clear filters").left).toBeGreaterThan(bounds("searchbox", "Search items").right);
+    expect(bounds("combobox", "Sort").top).toBeGreaterThan(bounds("searchbox", "Search items").bottom);
+    expect(bounds("button", "Presets").left).toBeGreaterThan(bounds("combobox", "Sort").right);
+    expect(bounds("button", "View settings").top).toBeGreaterThan(bounds("button", "Presets").bottom);
+    expect(bounds("navigation", "Pagination").top).toBeGreaterThan(bounds("button", "View settings").bottom);
   });
 
   it("pages long lists, remembers the page size and starts over on new filters", async () => {
@@ -119,8 +132,13 @@ describe("InventoryScreen", () => {
     await userEvent.click(page.getByRole("button", { name: "Save current filters" }));
     await userEvent.fill(page.getByRole("textbox", { name: "Preset name" }), "Primes");
     await userEvent.click(page.getByRole("button", { name: "Save", exact: true }));
-    await expect.element(page.getByRole("button", { name: "Primes" })).toBeVisible();
+    const presetDialog = page.getByRole("dialog", { name: "Inventory presets" });
+    await userEvent.click(presetDialog.getByRole("button", { name: "Pin Primes" }));
     await userEvent.keyboard("{Escape}");
+    const pinned = screen.getByRole("button", { name: "Primes" });
+    await expect.element(pinned).toBeVisible();
+    const presetsButton = screen.getByRole("button", { name: "Presets" }).element();
+    expect(presetsButton.compareDocumentPosition(pinned.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));

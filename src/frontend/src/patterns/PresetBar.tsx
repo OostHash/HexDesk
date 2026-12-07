@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Bookmark, Pencil, Pin, PinOff, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button, IconButton } from "../primitives/actions";
 import { Chip } from "../primitives/display";
 import { Input } from "../primitives/forms";
@@ -207,16 +207,58 @@ export function PresetList({ model }: { model: PresetListModel }) {
   );
 }
 
-/**
- * Pinned presets as chips, a "Presets" popover to save and manage them, and
- * Clear / Restore filters. Ordering uses move buttons instead of dragging,
- * so it works with the keyboard.
- */
-export function PresetBar({ model, label }: { model: PresetBarModel; label: string }) {
+/** A "Presets" popover followed by pinned preset chips. */
+export function PresetBar({ model, label, sort }: { model: PresetBarModel; label: string; sort?: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const pinned = model.presets.filter((p) => p.pinned);
   return (
-    <div role="group" aria-label={`${label} presets`} className="flex flex-wrap items-center gap-1">
+    <div role="group" aria-label={sort ? `${label} sort and presets` : `${label} presets`} className="flex flex-wrap items-center gap-1">
+      <div className="flex min-w-0 max-w-full items-center gap-3">
+        {sort}
+        <Popover
+          label={`${label} presets`}
+          placement="bottom"
+          className="w-96"
+          trigger={(props) => (
+            <button
+              type="button"
+              className="inline-flex h-control-sm shrink-0 items-center gap-1 rounded-md border border-border px-2.5 text-xs text-muted hover:bg-hover hover:text-text"
+              {...props}
+            >
+              <Bookmark aria-hidden="true" className="size-3" />
+              Presets
+            </button>
+          )}
+        >
+          <div className="flex flex-col gap-3">
+            {saving ? (
+              <NameForm
+                initial=""
+                label="Preset name"
+                onCancel={() => {
+                  setSaving(false);
+                }}
+                onSubmit={(name) => {
+                  model.saveCurrent(name);
+                  setSaving(false);
+                }}
+              />
+            ) : (
+              <Button
+                size="sm"
+                leadingIcon={Plus}
+                onClick={() => {
+                  setSaving(true);
+                }}
+                className="self-start"
+              >
+                Save current filters
+              </Button>
+            )}
+            <PresetList model={model} />
+          </div>
+        </Popover>
+      </div>
       {pinned.map((p) => (
         <Chip
           key={p.id}
@@ -228,52 +270,6 @@ export function PresetBar({ model, label }: { model: PresetBarModel; label: stri
           {p.name}
         </Chip>
       ))}
-      <Popover
-        label={`${label} presets`}
-        placement="bottom"
-        className="w-96"
-        trigger={(props) => (
-          <button
-            type="button"
-            className="inline-flex h-control-sm items-center gap-1 rounded-md border border-border px-2.5 text-xs text-muted hover:bg-hover hover:text-text"
-            {...props}
-          >
-            <Bookmark aria-hidden="true" className="size-3" />
-            Presets
-          </button>
-        )}
-      >
-        <div className="flex flex-col gap-3">
-          {saving ? (
-            <NameForm
-              initial=""
-              label="Preset name"
-              onCancel={() => {
-                setSaving(false);
-              }}
-              onSubmit={(name) => {
-                model.saveCurrent(name);
-                setSaving(false);
-              }}
-            />
-          ) : (
-            <Button
-              size="sm"
-              leadingIcon={Plus}
-              onClick={() => {
-                setSaving(true);
-              }}
-              className="self-start"
-            >
-              Save current filters
-            </Button>
-          )}
-          <PresetList model={model} />
-        </div>
-      </Popover>
-      <Button size="sm" variant="ghost" disabled={model.clear.disabled} onClick={model.clear.run}>
-        {model.clear.label}
-      </Button>
     </div>
   );
 }
