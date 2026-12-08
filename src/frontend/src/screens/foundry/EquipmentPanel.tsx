@@ -10,7 +10,6 @@ import {
   DEFAULT_FOUNDRY_FILTERS,
   filterItems,
   FOUNDRY_SORTS,
-  FOUNDRY_STATUSES,
   foundrySearchMatch,
   foundrySortFrom,
   foundryPresetCodec,
@@ -35,7 +34,7 @@ import { useShowImages, useShowRecipes, ViewControls, type View } from "../../pa
 import { Button } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
 import { Table, type TableColumn } from "../../primitives/data";
-import { Alert, Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
+import { Alert, Card, EmptyState, Skeleton } from "../../primitives/display";
 import { Select } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
 import { CraftCard, FoundryWikiMenu, RecipeButton, StatusBadges, TrackButton, type CraftInfo } from "./CraftCard";
@@ -59,7 +58,7 @@ type Props = {
   onOpen: (item: FoundryItem) => void;
 };
 
-/** Craftable items of one category with in-game style status pills (the former Foundry screen). */
+/** Craftable items and their recipes for the selected category. */
 export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const craftable = useCraftableItems();
   const { building, baseUrl, infoFor, toggleTrack, ctx } = useCraftInfo(onOpen);
@@ -113,7 +112,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
 
   // Every pill counts what its list would show with the current category and search; Ready once the
   // recipes are known.
-  const pillCounts = useMemo((): Partial<Record<FoundryStatus, number>> => {
+  const statusCounts = useMemo((): Partial<Record<FoundryStatus, number>> => {
     const base = withStatus(filters, "all");
     const inView = filterItems(items, base);
     return {
@@ -207,7 +206,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   return (
     <ItemImagesContext value={showImages}>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3">
+        <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <FilterSearch
               clear={presets.clear}
@@ -218,26 +217,37 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
                 set({ search });
               }}
               size="sm"
-              className="w-72"
+              className="w-64"
             />
-            <div role="group" aria-label="Status" className="flex flex-wrap gap-1">
-              {FOUNDRY_STATUSES.map((s) => {
-                const count = pillCounts[s.id];
-                return (
-                  <Chip
-                    key={s.id}
-                    active={status === s.id}
-                    onActiveChange={() => {
-                      setStatus(s.id === status ? "all" : s.id);
-                    }}
-                  >
-                    {s.label}
-                    {count !== undefined && <span className="text-muted tabular-nums">{fmt(count)}</span>}
-                  </Chip>
-                );
-              })}
-            </div>
-            <FoundryFiltersPopover screen="foundry" filters={filters} syndicates={syndicates} onChange={set} />
+            <FoundryFiltersPopover
+              filters={filters}
+              syndicates={syndicates}
+              status={status}
+              statusCounts={statusCounts}
+              onChange={set}
+              onStatusChange={setStatus}
+            />
+            <ViewControls
+              screen="foundry"
+              view={view}
+              onViewChange={(next) => {
+                setView(next);
+                localStorage.setItem(VIEW_KEY, next);
+              }}
+              scale={cardScale}
+              onScaleChange={setCardScale}
+              tableScale={tableScale}
+              onTableScaleChange={setTableScale}
+              pageSize={pageSize}
+              onPageSizeChange={(next) => {
+                setPage(pageAfterResize(current, pageSize, next));
+                setPageSize(next);
+              }}
+              images={showImages}
+              onImagesChange={setShowImages}
+              recipes={showRecipes}
+              onRecipesChange={setShowRecipes}
+            />
           </div>
           <PresetBar
             model={presets}
@@ -265,29 +275,6 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
               </label>
             }
           />
-          <div className="flex flex-wrap items-center gap-3">
-            <ViewControls
-              screen="foundry"
-              view={view}
-              onViewChange={(next) => {
-                setView(next);
-                localStorage.setItem(VIEW_KEY, next);
-              }}
-              scale={cardScale}
-              onScaleChange={setCardScale}
-              tableScale={tableScale}
-              onTableScaleChange={setTableScale}
-              pageSize={pageSize}
-              onPageSizeChange={(next) => {
-                setPage(pageAfterResize(current, pageSize, next));
-                setPageSize(next);
-              }}
-              images={showImages}
-              onImagesChange={setShowImages}
-              recipes={showRecipes}
-              onRecipesChange={setShowRecipes}
-            />
-          </div>
           {pager}
         </div>
 

@@ -47,6 +47,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Collection toolbars have Clear filters next to search, with sort, presets
   and pinned preset chips on the row below.
+- Foundry's crafting statuses and their item counts are in Filters. Pin
+  Crafting status to keep them visible on the toolbar.
 - Items, Mods & Arcanes and Syndicates use the same Rank control next to
   Filters.
 - Syndicate stores and dojo research labs moved from Foundry to Inventory, as

@@ -24,6 +24,9 @@ async function renderScreen(search = "") {
 
 const search = () => page.getByRole("searchbox", { name: "Search recipes" });
 const card = (name: string) => page.getByRole("article").filter({ has: page.getByRole("heading", { name: `${name} — show recipe` }) });
+const filtersButton = () => page.getByRole("button", { name: /^Filters(?: \(\d+\))?$/ });
+const filtersDialog = () => page.getByRole("dialog", { name: "Filters" });
+const statusGroup = () => page.getByRole("group", { name: "Status", exact: true });
 
 describe("FoundryScreen — equipment", () => {
   beforeEach(() => {
@@ -31,6 +34,7 @@ describe("FoundryScreen — equipment", () => {
     localStorage.removeItem("ff-recipes-foundry");
     localStorage.removeItem("ff-page-size-foundry");
     localStorage.removeItem("ff-sort-foundry");
+    localStorage.removeItem("ff-toolbar-filters-foundry");
     sessionStorage.removeItem("ff-mock-settings");
   });
   afterEach(() => {
@@ -58,14 +62,17 @@ describe("FoundryScreen — equipment", () => {
 
   it("filters ready items across all pages", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("group", { name: "Status" }).getByRole("button", { name: /^Ready to build/ }));
+    await userEvent.click(filtersButton());
+    await userEvent.click(statusGroup().getByRole("button", { name: /^Ready to build/ }));
+    await expect.element(filtersButton()).toHaveTextContent("Filters (1)");
     await expect.element(screen.getByText(/^1 item · /)).toBeVisible();
     await expect.element(card("Braton Prime")).toBeVisible();
   });
 
   it("shows what is building with the status pill", async () => {
     const screen = await renderScreen();
-    const status = screen.getByRole("group", { name: "Status" });
+    await userEvent.click(filtersButton());
+    const status = statusGroup();
     await userEvent.click(status.getByRole("button", { name: /^Building/ }));
     await expect.element(screen.getByText(/^1 item · /)).toBeVisible();
     await expect.element(card("Forma")).toBeVisible();
@@ -74,13 +81,43 @@ describe("FoundryScreen — equipment", () => {
   });
 
   it("counts Building and Ready to build without selecting them, and only what their lists show", async () => {
-    const screen = await renderScreen();
-    const status = screen.getByRole("group", { name: "Status" });
-    const pill = (name: RegExp) => () => status.getByRole("button", { name }).element().textContent;
+    await renderScreen();
+    await userEvent.click(filtersButton());
+    const pill = (name: RegExp) => () => statusGroup().getByRole("button", { name }).element().textContent;
     await expect.poll(pill(/^Ready to build/)).toBe("Ready to build1");
     await expect.poll(pill(/^Building/)).toBe("Building1");
+    await userEvent.keyboard("{Escape}");
     await userEvent.fill(search(), "braton");
+    await userEvent.click(filtersButton());
     await expect.poll(pill(/^Building/)).toBe("Building0");
+  });
+
+  it("moves crafting statuses between the Filters menu and toolbar and remembers their placement", async () => {
+    const screen = await renderScreen();
+    const dialog = filtersDialog();
+    const edit = dialog.getByRole("button", { name: "Edit toolbar filters" });
+    const finish = dialog.getByRole("button", { name: "Finish editing toolbar filters" });
+    const placement = dialog.getByRole("button", { name: "Crafting status", exact: true });
+    const building = statusGroup().getByRole("button", { name: /^Building/ });
+
+    await userEvent.click(filtersButton());
+    await userEvent.click(building);
+    await userEvent.click(edit);
+    await userEvent.click(placement);
+    await userEvent.click(finish);
+    await expect.element(dialog.getByRole("group", { name: "Status", exact: true })).not.toBeInTheDocument();
+    await expect.element(building).toHaveAttribute("aria-pressed", "true");
+    await screen.unmount();
+
+    await renderScreen();
+    await expect.element(building).toBeVisible();
+    await userEvent.click(filtersButton());
+    await userEvent.click(edit);
+    await userEvent.click(placement);
+    await userEvent.click(finish);
+    await expect.element(dialog.getByRole("group", { name: "Status", exact: true })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(building).not.toBeInTheDocument();
   });
 
   it("shows the collected progress of the open category", async () => {
