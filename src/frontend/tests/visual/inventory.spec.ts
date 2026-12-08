@@ -15,7 +15,13 @@ async function open(page: Page, query = "", viewport = { width: 1280, height: 90
 
 /** Mastery and Foundry jobs arrive by the mock inventory-update event. */
 async function liveLoaded(page: Page) {
-  await expect(page.getByText("Mastered", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Mastered", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+}
+
+async function ownedOnly(page: Page) {
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Owned", exact: true }).click();
+  await page.keyboard.press("Escape");
 }
 
 async function axe(page: Page) {
@@ -25,7 +31,7 @@ async function axe(page: Page) {
 
 test("cards, owned only", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "Owned", exact: true }).click();
+  await ownedOnly(page);
   await liveLoaded(page);
   await expect(page.getByText("12p").first()).toBeVisible();
   await axe(page);
@@ -35,14 +41,15 @@ test("cards, owned only", async ({ page }) => {
 test("mods and arcanes by rank", async ({ page }) => {
   await open(page);
   await page.getByRole("tab", { name: "Mods & Arcanes" }).click();
-  await expect(page.getByRole("list", { name: "Serration by rank" })).toBeVisible();
+  const serration = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Serration", exact: true }) });
+  await expect(serration.getByText("Rank 10 (max)")).toBeVisible();
   await axe(page);
   await expect(page).toHaveScreenshot("inventory-mods.png");
 });
 
 test("list view", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "Owned", exact: true }).click();
+  await ownedOnly(page);
   await page.getByTitle("List", { exact: true }).click();
   await expect(page.getByRole("table", { name: "Inventory" })).toBeVisible();
   await liveLoaded(page);
@@ -61,7 +68,7 @@ test("presets popover", async ({ page }) => {
 
 test("narrow window", async ({ page }) => {
   await open(page, "", { width: 640, height: 480 });
-  await page.getByRole("button", { name: "Owned", exact: true }).click();
+  await ownedOnly(page);
   await liveLoaded(page);
   await axe(page);
   await expect(page).toHaveScreenshot("inventory-narrow.png");

@@ -140,7 +140,7 @@ describe("StoresTab", () => {
     await expect.element(card("Scattered Justice")).toBeVisible();
     await expect.element(card("Steel Meridian Sigil")).not.toBeInTheDocument();
     await expect.element(card("Vaykor Hek Blueprint")).not.toBeInTheDocument();
-    await userEvent.click(categories.getByRole("button", { name: "All categories" }));
+    await userEvent.click(categories.getByRole("button", { name: /^All\b/ }));
     await expect.element(card("Steel Meridian Sigil")).toBeVisible();
   });
 

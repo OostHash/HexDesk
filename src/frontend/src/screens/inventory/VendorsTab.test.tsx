@@ -79,7 +79,7 @@ describe("VendorsTab", () => {
     await userEvent.click(categories.getByRole("button", { name: /^Mods/ }));
     await expect.element(card("Primed Chamber")).toBeVisible();
     await expect.element(card("Kuva")).not.toBeInTheDocument();
-    await userEvent.click(categories.getByRole("button", { name: "All categories" }));
+    await userEvent.click(categories.getByRole("button", { name: /^All\b/ }));
     await expect.element(card("Kuva")).toBeVisible();
   });
 

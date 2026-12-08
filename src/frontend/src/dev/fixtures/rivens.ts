@@ -1,3 +1,4 @@
+import type { CommandArgs } from "../../api/commands";
 import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven } from "../../domain/rivens";
 import type { Fixture } from "./scenario";
 
@@ -318,5 +319,13 @@ export const rivenFixtures = {
     default: () => OWNED_RIVENS,
     empty: () => ({ rivens: [], veiled: {}, counts: { owned: 0, total: 0 }, unrevealed: 0 }),
   } satisfies Fixture<OwnedRivens>,
-  wfm_create_riven_auction: { alwaysDefault: true, default: () => ({ id: "auction-new" }) } satisfies Fixture<unknown, { params: unknown }>,
+  wfm_create_riven_auction: {
+    alwaysDefault: true,
+    default: ({ params }) => {
+      if (params.buyoutPrice !== null && params.buyoutPrice < params.startingPrice) {
+        throw new Error("Buyout price must be at least the starting price.");
+      }
+      return { id: "auction-new" };
+    },
+  } satisfies Fixture<unknown, CommandArgs<"wfm_create_riven_auction">>,
 };

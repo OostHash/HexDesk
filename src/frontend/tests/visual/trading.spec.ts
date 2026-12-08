@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import type { Whisper } from "../../src/domain/trading";
 
 /** Market → Trading in browser mode: login, listings, auctions, whispers via real (mocked) events — with axe. */
 
@@ -20,6 +21,16 @@ async function emit(page: Page, event: string, payload: unknown) {
     },
     [event, payload] as const,
   );
+}
+
+/** Updates the mock inbox before the backend sends the full list to the UI. */
+async function publishInbox(page: Page, inbox: Whisper[]) {
+  await page.evaluate(async (list) => {
+    const fixtures = "/src/dev/fixtures/trading.ts";
+    const { setMockWhispers } = (await import(fixtures)) as typeof import("../../src/dev/fixtures/trading");
+    setMockWhispers(list);
+  }, inbox);
+  await emit(page, "whispers-updated", inbox);
 }
 
 async function axe(page: Page) {
@@ -61,14 +72,40 @@ test("whisper and finished sale arrive on another screen", async ({ page }) => {
   await expect(page.getByRole("table", { name: "Active listings" })).toBeVisible();
   // The watcher lives in the app shell, so events count while Trading is closed.
   await page.getByRole("button", { name: "Timers", exact: true }).click();
-  await emit(page, "wfm-whisper", { from: "Buyer1", message: "WTB Nova Prime Set for 180p", item: "Nova Prime Set", price: 180, timestamp: "12:00" });
-  await emit(page, "wfm-whisper", { from: "Buyer2", message: "WTB Serration", item: "Serration", price: 14, timestamp: "12:01" });
+  const first: Whisper = {
+    id: 1,
+    from: "Buyer1",
+    message: "WTB Nova Prime Set for 180p",
+    item: "Nova Prime Set",
+    price: 180,
+    timestamp: "12:00",
+    completedAt: null,
+    expiresAt: null,
+    revertInfo: null,
+  };
+  const second: Whisper = { ...first, id: 2, from: "Buyer2", message: "WTB Serration", item: "Serration", price: 14, timestamp: "12:01" };
+  await emit(page, "wfm-whisper", first);
+  await emit(page, "wfm-whisper", second);
+  await publishInbox(page, [first, second]);
   await page.getByRole("button", { name: "Market", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Trading (2 new)" })).toBeVisible();
   await page.getByText("Messages (2 new)").click();
   const buyer1 = page.getByRole("article").filter({ hasText: "Buyer1" });
   await expect(buyer1).toBeVisible();
-  await emit(page, "trade-completed", { withPlayer: "Buyer1", tradeType: "sale", offeredItems: [{ name: "Nova Prime Blueprint", qty: 1 }] });
+  const completedAt = Date.parse("2026-11-12T12:00:00Z");
+  const answered: Whisper = {
+    ...first,
+    completedAt,
+    expiresAt: completedAt + 5 * 60_000,
+    revertInfo: { orderId: "o1", itemId: "nova_prime_set", platinum: 180, originalQty: 2, newQty: 1, visible: true },
+  };
+  await emit(page, "trade-completed", {
+    withPlayer: "Buyer1",
+    tradeType: "sale",
+    offeredItems: [{ name: "Nova Prime Blueprint", qty: 1 }],
+    whisper: answered,
+  });
+  await publishInbox(page, [answered, second]);
   await expect(buyer1.getByText("WFM quantity 2 → 1")).toBeVisible();
   await axe(page);
   await expect(page).toHaveScreenshot("trading-messages.png");

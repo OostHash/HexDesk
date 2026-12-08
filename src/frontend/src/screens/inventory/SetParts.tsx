@@ -37,7 +37,7 @@ export function useSetData() {
 function ValueCell({ label, best, children }: { label: string; best: boolean; children: ReactNode }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <dt className="text-faint">{label}</dt>
+      <dt className="text-muted">{label}</dt>
       <dd className={cn("flex items-center gap-1 tabular-nums", best ? "font-semibold text-success" : "text-text")}>
         {children}
         {best && (

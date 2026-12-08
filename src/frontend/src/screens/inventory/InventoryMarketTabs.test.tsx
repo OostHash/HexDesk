@@ -237,7 +237,7 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await userEvent.click(primary);
     await expect.element(screen.getByText("Rank 10 (max)").first()).toBeVisible();
     await expect.element(screen.getByText("Rifle · Madurai")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: /^Serration: .* platinum, open the market$/ }));
+    await userEvent.click(screen.getByRole("button", { name: /open the market for Serration$/ }));
     const dialog = page.getByRole("dialog", { name: /Serration/ });
     await expect.element(dialog.getByRole("spinbutton", { name: "Showing rank" })).toHaveValue(0);
   });

@@ -19,7 +19,7 @@ async function axe(page: Page) {
 test("prime sets", async ({ page }) => {
   await open(page);
   await expect(page.getByRole("list", { name: "Parts of Nova Prime" })).toBeVisible();
-  await expect(page.getByText("10 sets")).toBeVisible();
+  await expect(page.getByText(/10 total · 10 shown$/)).toBeVisible();
   await axe(page);
   await expect(page).toHaveScreenshot("market-sets.png");
 });
@@ -27,7 +27,7 @@ test("prime sets", async ({ page }) => {
 test("prime sets with dupes", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Dupes", exact: true }).click();
-  await expect(page.getByText("1 set", { exact: true })).toBeVisible();
+  await expect(page.getByText(/10 total · 1 shown$/)).toBeVisible();
   await axe(page);
   await expect(page).toHaveScreenshot("market-sets-dupes.png");
 });
@@ -35,15 +35,17 @@ test("prime sets with dupes", async ({ page }) => {
 test("mods and arcanes", async ({ page }) => {
   await open(page);
   await page.getByRole("tab", { name: "Mods & Arcanes" }).click();
-  await expect(page.getByRole("list", { name: "Serration by rank" })).toBeVisible();
+  const serration = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Serration", exact: true }) });
+  await expect(serration.getByText("Rank 10 (max)")).toBeVisible();
   await axe(page);
   await expect(page).toHaveScreenshot("market-mods.png");
 });
 
 test("item window with orders", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: /^Nova Prime — show set orders/ }).click();
+  await page.getByRole("button", { name: "Nova Prime", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: /Nova Prime Set/ });
+  await dialog.getByRole("tab", { name: "Market" }).click();
   await expect(dialog.getByRole("table", { name: "Sellers of Nova Prime Set" }).getByRole("row")).toHaveCount(6);
   await expect(dialog.getByRole("img", { name: /Price over the last three weeks/ })).toBeVisible();
   await axe(page);
@@ -53,8 +55,10 @@ test("item window with orders", async ({ page }) => {
 test("mod window at a rank, order form by keyboard", async ({ page }) => {
   await open(page);
   await page.getByRole("tab", { name: "Mods & Arcanes" }).click();
-  await page.getByRole("button", { name: "Serration, R10 ×1 owned — show orders" }).click();
+  await page.getByRole("button", { name: "Serration", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: /Serration/ });
+  await dialog.getByRole("button", { name: "Rank 10 (max) ×1", exact: true }).click();
+  await dialog.getByRole("tab", { name: "Market" }).click();
   await expect(dialog.getByRole("spinbutton", { name: "Showing rank" })).toHaveValue("10");
   await dialog.getByRole("button", { name: /^Sell at/ }).focus();
   await page.keyboard.press("Enter");

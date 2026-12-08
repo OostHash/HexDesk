@@ -21,9 +21,7 @@ test("account and status chips", async ({ page }) => {
   const header = page.getByRole("banner");
   await expect(header.getByText("Tenno-Mock")).toBeVisible();
   await expect(header.getByText("Memory")).toBeVisible();
-  // Logged in: the WFM chip is plain status, not a button.
-  await expect(header.getByText("Online")).toBeVisible();
-  await expect(header.getByRole("button", { name: /WFM/ })).toHaveCount(0);
+  await expect(header.getByRole("button", { name: /^WFM ?: Invisible$/ })).toBeVisible();
   await expect(header.getByRole("button", { name: /^Data ?: stale$/ })).toBeVisible();
   await axe(page);
   await expect(header).toHaveScreenshot("header-default.png");
@@ -35,7 +33,7 @@ test("data caches panel, by keyboard", async ({ page }) => {
   await chip.focus();
   await page.keyboard.press("Enter");
   const panel = page.getByRole("dialog", { name: "Data caches" });
-  await expect(panel.getByText("Drop Data")).toBeVisible();
+  await expect(panel.getByText("Catalogue")).toBeVisible();
   await expect(panel.getByText("stale · 2d ago")).toBeVisible();
   await expect(panel.getByText("fresh · 42s ago")).toBeVisible();
   await axe(page);

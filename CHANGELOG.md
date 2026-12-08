@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-08
+
 ### Added
 
 - The item window shows what resources, fish, gear, railjack parts and other
@@ -165,6 +167,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Prime Set price labels have more contrast, and the accessible names of
+  price buttons include the visible platinum amount.
 - The Rank column of a mod's sellers and buyers in the item window shows
   each order's rank instead of always "—".
 - Trading no longer says "Offline — reconnecting" when nothing reconnects.
