@@ -24,30 +24,36 @@
   <a href="https://github.com/OostHash/HexDesk/actions/workflows/ci.yml"><img src="https://github.com/OostHash/HexDesk/actions/workflows/ci.yml/badge.svg?branch=master" alt="CI status"></a>
   <a href="https://github.com/OostHash/HexDesk/releases/latest"><img src="https://img.shields.io/github/v/release/OostHash/HexDesk?display_name=tag" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/OostHash/HexDesk" alt="License: GPLv3"></a>
+  <a href="https://discord.gg/GTCrhPMPQY"><img src="https://img.shields.io/badge/Discord-join%20the%20community-5865F2?logo=discord&logoColor=white" alt="Discord"></a>
 </p>
 
 HexDesk is a free, open-source desktop companion for Warframe. It combines
 inventory and mastery tracking, market tools, timers, relic overlays, and riven
 analysis in one local app. Built by Tenno, for Tenno.
 
-## Looking for a Linux Developer
+## Linux Support
 
-HexDesk currently only supports Windows, as that's my primary development environment.
-I'd love to bring HexDesk to Linux, but I could use some help.
+HexDesk runs on Windows today. The next release focuses on Linux, and I want to
+get it right instead of shipping something that only works on my machine.
 
-The backend is still in a rough state and needs quite a bit of refactoring. 
-It also needs some serious work before it meets HIPAA standards. (Yes, that's a joke.)
-On the bright side, this leaves plenty of room to improve the architecture and make things more platform-agnostic.
+Two kinds of help make the difference:
 
-While I can use WSL, dual-boot, or run a VM, my time is limited. I simply can't commit to actively develop, 
-test, and maintain Linux support alongside Windows.
+- **A Linux maintainer** who wants to help develop: platform-specific code,
+  packaging, and the Linux build in CI.
+- **Testers** on different distributions and setups: X11 and Wayland, NVIDIA
+  and AMD, Warframe through Proton or native, with and without the OCR and
+  overlay features.
 
-**That's why I'm looking for a Linux developer interested in contributing to HexDesk.**
+You do not need to write code to be useful. Running a build, trying your usual
+workflow, and reporting what breaks is exactly what this needs. I develop on
+Windows, and while WSL, dual-boot and a VM get me part of the way, they cannot
+cover the range of Linux setups this should support.
 
-Someone who can help identify Windows-specific dependencies, improve cross-platform compatibility, 
-and eventually get HexDesk running reliably on Linux.
-
-If you're interested in helping, [feel free to reach out!](https://github.com/OostHash/HexDesk/discussions/22#discussion-11333992)
+If you can help, reply in the
+[Linux discussion](https://github.com/OostHash/HexDesk/discussions/22) or in
+[#19](https://github.com/OostHash/HexDesk/issues/19), or say hello in the
+[HexDesk Discord](https://discord.gg/GTCrhPMPQY). Even a few test runs are
+welcome.
 
 ## Highlights
 
@@ -112,13 +118,51 @@ HexDesk is an independent opinionated version of
 application identity and storage, so it can be installed alongside FrameForge.
 
 Bug reports and feature requests are welcome through
-[GitHub Issues](../../issues).
+[GitHub Issues](../../issues). You can also join the
+[HexDesk Discord](https://discord.gg/GTCrhPMPQY) to talk with other players and
+try new builds.
+
+## Credits and Data Sources
+
+HexDesk exists because the Warframe community keeps its data and tools
+available. Thank you to everyone below, and to the players who report bugs,
+test builds and suggest improvements.
+
+- **[FrameForge](https://github.com/WyrmStudios/FrameForge)** by Sikewyrm —
+  the upstream project HexDesk's backend is derived from.
+- **[WFCD](https://github.com/WFCD)** — the Warframe Community Developers keep
+  [warframe-items](https://github.com/WFCD/warframe-items),
+  [warframe-drop-data](https://github.com/WFCD/warframe-drop-data) and
+  [warframe-worldstate-data](https://github.com/WFCD/warframe-worldstate-data),
+  which provide the item catalogue, drop tables, names and node data.
+- **[warframe-public-export-plus](https://github.com/calamity-inc/warframe-public-export-plus)**
+  by Calamity Inc — recipes, resources, the name table and vendor data from
+  Digital Extremes' Public Export.
+- **[warframe.market](https://warframe.market)** by 42bytes — the item
+  catalogue, orders, prices, player status and the API and WebSocket
+  [documentation](https://docs.warframe.market).
+- **[relics.run](https://relics.run)** — price history, mirrored by
+  [HexDeskPricing](https://github.com/OostHash/HexDeskPricing) for the daily
+  bulk prices.
+- **[Warframe Wiki](https://wiki.warframe.com)** — relic, void and reward data.
+- **[warframestat.us](https://warframestat.us)** — item images served from
+  `cdn.warframestat.us`.
+- **[Digital Extremes](https://www.warframe.com)** — Warframe itself, the
+  Public Export files and the game assets.
+- **[Steam](https://store.steampowered.com)** — the news feed shown with the
+  world state.
+- **[ocrs](https://github.com/robertknight/ocrs)** by Robert Knight — the
+  open-source OCR engine and models used as the fallback when Windows OCR is
+  not available.
+- **The community Riven database** — by 44bananas the
+  [spreadsheet](https://docs.google.com/spreadsheets/d/1zbaeJBuBn44cbVKzJins_E3hTDpnmvOk8heYN-G8yy8)
+  behind the riven analyzer.
 
 ## License
 
 HexDesk is licensed under [GPLv3](LICENSE). The frontend was written for
 HexDesk; the backend is derived from FrameForge 4.5.0. See [NOTICE](NOTICE)
-for copyright and authorship details.
+for the copyright and authorship details.
 
 HexDesk is not affiliated with Digital Extremes Ltd. Warframe is a trademark
 of Digital Extremes Ltd.
