@@ -50,6 +50,8 @@ export function wfmStatus(session: WfmChipInput): ChipStatus {
       return { state: "warn", detail: "Reconnecting…", hint: "The connection to warframe.market was lost; HexDesk is reconnecting" };
     case "closed":
       return { state: "warn", detail: "Not connected", hint: "The connection to warframe.market closed; log in again to set your status" };
+    case "idle":
+      return { ...WFM_REPORTED[session.status], hint: "Last status reported by warframe.market" };
     case "connected":
       return WFM_REPORTED[session.status];
   }
@@ -64,6 +66,7 @@ export function wfmStatusBlocked(connection: WfmConnection): string | null {
       return "Reconnecting to warframe.market…";
     case "closed":
       return "The connection to warframe.market closed. Log in again to set your status.";
+    case "idle":
     case "connected":
       return null;
   }

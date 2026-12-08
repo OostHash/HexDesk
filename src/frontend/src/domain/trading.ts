@@ -11,7 +11,7 @@ export const isSettable = (s: string): s is SettableStatus => (SETTABLE_STATUSES
 export const STATUS_LABEL: Readonly<Record<WfmStatus, string>> = { online: "Online", ingame: "In game", invisible: "Invisible", offline: "Offline" };
 
 /** Where the backend's connection to warframe.market is. */
-export type WfmConnection = "closed" | "connecting" | "reconnecting" | "connected";
+export type WfmConnection = "closed" | "idle" | "connecting" | "reconnecting" | "connected";
 
 /** The session as the backend sends it (wfm_get_session and wfm-session). */
 export type WfmSessionData = {

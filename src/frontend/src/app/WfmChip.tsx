@@ -2,8 +2,8 @@ import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { useLogout, useSession, useSetKeepStatus, useSetStatus, type Session } from "../api/trading";
 import { wfmStatus, wfmStatusBlocked } from "../domain/status";
-import { KEEP_STATUS_CHOICES, STATUS_LABEL, statusUntil, type SettableStatus } from "../domain/trading";
-import { StatusChip } from "../patterns/StatusChip";
+import { KEEP_STATUS_CHOICES, STATUS_LABEL, statusUntil, type SettableStatus, type WfmConnection } from "../domain/trading";
+import { StatusChip, type StatusState } from "../patterns/StatusChip";
 import { Button } from "../primitives/actions";
 import { Alert } from "../primitives/display";
 import { RadioGroup, Select } from "../primitives/forms";
@@ -12,6 +12,14 @@ import { Popover } from "../primitives/overlay";
 type Props = {
   /** Opens Market, which opens on Trading. */
   onOpenTrading: () => void;
+};
+
+const CONNECTION_STATUS: Record<WfmConnection, { state: StatusState; detail: string; hint: string }> = {
+  connected: { state: "online", detail: "Open", hint: "Connected to warframe.market" },
+  idle: { state: "offline", detail: "Idle", hint: "The connection opens when you change your status" },
+  connecting: { state: "warn", detail: "Connecting…", hint: "Waiting for warframe.market to report your status" },
+  reconnecting: { state: "warn", detail: "Reconnecting…", hint: "Reconnecting to warframe.market" },
+  closed: { state: "offline", detail: "Closed", hint: "Log in again to reconnect" },
 };
 
 /**
@@ -49,15 +57,17 @@ function StatusPanel({ session, onOpenTrading }: { session: NonNullable<Session>
   const setStatus = useSetStatus();
   const setKeep = useSetKeepStatus();
   const logout = useLogout();
-  const connected = session.connection === "connected";
   const blocked = wfmStatusBlocked(session.connection);
   const invisible = session.status === "invisible";
   const error = setStatus.error ?? setKeep.error;
-  const until = connected ? statusUntil(session.untilMs) : null;
+  const until = session.connection === "connected" ? statusUntil(session.untilMs) : null;
 
   return (
     <div className="flex flex-col gap-3">
-      {session.connection === "closed" ? (
+      <div role="status">
+        <StatusChip label="Connection" {...CONNECTION_STATUS[session.connection]} />
+      </div>
+      {session.connection === "closed" && (
         <Alert
           tone="warning"
           action={
@@ -74,12 +84,6 @@ function StatusPanel({ session, onOpenTrading }: { session: NonNullable<Session>
         >
           {blocked}
         </Alert>
-      ) : (
-        blocked && (
-          <p role="status" className="text-xs text-muted">
-            {blocked}
-          </p>
-        )
       )}
       <RadioGroup
         legend="Status on warframe.market"
@@ -89,7 +93,11 @@ function StatusPanel({ session, onOpenTrading }: { session: NonNullable<Session>
         onValueChange={(status) => {
           setStatus.mutate(status);
         }}
-        options={(["online", "ingame", "invisible"] as const).map((s) => ({ value: s, label: STATUS_LABEL[s], disabled: !connected }))}
+        options={(["online", "ingame", "invisible"] as const).map((s) => ({
+          value: s,
+          label: STATUS_LABEL[s],
+          disabled: blocked !== null || setStatus.isPending,
+        }))}
       />
       {until && <p className="text-xs text-muted">Until {until}</p>}
       <label className="flex items-center justify-between gap-2 text-xs text-muted">
@@ -110,8 +118,6 @@ function StatusPanel({ session, onOpenTrading }: { session: NonNullable<Session>
           ))}
         </Select>
       </label>
-      {/* warframe.market offers no duration for Invisible. */}
-      {invisible && <p className="text-xs text-muted">Invisible lasts while HexDesk is connected.</p>}
       {error && (
         <Alert tone="danger" title="Could not change your status.">
           {error.message || String(error)}

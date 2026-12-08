@@ -18,13 +18,18 @@ type Backend = { settings?: Record<string, unknown>; session?: WfmSessionData | 
 function setup(backend: Backend = {}) {
   const calls: string[] = [];
   mockWindows("main");
-  mockIPC((cmd) => {
+  mockIPC((cmd, args) => {
     calls.push(cmd);
     switch (cmd) {
       case "load_settings":
         return JSON.stringify(backend.settings ?? {});
       case "wfm_get_session":
         return backend.session ?? null;
+      case "wfm_set_status": {
+        const status = (args as { status: string }).status;
+        if (backend.session) backend.session = mockSession(status, { user: backend.session.user, keepMinutes: backend.session.keepMinutes });
+        return null;
+      }
       case "get_monitor_status":
         return backend.monitoring ?? false;
       case "get_player_name":
@@ -112,19 +117,27 @@ it("keeps a visible status for the chosen time", async () => {
   expect(ctx.calls).toContain("wfm_set_keep_status");
 });
 
-it("keeps Invisible while connected without a choice", async () => {
+it("shows when the connection is idle and reopens it when setting a visible status", async () => {
   const ctx = setup({ session: mockSession("invisible") });
   await mount(ctx);
   await page.getByRole("button", { name: /^WFM ?: Invisible$/ }).click();
-  await expect.element(statusPanel().getByRole("combobox", { name: "Keep status for" })).toBeDisabled();
-  await expect.element(statusPanel().getByText("Invisible lasts while HexDesk is connected.")).toBeVisible();
+  const panel = statusPanel();
+  const connection = panel.getByRole("status");
+  await expect.element(connection).toHaveTextContent("Connection: Idle");
+  await expect.element(panel.getByRole("combobox", { name: "Keep status for" })).toBeDisabled();
+  await panel.getByText("Online", { exact: true }).click();
+  await expect.element(connection).toHaveTextContent("Connection: Open");
+  await expect.element(panel.getByRole("radio", { name: "Online" })).toBeChecked();
+  await panel.getByText("Invisible", { exact: true }).click();
+  await expect.element(connection).toHaveTextContent("Connection: Idle");
+  await expect.element(panel.getByRole("radio", { name: "Invisible" })).toBeChecked();
 });
 
 it("says why the status cannot be set while reconnecting", async () => {
   const ctx = setup({ session: mockSession("online", { connection: "reconnecting" }) });
   await mount(ctx);
   await page.getByRole("button", { name: /^WFM ?: Reconnecting…$/ }).click();
-  await expect.element(statusPanel().getByText("Reconnecting to warframe.market…")).toBeVisible();
+  await expect.element(statusPanel().getByRole("status")).toHaveTextContent("Connection: Reconnecting…");
   await expect.element(statusPanel().getByRole("radio", { name: "Online" })).toBeDisabled();
 });
 

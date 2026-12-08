@@ -39,8 +39,9 @@ export function TradingTab({ onEdit }: { onEdit: (target: MarketTarget) => void 
   const user = session.data;
   if (!user) return <LoginPanel />;
   const connected = user.connection === "connected";
+  const blocked = wfmStatusBlocked(user.connection);
   // A closed connection gets its own notice below the toolbar, with a new login.
-  const waiting = user.connection === "closed" ? null : wfmStatusBlocked(user.connection);
+  const waiting = user.connection === "closed" ? null : blocked;
   const invisible = user.status === "invisible";
   const until = connected ? statusUntil(user.untilMs) : null;
   const statusError = setStatus.error ?? setKeep.error;
@@ -74,10 +75,13 @@ export function TradingTab({ onEdit }: { onEdit: (target: MarketTarget) => void 
             onValueChange={(status) => {
               setStatus.mutate(status);
             }}
-            options={(["online", "ingame", "invisible"] as const).map((s) => ({ value: s, label: STATUS_LABEL[s], disabled: !connected }))}
+            options={(["online", "ingame", "invisible"] as const).map((s) => ({
+              value: s,
+              label: STATUS_LABEL[s],
+              disabled: blocked !== null || setStatus.isPending,
+            }))}
           />
-          {/* warframe.market offers no duration for Invisible, so it always lasts while HexDesk is connected. */}
-          <label className="flex items-center gap-1 text-muted" title={invisible ? "Invisible lasts while HexDesk is connected." : "Keep status for"}>
+          <label className="flex items-center gap-1 text-muted" title={invisible ? "Invisible has no duration." : "Keep status for"}>
             <Icon icon={Timer} size="sm" />
             <span className="sr-only">Keep status for</span>
             <Select

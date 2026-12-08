@@ -1,8 +1,8 @@
 //! The warframe.market session and status for the whole app, whether or not
-//! a window is open. While logged in, one WebSocket connection stays open
-//! (`src/backend/crates/net/src/live.rs`); warframe.market reports the
-//! player's status on it right after sign-in and whenever it changes, and
-//! HexDesk sets a status on it only after that report, by the rules in
+//! a window is open. warframe.market reports the player's status after
+//! sign-in. HexDesk keeps the socket open while the player is visible and
+//! reopens it when a status change needs it. HexDesk only sends a status
+//! after receiving the current one, by the rules in
 //! `src/backend/crates/market/src/presence.rs`. The messages are read under
 //! the trust policy in `src/backend/crates/market/src/socket.rs`. The token
 //! stays in the backend and the Windows credential store; windows get the
@@ -10,13 +10,13 @@
 
 use std::collections::HashMap;
 use std::sync::mpsc;
-use std::sync::Mutex;
-use std::time::Duration;
+use std::sync::{Condvar, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 use hexdesk_diag::{DiagError, Kind, Source};
 use hexdesk_market::api::SOCKET_URL;
-use hexdesk_market::presence::{keep_for, StatusLink};
-use hexdesk_market::socket::{self, ChosenStatus, Incoming, StatusReport};
+use hexdesk_market::presence::{keep_for, Connection, StatusLink};
+use hexdesk_market::socket::{self, ChosenStatus, Incoming, Status, StatusReport};
 use hexdesk_net::{Backoff, Flow, Live, LiveHandler, LiveOptions, LiveState};
 use hexdesk_persist::settings::{keys, KEEP_STATUS_MINUTES, KEEP_WHILE_CONNECTED};
 use hexdesk_platform::{CredentialStore, Platform};
@@ -53,11 +53,33 @@ fn live_options() -> LiveOptions {
 /// error code.
 type Answer = Result<StatusReport, Option<String>>;
 
+#[derive(Clone, Copy)]
+enum StatusChange {
+    Choose(ChosenStatus),
+    UpdateDuration,
+    GoInvisible,
+}
+
+impl StatusChange {
+    fn target(self, current: Status) -> Option<ChosenStatus> {
+        match self {
+            Self::Choose(chosen) => Some(chosen),
+            Self::UpdateDuration => {
+                ChosenStatus::parse(current.as_str()).filter(|chosen| chosen.takes_duration())
+            }
+            Self::GoInvisible => current.is_visible().then_some(ChosenStatus::Invisible),
+        }
+    }
+}
+
 /// The open connection and what it has learned.
 #[derive(Default)]
 pub(crate) struct Presence {
+    // The owner serializes session and status changes. Socket callbacks use only the link lock.
+    operation: Mutex<()>,
     live: Mutex<Option<Live>>,
     link: Mutex<Link>,
+    changed: Condvar,
 }
 
 struct Link {
@@ -65,6 +87,8 @@ struct Link {
     /// Status commands waiting for their answer, by message id.
     pending: HashMap<String, mpsc::Sender<Answer>>,
     next_id: u64,
+    hold_open: bool,
+    pausing: bool,
 }
 
 impl Default for Link {
@@ -73,6 +97,8 @@ impl Default for Link {
             status: StatusLink::closed(),
             pending: HashMap::new(),
             next_id: 0,
+            hold_open: false,
+            pausing: false,
         }
     }
 }
@@ -90,19 +116,39 @@ impl Link {
         self.pending.clear();
     }
 
-    /// The connection is closed for good.
+    /// Marks the socket for closure once it has no status command to finish.
+    fn pause_if_hidden(&mut self) -> bool {
+        if !self.hold_open
+            && self
+                .status
+                .status()
+                .is_some_and(|report| !report.status.is_visible())
+        {
+            self.pausing = true;
+        }
+        self.pausing
+    }
+
     fn close(&mut self) {
-        self.status.close();
+        if std::mem::take(&mut self.pausing) {
+            self.status.idle();
+        } else {
+            self.status.close();
+        }
         self.pending.clear();
     }
 }
 
 impl Presence {
-    fn link(&self) -> std::sync::MutexGuard<'_, Link> {
+    fn operation(&self) -> MutexGuard<'_, ()> {
+        self.operation.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn link(&self) -> MutexGuard<'_, Link> {
         self.link.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    fn live(&self) -> std::sync::MutexGuard<'_, Option<Live>> {
+    fn live(&self) -> MutexGuard<'_, Option<Live>> {
         self.live.lock().unwrap_or_else(|e| e.into_inner())
     }
 }
@@ -111,8 +157,12 @@ impl Presence {
 pub(crate) fn start(app: &AppHandle) {
     let app = app.clone();
     std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        let _operation = state.market.presence.operation();
         restore(&app);
-        connect(&app, true);
+        if state.market.client.identity().is_some() {
+            let _ = connect(&app, true);
+        }
     });
 }
 
@@ -123,7 +173,7 @@ pub(crate) struct SessionView {
     user: String,
     /// The status warframe.market last reported.
     status: String,
-    /// "closed", "connecting", "reconnecting" or "connected".
+    /// "closed", "idle", "connecting", "reconnecting" or "connected".
     connection: &'static str,
     /// When the status ends, in Unix milliseconds; null while it lasts as
     /// long as a client of the player is connected.
@@ -186,26 +236,48 @@ fn restore(app: &AppHandle) {
     publish(app);
 }
 
-/// Opens the connection when logged in and none is open. `at_start` lets the
-/// first status report apply "Go invisible on start".
-fn connect(app: &AppHandle, at_start: bool) {
+/// Opens the connection for the current operation if there is no usable socket.
+fn connect(app: &AppHandle, at_start: bool) -> Result<(), DiagError> {
     let state = app.state::<AppState>();
     if state.market.client.identity().is_none() {
-        return;
+        return Err(failure(Kind::Invalid, "Not signed in to warframe.market"));
     }
-    let mut live = state.market.presence.live();
-    if live.is_some() {
-        return;
+    let presence = &state.market.presence;
+    let mut live = presence.live();
+    {
+        let link = presence.link();
+        if live.is_some()
+            && !link.pausing
+            && !matches!(
+                link.status.connection(),
+                Connection::Idle | Connection::Closed
+            )
+        {
+            return Ok(());
+        }
     }
-    state.market.presence.link().status = StatusLink::new(at_start);
+    if let Some(previous) = live.take() {
+        previous.close();
+    }
+    let mut link = presence.link();
     let handler = Handler {
         app: app.clone(),
         refresh_first: false,
     };
-    match crate::app::net::client().open_live(SOCKET_URL, live_options(), handler) {
-        Ok(opened) => *live = Some(opened),
-        Err(error) => warn!(%error, "warframe.market connection could not start"),
-    }
+    *live = Some(
+        crate::app::net::client()
+            .open_live(SOCKET_URL, live_options(), handler)
+            .map_err(|error| {
+                failure(
+                    Kind::Network,
+                    "The connection to warframe.market could not start",
+                )
+                .caused_by_text(error)
+                .log()
+            })?,
+    );
+    link.status = StatusLink::new(at_start);
+    Ok(())
 }
 
 /// Closes the connection, telling the server, and forgets what it reported.
@@ -215,29 +287,25 @@ fn disconnect(app: &AppHandle) {
     if let Some(live) = live {
         live.close();
     }
-    presence.link().close();
+    let mut link = presence.link();
+    link.pausing = false;
+    link.close();
 }
 
-/// Sets the status the player chose, on the open connection, and waits for
-/// warframe.market's answer. A visible status lasts as long as the player
-/// chose to keep a status; Invisible lasts while HexDesk is connected.
+/// Sets the status the player chose and waits for warframe.market's answer.
 pub(crate) fn set_status(app: &AppHandle, status: &str) -> Result<(), DiagError> {
     let chosen = ChosenStatus::parse(status)
         .ok_or_else(|| failure(Kind::Invalid, "Status must be online, ingame or invisible"))?;
-    let minutes = app
-        .state::<AppState>()
-        .settings
-        .snapshot()
-        .wfm_keep_status_minutes();
-    let result = send_status(app, chosen, minutes, ANSWER_TIMEOUT);
-    publish(app);
-    result.map(drop)
+    let state = app.state::<AppState>();
+    let _operation = state.market.presence.operation();
+    let minutes = state.settings.snapshot().wfm_keep_status_minutes();
+    change_status(app, StatusChange::Choose(chosen), minutes, ANSWER_TIMEOUT).map(drop)
 }
 
 /// Saves how long a status the player chooses lasts: one of
 /// [`KEEP_STATUS_MINUTES`], or `None` for while HexDesk is connected. The
 /// current status gets the new duration when warframe.market has reported a
-/// visible one; Invisible keeps lasting while HexDesk is connected.
+/// visible one.
 pub(crate) fn set_keep_status(app: &AppHandle, minutes: Option<u32>) -> Result<(), DiagError> {
     if minutes.is_some_and(|m| !KEEP_STATUS_MINUTES.contains(&m)) {
         return Err(failure(
@@ -246,6 +314,7 @@ pub(crate) fn set_keep_status(app: &AppHandle, minutes: Option<u32>) -> Result<(
         ));
     }
     let state = app.state::<AppState>();
+    let _operation = state.market.presence.operation();
     state
         .settings
         .merge(|map| {
@@ -261,39 +330,134 @@ pub(crate) fn set_keep_status(app: &AppHandle, minutes: Option<u32>) -> Result<(
         })?;
     let _ = app.emit(events::SETTINGS_UPDATED, ());
     info!(minutes = ?minutes, "warframe.market keep status for changed");
-    let current = state.market.presence.link().status.status();
-    let chosen = current
-        .and_then(|report| ChosenStatus::parse(report.status.as_str()))
-        .filter(|chosen| chosen.takes_duration());
-    let result = match chosen {
-        Some(chosen) => send_status(app, chosen, minutes, ANSWER_TIMEOUT).map(drop),
-        None => Ok(()),
+    change_status(app, StatusChange::UpdateDuration, minutes, ANSWER_TIMEOUT).map(drop)
+}
+
+/// Keeps the socket open until the command finishes, even if a hidden status
+/// arrives before the acknowledgement.
+fn change_status(
+    app: &AppHandle,
+    change: StatusChange,
+    minutes: Option<u32>,
+    wait: Duration,
+) -> Result<Option<StatusReport>, DiagError> {
+    let state = app.state::<AppState>();
+    let presence = &state.market.presence;
+    let temporary = {
+        let mut link = presence.link();
+        link.hold_open = true;
+        link.pausing || link.status.connection() == Connection::Idle
     };
+    let until = Instant::now() + wait;
+    let ready = if matches!(change, StatusChange::Choose(_)) {
+        connect(app, false).and_then(|_| wait_for_status(presence, until))
+    } else {
+        Ok(())
+    };
+    let result = ready.and_then(|_| {
+        send_status(
+            app,
+            change,
+            minutes,
+            until.saturating_duration_since(Instant::now()),
+        )
+    });
+    let confirmed_hidden = matches!(&result, Ok(Some(report)) if !report.status.is_visible());
+    let visible = state
+        .market
+        .client
+        .identity()
+        .and_then(|(_, status)| Status::parse(&status))
+        .is_some_and(Status::is_visible);
+    let pause = {
+        let mut link = presence.link();
+        link.hold_open = false;
+        if (temporary || confirmed_hidden)
+            && !visible
+            && matches!(
+                link.status.connection(),
+                Connection::Connecting | Connection::Reconnecting
+            )
+        {
+            link.pausing = true;
+        }
+        link.pause_if_hidden()
+    };
+    if pause {
+        let live = presence.live().take();
+        if let Some(live) = live {
+            live.close();
+        }
+        let mut link = presence.link();
+        if link.pausing {
+            link.close();
+        }
+    }
     publish(app);
     result
+}
+
+fn wait_for_status(presence: &Presence, until: Instant) -> Result<(), DiagError> {
+    let (link, _) = presence
+        .changed
+        .wait_timeout_while(
+            presence.link(),
+            until.saturating_duration_since(Instant::now()),
+            |link| !link.status.may_set() && link.status.connection() != Connection::Closed,
+        )
+        .unwrap_or_else(|error| error.into_inner());
+    if link.status.may_set() {
+        return Ok(());
+    }
+    Err(if link.status.connection() == Connection::Closed {
+        failure(
+            Kind::Network,
+            "The connection to warframe.market closed before reporting your status",
+        )
+    } else {
+        failure(
+            Kind::Timeout,
+            "warframe.market did not report your status in time",
+        )
+    }
+    .log())
 }
 
 /// Sends a status command and waits up to `wait` for its answer. Refused
 /// until warframe.market has reported the current status on this connection.
 fn send_status(
     app: &AppHandle,
-    chosen: ChosenStatus,
+    change: StatusChange,
     keep_minutes: Option<u32>,
     wait: Duration,
-) -> Result<StatusReport, DiagError> {
+) -> Result<Option<StatusReport>, DiagError> {
     let presence = &app.state::<AppState>().market.presence;
-    let (id, answer) = {
+    let (id, answer, chosen) = {
         let mut link = presence.link();
-        if !link.status.may_set() {
+        let Some(report) = link.status.status().filter(|_| !link.pausing) else {
+            return if matches!(change, StatusChange::Choose(_)) {
+                Err(failure(
+                    Kind::Network,
+                    "Status could not be set: not connected to warframe.market yet",
+                ))
+            } else {
+                Ok(None)
+            };
+        };
+        let Some(chosen) = change.target(report.status) else {
+            return Ok(None);
+        };
+        if wait.is_zero() {
             return Err(failure(
-                Kind::Network,
-                "Status could not be set: not connected to warframe.market yet",
-            ));
+                Kind::Timeout,
+                "Status could not be set before the connection timed out",
+            )
+            .log());
         }
         let id = link.next_id();
         let (reply, answer) = mpsc::channel();
         link.pending.insert(id.clone(), reply);
-        (id, answer)
+        (id, answer, chosen)
     };
     let keep = keep_for(chosen, keep_minutes);
     let sent = match presence.live().as_ref() {
@@ -318,7 +482,7 @@ fn send_status(
         "warframe.market status sent"
     );
     match answer.recv_timeout(wait) {
-        Ok(Ok(report)) => Ok(report),
+        Ok(Ok(report)) => Ok(Some(report)),
         Ok(Err(code)) => Err(failure(
             Kind::Invalid,
             "Status could not be set: warframe.market answered with an error",
@@ -354,14 +518,16 @@ pub(crate) fn login(
     password: &str,
     remember: bool,
 ) -> Result<SessionView, DiagError> {
-    let wfm = &app.state::<AppState>().market.client;
+    let state = app.state::<AppState>();
+    let _operation = state.market.presence.operation();
+    let wfm = &state.market.client;
     disconnect(app);
     wfm.login(email, password)?;
     if remember {
         save_token(app, email);
     }
     publish(app);
-    connect(app, false);
+    let _ = connect(app, false);
     session(app.state::<AppState>().inner()).ok_or_else(|| {
         DiagError::new(
             Source::Market,
@@ -375,8 +541,10 @@ pub(crate) fn login(
 /// saved session outlives the one in memory, so the next start would restore
 /// it if it stayed.
 pub(crate) fn logout(app: &AppHandle) -> Result<(), DiagError> {
+    let state = app.state::<AppState>();
+    let _operation = state.market.presence.operation();
     disconnect(app);
-    app.state::<AppState>().market.client.clear_session();
+    state.market.client.clear_session();
     publish(app);
     Platform::delete_credentials(CREDENTIAL_TARGET).map_err(|e| {
         DiagError::new(
@@ -399,6 +567,7 @@ pub(crate) fn before_quit(app: &AppHandle) {
     let handle = app.clone();
     std::thread::spawn(move || {
         let state = handle.state::<AppState>();
+        let _operation = state.market.presence.operation();
         let setting = state.settings.snapshot().wfm_invisible_on_close();
         let go = state
             .market
@@ -406,8 +575,14 @@ pub(crate) fn before_quit(app: &AppHandle) {
             .link()
             .status
             .invisible_on_close(setting);
-        let outcome =
-            go.then(|| send_status(&handle, ChosenStatus::Invisible, None, QUIT_TIMEOUT).is_ok());
+        let outcome = if go {
+            match change_status(&handle, StatusChange::GoInvisible, None, QUIT_TIMEOUT) {
+                Ok(report) => report.map(|_| true),
+                Err(_) => Some(false),
+            }
+        } else {
+            None
+        };
         disconnect(&handle);
         let _ = done.send(outcome);
     });
@@ -449,14 +624,27 @@ impl Handler {
 
     /// Goes invisible because of "Go invisible on start". The command waits
     /// for an answer that arrives on this thread, so it is sent from another.
-    fn go_invisible_at_start(&self) {
+    fn go_invisible_at_start(&self, last_id: u64) {
         let app = self.app.clone();
         std::thread::spawn(move || {
-            match send_status(&app, ChosenStatus::Invisible, None, ANSWER_TIMEOUT) {
-                Ok(_) => info!("went invisible on warframe.market at start"),
+            let state = app.state::<AppState>();
+            let _operation = state.market.presence.operation();
+            {
+                let link = state.market.presence.link();
+                if link.next_id != last_id
+                    || !link
+                        .status
+                        .status()
+                        .is_some_and(|report| report.status.is_visible())
+                {
+                    return;
+                }
+            }
+            match change_status(&app, StatusChange::GoInvisible, None, ANSWER_TIMEOUT) {
+                Ok(Some(_)) => info!("went invisible on warframe.market at start"),
+                Ok(None) => {}
                 Err(_) => warn!("could not go invisible on warframe.market at start"),
             }
-            publish(&app);
         });
     }
 
@@ -474,6 +662,62 @@ impl Handler {
         if let Some(reply) = reply {
             let _ = reply.send(answer);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn report(status: Status) -> StatusReport {
+        StatusReport {
+            status,
+            set_at_ms: None,
+            until_ms: None,
+        }
+    }
+
+    #[test]
+    fn hidden_reports_close_the_socket_and_keep_the_session_idle() {
+        for status in [Status::Invisible, Status::Offline] {
+            let mut link = Link::default();
+            link.status.set(report(Status::Online));
+            assert!(!link.pause_if_hidden());
+
+            link.status.set(report(status));
+            assert!(link.pause_if_hidden());
+            link.close();
+            assert_eq!(link.status.connection(), Connection::Idle);
+        }
+    }
+
+    #[test]
+    fn the_socket_stays_open_while_a_status_command_awaits_confirmation() {
+        let mut link = Link {
+            hold_open: true,
+            ..Link::default()
+        };
+        link.status.set(report(Status::Invisible));
+        assert!(!link.pause_if_hidden());
+
+        link.status.set(report(Status::InGame));
+        link.hold_open = false;
+        assert!(!link.pause_if_hidden());
+        assert_eq!(link.status.connection(), Connection::Connected);
+    }
+
+    #[test]
+    fn only_a_user_choice_can_set_a_visible_status_from_idle() {
+        assert_eq!(
+            StatusChange::Choose(ChosenStatus::Online).target(Status::Offline),
+            Some(ChosenStatus::Online)
+        );
+        assert_eq!(StatusChange::GoInvisible.target(Status::Offline), None);
+        assert_eq!(StatusChange::UpdateDuration.target(Status::Invisible), None);
+        assert_eq!(
+            StatusChange::UpdateDuration.target(Status::InGame),
+            Some(ChosenStatus::InGame)
+        );
     }
 }
 
@@ -513,16 +757,31 @@ impl LiveHandler for Handler {
                     .settings
                     .snapshot()
                     .wfm_invisible_on_start();
-                let go = self.presence().link().status.reported(report, on_start);
+                let (go, pause, last_id) = {
+                    let mut link = self.presence().link();
+                    let go = link.status.reported(report, on_start) && !link.hold_open;
+                    (go, link.pause_if_hidden(), link.next_id)
+                };
                 apply(&self.app, report, "reported");
+                self.presence().changed.notify_all();
+                if pause {
+                    return Flow::Stop;
+                }
                 if go {
-                    self.go_invisible_at_start();
+                    self.go_invisible_at_start(last_id);
                 }
             }
             Incoming::StatusSet(report) => {
-                self.presence().link().status.set(report);
+                let pause = {
+                    let mut link = self.presence().link();
+                    link.status.set(report);
+                    link.pause_if_hidden()
+                };
                 apply(&self.app, report, "set");
                 self.answer(message.ref_id, Ok(report));
+                if pause {
+                    return Flow::Stop;
+                }
             }
             Incoming::StatusSetFailed(code) => {
                 warn!(code = ?code, "warframe.market refused the status");
@@ -557,6 +816,7 @@ impl LiveHandler for Handler {
                 LiveState::Closed => link.close(),
             }
         }
+        self.presence().changed.notify_all();
         if *state != LiveState::Open {
             publish(&self.app);
         }

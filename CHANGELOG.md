@@ -126,15 +126,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   when warframe.market drops you to offline, and logging in no longer
   makes you invisible. "Go invisible on start" and "on close" only act
   when warframe.market shows you Online or In game.
-- HexDesk stays connected to warframe.market while you are logged in, so
-  a status you choose lasts while HexDesk runs and ends when it closes, and
-  a status changed on the site or in the app shows in HexDesk within
-  seconds. A "Keep status for" choice works as on the site: while
-  connected, 30 minutes, 1 hour, 2 hours or 4 hours, after which
-  warframe.market ends the status itself even when HexDesk is closed.
-  Invisible always lasts while HexDesk is connected. It replaces "Go
-  invisible after a while" in Settings; the minutes you had set become the
-  nearest choice. When a status has an end, HexDesk shows until when.
+- HexDesk checks your warframe.market status on sign-in and keeps the
+  connection open while you are Online or In game. It closes the connection
+  when the server reports Invisible or Offline and reopens it when you
+  change your status. The WFM popover shows whether the connection is open.
+  "Keep status for" offers while connected, 30 minutes, 1 hour, 2 hours or
+  4 hours. Warframe.market ends a timed status even when HexDesk is closed.
+  HexDesk shows when the status ends. The minutes from "Go invisible after
+  a while" become the nearest choice.
 - The WFM chip in the header shows your warframe.market status in the
   site's colours, In game purple and Online green, or that HexDesk is
   connecting. Click it on any screen to change your status, choose how
