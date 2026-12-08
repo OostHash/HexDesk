@@ -39,6 +39,7 @@ pub fn save_credentials(target: &str, email: &str, token: &str) -> Result<(), St
 
 pub fn load_credentials(target: &str) -> Result<Option<(String, String)>, String> {
     use std::ffi::OsStr;
+    use std::mem::MaybeUninit;
     use std::os::windows::ffi::OsStrExt;
     use std::slice;
     use windows_sys::Win32::Security::Credentials::{
@@ -46,9 +47,22 @@ pub fn load_credentials(target: &str) -> Result<Option<(String, String)>, String
     };
 
     let target_wide: Vec<u16> = OsStr::new(target).encode_wide().chain(Some(0)).collect();
-    let mut cred_ptr: *mut CREDENTIALW = std::ptr::null_mut();
-    let ok = unsafe { CredReadW(target_wide.as_ptr(), CRED_TYPE_GENERIC, 0, &mut cred_ptr) };
-    if ok == 0 || cred_ptr.is_null() {
+    let mut cred_ptr = MaybeUninit::<*mut CREDENTIALW>::uninit();
+    let ok = unsafe {
+        CredReadW(
+            target_wide.as_ptr(),
+            CRED_TYPE_GENERIC,
+            0,
+            cred_ptr.as_mut_ptr(),
+        )
+    };
+    if ok == 0 {
+        return Ok(None);
+    }
+    // CredReadW writes the pointer only when it succeeds, and the buffer it
+    // points to stays valid until CredFree.
+    let cred_ptr = unsafe { cred_ptr.assume_init() };
+    if cred_ptr.is_null() {
         return Ok(None);
     }
 
