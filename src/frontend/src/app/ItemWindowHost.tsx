@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { imageSources, useImageBaseUrl } from "../api/catalog";
 import { openExternal } from "../api/links";
 import { prioritisePrice, useCatalogList, useMarketItems } from "../api/market";
+import { craftingOf } from "../domain/items";
 import type { MarketTarget } from "../domain/market";
 import { wikiUrl } from "../domain/wiki";
 import { ItemImage } from "../patterns/ItemImage";
@@ -13,6 +14,7 @@ import { Badge, Skeleton } from "../primitives/display";
 import { Tab, TabList, TabPanel, Tabs } from "../primitives/navigation";
 import { Modal } from "../primitives/overlay";
 import { SetPartStrip, setTarget, useSetData } from "../screens/inventory/SetParts";
+import { FoundryTrackingControl, ItemCrafting } from "../screens/iteminfo/ItemCrafting";
 import { ItemInfoTab, useItemInfo, type ItemInfoData } from "../screens/iteminfo/ItemInfo";
 import { MarketPanel } from "../screens/market/MarketPanel";
 import type { InfoSection, ItemInfoTarget } from "../state/itemInfo";
@@ -26,7 +28,7 @@ import {
   type ItemWindowTab,
 } from "../state/itemWindow";
 
-const TAB_LABEL: Readonly<Record<ItemWindowTab, string>> = { market: "Market", info: "Info", relics: "Relics", drops: "Drops" };
+const TAB_LABEL: Readonly<Record<ItemWindowTab, string>> = { market: "Market", info: "Info", crafting: "Crafting", relics: "Relics", drops: "Drops" };
 
 /**
  * The catalogue item and the warframe.market item of a request. A request
@@ -61,8 +63,7 @@ function useResolved(request: ItemWindowRequest | null): { item: ItemInfoTarget 
 const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm text-muted">{children}</p>;
 
 /**
- * Market, Info, Relics and Drops, in the same order for every item. A tab
- * the item has nothing for is left out.
+ * Tabs with content for the selected item, in the same order for every item.
  */
 function WindowTabs({
   info,
@@ -85,6 +86,7 @@ function WindowTabs({
   if (info?.pending) return <Skeleton lines={5} />;
 
   const hasContent = (tab: ItemWindowTab): boolean => {
+    if (tab === "crafting") return info !== null && (info.foundry !== null || craftingOf(info.ctx.details) !== null);
     if (tab === "market" && tradableTarget) return true;
     if (tab === "info" && (info?.maxRank ?? 0) > 0) return true;
     return (info?.byTab[tab].length ?? 0) > 0;
@@ -96,6 +98,7 @@ function WindowTabs({
   const selected = tabs.includes(chosen) ? chosen : tabs.includes("info") ? "info" : first;
 
   const panel = (tab: ItemWindowTab): ReactNode => {
+    if (tab === "crafting") return info && <ItemCrafting foundry={info.foundry} ctx={info.ctx} />;
     if (tab !== "market") return info && <ItemInfoTab data={info} tab={tab} />;
     return (
       <div className="flex flex-col gap-4">
@@ -157,6 +160,7 @@ function Header({
       </div>
       <div className="flex items-center gap-2">
         <TableScaleStepper value={tableScale} onChange={onTableScaleChange} />
+        {info?.foundry && <FoundryTrackingControl id={info.ctx.target.uniqueName} name={info.ctx.target.set ?? name} />}
         <Button size="sm" variant="ghost" leadingIcon={BookOpen} onClick={() => void openExternal(info?.wikiUrl ?? wikiUrl(name))}>
           Wiki
         </Button>

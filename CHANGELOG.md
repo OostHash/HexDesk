@@ -53,6 +53,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   Crafting status to keep them visible on the toolbar.
 - Foundry uses the same navigator as Inventory and lists every category with
   items in the Foundry catalogue.
+- Foundry opens the shared item window on Crafting. From any screen that
+  opens an item, Crafting can show its recipe tree, what you still need and
+  the Foundry tracking control.
 - Items, Mods & Arcanes and Syndicates use the same Rank control next to
   Filters.
 - Syndicate stores and dojo research labs moved from Foundry to Inventory, as

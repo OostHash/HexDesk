@@ -498,63 +498,61 @@ pub fn craftable_list(
     }
 
     // Non-recipe weapon items — acquired in-game (Wraith, Vandal, Prisma, Coda, Zaw, Amp, etc.)
-    let weapon_cats: [&str; 5] = [
-        "Primary",
-        "Secondary",
-        "Melee",
-        "Archwing",
-        "Operator Weapons",
-    ];
     let covered: HashSet<String> = result.iter().map(|i| i.unique_name.clone()).collect();
-    for i in items.iter() {
-        if i.unique_name.contains("PvPVariant") {
-            continue;
-        }
-        let mut cat = fix_category(
-            &i.name,
-            &i.item_type,
-            &i.product_category,
-            &i.category,
-            &i.unique_name,
-        );
-        if !weapon_cats.contains(&cat.as_str()) {
-            continue;
-        }
-        if covered.contains(&i.unique_name) {
-            continue;
-        }
-        let mut name = i.name.clone();
-        if let Some(c) = corrections.get(&i.unique_name) {
-            if c.category.as_deref() == Some("Ignored") {
-                continue;
-            }
-            if let Some(ref cn) = c.name {
-                name = cn.clone();
-            }
-            if let Some(ref cc) = c.category {
-                cat = cc.clone();
-            }
-        }
-        if cat == "Excluded" {
-            continue;
-        }
-        let source = acquired_source_label(&name, &i.unique_name);
-        result.push(CatalogItem {
-            unique_name: i.unique_name.clone(),
-            name,
-            category: cat,
-            image_name: i.image_name.clone(),
-            vaulted: i.vaulted,
-            ducats: i.ducats,
-            mastery_req: i.mastery_req,
-            max_level_cap: i.max_level_cap,
-            masterable: resolve_masterable(i.masterable, &i.unique_name),
-            tradeable_wfm: None,
-            source_type: Some(source.to_string()),
-        });
-    }
+    result.extend(
+        items
+            .iter()
+            .filter(|item| !covered.contains(&item.unique_name))
+            .filter_map(|item| acquired_foundry_weapon(item, corrections.get(&item.unique_name))),
+    );
 
     result
+}
+
+/// A weapon the Foundry lists even though it has no crafting recipe.
+pub(crate) fn acquired_foundry_weapon(
+    item: &WfcdItem,
+    correction: Option<&CorrectionEntry>,
+) -> Option<CatalogItem> {
+    if item.unique_name.contains("PvPVariant") {
+        return None;
+    }
+    let category = fix_category(
+        &item.name,
+        &item.item_type,
+        &item.product_category,
+        &item.category,
+        &item.unique_name,
+    );
+    if !matches!(
+        category.as_str(),
+        "Primary" | "Secondary" | "Melee" | "Archwing" | "Operator Weapons"
+    ) {
+        return None;
+    }
+    let category = correction
+        .and_then(|entry| entry.category.clone())
+        .unwrap_or(category);
+    if matches!(category.as_str(), "Ignored" | "Excluded") {
+        return None;
+    }
+    let name = correction
+        .and_then(|entry| entry.name.clone())
+        .unwrap_or_else(|| item.name.clone());
+    let source = acquired_source_label(&name, &item.unique_name);
+    Some(CatalogItem {
+        unique_name: item.unique_name.clone(),
+        name,
+        category,
+        image_name: item.image_name.clone(),
+        vaulted: item.vaulted,
+        ducats: item.ducats,
+        mastery_req: item.mastery_req,
+        max_level_cap: item.max_level_cap,
+        masterable: resolve_masterable(item.masterable, &item.unique_name),
+        tradeable_wfm: None,
+        source_type: Some(source.to_string()),
+    })
 }
 
 #[cfg(test)]

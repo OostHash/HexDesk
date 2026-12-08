@@ -6,18 +6,17 @@ import { DEFAULT_FOUNDRY_FILTERS, foundryCategories, patchFilters, type FoundryF
 import { InventorySidebar } from "../../patterns/InventorySidebar";
 import { Button } from "../../primitives/actions";
 import { Alert } from "../../primitives/display";
+import { openItemInfo } from "../../state/itemInfo";
 import { EquipmentPanel } from "./EquipmentPanel";
-import { RecipeHost } from "./RecipeModal";
 
 const allCategory = DEFAULT_FOUNDRY_FILTERS.activeCat;
 
 /**
  * Foundry: what you can build and what it takes. The navigator picks the
- * equipment type; every item opens the same recipe modal.
+ * equipment type; every item opens its recipe in the shared item window.
  */
 export function FoundryScreen() {
   const [filters, setFilters] = useState<FoundryFilters>(DEFAULT_FOUNDRY_FILTERS);
-  const [openId, setOpenId] = useState<string | null>(null);
   const { isError, refetch } = useQuantities();
   const equipment = useFoundryProgress();
   const categories = foundryCategories(equipment);
@@ -77,17 +76,10 @@ export function FoundryScreen() {
           filters={filters}
           onFiltersChange={setFilters}
           onOpen={(item) => {
-            setOpenId(item.unique_name);
+            openItemInfo({ uniqueName: item.unique_name, name: item.name, category: item.category }, "crafting");
           }}
         />
       </div>
-
-      <RecipeHost
-        openId={openId}
-        onClose={() => {
-          setOpenId(null);
-        }}
-      />
     </div>
   );
 }

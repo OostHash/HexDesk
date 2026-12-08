@@ -6,7 +6,9 @@ import { render } from "vitest-browser-react";
 import "../../theme/index.css";
 import { liveKeys, upgradesKeys } from "../../api/inventory";
 import { FOUNDRY_CRAFTING, FOUNDRY_FORMA, FOUNDRY_SHARDS } from "../../dev/fixtures/foundry";
+import { ItemWindowHost } from "../../dev/hosts";
 import { installMocks } from "../../dev/installMocks";
+import { closeItemInfo } from "../../state/itemInfo";
 import { FoundryScreen } from "./FoundryScreen";
 
 async function renderScreen(search = "") {
@@ -18,6 +20,7 @@ async function renderScreen(search = "") {
   return render(
     <QueryClientProvider client={client}>
       <FoundryScreen />
+      <ItemWindowHost />
     </QueryClientProvider>,
   );
 }
@@ -38,6 +41,7 @@ describe("FoundryScreen — equipment", () => {
     sessionStorage.removeItem("ff-mock-settings");
   });
   afterEach(() => {
+    closeItemInfo();
     clearMocks();
   });
 
@@ -188,11 +192,12 @@ describe("FoundryScreen — equipment", () => {
     await expect.element(screen.getByText(/^28 items · /)).toBeVisible();
   });
 
-  it("opens the recipe with the tree and the shopping list", async () => {
+  it("opens the shared item window on the recipe with the tree and shopping list", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("button", { name: /^Excalibur Prime — show recipe/ }));
     const dialog = page.getByRole("dialog", { name: /Excalibur Prime/ });
     await expect.element(dialog).toBeVisible();
+    await expect.element(dialog.getByRole("tab", { name: "Crafting" })).toHaveAttribute("aria-selected", "true");
     const tree = dialog.getByRole("treegrid", { name: "Recipe of Excalibur Prime" });
     await expect.element(tree.getByRole("row", { name: /Excalibur Prime Systems/ }).first()).toBeVisible();
     await expect.element(tree.getByText("14 / 20 · −6")).toBeVisible();

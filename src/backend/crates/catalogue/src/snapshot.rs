@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use crate::build::{build, Bodies};
 use crate::corrections::CorrectionEntry;
-use crate::list::{build_list, craftable_list, weapon_list, CatalogItem};
+use crate::list::{acquired_foundry_weapon, build_list, craftable_list, weapon_list, CatalogItem};
 use crate::rules::patch_items;
 use crate::types::{FetchResult, RecipeComponent, RelicReward, SyndicateOffer, Vendor, WfcdItem};
 
@@ -143,6 +143,18 @@ impl Catalogue {
     pub fn craftable(&self) -> Vec<CatalogItem> {
         let recipe_keys: HashSet<String> = self.recipes.keys().cloned().collect();
         craftable_list(&self.items, &recipe_keys, &self.corrections)
+    }
+
+    /// The Foundry entry for a weapon acquired without a recipe.
+    pub fn acquired_foundry_weapon(&self, unique_name: &str) -> Option<CatalogItem> {
+        if self.recipes.contains_key(unique_name) {
+            return None;
+        }
+        let item = self
+            .items
+            .iter()
+            .find(|item| item.unique_name == unique_name)?;
+        acquired_foundry_weapon(item, self.corrections.get(unique_name))
     }
 
     /// Resolves a display name to catalogue identity, case-insensitively.

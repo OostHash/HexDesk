@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useItemView } from "../../api/items";
-import { isRanked, isTradable, maxRankOf, startRank, type ItemDetails } from "../../domain/items";
+import { isRanked, isTradable, maxRankOf, startRank, type FoundryView, type ItemDetails } from "../../domain/items";
 import { wikiUrl } from "../../domain/wiki";
 import { cn } from "../../primitives/cn";
 import { Skeleton } from "../../primitives/display";
@@ -31,6 +31,7 @@ export type ItemInfoData = {
   /** What the sections of the Info tab get. */
   infoCtx: SectionContext;
   maxRank: number;
+  foundry: FoundryView | null;
   /** True once a rank was picked on the Info tab. */
   rankPicked: boolean;
   /** "Rare · Primary mod", or the category. */
@@ -82,6 +83,7 @@ export function useItemInfo(target: ItemInfoTarget, extraSections: readonly Info
     infoCtx,
     infoOf: parent?.details ? (partOf?.name ?? null) : null,
     maxRank,
+    foundry: view?.foundry ?? null,
     rankPicked: picked !== null,
     kind: kindLine(target, details),
     owned: target.set ? null : (view?.owned ?? 0),

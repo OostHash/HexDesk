@@ -32,6 +32,7 @@ import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/Pag
 import { PresetBar } from "../../patterns/PresetBar";
 import { FilterSearch } from "../../patterns/FilterControls";
 import { RankFilter } from "../../patterns/RankFilter";
+import { TrackButton } from "../../patterns/TrackButton";
 import { useShowImages, useShowRecipes, ViewControls, type View } from "../../patterns/ViewControls";
 import { Button } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
@@ -39,7 +40,7 @@ import { Table, type TableColumn } from "../../primitives/data";
 import { Alert, Card, EmptyState, Skeleton } from "../../primitives/display";
 import { Select } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
-import { CraftCard, FoundryWikiMenu, RecipeButton, StatusBadges, TrackButton, type CraftInfo } from "./CraftCard";
+import { CraftCard, FoundryWikiMenu, RecipeButton, StatusBadges, type CraftInfo } from "./CraftCard";
 import { FoundryFiltersPopover } from "./FoundryFiltersPopover";
 import { useCraftInfo } from "./useCraftInfo";
 

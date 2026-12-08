@@ -88,6 +88,7 @@ const excaliburRecipe = [
 ];
 
 export const FOUNDRY_RECIPES: Record<string, RawPart[]> = {
+  "/Weapons/Soma": [part("/Res/Ferrite", "Ferrite", 500), part("/Res/OrokinCell", "Orokin Cell", 2), part("/Unknown/SomaStock", "Soma Stock")],
   "/Foundry/ExcaliburPrime": excaliburRecipe,
   "/Foundry/ExcaliburPrimeChassis": excaliburRecipe[1]?.components ?? [],
   "/Foundry/BratonPrime": [

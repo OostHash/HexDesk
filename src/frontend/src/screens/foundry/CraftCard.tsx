@@ -1,11 +1,11 @@
-import { CircleCheck, CircleDashed, FileText, Gem, Skull, Sparkles, Star, Swords, Zap } from "lucide-react";
+import { CircleCheck, CircleDashed, FileText, Gem, Skull, Sparkles, Swords, Zap } from "lucide-react";
 import { imageSources } from "../../api/catalog";
 import { openExternal } from "../../api/links";
 import { foundryWikiUrl, shardLabel, type ArchonShard, type ComponentStatus, type FoundryItem, type Recipe } from "../../domain/foundry";
 import { ItemImage } from "../../patterns/ItemImage";
 import { ConceptBadge } from "../../patterns/FilterControls";
+import { TrackButton } from "../../patterns/TrackButton";
 import { WikiMenu } from "../../patterns/WikiMenu";
-import { IconButton } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
 import { Badge, Card, domainTone, Icon } from "../../primitives/display";
 
@@ -34,19 +34,6 @@ export type CraftContext = {
   /** Parts list on the card; off hides it (view settings → Recipes). */
   showParts?: boolean;
 };
-
-export function TrackButton({ name, tracked, onToggle }: { name: string; tracked: boolean; onToggle: () => void }) {
-  return (
-    <IconButton
-      icon={Star}
-      size="sm"
-      pressed={tracked}
-      label={tracked ? `Stop tracking ${name}` : `Track ${name}`}
-      className={cn(tracked && "text-warning [&_svg]:fill-current")}
-      onClick={onToggle}
-    />
-  );
-}
 
 export function FoundryWikiMenu({ name }: { name: string }) {
   return <WikiMenu name={name} url={foundryWikiUrl(name)} onOpen={(url) => void openExternal(url)} />;
@@ -133,7 +120,7 @@ function Parts({ info }: { info: CraftInfo }) {
   );
 }
 
-/** Opens the recipe; the name is the card's one main action. */
+/** Opens the shared item window on the crafting tab. */
 export function RecipeButton({ item, onOpen, className }: { item: FoundryItem; onOpen: (item: FoundryItem) => void; className?: string }) {
   return (
     <button

@@ -34,7 +34,7 @@ pub fn craftable_item(summary: ItemSummary) -> CraftableItem {
 
 /// Kuva and Tenet weapons come from converting a Kuva Lich or a Tenet
 /// Sister, not from a blueprint.
-fn converted_from(name: &str) -> Option<&'static str> {
+pub(crate) fn converted_from(name: &str) -> Option<&'static str> {
     if name.starts_with("Kuva ") {
         Some("Kuva Lich")
     } else if name.starts_with("Tenet ") {

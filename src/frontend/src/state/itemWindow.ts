@@ -3,13 +3,13 @@ import type { MarketTarget } from "../domain/market";
 import type { ItemInfoTarget } from "./itemInfo";
 
 /**
- * The item window for the whole window: one item with Market, Info, Relics
- * and Drops tabs. Item cards, set cards, prices and Trading open it; the app
+ * The item window for the whole window: Market, Info, Crafting, Relics and
+ * Drops tabs. Item cards, set cards, prices and Trading open it; the app
  * shell shows it once, so it looks and works the same from everywhere.
  */
-export type ItemWindowTab = "market" | "info" | "relics" | "drops";
+export type ItemWindowTab = "market" | "info" | "crafting" | "relics" | "drops";
 
-export const ITEM_WINDOW_TABS: readonly ItemWindowTab[] = ["market", "info", "relics", "drops"];
+export const ITEM_WINDOW_TABS: readonly ItemWindowTab[] = ["market", "info", "crafting", "relics", "drops"];
 
 /**
  * What to show. `item` names a catalogue item (Info, Relics, Drops); `market`

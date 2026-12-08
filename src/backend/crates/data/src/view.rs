@@ -7,6 +7,8 @@ use hexdesk_catalogue::{Catalogue, RecipeComponent};
 use hexdesk_items::ItemDetails;
 use serde::Serialize;
 
+use crate::crafting::{recipe, Recipe};
+use crate::foundry::converted_from;
 use crate::relics::{relic_views, RelicOwned, RelicView};
 use crate::{Copies, Holdings};
 
@@ -28,8 +30,18 @@ pub struct ItemView {
     /// The parts and resources crafting the item takes, with how many are
     /// owned.
     pub components: Vec<ComponentView>,
+    /// The recipe tree or acquisition method shown in the Foundry.
+    pub foundry: Option<FoundryView>,
     /// What the item is used to craft, by name.
     pub used_in: Vec<UseView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum FoundryView {
+    Recipe { recipe: Recipe },
+    Conversion { from: &'static str },
+    Acquired,
 }
 
 /// An item that takes another item to craft.
@@ -92,6 +104,12 @@ pub fn item_view(catalogue: &Catalogue, holdings: &Holdings, unique_name: &str) 
                 .collect()
         })
         .unwrap_or_default();
+    let foundry = foundry_view(
+        catalogue,
+        holdings,
+        unique_name,
+        details.as_ref().and_then(ItemDetails::crafting).is_some(),
+    );
     ItemView {
         unique_name: unique_name.to_string(),
         details,
@@ -103,7 +121,34 @@ pub fn item_view(catalogue: &Catalogue, holdings: &Holdings, unique_name: &str) 
             .cloned(),
         relics: relic_sources(relic_views(catalogue, holdings), unique_name),
         components,
+        foundry,
         used_in: used_in(catalogue, unique_name),
+    }
+}
+
+fn foundry_view(
+    catalogue: &Catalogue,
+    holdings: &Holdings,
+    unique_name: &str,
+    has_crafting_details: bool,
+) -> Option<FoundryView> {
+    if let Some(parts) = catalogue.recipes.get(unique_name) {
+        if let Some(from) = catalogue
+            .list
+            .iter()
+            .find(|item| item.unique_name == unique_name)
+            .and_then(|item| converted_from(&item.name))
+        {
+            return Some(FoundryView::Conversion { from });
+        }
+        return (!parts.is_empty()).then(|| FoundryView::Recipe {
+            recipe: recipe(catalogue, holdings, unique_name),
+        });
+    }
+    let item = catalogue.acquired_foundry_weapon(unique_name)?;
+    match converted_from(&item.name) {
+        Some(from) => Some(FoundryView::Conversion { from }),
+        None => (!has_crafting_details).then_some(FoundryView::Acquired),
     }
 }
 
@@ -209,7 +254,79 @@ fn compare_names(a: &str, b: &str) -> Ordering {
 mod tests {
     use super::*;
     use crate::relics::RewardView;
-    use hexdesk_catalogue::Reward;
+    use hexdesk_catalogue::{FetchResult, Reward, WfcdItem};
+
+    fn primary(id: &str, name: &str) -> WfcdItem {
+        WfcdItem {
+            unique_name: id.into(),
+            name: name.into(),
+            category: "Primary".into(),
+            item_type: "Rifle".into(),
+            product_category: "LongGuns".into(),
+            image_name: None,
+            vaulted: None,
+            ducats: None,
+            mastery_req: None,
+            omega_attenuation: None,
+            fusion_limit: None,
+            max_level_cap: None,
+            tradable: None,
+            masterable: None,
+        }
+    }
+
+    #[test]
+    fn item_views_expose_the_foundry_recipe_or_acquisition() {
+        let catalogue = Catalogue::from_parts(
+            FetchResult {
+                items: vec![
+                    primary("/soma", "Soma"),
+                    primary("/lich", "Kuva Bramma"),
+                    primary("/prisma", "Prisma Gorgon"),
+                ],
+                recipes: HashMap::from([(
+                    "/soma".into(),
+                    vec![RecipeComponent {
+                        unique_name: "/ferrite".into(),
+                        name: "Ferrite".into(),
+                        count: 500,
+                        result_count: 1,
+                        components: Vec::new(),
+                    }],
+                )]),
+                relic_drops: HashMap::new(),
+                relic_rewards: HashMap::new(),
+                blueprint_names: HashMap::new(),
+                blueprint_results: HashMap::new(),
+                wiki_reward_names: Default::default(),
+                syndicate_catalog: HashMap::new(),
+                vendors: Vec::new(),
+                weapon_dispositions: HashMap::new(),
+            },
+            Default::default(),
+            HashMap::new(),
+        );
+        let holdings = Holdings {
+            quantities: HashMap::from([("/ferrite".into(), 300)]),
+            ..Holdings::default()
+        };
+        let expected = FoundryView::Recipe {
+            recipe: recipe(&catalogue, &holdings, "/soma"),
+        };
+        assert_eq!(
+            item_view(&catalogue, &holdings, "/soma").foundry,
+            Some(expected)
+        );
+        assert_eq!(
+            item_view(&catalogue, &holdings, "/lich").foundry,
+            Some(FoundryView::Conversion { from: "Kuva Lich" })
+        );
+        assert_eq!(
+            item_view(&catalogue, &holdings, "/prisma").foundry,
+            Some(FoundryView::Acquired)
+        );
+        assert_eq!(item_view(&catalogue, &holdings, "/ferrite").foundry, None);
+    }
 
     fn relic(full_name: &str, vaulted: bool, owned: i64, reward: Option<&str>) -> RelicView {
         RelicView {
