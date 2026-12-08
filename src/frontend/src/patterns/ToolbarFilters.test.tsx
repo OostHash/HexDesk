@@ -90,8 +90,9 @@ describe("ToolbarFilters", () => {
 
     const alpha = page.getByRole("group", { name: "Alpha" });
     const beta = page.getByRole("group", { name: "Beta" });
-    await expect.element(alpha).toHaveAttribute("draggable", "true");
-    await userEvent.dragAndDrop(alpha, beta, {
+    const handle = alpha.getByRole("button", { name: "Reorder Alpha" });
+    await expect.element(handle).toBeVisible();
+    await userEvent.dragAndDrop(handle, beta, {
       targetPosition: { x: beta.element().clientWidth - 1, y: beta.element().clientHeight / 2 },
     });
 
@@ -107,5 +108,26 @@ describe("ToolbarFilters", () => {
     const placed = page.getByRole("group", { name: "Beta" }).element();
     expect(filters.compareDocumentPosition(rank) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(rank.compareDocumentPosition(placed) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("reorders placed filters from the drag handle with the arrow keys", async () => {
+    await render(<Demo />);
+    await userEvent.click(page.getByRole("button", { name: "Filters" }));
+    const dialog = page.getByRole("dialog", { name: "Filters" });
+    await userEvent.click(dialog.getByRole("button", { name: "Edit toolbar filters" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Alpha", pressed: false }));
+    await userEvent.click(dialog.getByRole("button", { name: "Beta", pressed: false }));
+
+    const handle = page.getByRole("button", { name: "Reorder Alpha" });
+    await userEvent.click(handle);
+    await userEvent.keyboard("{ArrowRight}");
+
+    await expect.poll(() => localStorage.getItem("ff-toolbar-filters-inventory")).toBe('["beta","alpha"]');
+    expect(
+      page
+        .getByRole("group")
+        .all()
+        .map((group) => group.element().getAttribute("aria-label")),
+    ).toEqual(["Beta", "Alpha"]);
   });
 });
