@@ -665,62 +665,6 @@ impl Handler {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn report(status: Status) -> StatusReport {
-        StatusReport {
-            status,
-            set_at_ms: None,
-            until_ms: None,
-        }
-    }
-
-    #[test]
-    fn hidden_reports_close_the_socket_and_keep_the_session_idle() {
-        for status in [Status::Invisible, Status::Offline] {
-            let mut link = Link::default();
-            link.status.set(report(Status::Online));
-            assert!(!link.pause_if_hidden());
-
-            link.status.set(report(status));
-            assert!(link.pause_if_hidden());
-            link.close();
-            assert_eq!(link.status.connection(), Connection::Idle);
-        }
-    }
-
-    #[test]
-    fn the_socket_stays_open_while_a_status_command_awaits_confirmation() {
-        let mut link = Link {
-            hold_open: true,
-            ..Link::default()
-        };
-        link.status.set(report(Status::Invisible));
-        assert!(!link.pause_if_hidden());
-
-        link.status.set(report(Status::InGame));
-        link.hold_open = false;
-        assert!(!link.pause_if_hidden());
-        assert_eq!(link.status.connection(), Connection::Connected);
-    }
-
-    #[test]
-    fn only_a_user_choice_can_set_a_visible_status_from_idle() {
-        assert_eq!(
-            StatusChange::Choose(ChosenStatus::Online).target(Status::Offline),
-            Some(ChosenStatus::Online)
-        );
-        assert_eq!(StatusChange::GoInvisible.target(Status::Offline), None);
-        assert_eq!(StatusChange::UpdateDuration.target(Status::Invisible), None);
-        assert_eq!(
-            StatusChange::UpdateDuration.target(Status::InGame),
-            Some(ChosenStatus::InGame)
-        );
-    }
-}
-
 impl LiveHandler for Handler {
     fn on_open(&mut self) -> Option<Vec<String>> {
         let wfm = &self.app.state::<AppState>().market.client;
@@ -835,5 +779,61 @@ impl LiveHandler for Handler {
             ),
             LiveState::Closed => info!("warframe.market connection closed"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn report(status: Status) -> StatusReport {
+        StatusReport {
+            status,
+            set_at_ms: None,
+            until_ms: None,
+        }
+    }
+
+    #[test]
+    fn hidden_reports_close_the_socket_and_keep_the_session_idle() {
+        for status in [Status::Invisible, Status::Offline] {
+            let mut link = Link::default();
+            link.status.set(report(Status::Online));
+            assert!(!link.pause_if_hidden());
+
+            link.status.set(report(status));
+            assert!(link.pause_if_hidden());
+            link.close();
+            assert_eq!(link.status.connection(), Connection::Idle);
+        }
+    }
+
+    #[test]
+    fn the_socket_stays_open_while_a_status_command_awaits_confirmation() {
+        let mut link = Link {
+            hold_open: true,
+            ..Link::default()
+        };
+        link.status.set(report(Status::Invisible));
+        assert!(!link.pause_if_hidden());
+
+        link.status.set(report(Status::InGame));
+        link.hold_open = false;
+        assert!(!link.pause_if_hidden());
+        assert_eq!(link.status.connection(), Connection::Connected);
+    }
+
+    #[test]
+    fn only_a_user_choice_can_set_a_visible_status_from_idle() {
+        assert_eq!(
+            StatusChange::Choose(ChosenStatus::Online).target(Status::Offline),
+            Some(ChosenStatus::Online)
+        );
+        assert_eq!(StatusChange::GoInvisible.target(Status::Offline), None);
+        assert_eq!(StatusChange::UpdateDuration.target(Status::Invisible), None);
+        assert_eq!(
+            StatusChange::UpdateDuration.target(Status::InGame),
+            Some(ChosenStatus::InGame)
+        );
     }
 }
