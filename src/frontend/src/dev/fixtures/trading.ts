@@ -72,11 +72,11 @@ const initialAuctions = (): WfmAuction[] => [
 
 let orders = initialOrders();
 let auctions = initialAuctions();
-/** A connected session with `status`, as the backend sends it. */
+/** A session with `status`, as the backend sends it. */
 export const mockSession = (status = "invisible", patch: Partial<WfmSessionData> = {}): WfmSessionData => ({
   user: "Tenno",
   status,
-  connection: "connected",
+  connection: status === "online" || status === "ingame" ? "connected" : "idle",
   untilMs: null,
   keepMinutes: null,
   ...patch,
@@ -134,7 +134,7 @@ export const tradingFixtures = {
   wfm_set_status: {
     alwaysDefault: true,
     default: ({ status }) => {
-      if (session) session = { ...session, status };
+      if (session) session = mockSession(status, { user: session.user, keepMinutes: session.keepMinutes });
       return null;
     },
   } satisfies Fixture<null, { status: "online" | "ingame" | "invisible" }>,

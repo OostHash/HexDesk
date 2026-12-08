@@ -28,10 +28,10 @@ export type InventorySidebarBranch = {
   onSelect: () => void;
 };
 
-/** Keeps the second navigator close while giving long lists separate scroll areas. */
+/** Stacks navigators on narrower layouts and gives them separate columns on wide layouts. */
 export function InventorySidebarStack({ children }: { children: ReactNode }) {
   return (
-    <div className="grid min-h-0 w-56 shrink-0 grid-rows-[fit-content(55%)_minmax(0,1fr)] overflow-hidden border-e border-border [&>nav]:min-h-0 [&>nav]:w-full [&>nav]:border-e-0">
+    <div className="grid min-h-0 w-56 shrink-0 grid-rows-[fit-content(55%)_minmax(0,1fr)] overflow-hidden border-e border-border xl:w-[28rem] xl:grid-cols-[14rem_14rem] xl:grid-rows-1 [&>nav]:min-h-0 [&>nav]:w-full [&>nav]:border-e-0">
       {children}
     </div>
   );

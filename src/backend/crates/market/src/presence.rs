@@ -40,8 +40,7 @@ impl Status {
 /// How long a chosen status lasts: the minutes the player chose to keep a
 /// visible status, after which warframe.market ends it itself (invisible
 /// while a client of theirs is connected, else offline), or without a choice
-/// while HexDesk is connected. Invisible always lasts while HexDesk is
-/// connected: warframe.market offers no duration for it.
+/// while a client is connected. Invisible has no duration.
 pub fn keep_for(status: ChosenStatus, minutes: Option<u32>) -> Keep {
     match minutes {
         Some(minutes) if status.takes_duration() => Keep::Seconds(
@@ -65,6 +64,8 @@ pub fn may_go_invisible(reported: Status) -> bool {
 pub enum Connection {
     /// No connection: logged out, or closed for good until the next login.
     Closed,
+    /// Signed in and intentionally disconnected while not visible.
+    Idle,
     /// Connecting, or connected but without a status report yet.
     Connecting,
     /// The connection was lost or could not be made, and HexDesk tries again.
@@ -77,6 +78,7 @@ impl Connection {
     pub fn as_str(self) -> &'static str {
         match self {
             Connection::Closed => "closed",
+            Connection::Idle => "idle",
             Connection::Connecting => "connecting",
             Connection::Reconnecting => "reconnecting",
             Connection::Connected => "connected",
@@ -92,9 +94,7 @@ pub struct StatusLink {
     reported: Option<StatusReport>,
     /// "Go invisible on start" is still to be decided, on the first report.
     start_pending: bool,
-    /// An attempt failed since the last report.
-    retrying: bool,
-    closed: bool,
+    connection: Connection,
 }
 
 impl StatusLink {
@@ -104,15 +104,14 @@ impl StatusLink {
         StatusLink {
             reported: None,
             start_pending: at_start,
-            retrying: false,
-            closed: false,
+            connection: Connection::Connecting,
         }
     }
 
     /// A link without a connection, as when logged out.
     pub fn closed() -> StatusLink {
         StatusLink {
-            closed: true,
+            connection: Connection::Closed,
             ..StatusLink::new(false)
         }
     }
@@ -122,8 +121,7 @@ impl StatusLink {
     /// invisible: only on the first report after start, with "Go invisible
     /// on start" on and the player visible.
     pub fn reported(&mut self, report: StatusReport, invisible_on_start: bool) -> bool {
-        self.reported = Some(report);
-        self.retrying = false;
+        self.set(report);
         std::mem::take(&mut self.start_pending)
             && invisible_on_start
             && may_go_invisible(report.status)
@@ -132,11 +130,15 @@ impl StatusLink {
     /// Takes warframe.market's answer to a status HexDesk set.
     pub fn set(&mut self, report: StatusReport) {
         self.reported = Some(report);
+        self.connection = Connection::Connected;
     }
 
     /// The connection is being made again, or for the first time.
     pub fn connecting(&mut self) {
         self.reported = None;
+        if self.connection != Connection::Reconnecting {
+            self.connection = Connection::Connecting;
+        }
     }
 
     /// The connection is gone and HexDesk tries again, so what it reported
@@ -144,25 +146,23 @@ impl StatusLink {
     /// next connection.
     pub fn lost(&mut self) {
         self.reported = None;
-        self.retrying = true;
+        self.connection = Connection::Reconnecting;
     }
 
     /// The connection is closed for good.
     pub fn close(&mut self) {
         self.reported = None;
-        self.closed = true;
+        self.connection = Connection::Closed;
+    }
+
+    /// Drops the socket's report while keeping the session available on demand.
+    pub fn idle(&mut self) {
+        self.reported = None;
+        self.connection = Connection::Idle;
     }
 
     pub fn connection(&self) -> Connection {
-        if self.closed {
-            Connection::Closed
-        } else if self.reported.is_some() {
-            Connection::Connected
-        } else if self.retrying {
-            Connection::Reconnecting
-        } else {
-            Connection::Connecting
-        }
+        self.connection
     }
 
     /// Whether HexDesk may set a status: only after warframe.market reported
@@ -209,7 +209,7 @@ mod tests {
     }
 
     #[test]
-    fn invisible_lasts_while_connected_whatever_the_choice() {
+    fn invisible_clears_the_duration_whatever_the_choice() {
         assert!(!ChosenStatus::Invisible.takes_duration());
         assert_eq!(
             keep_for(ChosenStatus::Invisible, Some(60)),
@@ -311,6 +311,21 @@ mod tests {
         assert_eq!(link.connection(), Connection::Closed);
         assert!(!link.may_set());
         assert_eq!(StatusLink::closed().connection(), Connection::Closed);
+    }
+
+    #[test]
+    fn reopening_an_idle_link_needs_a_fresh_status_report() {
+        let mut link = StatusLink::new(false);
+        link.reported(report(Status::Invisible), false);
+        link.idle();
+        assert_eq!(link.connection(), Connection::Idle);
+        assert!(!link.may_set());
+
+        link.connecting();
+        assert_eq!(link.connection(), Connection::Connecting);
+        assert!(!link.may_set());
+        link.reported(report(Status::Online), false);
+        assert!(link.may_set());
     }
 
     #[test]

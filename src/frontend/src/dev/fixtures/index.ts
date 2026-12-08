@@ -39,7 +39,7 @@ import {
   type RelicValue,
 } from "../../domain/relics";
 import type { RankProgress, StoreStanding, SyndicateItem, SyndicateStore } from "../../domain/completionist";
-import type { ItemView } from "../../domain/items";
+import type { FoundryView, ItemView } from "../../domain/items";
 import type { ItemSummary, RecentChange, SellFromTable } from "../../domain/inventory";
 import type { Need, Recipe, RecipeComponent } from "../../domain/foundry";
 import type { CatalogItem } from "../../domain/relics";
@@ -445,12 +445,23 @@ function itemView(uniqueName: string): ItemView {
   const catalog = CATALOGUE();
   const copies = MOD_COUNTS[uniqueName];
   const crafting = details && "crafting" in details ? details.crafting : null;
+  const foundryItem = FOUNDRY_ITEMS.find((item) => item.unique_name === uniqueName);
+  const from = foundryItem?.name.startsWith("Kuva ") ? "Kuva Lich" : foundryItem?.name.startsWith("Tenet ") ? "Tenet Sister" : null;
+  const recipe = recipeOf(uniqueName);
+  const foundry: FoundryView | null = from
+    ? { kind: "conversion", from }
+    : foundryItem?.source_type
+      ? { kind: "acquired" }
+      : recipe.components.length > 0
+        ? { kind: "recipe", recipe }
+        : null;
   return {
     uniqueName,
     details,
     owned: Math.max(QUANTITIES[uniqueName] ?? 0, copies?.total ?? 0),
     copies: copies ? { total: copies.total, by_rank: copies.by_rank } : null,
     relics: relicSources(uniqueName, relicViews()),
+    foundry,
     components: (crafting?.components ?? []).map((c) => {
       const item = catalog.find((i) => i.unique_name === c.unique_name);
       return {
@@ -632,7 +643,7 @@ export const fixtures: Fixtures = {
   get_mod_group_counts: { default: () => modGroupCounts(), empty: () => ({ owned: {}, total: {} }) },
   get_item_view: {
     default: ({ uniqueName }) => itemView(uniqueName),
-    empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [], usedIn: [] }),
+    empty: ({ uniqueName }) => ({ uniqueName, details: null, owned: 0, copies: null, relics: [], components: [], foundry: null, usedIn: [] }),
   },
   get_relics: { default: () => relicViews(), empty: () => [] },
   get_relic_counts: {

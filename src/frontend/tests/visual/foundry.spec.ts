@@ -13,10 +13,10 @@ async function open(page: Page, query = "", viewport = { width: 1280, height: 90
   await page.getByRole("button", { name: "Foundry", exact: true }).click();
 }
 
-/** Mastery, shards, Forma and Foundry jobs arrive by the mock inventory-update event. */
+/** Foundry jobs arrive by the mock inventory-update event. */
 async function liveLoaded(page: Page) {
-  await expect(page.getByText("Forma ×3")).toBeVisible();
-  await expect(page.getByText("Building", { exact: true }).first()).toBeVisible();
+  const forma = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Forma — show recipe", exact: true }) });
+  await expect(forma.getByText("Building", { exact: true })).toBeVisible();
 }
 
 async function axe(page: Page) {
@@ -34,7 +34,12 @@ test("cards", async ({ page }) => {
 
 test("ready filter", async ({ page }) => {
   await open(page);
-  await page.getByRole("button", { name: "Ready to build", exact: true }).click();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Status", exact: true })
+    .getByRole("button", { name: /^Ready to build/ })
+    .click();
+  await page.keyboard.press("Escape");
   await expect(page.getByText(/^1 item · /)).toBeVisible();
   await axe(page);
   await expect(page).toHaveScreenshot("foundry-ready.png");
@@ -44,7 +49,7 @@ test("list view", async ({ page }) => {
   await open(page);
   await page.getByTitle("List", { exact: true }).click();
   await expect(page.getByRole("table", { name: "Foundry" })).toBeVisible();
-  await expect(page.getByText("Building", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Building", exact: true })).toBeVisible();
   await axe(page);
   await expect(page).toHaveScreenshot("foundry-list.png");
 });
@@ -81,6 +86,14 @@ test("narrow window", async ({ page }) => {
   await liveLoaded(page);
   await axe(page);
   await expect(page).toHaveScreenshot("foundry-narrow.png");
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  await expect(page.getByRole("group", { name: "Status", exact: true }).getByRole("button", { name: /^Ready to build/ })).toBeInViewport();
+  await axe(page);
+  await page.getByRole("button", { name: "MR: Any", exact: true }).click();
+  const rank = page.getByRole("dialog", { name: "Mastery rank" }).getByRole("button", { name: "MR 13", exact: true });
+  await expect(rank).toBeInViewport({ ratio: 1 });
+  await rank.click();
+  await expect(page.getByRole("button", { name: "MR: 13", exact: true })).toBeVisible();
 });
 
 test("scenario empty", async ({ page }) => {

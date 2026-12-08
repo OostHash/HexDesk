@@ -7,12 +7,14 @@ import { Popover } from "../primitives/overlay";
 /** Compact toolbar trigger for rank choices, with the current selection on the button. */
 export function RankFilter<T extends string | number>({
   label = "Rank",
+  triggerLabel = "Rank",
   options,
   selected,
   onSelect,
   onClear,
 }: {
   label?: string;
+  triggerLabel?: string;
   options: readonly { value: T; label: string; shortLabel?: string; detail?: string }[];
   selected: readonly T[];
   onSelect: (value: T) => void;
@@ -38,7 +40,9 @@ export function RankFilter<T extends string | number>({
           {...props}
         >
           <Layers aria-hidden="true" className="size-3 shrink-0" />
-          <span className="truncate">Rank: {summary}</span>
+          <span className="truncate">
+            {triggerLabel}: {summary}
+          </span>
           <ChevronDown aria-hidden="true" className="size-3 shrink-0" />
         </button>
       )}

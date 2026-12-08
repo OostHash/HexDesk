@@ -86,9 +86,7 @@ export function useSetStatus() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (status: SettableStatus) => invoke("wfm_set_status", { status }),
-    onSuccess: (_r, status) => {
-      queryClient.setQueryData<WfmSessionData | null>(marketKeys.session, (s) => (s ? { ...s, status } : s));
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: marketKeys.session }),
   });
 }
 

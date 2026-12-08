@@ -12,9 +12,9 @@ export type ItemInfoTarget = {
   set?: string;
 };
 
-/** Opens the item window on a catalogue item, on the tab used last; closes it with null. */
-export function openItemInfo(target: ItemInfoTarget | null) {
-  showItem(target ? { item: target, market: null, tab: null } : null);
+/** Opens the item window on a catalogue item or closes it with null. */
+export function openItemInfo(target: ItemInfoTarget | null, tab: ItemWindowTab | null = null) {
+  showItem(target ? { item: target, market: null, tab } : null);
 }
 
 export const closeItemInfo = closeItemWindow;
@@ -45,7 +45,7 @@ export type InfoSection = {
   id: string;
   title: string;
   /** Market sections sit above the order book; the other tabs hold only sections. */
-  tab: ItemWindowTab;
+  tab: Exclude<ItemWindowTab, "crafting">;
   /** Takes the full width where the window shows sections side by side (tables, long text). */
   wide?: boolean;
   appliesTo: (ctx: SectionContext) => boolean;

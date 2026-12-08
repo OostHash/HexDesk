@@ -1,5 +1,4 @@
-//! The warframe.market WebSocket that stays open while the player is logged
-//! in: the messages HexDesk sends and what it accepts from the server.
+//! The messages HexDesk sends and accepts on the warframe.market WebSocket.
 //!
 //! Every incoming message is untrusted. [`read`] accepts a message only when
 //! it is JSON with a known shape: a route, and for the routes HexDesk acts on

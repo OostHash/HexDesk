@@ -2,48 +2,53 @@ import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { useFoundryProgress } from "../../api/foundry";
 import { useQuantities } from "../../api/inventory";
-import { DEFAULT_FOUNDRY_FILTERS, FOUNDRY_CATEGORIES, patchFilters, type FoundryFilters, type Progress } from "../../domain/foundry";
+import { DEFAULT_FOUNDRY_FILTERS, foundryCategories, patchFilters, type FoundryFilters } from "../../domain/foundry";
+import { InventorySidebar } from "../../patterns/InventorySidebar";
 import { Button } from "../../primitives/actions";
 import { Alert } from "../../primitives/display";
-import { SidebarItem } from "../../primitives/navigation";
+import { openItemInfo } from "../../state/itemInfo";
 import { EquipmentPanel } from "./EquipmentPanel";
-import { RecipeHost } from "./RecipeModal";
 
-const progressLabel = (p: Progress | undefined) => (p ? `${p.done.toLocaleString("en-US")}/${p.total.toLocaleString("en-US")}` : "");
+const allCategory = DEFAULT_FOUNDRY_FILTERS.activeCat;
 
 /**
  * Foundry: what you can build and what it takes. The navigator picks the
- * equipment type; every item opens the same recipe modal.
+ * equipment type; every item opens its recipe in the shared item window.
  */
 export function FoundryScreen() {
   const [filters, setFilters] = useState<FoundryFilters>(DEFAULT_FOUNDRY_FILTERS);
-  const [openId, setOpenId] = useState<string | null>(null);
   const { isError, refetch } = useQuantities();
   const equipment = useFoundryProgress();
+  const categories = foundryCategories(equipment);
+
+  if (equipment[allCategory] && filters.activeCat !== allCategory && !categories.includes(filters.activeCat)) {
+    setFilters({ ...filters, activeCat: allCategory });
+  }
+
+  const categoryRow = (category: string) => {
+    const progress = equipment[category];
+    return {
+      id: category,
+      label: category || "General",
+      active: filters.activeCat === category,
+      badge: progress && (
+        <span className="text-xs text-muted tabular-nums">
+          {progress.done.toLocaleString("en-US")} / {progress.total.toLocaleString("en-US")}
+        </span>
+      ),
+      onSelect: () => {
+        if (filters.activeCat !== category) setFilters(patchFilters(filters, { activeCat: category }));
+      },
+    };
+  };
 
   return (
     <div className="flex min-h-0 flex-1">
-      <nav aria-label="Foundry" className="flex w-52 shrink-0 flex-col gap-3 overflow-y-auto border-e border-border p-2">
-        <section aria-labelledby="nav-equipment" className="flex flex-col gap-0.5">
-          <h2 id="nav-equipment" className="px-3 pt-1 pb-0.5 text-xs text-muted">
-            Equipment
-          </h2>
-          <ul className="flex flex-col gap-0.5">
-            {FOUNDRY_CATEGORIES.map((c) => (
-              <li key={c}>
-                <SidebarItem
-                  active={filters.activeCat === c}
-                  label={c}
-                  badge={<span className="text-xs text-muted tabular-nums">{progressLabel(equipment[c])}</span>}
-                  onClick={() => {
-                    if (filters.activeCat !== c) setFilters(patchFilters(filters, { activeCat: c }));
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      </nav>
+      <InventorySidebar
+        label="Foundry"
+        all={categoryRow(allCategory)}
+        sections={categories.length > 0 ? [{ id: "equipment", rows: categories.map(categoryRow) }] : []}
+      />
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {isError && (
@@ -71,17 +76,10 @@ export function FoundryScreen() {
           filters={filters}
           onFiltersChange={setFilters}
           onOpen={(item) => {
-            setOpenId(item.unique_name);
+            openItemInfo({ uniqueName: item.unique_name, name: item.name, category: item.category }, "crafting");
           }}
         />
       </div>
-
-      <RecipeHost
-        openId={openId}
-        onClose={() => {
-          setOpenId(null);
-        }}
-      />
     </div>
   );
 }

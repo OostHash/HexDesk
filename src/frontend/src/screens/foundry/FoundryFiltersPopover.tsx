@@ -1,7 +1,7 @@
-import type { FoundryFilters } from "../../domain/foundry";
+import type { ReactNode } from "react";
+import { FOUNDRY_STATUSES, type FoundryFilters, type FoundryStatus } from "../../domain/foundry";
 import type { FilterConceptId } from "../../lib/filterVocabulary";
 import { BooleanConceptPair } from "../../patterns/FilterControls";
-import type { PageSizeScreen } from "../../patterns/PageSize";
 import { ToolbarFilters, type ToolbarFilterGroup } from "../../patterns/ToolbarFilters";
 import { Chip } from "../../primitives/display";
 
@@ -9,15 +9,21 @@ const toggle = (values: readonly string[], value: string) =>
   values.includes(value) ? values.filter((entry) => entry !== value) : [...values, value];
 
 export function FoundryFiltersPopover({
-  screen,
   filters,
   syndicates,
+  status,
+  statusCounts,
   onChange,
+  onStatusChange,
+  afterFilters,
 }: {
-  screen: PageSizeScreen;
   filters: FoundryFilters;
   syndicates: readonly string[];
+  status: FoundryStatus;
+  statusCounts: Partial<Record<FoundryStatus, number>>;
   onChange: (patch: Partial<FoundryFilters>) => void;
+  onStatusChange: (status: FoundryStatus) => void;
+  afterFilters: ReactNode;
 }) {
   const active =
     Number(filters.filterPrime) +
@@ -30,6 +36,7 @@ export function FoundryFiltersPopover({
     Number(filters.filterUnowned) +
     Number(filters.filterComplete) +
     Number(filters.filterIncomplete) +
+    Number(filters.filterReady) +
     Number(filters.filterBuilding) +
     Number(filters.filterNotBuilding) +
     Number(filters.filterTradeable) +
@@ -48,6 +55,34 @@ export function FoundryFiltersPopover({
     />
   );
   const groups: ToolbarFilterGroup[] = [
+    {
+      label: "Crafting",
+      filters: [
+        {
+          id: "crafting-status",
+          label: "Crafting status",
+          content: (
+            <div role="group" aria-label="Status" className="flex flex-wrap gap-1">
+              {FOUNDRY_STATUSES.map(({ id, label }) => {
+                const count = statusCounts[id];
+                return (
+                  <Chip
+                    key={id}
+                    active={status === id}
+                    onActiveChange={() => {
+                      onStatusChange(status === id ? "all" : id);
+                    }}
+                  >
+                    {label}
+                    {count !== undefined && <span className="text-muted tabular-nums">{count.toLocaleString("en-US")}</span>}
+                  </Chip>
+                );
+              })}
+            </div>
+          ),
+        },
+      ],
+    },
     {
       label: "Ownership",
       filters: [
@@ -120,5 +155,5 @@ export function FoundryFiltersPopover({
         ]
       : []),
   ];
-  return <ToolbarFilters screen={screen} active={active} groups={groups} className="w-96" />;
+  return <ToolbarFilters screen="foundry" active={active} groups={groups} afterFilters={afterFilters} className="w-96" />;
 }

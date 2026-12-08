@@ -1,10 +1,8 @@
 import { useMemo } from "react";
 import {
-  craftingOf,
   dropsOf,
   formatChance,
   formatDrain,
-  formatDuration,
   formatNumber,
   formatPercent,
   isRanked,
@@ -12,7 +10,6 @@ import {
   polarityName,
   type CompanionDetails,
   type ComponentView,
-  type Crafting,
   type Drop,
   type FrameDetails,
   type ModDetails,
@@ -252,7 +249,7 @@ const abilities: InfoSection = {
 
 type ComponentRow = { uniqueName: string; name: string; count: number; owned: number; open: (() => void) | null };
 
-function CraftingTable({ crafting, components }: { crafting: Crafting; components: readonly ComponentView[] }) {
+export function CraftingTable({ components }: { components: readonly ComponentView[] }) {
   const rows = useMemo<ComponentRow[]>(
     () =>
       components.map((c) => {
@@ -295,31 +292,8 @@ function CraftingTable({ crafting, components }: { crafting: Crafting; component
       cell: (r) => <span className={r.owned >= r.count ? "text-success" : "text-muted"}>{fmt(r.owned)}</span>,
     },
   ];
-  return (
-    <div className="flex flex-col gap-2">
-      <Table label="Components" columns={columns} data={rows} getRowId={(r) => r.uniqueName} />
-      <FactList
-        rows={[
-          ["Credits", maybe(crafting.build_price, fmt)],
-          ["Build time", maybe(crafting.build_time, formatDuration)],
-          ["Makes", maybe(crafting.build_quantity, fmt)],
-        ]}
-      />
-    </div>
-  );
+  return <Table label="Components" columns={columns} data={rows} getRowId={(r) => r.uniqueName} />;
 }
-
-const crafting: InfoSection = {
-  id: "crafting",
-  title: "Crafting",
-  tab: "info",
-  wide: true,
-  appliesTo: ({ details }) => craftingOf(details) !== null,
-  render: ({ details, components }) => {
-    const recipe = craftingOf(details);
-    return recipe ? <CraftingTable crafting={recipe} components={components} /> : null;
-  },
-};
 
 /** Tall lists scroll inside the table, so the window keeps its header and tabs. */
 const LIST_TABLE = "max-h-[60vh]";
@@ -440,7 +414,6 @@ export const SECTIONS: readonly InfoSection[] = [
   copies,
   about,
   abilities,
-  crafting,
   usedIn,
   relics,
   drops,

@@ -5,6 +5,7 @@ import {
   DEFAULT_FOUNDRY_FILTERS,
   defaultExpanded,
   filterItems,
+  foundryCategories,
   foundryPresetCodec,
   foundrySortFrom,
   foundryWikiUrl,
@@ -85,10 +86,10 @@ const owning = (list: readonly FoundryItem[], o: Own): FoundryItem[] =>
   });
 
 const items: FoundryItem[] = [
-  craftable({ unique_name: "/ash", name: "Ash Prime", category: "Warframes", vaulted: true, masterable: true }),
-  craftable({ unique_name: "/braton", name: "Braton", category: "Primary", masterable: true }),
-  craftable({ unique_name: "/forma", name: "Forma", category: "Miscellaneous", masterable: false, forma_or_kuva: true }),
-  craftable({ unique_name: "/bramma", name: "Kuva Bramma", category: "Primary", masterable: true, max_level_cap: 40 }),
+  craftable({ unique_name: "/ash", name: "Ash Prime", category: "Warframes", vaulted: true, masterable: true, mastery_req: 8 }),
+  craftable({ unique_name: "/braton", name: "Braton", category: "Primary", masterable: true, mastery_req: 0 }),
+  craftable({ unique_name: "/forma", name: "Forma", category: "Miscellaneous", masterable: false, forma_or_kuva: true, mastery_req: null }),
+  craftable({ unique_name: "/bramma", name: "Kuva Bramma", category: "Primary", masterable: true, max_level_cap: 40, mastery_req: 13 }),
   craftable({ unique_name: "/rhino", name: "Rhino", category: "Warframes", masterable: true }),
 ];
 const f = (patch: Partial<typeof DEFAULT_FOUNDRY_FILTERS>) => ({ ...DEFAULT_FOUNDRY_FILTERS, ...patch });
@@ -100,6 +101,19 @@ describe("foundry filters", () => {
   it("filters by category and comma-separated search", () => {
     expect(names(filterItems(owning(items, o), f({ activeCat: "Primary" })))).toEqual(["Braton", "Kuva Bramma"]);
     expect(names(filterItems(owning(items, o), f({ search: "ash, forma" })))).toEqual(["Ash Prime", "Forma"]);
+  });
+
+  it("lists every populated category in navigator order", () => {
+    expect(
+      foundryCategories({
+        All: { done: 0, total: 4 },
+        Skins: { done: 0, total: 1 },
+        Resources: { done: 0, total: 1 },
+        Blueprints: { done: 0, total: 0 },
+        Primary: { done: 0, total: 1 },
+        Warframes: { done: 0, total: 1 },
+      }),
+    ).toEqual(["Warframes", "Primary", "Resources", "Skins"]);
   });
 
   it("treats vault status as prime", () => {
@@ -120,6 +134,11 @@ describe("foundry filters", () => {
     expect(names(filterItems(owning(items, o), f({ filterMastered: true })))).toEqual(["Braton"]);
     expect(names(filterItems(owning(items, o), f({ filterUnmastered: true })))).toEqual(["Ash Prime", "Kuva Bramma", "Rhino"]);
     expect(names(filterItems(owning(items, o), f({ filterLvlCap: true })))).toEqual(["Kuva Bramma"]);
+  });
+
+  it("matches known mastery requirements, including MR 0", () => {
+    expect(names(filterItems(items, f({ filterMasteryRanks: [0, 13] })))).toEqual(["Braton", "Kuva Bramma"]);
+    expect(filterItems(items, f({}))).toEqual(items);
   });
 
   it("keeps the filter side effects", () => {
@@ -218,6 +237,17 @@ describe("mastery, wiki and presets", () => {
     const older = { ...(codec.encode(f({})) as Record<string, unknown>) };
     delete older.filterBuilding;
     expect(codec.decode(older)).toEqual(f({}));
+  });
+
+  it("stores mastery ranks and accepts a preset saved before the filter existed", () => {
+    const codec = foundryPresetCodec("All");
+    const filters = f({ filterMasteryRanks: [0, 13] });
+    const stored = codec.encode(filters);
+    expect(codec.decode(stored)).toEqual(filters);
+    const older = { ...(stored as Record<string, unknown>) };
+    delete older.filterMasteryRanks;
+    expect(codec.decode(older)).toEqual(f({}));
+    expect(codec.decode({ ...older, filterMasteryRanks: [-1, 13] })).toBeNull();
   });
 
   it("turns one status on and the others off, Building included", () => {

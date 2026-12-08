@@ -3,6 +3,7 @@
  * and the rules for showing them on a card.
  */
 
+import type { Recipe } from "./foundry";
 import type { ModInfo } from "./inventory";
 import type { RelicSource } from "./relics";
 
@@ -104,9 +105,13 @@ export type ItemView = {
   relics: RelicSource[];
   /** What crafting the item takes, with how many of each are owned. */
   components: ComponentView[];
+  foundry: FoundryView | null;
   /** What the item is used to craft, by name. */
   usedIn: UseView[];
 };
+
+/** Crafting or acquisition information shared by the item window and Foundry. */
+export type FoundryView = { kind: "recipe"; recipe: Recipe } | { kind: "conversion"; from: string } | { kind: "acquired" };
 
 export type Crafting = {
   /** Parts and resources by unique name; the catalogue names them. */

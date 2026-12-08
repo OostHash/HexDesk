@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-08
+
 ### Added
 
 - The item window shows what resources, fish, gear, railjack parts and other
@@ -42,11 +44,20 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   owned count, and on Syndicates the standing price.
 - Every collection screen can move individual filters out of the Filters menu
   onto the toolbar and move them back. HexDesk remembers the choice per screen.
+- Foundry can filter recipes by required Mastery Rank and save the selection
+  in a filter preset.
 
 ### Changed
 
 - Collection toolbars have Clear filters next to search, with sort, presets
   and pinned preset chips on the row below.
+- Foundry's crafting statuses and their item counts are in Filters. Pin
+  Crafting status to keep them visible on the toolbar.
+- Foundry uses the same navigator as Inventory and lists every category with
+  items in the Foundry catalogue.
+- Foundry opens the shared item window on Crafting. From any screen that
+  opens an item, Crafting can show its recipe tree, what you still need and
+  the Foundry tracking control.
 - Items, Mods & Arcanes and Syndicates use the same Rank control next to
   Filters.
 - Syndicate stores and dojo research labs moved from Foundry to Inventory, as
@@ -124,15 +135,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   when warframe.market drops you to offline, and logging in no longer
   makes you invisible. "Go invisible on start" and "on close" only act
   when warframe.market shows you Online or In game.
-- HexDesk stays connected to warframe.market while you are logged in, so
-  a status you choose lasts while HexDesk runs and ends when it closes, and
-  a status changed on the site or in the app shows in HexDesk within
-  seconds. A "Keep status for" choice works as on the site: while
-  connected, 30 minutes, 1 hour, 2 hours or 4 hours, after which
-  warframe.market ends the status itself even when HexDesk is closed.
-  Invisible always lasts while HexDesk is connected. It replaces "Go
-  invisible after a while" in Settings; the minutes you had set become the
-  nearest choice. When a status has an end, HexDesk shows until when.
+- HexDesk checks your warframe.market status on sign-in and keeps the
+  connection open while you are Online or In game. It closes the connection
+  when the server reports Invisible or Offline and reopens it when you
+  change your status. The WFM popover shows whether the connection is open.
+  "Keep status for" offers while connected, 30 minutes, 1 hour, 2 hours or
+  4 hours. Warframe.market ends a timed status even when HexDesk is closed.
+  HexDesk shows when the status ends. The minutes from "Go invisible after
+  a while" become the nearest choice.
 - The WFM chip in the header shows your warframe.market status in the
   site's colours, In game purple and Online green, or that HexDesk is
   connecting. Click it on any screen to change your status, choose how
@@ -157,6 +167,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- Prime Set price labels have more contrast, and the accessible names of
+  price buttons include the visible platinum amount.
 - Placed toolbar filters can be reordered reliably with their drag handles or
   the Left and Right Arrow keys.
 - The Rank column of a mod's sellers and buyers in the item window shows

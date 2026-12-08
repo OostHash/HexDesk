@@ -149,7 +149,7 @@ export function ItemCard(props: ItemCardProps) {
                   aria-haspopup="dialog"
                   onClick={onOpenMarket}
                   className="rounded-sm transition-opacity hover:opacity-80"
-                  aria-label={`${name}: ${fmt(plat)} platinum, open the market`}
+                  aria-label={`${fmt(plat)}p, open the market for ${name}`}
                 >
                   <Badge tone="domain" style={domainTone("price-platinum")}>
                     {fmt(plat)}p

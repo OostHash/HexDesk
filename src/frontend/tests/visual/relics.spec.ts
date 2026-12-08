@@ -15,7 +15,7 @@ async function open(page: Page, query = "", viewport = { width: 1280, height: 90
 
 /** Mastery arrives by the mock inventory-update event; Ash Prime parts turn "Complete" once it has. */
 async function masteryLoaded(page: Page) {
-  await expect(page.getByText("Complete", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("article").getByText("Complete", { exact: true }).first()).toBeVisible();
 }
 
 async function axe(page: Page) {
@@ -72,7 +72,7 @@ test("narrow window", async ({ page }) => {
 for (const scenario of ["empty", "error"] as const) {
   test(`scenario ${scenario}`, async ({ page }) => {
     await open(page, `?scenario=${scenario}`);
-    await expect(page.getByText(scenario === "empty" ? "No relics match." : "Could not load relic drop data")).toBeVisible();
+    await expect(page.getByText(scenario === "empty" ? "No relics match." : "Could not load the relics")).toBeVisible();
     await axe(page);
     await expect(page).toHaveScreenshot(`relics-${scenario}.png`);
   });

@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { Progress, Recipe } from "../domain/foundry";
+import { useCrafting } from "./inventory";
 import { invoke } from "./invoke";
+import { useSaveSettings, useSettings } from "./settings";
 
 /** Under ["items"]: they hold ownership, so catalogue and inventory events (TauriEventBridge) refresh them. */
 export const foundryKeys = {
@@ -32,8 +34,27 @@ export function useBuildingItems(jobs: readonly string[]): ReadonlySet<string> {
   return sorted.length === 0 ? NOT_BUILDING : (query.data ?? NOT_BUILDING);
 }
 
+/** Craftable items currently building, including jobs named by their blueprints. */
+export function useFoundryBuilding() {
+  const crafting = useCrafting();
+  return useBuildingItems(useMemo(() => crafting.map((job) => job.unique_name), [crafting]));
+}
+
+/** The items shown in the modular window's Foundry tracker. */
+export function useFoundryTracking() {
+  const { data: settings } = useSettings();
+  const saveSettings = useSaveSettings();
+  const list = Array.isArray(settings?.tracked) ? (settings.tracked as string[]) : EMPTY_TRACKED;
+  const tracked = useMemo(() => new Set(list), [list]);
+  const toggleTrack = (id: string) => {
+    saveSettings.mutate({ tracked: tracked.has(id) ? list.filter((entry) => entry !== id) : [...list, id] });
+  };
+  return { tracked, toggleTrack };
+}
+
 const NO_PROGRESS: Readonly<Record<string, Progress>> = {};
 const NOT_BUILDING: ReadonlySet<string> = new Set();
+const EMPTY_TRACKED: string[] = [];
 
 const EMPTY_RECIPES: ReadonlyMap<string, Recipe> = new Map();
 const NO_RECIPE: Recipe = { components: [], ready: false, shopping: [], tracked: [], tracked_status: "none" };

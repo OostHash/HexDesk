@@ -205,6 +205,21 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await expect.element(page.getByRole("form", { name: "New order" }).getByRole("spinbutton", { name: "Price (platinum)" })).toHaveValue(price);
   });
 
+  it("opens the Foundry recipe and tracking from an Inventory item", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("tab", { name: "Items", exact: true }));
+    await userEvent.fill(screen.getByRole("searchbox", { name: "Search items" }), "Soma");
+    await userEvent.click(screen.getByRole("button", { name: "Soma", exact: true }));
+    const dialog = page.getByRole("dialog", { name: "Soma", exact: true });
+    await expect.element(dialog.getByRole("tab", { name: "Info" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(dialog.getByRole("tab", { name: "Crafting" }));
+    await expect.element(dialog.getByRole("treegrid", { name: "Recipe of Soma" })).toBeVisible();
+    await userEvent.click(dialog.getByRole("tab", { name: "What I need" }));
+    await expect.element(dialog.getByRole("table", { name: "Missing for Soma" }).getByText("Soma Stock")).toBeVisible();
+    await userEvent.click(dialog.getByRole("button", { name: "Track Soma" }));
+    await expect.element(dialog.getByRole("button", { name: "Stop tracking Soma" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("shows mods with copies per rank and opens the market from the price", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
@@ -222,7 +237,7 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await userEvent.click(primary);
     await expect.element(screen.getByText("Rank 10 (max)").first()).toBeVisible();
     await expect.element(screen.getByText("Rifle · Madurai")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: /^Serration: .* platinum, open the market$/ }));
+    await userEvent.click(screen.getByRole("button", { name: /open the market for Serration$/ }));
     const dialog = page.getByRole("dialog", { name: /Serration/ });
     await expect.element(dialog.getByRole("spinbutton", { name: "Showing rank" })).toHaveValue(0);
   });

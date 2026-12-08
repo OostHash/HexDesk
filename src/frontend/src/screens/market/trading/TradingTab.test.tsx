@@ -83,10 +83,11 @@ describe("Trading", () => {
     await expect.element(keep).toHaveValue("60");
   });
 
-  it("keeps Invisible while connected without a choice", async () => {
+  it("offers status changes while the connection is idle", async () => {
     const screen = await renderScreen();
     await expect.element(screen.getByRole("radio", { name: "Invisible" })).toBeChecked();
     await expect.element(screen.getByRole("combobox", { name: "Keep status for" })).toBeDisabled();
+    await expect.element(screen.getByRole("radio", { name: "Online" })).toBeEnabled();
   });
 
   it("says why no status can be set while reconnecting", async () => {

@@ -66,6 +66,8 @@ describe("Item window", () => {
     await expect.element(stats.getByText("Critical chance")).toBeVisible();
     await expect.element(stats.getByText("30%")).toBeVisible();
     await expect.element(window.getByRole("region", { name: "Damage" }).getByText("Slash")).toBeVisible();
+    await userEvent.click(window.getByRole("tab", { name: "Crafting" }));
+    await userEvent.click(window.getByRole("tab", { name: "Components" }));
     const components = window.getByRole("table", { name: "Components" });
     await expect.element(components.getByRole("button", { name: "Orokin Cell" })).toBeVisible();
     // A component without a catalogue entry still shows, by its path.
@@ -83,7 +85,7 @@ describe("Item window", () => {
     const abilities = window.getByRole("region", { name: "Abilities" });
     await expect.element(abilities.getByText("Passive")).toBeVisible();
     await expect.element(abilities.getByText("Iron Skin")).toBeVisible();
-    await expect.element(window.getByRole("region", { name: "Crafting" })).not.toBeInTheDocument();
+    await expect.element(window.getByRole("tab", { name: "Crafting" })).not.toBeInTheDocument();
   });
 
   it("shows a resource's location, what it is used in and where it drops", async () => {
@@ -94,7 +96,7 @@ describe("Item window", () => {
     await expect.element(window.getByRole("region", { name: "Overview" }).getByText("Mercury, Earth, Neptune, and Void")).toBeVisible();
     // Its details do not say that it cannot be traded.
     await expect.element(window.getByText("Not tradable")).not.toBeInTheDocument();
-    await expect.element(window.getByRole("region", { name: "Crafting" })).not.toBeInTheDocument();
+    await expect.element(window.getByRole("tab", { name: "Crafting" })).not.toBeInTheDocument();
     const uses = window.getByRole("table", { name: "Used in" });
     await expect.element(uses.getByRole("row").nth(1).getByText("500", { exact: true })).toBeVisible();
     await userEvent.click(window.getByRole("tab", { name: "Drops" }));
@@ -124,7 +126,7 @@ describe("Item window", () => {
         .all()
         .map((t) => t.element().textContent);
     await expect.element(dialog("Soma").getByRole("tab", { name: "Info" })).toBeVisible();
-    expect(tabs("Soma")).toEqual(["Info"]);
+    expect(tabs("Soma")).toEqual(["Info", "Crafting"]);
     openItemInfo({ uniqueName: "/Res/Ferrite", name: "Ferrite", category: "Resources" });
     await expect.element(dialog("Ferrite").getByRole("tab", { name: "Drops" })).toBeVisible();
     expect(tabs("Ferrite")).toEqual(["Info", "Drops"]);

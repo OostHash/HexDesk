@@ -112,8 +112,9 @@ describe("wfmStatus", () => {
   });
 });
 
-it("wfmStatusBlocked says why a status cannot be set, only while not connected", () => {
+it("allows setting status on a connected or idle session", () => {
   expect(wfmStatusBlocked("connected")).toBeNull();
+  expect(wfmStatusBlocked("idle")).toBeNull();
   expect(wfmStatusBlocked("connecting")).toMatch(/report your status/);
   expect(wfmStatusBlocked("reconnecting")).toMatch(/^Reconnecting/);
   expect(wfmStatusBlocked("closed")).toMatch(/Log in again/);
