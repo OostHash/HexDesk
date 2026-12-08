@@ -89,6 +89,11 @@ test("narrow window", async ({ page }) => {
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   await expect(page.getByRole("group", { name: "Status", exact: true }).getByRole("button", { name: /^Ready to build/ })).toBeInViewport();
   await axe(page);
+  await page.getByRole("button", { name: "MR: Any", exact: true }).click();
+  const rank = page.getByRole("dialog", { name: "Mastery rank" }).getByRole("button", { name: "MR 13", exact: true });
+  await expect(rank).toBeInViewport({ ratio: 1 });
+  await rank.click();
+  await expect(page.getByRole("button", { name: "MR: 13", exact: true })).toBeVisible();
 });
 
 test("scenario empty", async ({ page }) => {

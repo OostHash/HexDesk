@@ -42,6 +42,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   owned count, and on Syndicates the standing price.
 - Every collection screen can move individual filters out of the Filters menu
   onto the toolbar and move them back. HexDesk remembers the choice per screen.
+- Foundry can filter recipes by required Mastery Rank and save the selection
+  in a filter preset.
 
 ### Changed
 
@@ -49,6 +51,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   and pinned preset chips on the row below.
 - Foundry's crafting statuses and their item counts are in Filters. Pin
   Crafting status to keep them visible on the toolbar.
+- Foundry uses the same navigator as Inventory and lists every category with
+  items in the Foundry catalogue.
 - Items, Mods & Arcanes and Syndicates use the same Rank control next to
   Filters.
 - Syndicate stores and dojo research labs moved from Foundry to Inventory, as

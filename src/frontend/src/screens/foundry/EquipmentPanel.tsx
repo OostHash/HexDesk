@@ -24,12 +24,14 @@ import {
   type FoundryStatus,
   type Recipe,
 } from "../../domain/foundry";
+import { toggleRank } from "../../domain/inventory";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
 import { TableScaleProvider, useTableScale } from "../../patterns/TableScale";
 import { ItemImage, ItemImagesContext } from "../../patterns/ItemImage";
 import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 import { PresetBar } from "../../patterns/PresetBar";
 import { FilterSearch } from "../../patterns/FilterControls";
+import { RankFilter } from "../../patterns/RankFilter";
 import { useShowImages, useShowRecipes, ViewControls, type View } from "../../patterns/ViewControls";
 import { Button } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
@@ -87,6 +89,11 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
 
   const items = craftable.data ?? EMPTY_ITEMS;
   const syndicates = useMemo(() => [...new Set(items.flatMap((item) => item.syndicates))].sort(), [items]);
+  const ranks = useMemo(
+    () =>
+      [...new Set([...items.map((item) => item.mastery_req).filter((rank) => rank != null), ...filters.filterMasteryRanks])].sort((a, b) => a - b),
+    [items, filters.filterMasteryRanks],
+  );
   const progress = useFoundryProgress();
   const catProgress = progress[filters.activeCat] ?? { done: 0, total: 0 };
   // Chosen in the toolbar; an older stored setting counts until then.
@@ -226,6 +233,22 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
               statusCounts={statusCounts}
               onChange={set}
               onStatusChange={setStatus}
+              afterFilters={
+                ranks.length > 0 && (
+                  <RankFilter
+                    label="Mastery rank"
+                    triggerLabel="MR"
+                    options={ranks.map((rank) => ({ value: rank, label: `MR ${String(rank)}` }))}
+                    selected={filters.filterMasteryRanks}
+                    onSelect={(rank) => {
+                      set({ filterMasteryRanks: toggleRank(filters.filterMasteryRanks, rank) });
+                    }}
+                    onClear={() => {
+                      set({ filterMasteryRanks: [] });
+                    }}
+                  />
+                )
+              }
             />
             <ViewControls
               screen="foundry"

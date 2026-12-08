@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FOUNDRY_STATUSES, type FoundryFilters, type FoundryStatus } from "../../domain/foundry";
 import type { FilterConceptId } from "../../lib/filterVocabulary";
 import { BooleanConceptPair } from "../../patterns/FilterControls";
@@ -14,6 +15,7 @@ export function FoundryFiltersPopover({
   statusCounts,
   onChange,
   onStatusChange,
+  afterFilters,
 }: {
   filters: FoundryFilters;
   syndicates: readonly string[];
@@ -21,6 +23,7 @@ export function FoundryFiltersPopover({
   statusCounts: Partial<Record<FoundryStatus, number>>;
   onChange: (patch: Partial<FoundryFilters>) => void;
   onStatusChange: (status: FoundryStatus) => void;
+  afterFilters: ReactNode;
 }) {
   const active =
     Number(filters.filterPrime) +
@@ -152,5 +155,5 @@ export function FoundryFiltersPopover({
         ]
       : []),
   ];
-  return <ToolbarFilters screen="foundry" active={active} groups={groups} className="w-96" />;
+  return <ToolbarFilters screen="foundry" active={active} groups={groups} afterFilters={afterFilters} className="w-96" />;
 }

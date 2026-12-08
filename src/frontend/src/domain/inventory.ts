@@ -72,10 +72,12 @@ export type InventoryFilters = {
 export type ModRankFilter = number | "unranked";
 
 /** Rank filter with `rank` switched on or off, kept in a stable order (Unranked, then ascending). */
-export const toggleRank = (current: readonly ModRankFilter[], rank: ModRankFilter): ModRankFilter[] => {
+export function toggleRank(current: readonly number[], rank: number): number[];
+export function toggleRank(current: readonly ModRankFilter[], rank: ModRankFilter): ModRankFilter[];
+export function toggleRank(current: readonly ModRankFilter[], rank: ModRankFilter): ModRankFilter[] {
   const next = current.includes(rank) ? current.filter((r) => r !== rank) : [...current, rank];
   return next.sort((a, b) => (a === "unranked" ? -1 : b === "unranked" ? 1 : a - b));
-};
+}
 
 export const DEFAULT_INVENTORY_FILTERS: InventoryFilters = {
   category: "all",

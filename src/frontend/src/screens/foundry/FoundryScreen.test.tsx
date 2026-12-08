@@ -122,8 +122,27 @@ describe("FoundryScreen — equipment", () => {
 
   it("shows the collected progress of the open category", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("navigation", { name: "Foundry" }).getByRole("button", { name: /^Warframes/ }));
+    const navigator = screen.getByRole("navigation", { name: "Foundry" });
+    await expect.element(navigator.getByRole("heading")).not.toBeInTheDocument();
+    await expect.element(navigator.getByRole("button", { name: /^Blueprints/ })).not.toBeInTheDocument();
+    await userEvent.click(navigator.getByRole("button", { name: /^Warframes/ }));
     await expect.element(screen.getByText(/ · \d+ \/ 4 collected \(\d+%\)$/)).toBeVisible();
+  });
+
+  it("filters by the required mastery ranks in the selected category", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("navigation", { name: "Foundry" }).getByRole("button", { name: /^Primary/ }));
+    await userEvent.click(screen.getByRole("button", { name: "MR: Any" }));
+    const ranks = page.getByRole("dialog", { name: "Mastery rank" });
+    await userEvent.click(ranks.getByRole("button", { name: "MR 13", exact: true }));
+    await expect.element(card("Kuva Bramma")).toBeVisible();
+    await expect.element(card("Braton Prime")).not.toBeInTheDocument();
+    await userEvent.click(ranks.getByRole("button", { name: "MR 8", exact: true }));
+    await expect.element(card("Braton Prime")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "MR: 8, 13" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await expect.element(screen.getByRole("button", { name: "MR: Any" })).toBeVisible();
   });
 
   it("hides the recipes on the cards and remembers it", async () => {

@@ -8,8 +8,7 @@ import { matchSearch } from "./search.ts";
  * Filters keep a stable shape, so saved presets stay compatible.
  */
 
-export const FOUNDRY_CATEGORIES = [
-  "All",
+const FOUNDRY_CATEGORY_ORDER: readonly string[] = [
   "Warframes",
   "Primary",
   "Secondary",
@@ -20,7 +19,14 @@ export const FOUNDRY_CATEGORIES = [
   "Parts",
   "Blueprints",
   "Miscellaneous",
-] as const;
+];
+
+const categoryOrder = (category: string) => {
+  const index = FOUNDRY_CATEGORY_ORDER.indexOf(category);
+  return index === -1 ? FOUNDRY_CATEGORY_ORDER.length : index;
+};
+
+const compareCategories = (a: string, b: string) => categoryOrder(a) - categoryOrder(b) || a.localeCompare(b, "en");
 
 /** Craftable item as get_craftable_items returns it. */
 /** A craftable item with what the player owns of it (get_craftable_items). */
@@ -94,6 +100,8 @@ export type FoundryFilters = {
   filterUntradeable: boolean;
   /** Syndicate stores to include; empty includes every store. */
   filterSyndicates: readonly string[];
+  /** Required mastery ranks to show; empty includes every item. */
+  filterMasteryRanks: readonly number[];
   filterLvlCap: boolean;
   ignoreFormaKuva: boolean;
 };
@@ -117,6 +125,7 @@ export const DEFAULT_FOUNDRY_FILTERS: FoundryFilters = {
   filterTradeable: false,
   filterUntradeable: false,
   filterSyndicates: [],
+  filterMasteryRanks: [],
   filterLvlCap: false,
   ignoreFormaKuva: false,
 };
@@ -139,6 +148,7 @@ export function filterItems(items: readonly FoundryItem[], f: FoundryFilters): F
     if (!matchesConcept(selectionFromBooleans(f.filterComplete, f.filterIncomplete), complete)) return false;
     if (!matchesConcept(selectionFromBooleans(f.filterTradeable, f.filterUntradeable), i.tradeable)) return false;
     if (f.filterSyndicates.length > 0 && !f.filterSyndicates.some((store) => i.syndicates.includes(store))) return false;
+    if (f.filterMasteryRanks.length > 0 && (i.mastery_req == null || !f.filterMasteryRanks.includes(i.mastery_req))) return false;
     if (f.filterLvlCap && !(i.max_level_cap != null && i.max_level_cap > 30)) return false;
     return true;
   });
@@ -218,16 +228,13 @@ const masteryRankOf = (item: FoundryItem) => (!item.masterable ? 2 : item.master
 
 /** A sorted copy; ties are broken by name so the order is stable across inventory updates. */
 export function sortItems(items: readonly FoundryItem[], sort: FoundrySort): FoundryItem[] {
+  if (sort === "category") return [...items].sort((a, b) => compareCategories(a.category, b.category) || byName(a, b));
   const key = (item: FoundryItem): number => {
     switch (sort) {
       case "unmastered":
         return masteryRankOf(item);
       case "missing":
         return item.owned > 0 ? 1 : 0;
-      case "category": {
-        const index = (FOUNDRY_CATEGORIES as readonly string[]).indexOf(item.category);
-        return index === -1 ? FOUNDRY_CATEGORIES.length : index;
-      }
       default:
         return 0;
     }
@@ -245,9 +252,17 @@ export function applyBuildingFilter(items: readonly FoundryItem[], f: FoundryFil
 /** Collected and total items of one category (get_foundry_progress). */
 export type Progress = { done: number; total: number };
 
+/** Categories with items in the Foundry catalogue, in navigator order. */
+export function foundryCategories(progress: Readonly<Record<string, Progress>>): string[] {
+  return Object.entries(progress)
+    .filter(([category, count]) => category !== DEFAULT_FOUNDRY_FILTERS.activeCat && count.total > 0)
+    .map(([category]) => category)
+    .sort(compareCategories);
+}
+
 export const percent = (p: Progress) => (p.total === 0 ? 0 : Math.floor((p.done / p.total) * 100));
 
-/** Search jumps to All; Lvl > 30 too; Mastered and Unmastered exclude each other. */
+/** Search and the level-cap filter span all categories. Picking a category clears the search. */
 export function patchFilters(f: FoundryFilters, patch: Partial<FoundryFilters>): FoundryFilters {
   const next = { ...f, ...patch };
   if (patch.search !== undefined && patch.search !== "") next.activeCat = "All";
@@ -317,11 +332,7 @@ const BOOL_KEYS = [
   "ignoreFormaKuva",
 ] as const;
 
-/**
- * Presets store everything except the category. Applying one keeps the
- * category that is open now — the
- * screen passes it in through `withCategory`.
- */
+/** Presets save the filters and keep the open category when applied. */
 export function foundryPresetCodec(activeCat: string): PresetCodec<FoundryFilters> {
   return {
     module: "foundry",
@@ -338,6 +349,11 @@ export function foundryPresetCodec(activeCat: string): PresetCodec<FoundryFilter
       out.filterUntradeable = v.filterUntradeable === true;
       out.filterSyndicates =
         Array.isArray(v.filterSyndicates) && v.filterSyndicates.every((store) => typeof store === "string") ? v.filterSyndicates : [];
+      if (v.filterMasteryRanks !== undefined) {
+        const ranks = v.filterMasteryRanks;
+        if (!Array.isArray(ranks) || !ranks.every((rank) => typeof rank === "number" && Number.isSafeInteger(rank) && rank >= 0)) return null;
+        out.filterMasteryRanks = [...new Set(ranks)].sort((a, b) => a - b);
+      }
       return out;
     },
     encode: (f) => {
