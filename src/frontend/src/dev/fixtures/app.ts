@@ -1,4 +1,4 @@
-import type { CacheStatuses } from "../../domain/cache";
+import type { CacheStatus, CacheStatuses } from "../../domain/cache";
 import { noResult } from "./market";
 import type { Fixture } from "./scenario";
 
@@ -7,13 +7,21 @@ let monitoring = false;
 /** App core: scanner, catalogue, account, updater. */
 /** Fixed against the frozen test clock (2026-11-12T12:00:00Z = 1 794 484 800 s). */
 const NOW_S = 1_794_484_800;
+const status = (state: CacheStatus["state"], ageS: number, nextS: number, warning: string | null = null): CacheStatus => ({
+  state,
+  last_success: NOW_S - ageS,
+  last_attempt: state === "stale" ? NOW_S - 60 : NOW_S - ageS,
+  next_refresh: NOW_S + nextS,
+  warning,
+});
+
 const CACHES: CacheStatuses = {
-  worldstate: { source: "fresh", last_updated: NOW_S - 42, warning: null },
-  "bulk-prices": { source: "refreshed", last_updated: NOW_S - 5 * 60, warning: null },
-  catalogue: { source: "fresh", last_updated: NOW_S - 3 * 3600, warning: null },
-  "drop-data": { source: "stale", last_updated: NOW_S - 2 * 86_400, warning: "Download failed, using the cached copy" },
-  "riven-db": { source: "fresh", last_updated: NOW_S - 86_400, warning: null },
-  "wfm-top": { source: "fresh", last_updated: NOW_S - 2 * 3600, warning: null },
+  worldstate: status("fresh", 42, 13),
+  "bulk-prices": status("fresh", 5 * 60, 55 * 60),
+  catalogue: status("stale", 2 * 86_400, 4 * 60, "catalogue: showing the stored copy, the refresh failed: timed out"),
+  "riven-db": status("cached", 86_400, 3),
+  "image-manifest": status("fresh", 6 * 3600, 18 * 3600),
+  "wfm-top": status("refreshing", 2 * 3600, 3 * 3600),
 };
 
 export const appFixtures = {
@@ -34,7 +42,6 @@ export const appFixtures = {
   get_monitor_status: { alwaysDefault: true, default: () => monitoring } satisfies Fixture<boolean>,
   poke_scan: noResult(),
   fetch_item_list: { default: () => 18_432, empty: () => 0 } satisfies Fixture<number, { force: boolean }>,
-  prewarm_image_cache: noResult(),
   get_player_name: { default: () => "Tenno-Mock", empty: () => null } satisfies Fixture<string | null>,
   check_for_update: { alwaysDefault: true, default: () => null } satisfies Fixture<string | null>,
   install_update: noResult(),

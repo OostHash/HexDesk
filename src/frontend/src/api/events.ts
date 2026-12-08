@@ -1,3 +1,4 @@
+import type { ItemUpgrades } from "../domain/foundry";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { useEffect, useRef } from "react";
 import { isTauri } from "./env";
@@ -6,12 +7,13 @@ import type { LogEntry } from "../domain/console";
 import type { ChangeEntry } from "../domain/inventory";
 import type { RelicPick } from "../domain/relicPick";
 import type { RivenView } from "../domain/rivenOverlay";
+import type { OcrModelProgress } from "../domain/settings";
 import type { FlowKind } from "../domain/testing";
-import type { TradeCompleted } from "../domain/trading";
+import type { ListingChanges, TradeCompleted, WfmSessionData, Whisper } from "../domain/trading";
 
 /**
  * Backend → frontend events the frontend uses, with payload types. The names
- * match src/backend/src/events.rs. Add an entry when a screen needs a new event.
+ * match src/backend/src/app/events.rs. Add an entry when a screen needs a new event.
  */
 /** Subset of the backend InventoryUpdate (src/backend/src/monitor.rs) the frontend reads. */
 export type InventoryUpdatePayload = {
@@ -33,13 +35,7 @@ export type InventoryUpdatePayload = {
   player_name?: string | null;
   /** When this update was scanned (unix seconds). */
   scanned_at?: number;
-  /** Warframe uniqueName to socketed Archon Shards; only frames the scanner saw. */
-  socketed_shards?: Record<string, Array<{ upgrade_type: string; color: string }>>;
-  /** Item uniqueName to Forma applied; only items with at least one. */
-  forma_counts?: Record<string, number>;
-  /** End of a full scanner pass: shards and Forma replace instead of merge. */
-  is_full_pass?: boolean;
-};
+} & ItemUpgrades;
 
 /**
  * Locked relic rewards: uniqueName per slot ("?:text" when OCR did not recognise it), the slot's x (0–1),
@@ -54,6 +50,10 @@ export interface EventMap {
   /** Check for updates chosen in the tray menu. */
   "tray-check-update": unknown;
   "catalogue-updated": number;
+  /** A new worldstate, new names for it or new news was published. */
+  "worldstate-updated": unknown;
+  /** A new Riven database was published; carries its weapon count. */
+  "riven-db-updated": number;
   "inventory-update": InventoryUpdatePayload;
   /** Memory blob capture: "scanning" when it starts, "done" with a summary. */
   "blob-status": { stage: string; detail: string };
@@ -63,16 +63,36 @@ export interface EventMap {
   "diag-entry": LogEntry;
   /** All data cache statuses, after any cache changed. */
   "cache-status": CacheStatuses;
+  /** How much of the OCR models is downloaded, at most once per percent. */
+  "ocr-model-progress": OcrModelProgress;
   "bulk-prices-updated": unknown;
   "trades-updated": unknown;
   /** One price from the backend queue (wfm_queue_prices). */
   "wfm-price-update": { url_name: string; sell_median: number | null; tradeable: boolean };
+  /** A queued price lookup failed; no price comes for it. */
+  "wfm-price-skipped": { url_name: string };
   /** A warframe.market trade whisper from the game log. */
-  "wfm-whisper": { from: string; message: string; item?: string; price?: number; timestamp: string };
+  /** The warframe.market session changed: [username, status], or null when logged out. */
+  "wfm-session": WfmSessionData | null;
+  /** A trade whisper arrived. */
+  "wfm-whisper": Whisper;
+  /** The backend's trade whisper inbox changed: every whisper, oldest first. */
+  "whispers-updated": Whisper[];
+  /** The backend changed sell orders after a sale. */
+  "wfm-listing-changes": ListingChanges;
+  /** The backend could not update sell orders after a sale; says why. */
+  "wfm-listing-failed": string;
   /** Progress of the warframe.market top-items scan. */
   "wfm-top-progress": { completed: number; total: number; refreshing: boolean };
   /** A new top-items ranking. */
-  "wfm-top-updated": Array<{ name: string; url_name: string; image_name?: string; unit_price: number; daily_volume: number; total_value_7d: number }>;
+  "wfm-top-updated": Array<{
+    name: string;
+    url_name: string;
+    unique_name?: string | null;
+    unit_price: number;
+    daily_volume: number;
+    total_value_7d: number;
+  }>;
   /** A riven was unveiled in game (EE.log). */
   "riven-unveiled": unknown;
   /** The riven overlay saved a roll. */

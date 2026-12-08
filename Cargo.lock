@@ -559,27 +559,8 @@ version = "0.18.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d55f2d6c30eeec7d5c6f98bd4395d4abb1895629eab97ee6522d340623615f8a"
 dependencies = [
- "percent-encoding",
  "time",
  "version_check",
-]
-
-[[package]]
-name = "cookie_store"
-version = "0.22.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "15b2c103cf610ec6cae3da84a766285b42fd16aad564758459e6ecf128c75206"
-dependencies = [
- "cookie",
- "document-features",
- "idna",
- "indexmap 2.14.0",
- "log",
- "serde",
- "serde_derive",
- "serde_json",
- "time",
- "url",
 ]
 
 [[package]]
@@ -940,15 +921,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.117",
-]
-
-[[package]]
-name = "document-features"
-version = "0.2.12"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61"
-dependencies = [
- "litrs",
 ]
 
 [[package]]
@@ -1689,26 +1661,34 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hexdesk-backend"
-version = "1.3.0"
+version = "2.0.0"
 dependencies = [
  "dirs",
  "hexdesk-blob",
  "hexdesk-capture",
+ "hexdesk-catalogue",
+ "hexdesk-data",
  "hexdesk-diag",
+ "hexdesk-export",
+ "hexdesk-image",
  "hexdesk-items",
  "hexdesk-logging",
+ "hexdesk-market",
+ "hexdesk-model",
+ "hexdesk-net",
  "hexdesk-overlays",
  "hexdesk-persist",
  "hexdesk-platform",
  "hexdesk-player",
+ "hexdesk-rivens",
+ "hexdesk-worldstate",
  "jiff 1.1.0",
- "lzma-rs",
  "memchr",
  "raw-window-handle",
  "regex",
- "rusqlite",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "tauri",
  "tauri-build",
  "tauri-plugin-notification",
@@ -1718,13 +1698,11 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
- "tungstenite",
- "ureq",
 ]
 
 [[package]]
 name = "hexdesk-blob"
-version = "1.3.0"
+version = "2.0.0"
 dependencies = [
  "memchr",
  "serde",
@@ -1734,22 +1712,46 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-capture"
-version = "1.3.0"
+version = "2.0.0"
 dependencies = [
+ "hexdesk-model",
+ "hexdesk-net",
+ "jiff 1.1.0",
  "ocrs",
  "rten",
  "serde",
  "serde_json",
  "sha2 0.11.3",
  "tracing",
- "ureq",
  "windows 0.101.0",
  "windows-sys 0.101.0",
 ]
 
 [[package]]
+name = "hexdesk-catalogue"
+version = "2.0.0"
+dependencies = [
+ "hexdesk-items",
+ "hexdesk-model",
+ "regex",
+ "serde",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
+name = "hexdesk-data"
+version = "2.0.0"
+dependencies = [
+ "hexdesk-catalogue",
+ "hexdesk-items",
+ "hexdesk-model",
+ "serde",
+]
+
+[[package]]
 name = "hexdesk-diag"
-version = "1.3.0"
+version = "2.0.0"
 dependencies = [
  "flate2",
  "jiff 1.1.0",
@@ -1761,8 +1763,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "hexdesk-export"
+version = "2.0.0"
+dependencies = [
+ "hexdesk-model",
+ "lzma-rs",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "hexdesk-image"
+version = "2.0.0"
+dependencies = [
+ "hexdesk-export",
+ "hexdesk-net",
+ "hexdesk-persist",
+ "image",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "hexdesk-items"
-version = "1.3.0"
+version = "2.0.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -1770,7 +1794,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-logging"
-version = "1.3.0"
+version = "2.0.0"
 dependencies = [
  "dirs",
  "hexdesk-diag",
@@ -1781,8 +1805,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "hexdesk-market"
+version = "2.0.0"
+dependencies = [
+ "hexdesk-catalogue",
+ "hexdesk-model",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "hexdesk-model"
+version = "2.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "hexdesk-net"
+version = "2.0.0"
+dependencies = [
+ "flate2",
+ "hexdesk-model",
+ "tracing",
+ "tungstenite",
+ "ureq",
+]
+
+[[package]]
 name = "hexdesk-ocr-bench"
-version = "1.3.0"
+version = "2.0.0"
 dependencies = [
  "hexdesk-capture",
  "hexdesk-overlays",
@@ -1792,22 +1845,29 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-overlays"
-version = "1.3.0"
+version = "2.0.0"
 dependencies = [
- "hexdesk-capture",
+ "hexdesk-catalogue",
+ "hexdesk-model",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
 name = "hexdesk-persist"
-version = "1.3.0"
+version = "2.0.0"
 dependencies = [
+ "hexdesk-player",
+ "jiff 1.1.0",
+ "rusqlite",
+ "serde",
  "serde_json",
  "tracing",
 ]
 
 [[package]]
 name = "hexdesk-platform"
-version = "1.3.0"
+version = "2.0.0"
 dependencies = [
  "dirs",
  "windows-sys 0.101.0",
@@ -1815,10 +1875,28 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-player"
-version = "1.3.0"
+version = "2.0.0"
 dependencies = [
  "hexdesk-blob",
+ "hexdesk-model",
  "serde",
+]
+
+[[package]]
+name = "hexdesk-rivens"
+version = "2.0.0"
+dependencies = [
+ "hexdesk-model",
+ "serde",
+]
+
+[[package]]
+name = "hexdesk-worldstate"
+version = "2.0.0"
+dependencies = [
+ "hexdesk-model",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2107,9 +2185,22 @@ checksum = "85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104"
 dependencies = [
  "bytemuck",
  "byteorder-lite",
+ "image-webp",
  "moxcms",
  "num-traits",
  "png",
+ "zune-core",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "image-webp"
+version = "0.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "525e9ff3e1a4be2fbea1fdf0e98686a6d98b4d8f937e1bf7402245af1909e8c3"
+dependencies = [
+ "byteorder-lite",
+ "quick-error",
 ]
 
 [[package]]
@@ -2498,12 +2589,6 @@ name = "litemap"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "92daf443525c4cce67b150400bc2316076100ce0b3686209eb8cf3c31612e6f0"
-
-[[package]]
-name = "litrs"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175"
 
 [[package]]
 name = "lock_api"
@@ -3464,6 +3549,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0c5ccf5294c6ccd63a74f1565028353830a9c2f5eb0c682c355c471726a6e3f"
 
 [[package]]
+name = "quick-error"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a993555f31e5a609f617c12db6250dedcac1b0a85076912c436e6fc9b2c8e6a3"
+
+[[package]]
 name = "quick-xml"
 version = "0.42.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4104,9 +4195,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
@@ -5445,14 +5536,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ac5cecf619ca81f66a96482db09687c9f7465af65f4300a8c30cca05bd5a59d"
 dependencies = [
  "base64 0.23.1",
- "cookie_store",
  "flate2",
  "log",
  "percent-encoding",
  "rustls",
  "rustls-pki-types",
- "serde",
- "serde_json",
  "ureq-proto",
  "utf8-zero",
  "webpki-roots",
@@ -6815,6 +6903,21 @@ name = "zmij"
 version = "1.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b8848ee67ecc8aedbaf3e4122217aff892639231befc6a1b58d29fff4c2cabaa"
+
+[[package]]
+name = "zune-core"
+version = "0.5.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d56377fd46368984a170bc5aac5567e52ca5da874caa60bea39fcbca78fb658b"
+
+[[package]]
+name = "zune-jpeg"
+version = "0.5.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "27bc9d5b815bc103f142aa054f561d9187d191692ec7c2d1e2b4737f8dbd7296"
+dependencies = [
+ "zune-core",
+]
 
 [[package]]
 name = "zvariant"

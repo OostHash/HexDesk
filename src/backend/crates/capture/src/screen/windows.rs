@@ -5,7 +5,7 @@
 //! reach the picture and returns a black frame; DXGI Desktop Duplication then
 //! reads the monitor the game is on.
 
-use crate::frame::Frame;
+use hexdesk_model::Frame;
 use windows_sys::Win32::Foundation::HWND;
 
 /// Below this average brightness a frame is black. The darkest game screens

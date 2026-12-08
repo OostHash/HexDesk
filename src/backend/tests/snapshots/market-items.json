@@ -1,0 +1,132 @@
+[
+  {
+    "id": "566751295dcbc186f0536bd1",
+    "item_name": "Arcane Energize",
+    "url_name": "arcane_energize"
+  },
+  {
+    "id": "559daa9fe779897b3263c2c7",
+    "item_name": "Ash Prime Blueprint",
+    "url_name": "ash_prime_blueprint"
+  },
+  {
+    "id": "559daaa7e779897b35d626c6",
+    "item_name": "Ash Prime Chassis Blueprint",
+    "url_name": "ash_prime_chassis_blueprint"
+  },
+  {
+    "id": "559daab7e779897b3d86cb8f",
+    "item_name": "Ash Prime Neuroptics Blueprint",
+    "url_name": "ash_prime_neuroptics_blueprint"
+  },
+  {
+    "id": "56783f24cbfa8f0432dd898f",
+    "item_name": "Ash Prime Set",
+    "url_name": "ash_prime_set"
+  },
+  {
+    "id": "559daaafe779897b399db0fd",
+    "item_name": "Ash Prime Systems Blueprint",
+    "url_name": "ash_prime_systems_blueprint"
+  },
+  {
+    "id": "641264a57d179f02190e41ed",
+    "item_name": "Axi A16 Relic",
+    "url_name": "axi_a16_relic"
+  },
+  {
+    "id": "6530538b32327ba8746da731",
+    "item_name": "Axi A17 Relic",
+    "url_name": "axi_a17_relic"
+  },
+  {
+    "id": "6054dd685221e30057500f63",
+    "item_name": "Axi A1 Relic",
+    "url_name": "axi_a1_relic"
+  },
+  {
+    "id": "6054dd2e5221e30057500f32",
+    "item_name": "Axi A2 Relic",
+    "url_name": "axi_a2_relic"
+  },
+  {
+    "id": "6054dd785221e30057500f71",
+    "item_name": "Axi A7 Relic",
+    "url_name": "axi_a7_relic"
+  },
+  {
+    "id": "6054dd2b5221e30057500f30",
+    "item_name": "Axi B1 Relic",
+    "url_name": "axi_b1_relic"
+  },
+  {
+    "id": "6ae170e6f8ac355d8e222a5c",
+    "item_name": "Axi C13 Relic",
+    "url_name": "axi_c13_relic"
+  },
+  {
+    "id": "644b00237ec1900044b9772d",
+    "item_name": "Axi I3 Relic",
+    "url_name": "axi_i3_relic"
+  },
+  {
+    "id": "6054dd5f5221e30057500f5d",
+    "item_name": "Axi N2 Relic",
+    "url_name": "axi_n2_relic"
+  },
+  {
+    "id": "54a73e65e779893a797fff32",
+    "item_name": "Braton Prime Barrel",
+    "url_name": "braton_prime_barrel"
+  },
+  {
+    "id": "54a73e65e779893a797fff33",
+    "item_name": "Braton Prime Blueprint",
+    "url_name": "braton_prime_blueprint"
+  },
+  {
+    "id": "54a73e65e779893a797fff34",
+    "item_name": "Braton Prime Receiver",
+    "url_name": "braton_prime_receiver"
+  },
+  {
+    "id": "56783f24cbfa8f0432dd8993",
+    "item_name": "Braton Prime Set",
+    "url_name": "braton_prime_set"
+  },
+  {
+    "id": "54a73e65e779893a797fff35",
+    "item_name": "Braton Prime Stock",
+    "url_name": "braton_prime_stock"
+  },
+  {
+    "id": "54a73e65e779893a797fff4d",
+    "item_name": "Lex Prime Barrel",
+    "url_name": "lex_prime_barrel"
+  },
+  {
+    "id": "54a73e65e779893a797fff4e",
+    "item_name": "Lex Prime Blueprint",
+    "url_name": "lex_prime_blueprint"
+  },
+  {
+    "id": "54a73e65e779893a797fff4f",
+    "item_name": "Lex Prime Receiver",
+    "url_name": "lex_prime_receiver"
+  },
+  {
+    "id": "56783f24cbfa8f0432dd89a2",
+    "item_name": "Lex Prime Set",
+    "url_name": "lex_prime_set"
+  },
+  {
+    "id": "54c6855ee779891362942572",
+    "item_name": "Primed Continuity",
+    "url_name": "primed_continuity"
+  },
+  {
+    "id": "54a74454e779892d5e515596",
+    "item_name": "Serration",
+    "url_name": "serration"
+  }
+]

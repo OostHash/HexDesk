@@ -1,7 +1,7 @@
 //! What the pixels of the reward screen say: where the rarity bars under the
 //! cards are, and what shape a card's icon has.
 
-use hexdesk_capture::Frame;
+use hexdesk_model::Frame;
 
 /// What a card's icon looks like, which narrows the rewards it can be when
 /// its name was read badly.

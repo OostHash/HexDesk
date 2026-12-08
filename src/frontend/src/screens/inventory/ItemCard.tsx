@@ -24,8 +24,9 @@ const RARITY_COLOR: Readonly<Record<string, DomainColor>> = {
 /** Domain colour of a mod or arcane rarity; null for an unknown rarity. */
 export const rarityColor = (rarity: string | null | undefined): DomainColor | null => (rarity ? (RARITY_COLOR[rarity] ?? null) : null);
 
-export function MasteryBadge({ rank }: { rank: number }) {
-  if (rank >= 30) {
+/** Mastered, the rank reached, or nothing for an item that is not levelled. */
+export function MasteryBadge({ rank, mastered }: { rank: number; mastered: boolean }) {
+  if (mastered) {
     return (
       <Badge tone="domain" style={domainTone("mastery")} icon={Star}>
         Mastered
@@ -78,7 +79,8 @@ export function FavoriteButton({ name, favorite, onToggle }: { name: string; fav
 
 export type ItemCardProps = {
   name: string;
-  imageName: string | null | undefined;
+  /** The item whose icon the card shows, by unique name. */
+  icon: string | null | undefined;
   baseUrl: string | undefined;
   /** The line under the name: compatibility and polarity, arcane type or category. */
   subline: string;
@@ -147,7 +149,7 @@ export function ItemCard(props: ItemCardProps) {
                   aria-haspopup="dialog"
                   onClick={onOpenMarket}
                   className="rounded-sm transition-opacity hover:opacity-80"
-                  aria-label={`${name}: ${fmt(plat)} platinum, open the market`}
+                  aria-label={`${fmt(plat)}p, open the market for ${name}`}
                 >
                   <Badge tone="domain" style={domainTone("price-platinum")}>
                     {fmt(plat)}p
@@ -160,7 +162,7 @@ export function ItemCard(props: ItemCardProps) {
               ))}
           </span>
         </header>
-        <ItemImage sources={imageSources(props.imageName ?? undefined, props.baseUrl)} name={name} />
+        <ItemImage sources={imageSources(props.icon, props.baseUrl)} name={name} />
         <h3 className="text-sm">
           {onOpen ? (
             <button

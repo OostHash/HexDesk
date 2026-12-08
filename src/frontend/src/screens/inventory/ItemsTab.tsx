@@ -1,54 +1,44 @@
-import { ChevronDown, Hammer, Layers, PackageOpen } from "lucide-react";
+import { PackageOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
-import { useBulkPrices, useChangeLog, useCrafting, useItemListStatus, useModCounts, useOwnership } from "../../api/inventory";
+import { useCrafting, useItemListStatus, useRecentChanges } from "../../api/inventory";
 import { useFilterPresets } from "../../api/presets";
-import { useCatalogIndex } from "../../api/relics";
-import { useCardMeta } from "../../api/items";
-import { useWfmLookup } from "../../api/market";
+import { summariesOf, useCardMeta, useInventoryCounts, useListedItems } from "../../api/items";
 import { cardSubline, itemRows, limitRows, rankRows } from "../../domain/items";
-import { normalizeForWfm } from "../../domain/market";
 import { openItemInfo } from "../../state/itemInfo";
 import { openItemWindow } from "../../state/itemWindow";
 import { useSaveSettings, useSettings } from "../../api/settings";
 import {
-  availableRanks,
   CATEGORIES,
-  categoryCounts,
   DEFAULT_INVENTORY_FILTERS,
   effectiveSort,
   inventoryPresetCodec,
-  lastChangedMap,
-  recentSince,
-  recentWindowFrom,
   needsPrices,
-  recentDelta,
-  toggleRank,
   visibleItems,
-  type InventoryCatalogItem,
+  type ItemSummary,
   type InventoryFilters,
   type InventoryRow,
-  type ModRankFilter,
   type SortMode,
 } from "../../domain/inventory";
 import { ItemImage } from "../../patterns/ItemImage";
 import { PresetBar } from "../../patterns/PresetBar";
 import { Table, type TableColumn } from "../../primitives/data";
-import { Badge, Card, Chip, EmptyState, Skeleton } from "../../primitives/display";
-import { SearchInput, Select } from "../../primitives/forms";
-import { Button } from "../../primitives/actions";
+import { Card, EmptyState, Skeleton } from "../../primitives/display";
+import { Select } from "../../primitives/forms";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
+import { InventorySidebar } from "../../patterns/InventorySidebar";
 import { TableScaleProvider, useTableScale } from "../../patterns/TableScale";
 import { ItemImagesContext } from "../../patterns/ItemImage";
 import { useShowImages, ViewControls, type View } from "../../patterns/ViewControls";
-import { Popover } from "../../primitives/overlay";
 import { cn } from "../../primitives/cn";
-import { Pagination, SidebarItem } from "../../primitives/navigation";
+import { Pagination } from "../../primitives/navigation";
 import { ChangeBadge, FavoriteButton, ItemCard, MasteryBadge, PriceBadges, type ItemCardProps } from "./ItemCard";
 import { useInventoryFilters } from "../../state/inventoryFilters";
 import { useMinuteNow } from "../../state/useNow";
-import { APP_STARTED_AT } from "../../state/session";
 import { pageAfterResize, usePage, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
+import { ItemFiltersPopover } from "./ItemFiltersPopover";
+import { OwnedRankFilter } from "./OwnedRankFilter";
+import { FilterSearch, ConceptBadge } from "../../patterns/FilterControls";
 
 const VIEW_KEY = "ff-view-inventory";
 const readView = (): View => {
@@ -69,27 +59,16 @@ const SORT_LABEL: Readonly<Record<SortMode, string>> = {
   "ducat-ratio-asc": "Ducats per platinum, low to high",
 };
 
-/** Button text of the rank filter: "Any", "Unranked", "5, 10" or "4 ranks". */
-const rankSummary = (ranks: readonly ModRankFilter[]) =>
-  ranks.length === 0
-    ? "Any"
-    : ranks.length > 2
-      ? `${String(ranks.length)} ranks`
-      : ranks.map((r) => (r === "unranked" ? "Unranked" : String(r))).join(", ");
-
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 /** The Items tab of Inventory: every catalogue item with your quantity, by category. */
 export function ItemsTab() {
-  const { index, isPending: catalogPending } = useCatalogIndex();
-  const { ownership, isPending: ownPending } = useOwnership();
-  const { prices, status: priceStatus } = useBulkPrices();
-  const changes = useChangeLog().data ?? EMPTY_CHANGES;
-  const mods = useModCounts();
+  const summaries = useListedItems();
+  const catalogPending = summaries.isPending;
+  const recent = useRecentChanges();
   const crafting = useCrafting();
   const baseUrl = useImageBaseUrl();
   const cardMeta = useCardMeta();
-  const lookup = useWfmLookup();
   const listStatus = useItemListStatus();
   const { data: settings } = useSettings();
   const saveSettings = useSaveSettings();
@@ -109,43 +88,51 @@ export function ItemsTab() {
     setFilters({ ...filters, ...patch });
   };
 
-  const items = useMemo(() => [...index.byName.values()] as InventoryCatalogItem[], [index]);
-  const recentFrom = recentSince(recentWindowFrom(settings?.recentWindow), nowSec, APP_STARTED_AT);
-  const lastChanged = useMemo(() => lastChangedMap(changes, recentFrom), [changes, recentFrom]);
+  const items = useMemo(() => summariesOf(summaries.data), [summaries.data]);
+  const syndicates = useMemo(() => [...new Set(items.flatMap((item) => item.syndicates))].sort(), [items]);
+  /** An item's recent change with how long ago it was, for its badge. */
+  const recentOf = (id: string) => {
+    const change = recent.get(id);
+    return change ? { delta: change.delta, minutesAgo: Math.max(0, Math.floor((nowSec - change.last_changed) / 60)) } : null;
+  };
+  // The backend gives each item its price; none priced means the prices are not there (yet).
+  const pricesReady = useMemo(() => items.some((i) => i.plat !== null), [items]);
+  const buildingByItem = useMemo(() => new Map(crafting.map((c) => [c.unique_name, c.item_name])), [crafting]);
+  const building = useMemo(() => new Set(buildingByItem.keys()), [buildingByItem]);
   const { rows } = useMemo(
-    () => visibleItems(filters, { items, own: ownership, prices, lastChanged, mods }, fallbackSort),
-    [filters, items, ownership, prices, lastChanged, mods, fallbackSort],
+    () => visibleItems(filters, { items, pricesReady, recent, building }, fallbackSort),
+    [filters, items, pricesReady, recent, building, fallbackSort],
   );
   // Pages of the size chosen in the toolbar; new filters start at page 1 again.
   const [pageSize, setPageSize] = usePageSize("inventory");
   const pager = usePage(rows.length, pageSize, filters);
   const scroller = useScrollTopOn(pager.page);
   const pageRows = useMemo(() => rows.slice(pager.start, pager.end), [rows, pager.start, pager.end]);
-  const counts = useMemo(() => categoryCounts(items, ownership), [items, ownership]);
-  const ranks = useMemo(() => availableRanks(mods), [mods]);
+  const counts = useInventoryCounts();
+  const ranks = counts.ranks;
   const favoriteList = settings?.favorites;
   const favorites = useMemo(() => new Set(Array.isArray(favoriteList) ? (favoriteList as string[]) : []), [favoriteList]);
-  const buildingByItem = useMemo(() => new Map(crafting.map((c) => [c.unique_name, c.item_name])), [crafting]);
 
   const toggleFavorite = (id: string) => {
     const next = favorites.has(id) ? [...favorites].filter((f) => f !== id) : [...favorites, id];
     saveSettings.mutate({ favorites: next });
   };
-  const openInfo = (item: InventoryCatalogItem) => {
-    openItemInfo({ uniqueName: item.unique_name, name: item.name, imageName: item.image_name ?? null, category: item.category });
+  const openInfo = (item: ItemSummary) => {
+    openItemInfo({ uniqueName: item.unique_name, name: item.name, category: item.category });
   };
   const cardFor = (row: InventoryRow): ItemCardProps => {
-    const { item, qty, plat, ducats, mastery } = row;
+    const { item, qty, plat, ducats } = row;
     const meta = cardMeta[item.unique_name];
     const building = buildingByItem.has(item.unique_name);
-    const recent = recentDelta(changes, item.unique_name, recentFrom, nowSec);
-    const slug = lookup.get(normalizeForWfm(item.name));
-    const ranked = item.category === "Mods" || item.category === "Arcanes";
+    const change = recentOf(item.unique_name);
+    const slug = item.market_slug;
+    const ranked = item.mod_info !== undefined;
     return {
       name: item.name,
-      imageName: item.image_name,
+      icon: item.unique_name,
       baseUrl,
       subline: cardSubline(item.category, meta),
+      note: row.reason,
       rarity: meta?.rarity,
       count: fmt(qty),
       countLabel: `${fmt(qty)} owned`,
@@ -154,7 +141,7 @@ export function ItemsTab() {
       ducats,
       onOpenMarket: slug
         ? () => {
-            openItemWindow({ slug, name: item.name, imageName: item.image_name ?? null, rank: null });
+            openItemWindow({ slug, name: item.name, rank: null });
           }
         : undefined,
       onOpen: () => {
@@ -164,15 +151,15 @@ export function ItemsTab() {
       onToggleFavorite: () => {
         toggleFavorite(item.unique_name);
       },
-      badges: recent ? <ChangeBadge recent={recent} /> : undefined,
-      recent,
-      rows: limitRows(ranked ? rankRows(mods[item.unique_name]?.by_rank, meta?.max_rank) : itemRows(item, mastery, building)),
+      badges: change ? <ChangeBadge recent={change} /> : undefined,
+      recent: change,
+      rows: limitRows(ranked ? rankRows(item.copies?.by_rank, meta?.max_rank) : itemRows(item, building)),
     };
   };
 
-  const waitingForPrices = needsPrices(filters.sortMode) && effectiveSort(filters, prices !== null, fallbackSort) !== filters.sortMode;
+  const waitingForPrices = needsPrices(filters.sortMode) && effectiveSort(filters, pricesReady, fallbackSort) !== filters.sortMode;
   const countLabel = waitingForPrices
-    ? priceStatus === "loading"
+    ? catalogPending
       ? "Loading platinum prices…"
       : "Platinum prices unavailable"
     : `${fmt(rows.length)} item${rows.length === 1 ? "" : "s"}`;
@@ -197,24 +184,23 @@ export function ItemsTab() {
       id: "name",
       header: "Item",
       cell: (r) => (
-        <span className="flex items-center gap-2">
-          <ItemImage size="sm" sources={imageSources(r.item.image_name ?? undefined, baseUrl)} name={r.item.name} />
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            onClick={() => {
-              openInfo(r.item);
-            }}
-            className="truncate rounded-sm hover:text-accent hover:underline"
-          >
-            {r.item.name}
-          </button>
-          <MasteryBadge rank={r.mastery} />
-          {buildingByItem.has(r.item.unique_name) && (
-            <Badge tone="info" icon={Hammer}>
-              Building
-            </Badge>
-          )}
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="flex items-center gap-2">
+            <ItemImage size="sm" sources={imageSources(r.item.unique_name, baseUrl)} name={r.item.name} />
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                openInfo(r.item);
+              }}
+              className="truncate rounded-sm hover:text-accent hover:underline"
+            >
+              {r.item.name}
+            </button>
+            <MasteryBadge rank={r.mastery} mastered={r.item.mastered} />
+            {buildingByItem.has(r.item.unique_name) && <ConceptBadge concept="building" />}
+          </span>
+          {r.reason && <span className="truncate text-xs text-muted">{r.reason}</span>}
         </span>
       ),
     },
@@ -241,7 +227,7 @@ export function ItemsTab() {
       align: "end",
       cell: (r) => (
         <span className="inline-flex items-center gap-2">
-          <ChangeBadge recent={recentDelta(changes, r.item.unique_name, recentFrom, nowSec)} />
+          <ChangeBadge recent={recentOf(r.item.unique_name)} />
           {fmt(r.qty)}
         </span>
       ),
@@ -249,42 +235,61 @@ export function ItemsTab() {
   ];
 
   // List view: the table fills the area below the toolbar and scrolls itself (sticky header).
-  const tableMode = view === "list" && !(catalogPending || ownPending) && rows.length > 0;
+  const tableMode = view === "list" && !catalogPending && rows.length > 0;
   return (
     <ItemImagesContext value={showImages}>
       <div className="flex min-h-0 flex-1">
-        <nav aria-label="Inventory categories" className="flex w-56 shrink-0 flex-col gap-0.5 overflow-y-auto border-e border-border p-2">
-          <ul className="flex flex-col gap-0.5">
-            {CATEGORIES.map((c) => {
-              const owned = counts.owned[c.id] ?? 0;
-              const total = counts.total[c.id] ?? 0;
-              return (
-                <li key={c.id}>
-                  <SidebarItem
-                    active={filters.category === c.id}
-                    label={c.label}
-                    badge={<span className="text-xs text-muted tabular-nums">{owned > 0 ? `${fmt(owned)} / ${fmt(total)}` : fmt(total)}</span>}
-                    onClick={() => {
-                      set({ category: c.id });
-                    }}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-          {listStatus && (
-            <p className="mt-auto px-3 pt-3 text-xs text-muted">
-              {fmt(listStatus.count)} items · {fmt(listStatus.recipe_count)} recipes
-            </p>
-          )}
-        </nav>
+        <InventorySidebar
+          label="Items"
+          all={(() => {
+            const category = CATEGORIES.find((c) => c.id === "all");
+            if (!category) return undefined;
+            const owned = counts.owned[category.id] ?? 0;
+            const total = counts.total[category.id] ?? 0;
+            return {
+              id: category.id,
+              label: category.label,
+              active: filters.category === category.id,
+              badge: <span className="text-xs text-muted tabular-nums">{owned > 0 ? `${fmt(owned)} / ${fmt(total)}` : fmt(total)}</span>,
+              onSelect: () => {
+                set({ category: category.id });
+              },
+            };
+          })()}
+          sections={[
+            {
+              id: "categories",
+              rows: CATEGORIES.filter((category) => category.id !== "all").map((category) => {
+                const owned = counts.owned[category.id] ?? 0;
+                const total = counts.total[category.id] ?? 0;
+                return {
+                  id: category.id,
+                  label: category.label,
+                  active: filters.category === category.id,
+                  badge: <span className="text-xs text-muted tabular-nums">{owned > 0 ? `${fmt(owned)} / ${fmt(total)}` : fmt(total)}</span>,
+                  onSelect: () => {
+                    set({ category: category.id });
+                  },
+                };
+              }),
+            },
+          ]}
+          footer={
+            listStatus && (
+              <p className="mt-auto px-3 pt-3 text-xs text-muted">
+                {fmt(listStatus.count)} items · {fmt(listStatus.recipe_count)} recipes
+              </p>
+            )
+          }
+        />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <SearchInput
+              <FilterSearch
+                clear={presets.clear}
                 label="Search items"
-                placeholder="Search items (comma-separated)…"
+                placeholder="Name, category, syndicate, relic…"
                 value={filters.search}
                 onValueChange={(search) => {
                   set({ search });
@@ -292,124 +297,46 @@ export function ItemsTab() {
                 size="sm"
                 className="w-72"
               />
-              <div role="group" aria-label="Filters" className="flex flex-wrap gap-1">
-                <Chip
-                  active={filters.filterOwned}
-                  onActiveChange={(v) => {
-                    set({ filterOwned: v });
-                  }}
-                >
-                  Owned
-                </Chip>
-                <Chip
-                  active={filters.filterRecent}
-                  onActiveChange={(v) => {
-                    set({ filterRecent: v });
-                  }}
-                >
-                  Changed recently
-                </Chip>
-                <Chip
-                  active={filters.filterPrime}
-                  onActiveChange={(v) => {
-                    set({ filterPrime: v });
-                  }}
-                >
-                  Prime
-                </Chip>
-                <Chip
-                  active={filters.filterVaulted}
-                  onActiveChange={(v) => {
-                    set({ filterVaulted: v });
-                  }}
-                >
-                  Vaulted
-                </Chip>
-                <Chip
-                  active={filters.filterUnvaulted}
-                  onActiveChange={(v) => {
-                    set({ filterUnvaulted: v });
-                  }}
-                >
-                  Unvaulted
-                </Chip>
-                <Chip
-                  active={filters.filterTradeable}
-                  onActiveChange={(v) => {
-                    set({ filterTradeable: v });
-                  }}
-                >
-                  Tradeable
-                </Chip>
-              </div>
-              {ranks.length > 0 && (
-                <Popover
-                  label="Mod rank"
-                  placement="bottom"
-                  className="w-72"
-                  trigger={(props) => (
-                    <button
-                      type="button"
-                      className={cn(
-                        "inline-flex h-control-sm items-center gap-1 rounded-md border px-2.5 text-xs hover:bg-hover hover:text-text",
-                        filters.filterRank.length === 0 ? "border-border text-muted" : "border-accent text-text",
-                      )}
-                      {...props}
-                    >
-                      <Layers aria-hidden="true" className="size-3" />
-                      Rank: {rankSummary(filters.filterRank)}
-                      <ChevronDown aria-hidden="true" className="size-3" />
-                    </button>
-                  )}
-                >
-                  <div className="flex flex-col gap-2">
-                    <div role="group" aria-label="Mod rank" className="flex flex-wrap gap-1">
-                      {(["unranked", ...ranks] as const).map((r) => (
-                        <Chip
-                          key={r}
-                          active={filters.filterRank.includes(r)}
-                          onActiveChange={() => {
-                            set({ filterRank: toggleRank(filters.filterRank, r) });
-                          }}
-                        >
-                          {r === "unranked" ? "Unranked" : `Rank ${String(r)}`}
-                        </Chip>
-                      ))}
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={filters.filterRank.length === 0}
-                      onClick={() => {
-                        set({ filterRank: [] });
-                      }}
-                      className="self-start"
-                    >
-                      Any rank
-                    </Button>
-                  </div>
-                </Popover>
-              )}
+              <ItemFiltersPopover
+                screen="inventory"
+                filters={filters}
+                syndicates={syndicates}
+                onChange={set}
+                afterFilters={
+                  <OwnedRankFilter
+                    ranks={ranks}
+                    selected={filters.filterRank}
+                    onChange={(filterRank) => {
+                      set({ filterRank });
+                    }}
+                  />
+                }
+              />
             </div>
+            <PresetBar
+              model={presets}
+              label="Inventory"
+              sort={
+                <label className="flex min-w-0 items-center gap-2 text-xs text-muted">
+                  Sort
+                  <Select
+                    size="sm"
+                    value={filters.sortMode}
+                    onChange={(e) => {
+                      set({ sortMode: e.target.value as SortMode });
+                    }}
+                    className="w-56 min-w-0"
+                  >
+                    {(Object.keys(SORT_LABEL) as SortMode[]).map((m) => (
+                      <option key={m} value={m}>
+                        {SORT_LABEL[m]}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              }
+            />
             <div className="flex flex-wrap items-center gap-3">
-              <PresetBar model={presets} label="Inventory" />
-              <label className="flex items-center gap-2 text-xs text-muted">
-                Sort
-                <Select
-                  size="sm"
-                  value={filters.sortMode}
-                  onChange={(e) => {
-                    set({ sortMode: e.target.value as SortMode });
-                  }}
-                  className="w-56"
-                >
-                  {(Object.keys(SORT_LABEL) as SortMode[]).map((m) => (
-                    <option key={m} value={m}>
-                      {SORT_LABEL[m]}
-                    </option>
-                  ))}
-                </Select>
-              </label>
               <ViewControls
                 screen="inventory"
                 view={view}
@@ -434,7 +361,7 @@ export function ItemsTab() {
           </div>
 
           <div ref={scroller} className={cn("flex min-h-0 flex-1 flex-col", tableMode ? "" : "gap-3 overflow-y-auto p-4")}>
-            {catalogPending || ownPending ? (
+            {catalogPending ? (
               <ul aria-busy="true" className={CARD_GRID} style={cardGridStyle(11, cardScale)}>
                 {Array.from({ length: 12 }, (_, i) => (
                   <li key={i}>
@@ -474,5 +401,3 @@ export function ItemsTab() {
     </ItemImagesContext>
   );
 }
-
-const EMPTY_CHANGES: never[] = [];

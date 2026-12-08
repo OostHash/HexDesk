@@ -42,6 +42,18 @@ const RESTRICTED_CLASSES = [
   },
 ];
 
+/** Raw HTML: downloaded text reaches the page as text only. */
+const RAW_HTML = [
+  { selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']", message: "Do not set raw HTML; render text." },
+  { selector: "Property[key.name='dangerouslySetInnerHTML']", message: "Do not set raw HTML; render text." },
+  { selector: "AssignmentExpression[left.property.name=/^(inner|outer)HTML$/]", message: "Do not set raw HTML; render text." },
+  {
+    selector: "CallExpression[callee.property.name=/^(insertAdjacentHTML|setHTMLUnsafe|createContextualFragment)$/]",
+    message: "Do not set raw HTML; render text.",
+  },
+  { selector: "CallExpression[callee.object.name='document'][callee.property.name=/^write(ln)?$/]", message: "Do not set raw HTML; render text." },
+];
+
 export default tseslint.config(
   { ignores: ["dist", "node_modules", "test-results", "playwright-report", "tests/__screenshots__"] },
 
@@ -117,6 +129,7 @@ export default tseslint.config(
 
       "no-restricted-syntax": [
         "error",
+        ...RAW_HTML,
         { selector: "Literal[value=/#[0-9a-fA-F]{3,8}([^0-9a-zA-Z]|$)/]", message: "Do not use hex colors outside theme/; use a token." },
         { selector: "Literal[value=/(rgb|rgba|hsl|hsla|oklch)[(]/]", message: "Do not use color functions outside theme/; use a token." },
         { selector: "TemplateElement[value.raw=/#[0-9a-fA-F]{3,8}([^0-9a-zA-Z]|$)/]", message: "Do not use hex colors outside theme/; use a token." },
@@ -165,7 +178,7 @@ export default tseslint.config(
   // Theme files may hold raw colour values.
   {
     files: ["src/theme/**"],
-    rules: { "no-restricted-syntax": "off" },
+    rules: { "no-restricted-syntax": ["error", ...RAW_HTML] },
   },
 
   // Tooling and tests run in Node or the test runner.

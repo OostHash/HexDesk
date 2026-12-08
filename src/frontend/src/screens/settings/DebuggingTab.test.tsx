@@ -144,7 +144,7 @@ it("lists owned items whose icon is missing", async () => {
   await row("Check item icons").getByRole("button", { name: "Owned items" }).click();
   await expect.element(row("Check item icons").getByRole("status")).toHaveTextContent("2 owned items checked, 2 with a problem.");
   // Spare Part is not owned, so it is not checked.
-  await expect.element(page.getByRole("region", { name: "No image name in the catalogue" }).getByText("Credits")).toBeVisible();
+  await expect.element(page.getByRole("region", { name: "No icon in any source" }).getByText("Credits")).toBeVisible();
   await expect.element(page.getByText("Spare Part")).not.toBeInTheDocument();
   await expect.element(page.getByRole("region", { name: "Owned but not in the catalogue" }).getByText("Mystery")).toBeVisible();
 });

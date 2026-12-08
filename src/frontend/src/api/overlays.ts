@@ -3,7 +3,7 @@ import { currentMonitor, getCurrentWindow, LogicalPosition, LogicalSize } from "
 import { emitEvent } from "./events";
 import { invoke } from "./invoke";
 import { useSettings, type SettingsFile } from "./settings";
-import { overlayPriorityFrom, stripBounds, type BackendCard, type OverlayPriority } from "../domain/relicReward";
+import { overlayPriorityFrom, stripBounds, type BackendCard, type OverlayPriority, type RewardPick } from "../domain/relicReward";
 import { overlayKeyCode, overlayKeyFrom, testingKeysFrom, type OverlayKey, type TestingKeys } from "../domain/overlayKey";
 import { pickLinesFrom, pickPriorityFrom, type PickLines, type PickPriority } from "../domain/relicPick";
 import { RIVEN_WIDTH } from "../domain/rivenOverlay";
@@ -165,6 +165,22 @@ export function useRewardCards(paths: readonly string[]): readonly BackendCard[]
   );
 }
 
+/** The card to pick and each card's set platinum, at the prices the overlay has; null while it loads. */
+export function useRewardPick(paths: readonly string[], prices: ReadonlyMap<string, number>, priority: OverlayPriority): RewardPick | null {
+  const inventoryAt = useQuantities().dataUpdatedAt;
+  const crafting = useCrafting().length;
+  const known = Object.fromEntries([...prices].sort(([a], [b]) => a.localeCompare(b)));
+  return (
+    useQuery({
+      queryKey: ["overlay", "reward-pick", paths, known, priority, inventoryAt, crafting] as const,
+      queryFn: () => invoke("get_reward_pick", { paths: [...paths], prices: known, priority }),
+      enabled: paths.length > 0,
+      // While new prices load, keep the last pick of the same rewards; never one of other rewards.
+      placeholderData: (previous, query) => (query?.queryKey[2] === paths ? previous : undefined),
+    }).data ?? null
+  );
+}
+
 /** Cached warframe.market prices by item name; names without a price are left out. */
 export function useItemPrices(names: readonly string[]): ReadonlyMap<string, number> {
   return useQueries({
@@ -226,7 +242,7 @@ export const PICK_WIDTH = 460;
  * Sizes the pick window to its content. With native zoom a CSS pixel is
  * `scale` logical pixels, so the window is the content size times the scale,
  * kept within the monitor. The right edge stays where the backend put it
- * (src/backend/src/overlays/window.rs), so a wider window grows to the left
+ * (src/backend/src/windows/overlays.rs), so a wider window grows to the left
  * instead of off the screen.
  */
 export async function fitPickWindow(contentHeight: number, scale: number): Promise<void> {

@@ -1,20 +1,32 @@
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { applyGameState, setCacheStatuses, setPlayerName } from "../../api/app";
+import { catalogKeys } from "../../api/catalog";
 import { isTauri } from "../../api/env";
 import { onEvent, type EventName } from "../../api/events";
-import { applyInventoryUpdate, quantitiesKeys } from "../../api/inventory";
-import { applyPriceUpdate } from "../../api/market";
+import { applyInventoryUpdate, quantitiesKeys, recentKeys } from "../../api/inventory";
+import { itemKeys } from "../../api/items";
+import { applyPriceUpdate, marketKeys, settlePrices } from "../../api/market";
+import { relicKeys } from "../../api/relics";
+import { setOcrModelProgress } from "../../api/settings";
 
 /**
  * Which cached queries a backend event makes stale. Queries that do not
  * exist are not affected.
  */
 export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>> = {
-  "catalogue-updated": [["catalog"], ["inventory"]],
-  "bulk-prices-updated": [["prices"]],
+  "catalogue-updated": [["catalog"], ["inventory"], ["items"], marketKeys.setValues, relicKeys.values],
+  "inventory-update": [["items"], marketKeys.setValues],
+  "inventory-reward": [["items"], marketKeys.setValues],
+  "worldstate-updated": [["worldstate"], catalogKeys.vendors],
+  "riven-db-updated": [
+    ["rivens", "weapons"],
+    ["rivens", "analysis"],
+  ],
+  // The item lists carry each item's price.
+  "bulk-prices-updated": [["prices"], marketKeys.prices, itemKeys.listed, itemKeys.summaries],
   "trades-updated": [["trades"]],
-  "settings-updated": [["settings"]],
+  "settings-updated": [["settings"], marketKeys.setValues, recentKeys.all, ["worldstate", "watched"]],
   "riven-roll-saved": [["rivens", "saved"]],
   "test-report-flows": [["testing", "flows"]],
 };
@@ -56,6 +68,18 @@ export function TauriEventBridge() {
     });
     void onEvent("wfm-price-update", (payload) => {
       applyPriceUpdate(queryClient, payload);
+    }).then((unlisten) => {
+      if (disposed) unlisten();
+      else unlisteners.push(unlisten);
+    });
+    void onEvent("wfm-price-skipped", ({ url_name }) => {
+      settlePrices(queryClient, [url_name]);
+    }).then((unlisten) => {
+      if (disposed) unlisten();
+      else unlisteners.push(unlisten);
+    });
+    void onEvent("ocr-model-progress", (progress) => {
+      setOcrModelProgress(queryClient, progress);
     }).then((unlisten) => {
       if (disposed) unlisten();
       else unlisteners.push(unlisten);

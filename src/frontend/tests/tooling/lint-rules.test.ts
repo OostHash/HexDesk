@@ -48,6 +48,17 @@ describe("lint guardrails", () => {
     expect(out.join("\n")).toMatch(/Use Tauri only through api\/ or app\//);
   });
 
+  it.each([
+    ["dangerouslySetInnerHTML", `export const A = () => <p dangerouslySetInnerHTML={{ __html: "x" }} />;\n`],
+    ["a spread dangerouslySetInnerHTML", `export const A = () => <p {...{ dangerouslySetInnerHTML: { __html: "x" } }} />;\n`],
+    ["innerHTML", `export function a(el: HTMLElement) { el.innerHTML = "x"; }\n`],
+    ["insertAdjacentHTML", `export function a(el: HTMLElement) { el.insertAdjacentHTML("beforeend", "x"); }\n`],
+  ])("rejects %s, in theme/ too", async (_name, code) => {
+    for (const file of ["src/primitives/A.tsx", "src/theme/A.tsx"]) {
+      expect((await messages(code, file)).join("\n")).toMatch(/Do not set raw HTML/);
+    }
+  });
+
   it("runs jsx-a11y", async () => {
     const out = await messages(`export const A = () => <img src="x.png" />;\n`, "src/primitives/A.tsx");
     expect(out.join("\n")).toMatch(/alt prop/);

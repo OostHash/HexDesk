@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ItemDetails } from "../domain/items";
+import type { ComponentView, ItemDetails, UseView } from "../domain/items";
 import type { RelicSource } from "../domain/relics";
 import { closeItemWindow, showItem, type ItemWindowTab } from "./itemWindow";
 
@@ -7,15 +7,14 @@ import { closeItemWindow, showItem, type ItemWindowTab } from "./itemWindow";
 export type ItemInfoTarget = {
   uniqueName: string;
   name: string;
-  imageName: string | null;
   category: string;
   /** Set for a prime set: its name ("Ash Prime"), whose parts the window lists. */
   set?: string;
 };
 
-/** Opens the item window on a catalogue item, on the tab used last; closes it with null. */
-export function openItemInfo(target: ItemInfoTarget | null) {
-  showItem(target ? { item: target, market: null, tab: null } : null);
+/** Opens the item window on a catalogue item or closes it with null. */
+export function openItemInfo(target: ItemInfoTarget | null, tab: ItemWindowTab | null = null) {
+  showItem(target ? { item: target, market: null, tab } : null);
 }
 
 export const closeItemInfo = closeItemWindow;
@@ -23,7 +22,7 @@ export const closeItemInfo = closeItemWindow;
 /** What every section gets to work with. */
 export type SectionContext = {
   target: ItemInfoTarget;
-  /** Null for items without details: anything but mods, arcanes, weapons, warframes and companions. */
+  /** Null for items of categories without details, such as glyphs. */
   details: ItemDetails | null;
   rank: number;
   setRank: (rank: number) => void;
@@ -31,6 +30,10 @@ export type SectionContext = {
   copies: Readonly<Record<string, number>> | undefined;
   /** Relics that drop the item; empty for items that do not drop from relics. */
   relics: readonly RelicSource[];
+  /** What crafting the item takes, with how many of each are owned. */
+  components: readonly ComponentView[];
+  /** What the item is used to craft; empty for a set. */
+  usedIn: readonly UseView[];
 };
 
 /**
@@ -42,7 +45,7 @@ export type InfoSection = {
   id: string;
   title: string;
   /** Market sections sit above the order book; the other tabs hold only sections. */
-  tab: ItemWindowTab;
+  tab: Exclude<ItemWindowTab, "crafting">;
   /** Takes the full width where the window shows sections side by side (tables, long text). */
   wide?: boolean;
   appliesTo: (ctx: SectionContext) => boolean;

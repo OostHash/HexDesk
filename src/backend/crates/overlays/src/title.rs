@@ -33,6 +33,38 @@ pub fn relic_list_screen_from_title(title: &str) -> Option<Screen> {
     relic_list_screen(&title_letters(title))
 }
 
+/// One missed title may be an OCR slip; this many in a row means the screen
+/// left.
+pub const TITLE_MISSES_TO_CLOSE: u8 = 3;
+
+/// What a title watcher does after one read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TitleWatchDecision {
+    Continue,
+    Report(Option<Screen>),
+}
+
+/// While an overlay is shown, a title read checks that its screen is still
+/// there. A reward screen keeps the watch going; another screen, or three
+/// misses in a row, reports what was seen so the visit can close.
+pub fn title_watch_decision(screen: Option<Screen>, misses: &mut u8) -> TitleWatchDecision {
+    match screen {
+        Some(Screen::RewardChoice) => {
+            *misses = 0;
+            TitleWatchDecision::Continue
+        }
+        Some(other) => TitleWatchDecision::Report(Some(other)),
+        None => {
+            *misses = misses.saturating_add(1);
+            if *misses >= TITLE_MISSES_TO_CLOSE {
+                TitleWatchDecision::Report(None)
+            } else {
+                TitleWatchDecision::Continue
+            }
+        }
+    }
+}
+
 fn title_letters(title: &str) -> Vec<u8> {
     title
         .bytes()
@@ -177,6 +209,48 @@ mod tests {
         assert_eq!(screen_from_title("INVENTORY/ARCANES"), None);
         assert_eq!(screen_from_title("INVENTORY/MOD"), None);
         assert_eq!(screen_from_title(""), None);
+    }
+
+    #[test]
+    fn the_title_watcher_needs_three_consecutive_misses() {
+        let mut misses = 0;
+        assert_eq!(
+            title_watch_decision(None, &mut misses),
+            TitleWatchDecision::Continue
+        );
+        assert_eq!(
+            title_watch_decision(None, &mut misses),
+            TitleWatchDecision::Continue
+        );
+        assert_eq!(misses, 2);
+
+        assert_eq!(
+            title_watch_decision(Some(Screen::RewardChoice), &mut misses),
+            TitleWatchDecision::Continue
+        );
+        assert_eq!(misses, 0, "seeing the reward title resets the streak");
+
+        assert_eq!(
+            title_watch_decision(None, &mut misses),
+            TitleWatchDecision::Continue
+        );
+        assert_eq!(
+            title_watch_decision(None, &mut misses),
+            TitleWatchDecision::Continue
+        );
+        assert_eq!(
+            title_watch_decision(None, &mut misses),
+            TitleWatchDecision::Report(None)
+        );
+    }
+
+    #[test]
+    fn the_title_watcher_reports_another_screen_immediately() {
+        let mut misses = 0;
+        assert_eq!(
+            title_watch_decision(Some(Screen::RelicSelection), &mut misses),
+            TitleWatchDecision::Report(Some(Screen::RelicSelection))
+        );
     }
 
     #[test]

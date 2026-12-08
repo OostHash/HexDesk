@@ -3,6 +3,10 @@
  * and the rules for showing them on a card.
  */
 
+import type { Recipe } from "./foundry";
+import type { ModInfo } from "./inventory";
+import type { RelicSource } from "./relics";
+
 /** Card facts of one mod or arcane (get_card_meta). */
 export type CardMeta = {
   rarity: string | null;
@@ -70,6 +74,45 @@ export type ArcaneDetails = {
 };
 
 /** What crafting an item takes, from its blueprint. */
+/** One part or resource of a recipe, with how many are owned. */
+export type ComponentView = {
+  uniqueName: string;
+  /** Null for a part the catalogue lacks. */
+  name: string | null;
+  category: string | null;
+  count: number;
+  owned: number;
+};
+
+/** An item that takes another item to craft. */
+export type UseView = {
+  uniqueName: string;
+  name: string;
+  category: string;
+  /** How many one build takes, its parts included. */
+  count: number;
+};
+
+/** One item as the item window shows it, composed by the backend. */
+export type ItemView = {
+  uniqueName: string;
+  details: ItemDetails | null;
+  /** Copies owned. */
+  owned: number;
+  /** Copies by rank of an owned mod, arcane or riven. */
+  copies: { total: number; by_rank: Readonly<Record<string, number>> } | null;
+  /** Relics that drop the item: owned first, then unvaulted, then by name. */
+  relics: RelicSource[];
+  /** What crafting the item takes, with how many of each are owned. */
+  components: ComponentView[];
+  foundry: FoundryView | null;
+  /** What the item is used to craft, by name. */
+  usedIn: UseView[];
+};
+
+/** Crafting or acquisition information shared by the item window and Foundry. */
+export type FoundryView = { kind: "recipe"; recipe: Recipe } | { kind: "conversion"; from: string } | { kind: "acquired" };
+
 export type Crafting = {
   /** Parts and resources by unique name; the catalogue names them. */
   components: Array<{ unique_name: string; count: number }>;
@@ -157,8 +200,23 @@ export type CompanionDetails = {
   wiki_url: string | null;
 };
 
-/** Details of one item (get_item_details); null for items without details. */
-export type ItemDetails = ModDetails | ArcaneDetails | WeaponDetails | FrameDetails | CompanionDetails;
+/** Any other item, such as a resource or a fish. */
+export type PlainDetails = {
+  kind: "item";
+  unique_name: string;
+  name: string;
+  /** "Resource", "Fish", "Railjack Turret", ... */
+  type_name: string;
+  description: string | null;
+  /** Where to find it, as the game's description says. */
+  location: string | null;
+  drops: Drop[];
+  crafting: Crafting | null;
+  wiki_url: string | null;
+};
+
+/** Details of one item (in get_item_view); null for items without details. */
+export type ItemDetails = ModDetails | ArcaneDetails | WeaponDetails | FrameDetails | CompanionDetails | PlainDetails;
 
 /** Mods and arcanes: the items with ranks, rarity and drop tables. */
 export const isRanked = (d: ItemDetails | null): d is ModDetails | ArcaneDetails => d?.kind === "mod" || d?.kind === "arcane";
@@ -167,7 +225,13 @@ export const isRanked = (d: ItemDetails | null): d is ModDetails | ArcaneDetails
 export const maxRankOf = (d: ItemDetails | null): number => (isRanked(d) ? d.max_rank : 0);
 
 /** Where the item drops; empty for items without a drop table. */
-export const dropsOf = (d: ItemDetails | null): readonly Drop[] => (isRanked(d) ? d.drops : []);
+export const dropsOf = (d: ItemDetails | null): readonly Drop[] => (isRanked(d) || d?.kind === "item" ? d.drops : []);
+
+/** What crafting the item takes; null for mods, arcanes and items without a blueprint. */
+export const craftingOf = (d: ItemDetails | null): Crafting | null => (d === null || isRanked(d) ? null : d.crafting);
+
+/** False when the details say the item cannot be traded; plain items do not say. */
+export const isTradable = (d: ItemDetails | null): boolean => d === null || d.kind === "item" || d.tradable;
 
 /** A fraction as a percentage: 0.3 is "30%", 0.125 is "12.5%". */
 export function formatPercent(fraction: number): string {
@@ -231,10 +295,14 @@ export function rankRows(byRank: Readonly<Record<string, number>> | undefined, m
 }
 
 /** Mastery facts of a levelled item: mastery state, required rank, Foundry. */
-export function itemRows(item: { mastery_req?: number | null; masterable?: boolean | null }, mastery: number, building: boolean): CardRow[] {
+export function itemRows(
+  item: { mastery_req?: number | null; masterable?: boolean | null; mastery: number; mastered: boolean },
+  building: boolean,
+): CardRow[] {
   const rows: CardRow[] = [];
+  const { mastery, mastered } = item;
   const levelled = item.masterable === true || mastery > 0;
-  if (levelled) rows.push({ label: "Mastery", value: mastery >= 30 ? "Mastered" : mastery > 0 ? `Rank ${String(mastery)}` : "Not levelled" });
+  if (levelled) rows.push({ label: "Mastery", value: mastered ? "Mastered" : mastery > 0 ? `Rank ${String(mastery)}` : "Not levelled" });
   if (item.mastery_req != null && item.mastery_req > 0) rows.push({ label: "Requires", value: `MR ${String(item.mastery_req)}` });
   if (building) rows.push({ label: "Foundry", value: "Building" });
   return rows;
@@ -294,78 +362,7 @@ export const MOD_GROUPS: readonly ModGroup[] = [
   { id: "arcane-other", label: "Other", section: "arcanes" },
 ];
 
-const MOD_TYPE_GROUP: Readonly<Record<string, string>> = {
-  "Warframe Mod": "mod-warframe",
-  "Primary Mod": "mod-primary",
-  "Shotgun Mod": "mod-primary",
-  "Secondary Mod": "mod-secondary",
-  "Melee Mod": "mod-melee",
-  "Stance Mod": "mod-stance",
-  "Companion Mod": "mod-companion",
-  "Archwing Mod": "mod-archwing",
-  "Arch-Gun Mod": "mod-archgun",
-  "Arch-Melee Mod": "mod-archmelee",
-  "Necramech Mod": "mod-necramech",
-  "Parazon Mod": "mod-parazon",
-  "K-Drive Mod": "mod-kdrive",
-  "Plexus Mod": "mod-railjack",
-  "Railjack Mod": "mod-railjack",
-  "Warframe Arcane": "arcane-warframe",
-  "Primary Arcane": "arcane-weapon",
-  "Secondary Arcane": "arcane-weapon",
-  "Melee Arcane": "arcane-weapon",
-  "Shotgun Arcane": "arcane-weapon",
-  "Bow Arcane": "arcane-weapon",
-  "Zaw Arcane": "arcane-weapon",
-  "Kitgun Arcane": "arcane-weapon",
-  "Operator Arcane": "arcane-operator",
-  "Amp Arcane": "arcane-operator",
-};
-
-/** A catalogue item as the navigator sees it. */
-type GroupItem = { category: string; unique_name: string };
-
-/** Auras are warframe mods in WFCD; the game keeps them under this path. */
-const isAura = (uniqueName: string) => uniqueName.includes("/Upgrades/Mods/Aura/");
-
-/** Mods that fit an exilus slot. WFCD calls that "utility"; its own exilus flag covers warframe mods only. */
-export const isExilusMod = (meta: CardMeta | undefined) => meta !== undefined && (meta.utility || meta.exilus);
-
-/** The navigator entry of a mod or arcane's type; an unknown type is "Other" of its kind. */
-export function modGroup(item: GroupItem, meta: CardMeta | undefined): string {
-  if (isRiven(item.unique_name)) return "mod-riven";
-  if (isAura(item.unique_name)) return "mod-aura";
-  const group = meta ? MOD_TYPE_GROUP[meta.type_name] : undefined;
-  if (group) return group;
-  return item.category === "Arcanes" ? "arcane-other" : "mod-other";
-}
-
-/** Every navigator entry an item is in: "all", its kind, its type, and Exilus where it fits. */
-export function modGroups(item: GroupItem, meta: CardMeta | undefined): string[] {
-  const groups = ["all", item.category === "Arcanes" ? "arcanes" : "mods", modGroup(item, meta)];
-  if (item.category === "Mods" && isExilusMod(meta)) groups.push("mod-exilus");
-  return groups;
-}
-
-/** Whether an item belongs in a navigator entry. */
-export function inModGroup(groupId: string, item: GroupItem, meta: CardMeta | undefined): boolean {
-  return modGroups(item, meta).includes(groupId);
-}
-
-/** Riven mods: the game keeps every riven type under this path. */
-export const isRiven = (uniqueName: string): boolean => uniqueName.includes("/Upgrades/Mods/Randomized/");
-
-/**
- * The name a mod card shows. The catalogue names a veiled riven and an
- * unveiled one of the same type alike; veiled ones sit under ".../Randomized/Raw...".
- */
-export function modDisplayName(item: { name: string; unique_name: string }): string {
-  return item.unique_name.includes("/Upgrades/Mods/Randomized/Raw") ? `${item.name} (Veiled)` : item.name;
-}
-
-/** Owned, and no copy at the max rank yet. Unknown without the max rank. */
-export function isIncomplete(byRank: Readonly<Record<string, number>> | undefined, maxRank: number | undefined): boolean {
-  if (maxRank === undefined || maxRank === 0) return false;
-  const ranks = Object.entries(byRank ?? {}).filter(([, n]) => n > 0);
-  return ranks.length > 0 && !ranks.some(([r]) => Number(r) >= maxRank);
+/** The name a mod card shows. The catalogue names a veiled riven and an unveiled one of the same type alike. */
+export function modDisplayName(item: { name: string; mod_info?: ModInfo | undefined }): string {
+  return item.mod_info?.veiled_riven === true ? `${item.name} (Veiled)` : item.name;
 }

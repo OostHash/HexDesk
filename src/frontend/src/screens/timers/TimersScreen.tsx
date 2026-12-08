@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuantities } from "../../api/inventory";
 import { openExternal } from "../../api/links";
 import { useWorldState } from "../../api/worldstate";
-import { duviriCycle, formatDuration, untilExpiry } from "../../domain/time";
+import { formatDuration, untilExpiry } from "../../domain/time";
 import { getTimerInfo, TIMER_LABELS, type TimerId } from "../../domain/timers";
 import type { WorldState } from "../../domain/worldstate.types";
 import { ScreenSection } from "../../patterns/ScreenSection";
@@ -67,7 +67,7 @@ export function TimersScreen({ active = true }: Props) {
     name: TIMER_LABELS[id],
   });
   const timer = (id: TimerId, detail?: string, kind?: Parameters<typeof stateTone>[1]) => {
-    const info = ws ? getTimerInfo(id, ws, now) : null;
+    const info = ws ? getTimerInfo(id, ws) : null;
     if (!info) return null;
     return (
       <TimerTile
@@ -90,7 +90,6 @@ export function TimersScreen({ active = true }: Props) {
       setExpanded(next);
     },
   });
-  const duviri = duviriCycle(now);
   const trader = ws?.voidTrader;
 
   return (
@@ -117,7 +116,7 @@ export function TimersScreen({ active = true }: Props) {
           {ws?.vallis && timer("vallis-cycle", `until ${ws.vallis.isWarm ? "Cold" : "Warm"}`)}
           {ws?.cambion && timer("cambion-cycle", "next cycle", "cambion")}
           {ws?.zariman && timer("zariman-cycle", "until reset")}
-          {timer("duviri-spiral", `until ${duviri.next}`)}
+          {ws?.duviri && timer("duviri-spiral", `until ${ws.duviri.next}`)}
         </TileGrid>
       </ScreenSection>
 

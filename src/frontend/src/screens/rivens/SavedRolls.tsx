@@ -84,7 +84,7 @@ function RollCard({ roll, selected, onCompare, onDelete }: { roll: SavedRiven; s
         </header>
         {roll.verdict && (
           <div>
-            <VerdictBadge verdict={roll.verdict} short score={roll.score} />
+            <VerdictBadge verdict={roll.verdict} level={roll.level} short score={roll.score} />
           </div>
         )}
         {editing ? (
@@ -209,7 +209,7 @@ export function SavedRolls() {
                 <h4 className="border-b border-border pb-1 text-sm font-semibold">{r.label}</h4>
                 {r.verdict && (
                   <div>
-                    <VerdictBadge verdict={r.verdict} short score={r.score} />
+                    <VerdictBadge verdict={r.verdict} level={r.level} short score={r.score} />
                   </div>
                 )}
                 <StatList stats={parseRollStats(r.stats_json)} />

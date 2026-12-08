@@ -13,7 +13,7 @@ mod words;
 
 use std::collections::{HashMap, HashSet};
 
-use hexdesk_capture::{Frame, TextRead};
+use hexdesk_model::{Frame, TextRead};
 
 pub use confirm::{Confirm, ShownCard, Verdict};
 pub use pixels::IconType;
@@ -755,10 +755,26 @@ fn base_of(name: &str) -> Option<String> {
     (words.len() >= 2).then(|| words[..words.len() - 1].join(" "))
 }
 
+/// The overlay's view of the cards: the reward path per card, or "?:" and the
+/// text OCR read for a card that matched nothing; the card's centre; and
+/// whether the match is uncertain.
+pub fn cards_payload(cards: &[ShownCard]) -> serde_json::Value {
+    let items: Vec<String> = cards
+        .iter()
+        .map(|c| match &c.item {
+            Some(item) => item.clone(),
+            None => format!("?:{}", c.text),
+        })
+        .collect();
+    let positions: Vec<f32> = cards.iter().map(|c| c.x).collect();
+    let uncertain: Vec<bool> = cards.iter().map(|c| c.item.is_some() && !c.sure).collect();
+    serde_json::json!({ "items": items, "positions": positions, "uncertain": uncertain })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use hexdesk_capture::{Line, Word};
+    use hexdesk_model::{Line, Word};
 
     fn ocr_words(words: &[&str]) -> HashSet<String> {
         words.iter().map(|s| s.to_string()).collect()
@@ -1020,5 +1036,31 @@ mod tests {
             player_names: &[],
         });
         assert_eq!(screen, RewardScreen::NoText { dark: true });
+    }
+
+    #[test]
+    fn an_uncertain_card_is_marked_for_the_overlay() {
+        let cards = [
+            ShownCard {
+                item: Some("/Lotus/Lex".into()),
+                text: "Lex Prime".into(),
+                x: 0.4,
+                sure: false,
+            },
+            ShownCard {
+                item: None,
+                text: "smudge".into(),
+                x: 0.6,
+                sure: false,
+            },
+        ];
+        assert_eq!(
+            cards_payload(&cards),
+            serde_json::json!({
+                "items": ["/Lotus/Lex", "?:smudge"],
+                "positions": [0.4f32, 0.6f32],
+                "uncertain": [true, false],
+            })
+        );
     }
 }

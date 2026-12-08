@@ -1,9 +1,11 @@
 //! HexDesk account blob: the inventory JSON the game keeps in memory.
 //!
-//! The crate has no I/O. The app reads process memory and stitches regions
-//! into a buffer; this crate finds the blob in that buffer and reads what the
+//! The crate has no I/O. The app supplies readable process-memory regions;
+//! this crate stitches them, selects the best account blob and reads what the
 //! player owns from it.
 //!
+//! - [`scan_regions`] stitches and selects blob candidates from a
+//!   [`RegionSource`].
 //! - [`find_blob_end`], [`blob_seed_offsets`] and [`extract_blob_json`]
 //!   locate the blob in a stitched buffer.
 //! - [`read_blob`] reads a blob section by section into a [`BlobRead`], which
@@ -16,7 +18,9 @@ mod bounds;
 mod inventory;
 mod parse;
 mod read;
+mod region_source;
 mod riven;
+mod scan;
 mod section_read;
 mod sections;
 
@@ -26,9 +30,11 @@ pub use bounds::{
 };
 pub use inventory::{
     xp_to_rank, ArchonShard, BlobInventory, BlobPendingRecipe, BlobRivenEntry, BlobRivenStat,
-    BlobStackableEntry, BlobUniqueEntry, ModCount, RivenState,
+    BlobStackableEntry, BlobStanding, BlobUniqueEntry, LeftOutStanding, ModCount, RivenState,
 };
 pub use parse::{read_blob, BlobReject};
+pub use region_source::{RecordedRegions, RegionSource};
 pub use riven::compute_riven_mod_name;
+pub use scan::{read_cached_blob, scan_regions, BlobScan, BlobScanReport, ScannedBlob};
 pub use section_read::{BlobRead, ItemCounts, SectionContent, SectionRead, SectionState};
 pub use sections::{Scalar, Section, SectionKind, SECTIONS};

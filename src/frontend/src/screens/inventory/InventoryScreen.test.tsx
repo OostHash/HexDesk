@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../theme/index.css";
-import { liveKeys, masteryKeys } from "../../api/inventory";
-import { CRAFTING, INVENTORY_MASTERY, MOD_COUNTS } from "../../dev/fixtures/inventory";
+import { liveKeys } from "../../api/inventory";
+import { CRAFTING } from "../../dev/fixtures/inventory";
 import { installMocks } from "../../dev/installMocks";
 import { resetInventoryFilters } from "../../state/inventoryFilters";
 import { InventoryScreen } from "./InventoryScreen";
@@ -14,8 +14,6 @@ async function renderScreen(search = "") {
   installMocks(search);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // Pushed-only data normally arrives by the inventory-update event.
-  client.setQueryData(masteryKeys.all, INVENTORY_MASTERY);
-  client.setQueryData(liveKeys.mods, MOD_COUNTS);
   client.setQueryData(liveKeys.crafting, CRAFTING);
   return render(
     <QueryClientProvider client={client}>
@@ -32,6 +30,7 @@ describe("InventoryScreen", () => {
     resetInventoryFilters();
     localStorage.removeItem("ff-view-inventory");
     localStorage.removeItem("ff-page-size-inventory");
+    localStorage.removeItem("ff-toolbar-filters-inventory");
     sessionStorage.removeItem("ff-mock-settings");
   });
   afterEach(() => {
@@ -47,6 +46,18 @@ describe("InventoryScreen", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /^Secondary/ }));
     await expect.element(screen.getByRole("article").filter({ hasText: "Lato" }).getByText("Building")).toBeVisible();
+  });
+
+  it("keeps search, sorting and view controls on separate toolbar rows", async () => {
+    const screen = await renderScreen();
+    const bounds = (role: "button" | "combobox" | "navigation" | "searchbox", name: string) =>
+      screen.getByRole(role, { name, exact: true }).element().getBoundingClientRect();
+    await expect.element(screen.getByRole("navigation", { name: "Pagination" })).toBeVisible();
+    expect(bounds("button", "Clear filters").left).toBeGreaterThan(bounds("searchbox", "Search items").right);
+    expect(bounds("combobox", "Sort").top).toBeGreaterThan(bounds("searchbox", "Search items").bottom);
+    expect(bounds("button", "Presets").left).toBeGreaterThan(bounds("combobox", "Sort").right);
+    expect(bounds("button", "View settings").top).toBeGreaterThan(bounds("button", "Presets").bottom);
+    expect(bounds("navigation", "Pagination").top).toBeGreaterThan(bounds("button", "View settings").bottom);
   });
 
   it("pages long lists, remembers the page size and starts over on new filters", async () => {
@@ -85,7 +96,8 @@ describe("InventoryScreen", () => {
     await userEvent.fill(search(), "ferrite, plastids");
     await expect.element(screen.getByText("2 items")).toBeVisible();
     await userEvent.fill(search(), "rhino");
-    await userEvent.click(screen.getByRole("button", { name: "Owned", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    await userEvent.click(page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Owned", exact: true }));
     await expect.element(screen.getByText("No items found.")).toBeVisible();
   });
 
@@ -111,42 +123,76 @@ describe("InventoryScreen", () => {
 
   it("saves the current filters as a preset and clears them", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("button", { name: "Prime", exact: true }));
+    const primeChip = () =>
+      page.getByRole("dialog", { name: "Filters" }).getByRole("group", { name: "Type" }).getByRole("button", { name: "Prime", exact: true });
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(primeChip());
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "Presets" }));
     await userEvent.click(page.getByRole("button", { name: "Save current filters" }));
     await userEvent.fill(page.getByRole("textbox", { name: "Preset name" }), "Primes");
     await userEvent.click(page.getByRole("button", { name: "Save", exact: true }));
-    await expect.element(page.getByRole("button", { name: "Primes" })).toBeVisible();
+    const presetDialog = page.getByRole("dialog", { name: "Inventory presets" });
+    await userEvent.click(presetDialog.getByRole("button", { name: "Pin Primes" }));
     await userEvent.keyboard("{Escape}");
+    const pinned = screen.getByRole("button", { name: "Primes" });
+    await expect.element(pinned).toBeVisible();
+    const presetsButton = screen.getByRole("button", { name: "Presets" }).element();
+    expect(presetsButton.compareDocumentPosition(pinned.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    await expect.element(screen.getByRole("button", { name: "Prime", exact: true })).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await expect.element(primeChip()).toHaveAttribute("aria-pressed", "false");
+    await userEvent.keyboard("{Escape}");
     await expect.element(screen.getByRole("button", { name: "Restore filters" })).toBeVisible();
   });
 
   it("turns an active preset off with a second click", async () => {
     const screen = await renderScreen();
-    const prime = screen.getByRole("button", { name: "Prime", exact: true });
-    await userEvent.click(prime);
+    const primeChip = () =>
+      page.getByRole("dialog", { name: "Filters" }).getByRole("group", { name: "Type" }).getByRole("button", { name: "Prime", exact: true });
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(primeChip());
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "Presets" }));
     await userEvent.click(page.getByRole("button", { name: "Save current filters" }));
     await userEvent.fill(page.getByRole("textbox", { name: "Preset name" }), "Primes");
     await userEvent.click(page.getByRole("button", { name: "Save", exact: true }));
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(prime);
-    await expect.element(prime).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(primeChip());
+    await expect.element(primeChip()).toHaveAttribute("aria-pressed", "false");
+    await userEvent.keyboard("{Escape}");
 
     await userEvent.click(screen.getByRole("button", { name: "Presets" }));
     const preset = page.getByRole("button", { name: "Primes" });
     await userEvent.click(preset);
-    await expect.element(prime).toHaveAttribute("aria-pressed", "true");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await expect.element(primeChip()).toHaveAttribute("aria-pressed", "true");
+    await userEvent.keyboard("{Escape}");
     // "Restore previous filters" is off by default: the second click clears the preset's filters.
+    await userEvent.click(screen.getByRole("button", { name: "Presets" }));
     await userEvent.click(preset);
-    await expect.element(prime).toHaveAttribute("aria-pressed", "false");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await expect.element(primeChip()).toHaveAttribute("aria-pressed", "false");
   });
 
   it("shows an empty inventory", async () => {
     const screen = await renderScreen("?scenario=empty");
     await expect.element(screen.getByText("No items found.")).toBeVisible();
+  });
+
+  it("has the syndicate stores, the research labs and the vendors as tabs of their own", async () => {
+    const screen = await renderScreen();
+    const tabs = screen.getByRole("tablist", { name: "Inventory" }).getByRole("tab");
+    await expect
+      .poll(() => tabs.elements().map((t) => t.textContent))
+      .toEqual(["Items", "Prime Sets", "Mods & Arcanes", "Syndicates", "Labs", "Vendors"]);
+    await userEvent.click(screen.getByRole("tab", { name: "Labs" }));
+    await expect.element(screen.getByRole("navigation", { name: "Labs" })).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Vendors" }));
+    await expect.element(screen.getByRole("navigation", { name: "Vendors" })).toBeVisible();
   });
 });

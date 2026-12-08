@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { invoke } from "./invoke";
 
+/** The stores hold ownership, so they are under ["items"], which catalogue and inventory events refresh. */
 export const catalogKeys = {
-  syndicates: ["catalog", "syndicates"] as const,
-  weapons: ["catalog", "weapons"] as const,
+  syndicates: ["items", "syndicates"] as const,
+  /** Also refreshed with the worldstate, which brings the rotating traders' offers. */
+  vendors: ["items", "vendors"] as const,
 };
 
 /** Syndicate stores and dojo research labs in one list (backend order, labs last). */
@@ -18,15 +20,16 @@ export function useSyndicateStores() {
   });
 }
 
-export function useWeaponCatalog() {
+/** Vendors and rotating traders (backend order: catalogue vendors, then the traders). */
+export function useVendorStores() {
   return useQuery({
-    queryKey: catalogKeys.weapons,
-    queryFn: () => invoke("get_weapon_catalog"),
+    queryKey: catalogKeys.vendors,
+    queryFn: () => invoke("get_vendor_stores"),
     staleTime: Infinity,
   });
 }
 
-/** Base URL of the local image cache server; images fall back to the CDN without it. */
+/** Base URL of the local image server; until it is known, items show their fallback. */
 export function useImageBaseUrl(): string | undefined {
   return useQuery({
     queryKey: ["image-base-url"] as const,
@@ -35,11 +38,11 @@ export function useImageBaseUrl(): string | undefined {
   }).data;
 }
 
-const IMAGE_CDN = "https://cdn.warframestat.us/img";
-
-/** Where to load an item image from: the local cache server first, then the CDN. */
-export function imageSources(imageName: string | undefined, baseUrl: string | undefined): string[] {
-  if (!imageName) return [];
-  if (imageName.startsWith("http") || imageName.startsWith("/")) return [imageName];
-  return [...(baseUrl ? [`${baseUrl}/${imageName}`] : []), `${IMAGE_CDN}/${imageName}`];
+/**
+ * Where to load an item's icon from: the local image server, which finds it
+ * by the item's unique name (src/backend/crates/image/src/schema.rs). Empty
+ * shows the fallback.
+ */
+export function imageSources(uniqueName: string | null | undefined, baseUrl: string | undefined): string[] {
+  return uniqueName && baseUrl ? [`${baseUrl}/icon${uniqueName}`] : [];
 }

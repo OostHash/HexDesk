@@ -1,0 +1,336 @@
+{
+  "Cephalon Simaris": [
+    {
+      "category": "Sigils",
+      "ducats": null,
+      "image_name": null,
+      "name": "Cephalon Simaris Sigil",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 25000,
+      "tier": "",
+      "unique_name": "syndicate/stub/cephalon_simaris_sigil"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Madurai Transmute Core",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 5000,
+      "tier": "",
+      "unique_name": "syndicate/stub/madurai_transmute_core"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Vazarin Transmute Core",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 5000,
+      "tier": "",
+      "unique_name": "syndicate/stub/vazarin_transmute_core"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Naramon Transmute Core",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 5000,
+      "tier": "",
+      "unique_name": "syndicate/stub/naramon_transmute_core"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Data-Parse Widget",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 25000,
+      "tier": "",
+      "unique_name": "syndicate/stub/dataparse_widget"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Cross-Matrix Widget",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 50000,
+      "tier": "",
+      "unique_name": "syndicate/stub/crossmatrix_widget"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Sol-Battery Widget",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 50000,
+      "tier": "",
+      "unique_name": "syndicate/stub/solbattery_widget"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Vector-Thread Widget",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 50000,
+      "tier": "",
+      "unique_name": "syndicate/stub/vectorthread_widget"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Looter",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 75000,
+      "tier": "",
+      "unique_name": "syndicate/stub/looter"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Detect Vulnerability",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 75000,
+      "tier": "",
+      "unique_name": "syndicate/stub/detect_vulnerability"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Reawaken",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 75000,
+      "tier": "",
+      "unique_name": "syndicate/stub/reawaken"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Negate",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 75000,
+      "tier": "",
+      "unique_name": "syndicate/stub/negate"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Ambush",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 75000,
+      "tier": "",
+      "unique_name": "syndicate/stub/ambush"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Energy Generator",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 75000,
+      "tier": "",
+      "unique_name": "syndicate/stub/energy_generator"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Botanist",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 75000,
+      "tier": "",
+      "unique_name": "syndicate/stub/botanist"
+    }
+  ],
+  "Steel Meridian": [
+    {
+      "category": "Sigils",
+      "ducats": null,
+      "image_name": null,
+      "name": "Steel Meridian Sigil",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 1000,
+      "tier": "Brave",
+      "unique_name": "syndicate/stub/steel_meridian_sigil"
+    },
+    {
+      "category": "Specters",
+      "ducats": null,
+      "image_name": null,
+      "name": "5x Roller Specter",
+      "quantity": 5,
+      "result_unique": null,
+      "standing": 2500,
+      "tier": "Brave",
+      "unique_name": "syndicate/stub/5x_roller_specter"
+    },
+    {
+      "category": "Sigils",
+      "ducats": null,
+      "image_name": null,
+      "name": "Defiance Sigil",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 2500,
+      "tier": "Brave",
+      "unique_name": "syndicate/stub/defiance_sigil"
+    },
+    {
+      "category": "Sigils",
+      "ducats": null,
+      "image_name": null,
+      "name": "Armada Sigil",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 5000,
+      "tier": "Brave",
+      "unique_name": "syndicate/stub/armada_sigil"
+    },
+    {
+      "category": "Sigils",
+      "ducats": null,
+      "image_name": null,
+      "name": "Vigilance Sigil",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 7500,
+      "tier": "Brave",
+      "unique_name": "syndicate/stub/vigilance_sigil"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Syndicate Relic Pack (3 X Random Void Relics)",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 20000,
+      "tier": "Valiant",
+      "unique_name": "syndicate/stub/syndicate_relic_pack_3_x_random_void_relics"
+    },
+    {
+      "category": "Sigils",
+      "ducats": null,
+      "image_name": null,
+      "name": "Uprising Sigil",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 10000,
+      "tier": "Valiant",
+      "unique_name": "syndicate/stub/uprising_sigil"
+    },
+    {
+      "category": "Sigils",
+      "ducats": null,
+      "image_name": null,
+      "name": "Protectorate Sigil",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 15000,
+      "tier": "Valiant",
+      "unique_name": "syndicate/stub/protectorate_sigil"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Kaszas Handle",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 20000,
+      "tier": "Valiant",
+      "unique_name": "syndicate/stub/kaszas_handle"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Velocitus Receiver",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 20000,
+      "tier": "Valiant",
+      "unique_name": "syndicate/stub/velocitus_receiver"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Corvas Stock",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 20000,
+      "tier": "Valiant",
+      "unique_name": "syndicate/stub/corvas_stock"
+    },
+    {
+      "category": "Sigils",
+      "ducats": null,
+      "image_name": null,
+      "name": "Freedom Fighter Sigil",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 12000,
+      "tier": "Defender",
+      "unique_name": "syndicate/stub/freedom_fighter_sigil"
+    },
+    {
+      "category": "Sigils",
+      "ducats": null,
+      "image_name": null,
+      "name": "Armored Sigil",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 17000,
+      "tier": "Defender",
+      "unique_name": "syndicate/stub/armored_sigil"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Agkuza Guard",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 20000,
+      "tier": "Defender",
+      "unique_name": "syndicate/stub/agkuza_guard"
+    },
+    {
+      "category": "Unknown",
+      "ducats": null,
+      "image_name": null,
+      "name": "Fluctus Stock",
+      "quantity": 1,
+      "result_unique": null,
+      "standing": 20000,
+      "tier": "Defender",
+      "unique_name": "syndicate/stub/fluctus_stock"
+    }
+  ]
+}

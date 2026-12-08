@@ -15,4 +15,5 @@ name = "hexdesk_player"
 # new packages.
 [dependencies]
 hexdesk-blob = { path = "../blob" }
+hexdesk-model = { path = "../model" }
 serde = { version = "1", features = ["derive"] }

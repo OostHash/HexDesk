@@ -1,40 +1,38 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { buildCatalogIndex, buildPriceIndex, parseDropData, type CatalogIndex, type CatalogItem, type RelicDrop } from "../domain/relics";
+import type { CatalogItem, DropRates, RelicValue } from "../domain/relics";
 import { invoke } from "./invoke";
 
+/**
+ * Catalogue data lives under ["catalog"], so catalogue-updated (TauriEventBridge) refreshes it. The relics hold
+ * ownership, so they are under ["items"], which inventory events refresh too.
+ */
 export const relicKeys = {
-  drops: ["relics", "drops"] as const,
+  drops: ["items", "relics"] as const,
+  counts: ["items", "relic-counts"] as const,
   catalog: ["catalog", "items"] as const,
-  prices: ["prices", "wfm"] as const,
+  /** Under ["prices"], so bulk price events refresh it. */
+  values: ["prices", "relic-values"] as const,
+  dropRates: ["catalog", "drop-rates"] as const,
 };
 
-/** Relic drop tables (Intact). `refresh()` forces the backend to re-download them. */
+/** Every relic with its rewards, from the catalogue. `refresh()` asks for them again. */
 export function useDropData() {
-  const queryClient = useQueryClient();
-  const query = useQuery({
-    queryKey: relicKeys.drops,
-    queryFn: async (): Promise<RelicDrop[]> => parseDropData(await invoke("get_drop_data", { force: false })),
-    staleTime: Infinity,
-  });
+  const query = useQuery({ queryKey: relicKeys.drops, queryFn: () => invoke("get_relics"), staleTime: Infinity });
   return {
     ...query,
     refresh: async () => {
-      queryClient.setQueryData(relicKeys.drops, parseDropData(await invoke("get_drop_data", { force: true })));
+      await query.refetch({ throwOnError: true });
     },
   };
 }
 
-/** The full item catalogue, indexed by name and relic refinement. */
-export function useCatalogIndex(): { index: CatalogIndex; isPending: boolean } {
-  const query = useQuery({
-    queryKey: relicKeys.catalog,
-    queryFn: () => invoke("get_all_items"),
-    staleTime: Infinity,
-  });
-  const index = useMemo(() => buildCatalogIndex(query.data ?? []), [query.data]);
-  return { index, isPending: query.isPending };
+/** How many relics there are and how many the player owns. */
+export function useRelicCounts(): { owned: number; total: number } {
+  return useQuery({ queryKey: relicKeys.counts, queryFn: () => invoke("get_relic_counts"), staleTime: Infinity }).data ?? NO_RELIC_COUNTS;
 }
+
+const NO_RELIC_COUNTS = { owned: 0, total: 0 };
 
 /** The catalogue by uniqueName (changelog rows). */
 export function useCatalogByUniqueName(): ReadonlyMap<string, CatalogItem> {
@@ -42,21 +40,19 @@ export function useCatalogByUniqueName(): ReadonlyMap<string, CatalogItem> {
   return useMemo(() => new Map((data ?? []).map((item) => [item.unique_name, item])), [data]);
 }
 
-/**
- * Platinum prices by item name (warframe.market cache). Missing prices count
- * as 0; the screen keeps working without them.
- */
-export function usePlatPrices(): ReadonlyMap<string, number> {
+/** What running every relic is worth, by the Intact relic's unique name; refreshed with the bulk prices and the catalogue. */
+export function useRelicValues(): ReadonlyMap<string, RelicValue> {
   const query = useQuery({
-    queryKey: relicKeys.prices,
-    queryFn: async () => {
-      const items = await invoke("fetch_wfm_items");
-      const prices = await invoke("wfm_get_cached_prices");
-      return buildPriceIndex(items, prices);
-    },
+    queryKey: relicKeys.values,
+    queryFn: async () => new Map(Object.entries(await invoke("get_relic_values"))),
     staleTime: 5 * 60_000,
   });
-  return query.data ?? EMPTY_PRICES;
+  return query.data ?? NO_VALUES;
 }
 
-const EMPTY_PRICES: ReadonlyMap<string, number> = new Map();
+const NO_VALUES: ReadonlyMap<string, RelicValue> = new Map();
+
+/** The chance of each reward rarity per refinement; null until it loads. */
+export function useDropRates(): DropRates | null {
+  return useQuery({ queryKey: relicKeys.dropRates, queryFn: () => invoke("get_drop_rates"), staleTime: Infinity }).data ?? null;
+}

@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { clearMocks } from "@tauri-apps/api/mocks";
+import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../theme/index.css";
-import { liveKeys } from "../../api/inventory";
-import { MOD_COUNTS } from "../../dev/fixtures/inventory";
+import { marketKeys } from "../../api/market";
+import { handleCommand } from "../../dev/fixtures";
+import type { SetValue } from "../../domain/market";
 import { resetMockTrading } from "../../dev/fixtures/trading";
 import { installMocks } from "../../dev/installMocks";
 import { ToastRegion } from "../../primitives/overlay";
@@ -18,7 +19,6 @@ async function renderScreen(search = "") {
   installMocks(search);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   // Mod ranks normally arrive by the inventory-update event.
-  client.setQueryData(liveKeys.mods, MOD_COUNTS);
   const screen = await render(
     <QueryClientProvider client={client}>
       <InventoryScreen />
@@ -73,9 +73,40 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await expect.element(setCard("Braton Prime").getByText("None owned. Drops from Axi S2; you own none of them")).toBeInTheDocument();
   });
 
+  it("shows a queued price as loading until the bulk prices arrive", async () => {
+    let cached: Record<string, number | null> = {};
+    mockWindows("main");
+    // The backend values the sets with the prices it has cached.
+    mockIPC(
+      async (cmd, args) => {
+        if (cmd === "wfm_get_cached_prices") return cached;
+        const result: unknown = await handleCommand(cmd, args, "default");
+        if (cmd !== "get_set_values") return result;
+        const values = result as Record<string, SetValue>;
+        const nova = values["Nova Prime"];
+        return nova ? { ...values, "Nova Prime": { ...nova, set: cached.nova_prime_set ?? null } } : values;
+      },
+      { shouldMockEvents: true },
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const screen = await render(
+      <QueryClientProvider client={client}>
+        <InventoryScreen />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole("tab", { name: "Prime Sets" }));
+    const value = setCard("Nova Prime").getByRole("definition").first();
+    await expect.element(value).toHaveTextContent("…Loading price");
+    cached = { nova_prime_set: 176 };
+    // As bulk-prices-updated does (TauriEventBridge).
+    await client.invalidateQueries({ queryKey: marketKeys.prices });
+    await client.invalidateQueries({ queryKey: marketKeys.setValues });
+    await expect.element(value).toHaveTextContent("176p");
+  });
+
   it("filters sets by category, the built item and search", async () => {
     const screen = await renderScreen();
-    const nav = screen.getByRole("navigation", { name: "Prime set categories" });
+    const nav = screen.getByRole("navigation", { name: "Prime Sets" });
     // The fixture's primes are all Primary weapons.
     await userEvent.click(nav.getByRole("button", { name: /^Warframes/ }));
     await expect.element(screen.getByText("No sets match.")).toBeVisible();
@@ -88,10 +119,9 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await expect.element(setCard("Paris Prime")).toBeVisible();
     await userEvent.click(page.getByRole("group", { name: "Parts" }).getByRole("button", { name: "Trade for ducats" }));
     await expect.element(screen.getByRole("button", { name: "Filters (2)" })).toBeInTheDocument();
-    // The Filters menu has its own Clear filters, next to the one of the presets.
-    await userEvent.click(page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Clear filters" }));
-    await expect.element(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await expect.element(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
     await userEvent.fill(screen.getByRole("searchbox", { name: "Search sets" }), "ash, loki");
     await expect.element(screen.getByText(/ 2 shown$/)).toBeVisible();
   });
@@ -115,6 +145,10 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     const set = page.getByRole("dialog", { name: /Braton Prime Set/ });
     // Selling sits on the Market tab, above the order book.
     await userEvent.click(set.getByRole("tab", { name: "Market" }));
+    // The built weapon is not tradable, but its prime set is. Its catalogue
+    // flag must not suppress the set's own market target.
+    await expect.element(set.getByText("Not tradable")).not.toBeInTheDocument();
+    await expect.element(set.getByRole("table", { name: "Sellers of Braton Prime Set" }).getByRole("row").nth(1)).toBeVisible();
     const partsOwned = set.getByRole("definition").filter({ hasText: "1 of 5" });
     await expect.element(partsOwned).toBeVisible();
     await userEvent.click(set.getByRole("tab", { name: "Relics" }));
@@ -123,6 +157,19 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     const part = page.getByRole("dialog", { name: /Braton Prime Barrel/ });
     await expect.element(part.getByRole("tab", { name: "Relics" })).toHaveAttribute("aria-selected", "true");
     await expect.element(part.getByRole("table", { name: "Relics that drop it" }).getByRole("row").nth(1)).toBeVisible();
+  });
+
+  it("shows the information of the set for a part, but not its trading", async () => {
+    await renderScreen();
+    await userEvent.click(setCard("Braton Prime").getByRole("button", { name: /^Barrel/ }));
+    const part = page.getByRole("dialog", { name: /Braton Prime Barrel/ });
+    await userEvent.click(part.getByRole("tab", { name: "Info" }));
+    await expect.element(part.getByText("Part of Braton Prime. The information below is about Braton Prime.")).toBeVisible();
+    await expect.element(part.getByRole("region", { name: "Stats" }).getByText("Critical chance")).toBeVisible();
+    // The built weapon is not tradable, the part is.
+    await expect.element(part.getByText("Not tradable")).not.toBeInTheDocument();
+    await userEvent.click(part.getByRole("tab", { name: "Market" }));
+    await expect.element(part.getByRole("table", { name: "Sellers of Braton Prime Barrel" })).toBeVisible();
   });
 
   it("finds sets by a part name and says why", async () => {
@@ -145,27 +192,76 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await expect.element(form).not.toBeInTheDocument();
   });
 
+  it("starts a new order at the price the backend gives", async () => {
+    await renderScreen();
+    await userEvent.click(setCard("Nova Prime").getByRole("button", { name: "Nova Prime", exact: true }));
+    const dialog = page.getByRole("dialog", { name: /Nova Prime Set/ });
+    await userEvent.click(dialog.getByRole("tab", { name: "Market" }));
+    await expect.element(dialog.getByText(/^48h median \d+p$/)).toBeVisible();
+    const sell = dialog.getByRole("button", { name: /^Sell at \d+p$/ });
+    await expect.element(sell).toBeVisible();
+    const price = Number(/(\d+)p$/.exec(sell.element().textContent)?.[1]);
+    await userEvent.click(sell);
+    await expect.element(page.getByRole("form", { name: "New order" }).getByRole("spinbutton", { name: "Price (platinum)" })).toHaveValue(price);
+  });
+
+  it("opens the Foundry recipe and tracking from an Inventory item", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("tab", { name: "Items", exact: true }));
+    await userEvent.fill(screen.getByRole("searchbox", { name: "Search items" }), "Soma");
+    await userEvent.click(screen.getByRole("button", { name: "Soma", exact: true }));
+    const dialog = page.getByRole("dialog", { name: "Soma", exact: true });
+    await expect.element(dialog.getByRole("tab", { name: "Info" })).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(dialog.getByRole("tab", { name: "Crafting" }));
+    await expect.element(dialog.getByRole("treegrid", { name: "Recipe of Soma" })).toBeVisible();
+    await userEvent.click(dialog.getByRole("tab", { name: "What I need" }));
+    await expect.element(dialog.getByRole("table", { name: "Missing for Soma" }).getByText("Soma Stock")).toBeVisible();
+    await userEvent.click(dialog.getByRole("button", { name: "Track Soma" }));
+    await expect.element(dialog.getByRole("button", { name: "Stop tracking Soma" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("shows mods with copies per rank and opens the market from the price", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
-    const nav = screen.getByRole("navigation", { name: "Mod and arcane categories" });
+    const nav = screen.getByRole("navigation", { name: "Mods & Arcanes" });
+    const allMods = nav.getByRole("button", { name: /^All mods/ });
+    const primary = nav.getByRole("button", { name: /^Primary/ });
     await userEvent.click(nav.getByRole("button", { name: /^All arcanes/ }));
     await expect.element(screen.getByText("2 shown", { exact: false })).toBeVisible();
-    await userEvent.click(nav.getByRole("button", { name: /^All mods/ }));
+    await userEvent.click(allMods);
     await expect.element(screen.getByText("Blind Rage")).toBeVisible();
     await expect.element(screen.getByText("Arcane Energize")).not.toBeInTheDocument();
-    await userEvent.click(nav.getByRole("button", { name: /^Primary/ }));
+    await userEvent.click(allMods);
+    await expect.element(primary).not.toBeInTheDocument();
+    await userEvent.click(allMods);
+    await userEvent.click(primary);
     await expect.element(screen.getByText("Rank 10 (max)").first()).toBeVisible();
     await expect.element(screen.getByText("Rifle · Madurai")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: /^Serration: .* platinum, open the market$/ }));
+    await userEvent.click(screen.getByRole("button", { name: /open the market for Serration$/ }));
     const dialog = page.getByRole("dialog", { name: /Serration/ });
     await expect.element(dialog.getByRole("spinbutton", { name: "Showing rank" })).toHaveValue(0);
+  });
+
+  it("uses the toolbar rank filter for owned mod copies", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
+    await expect.element(screen.getByText("Blind Rage")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Rank: Any" }));
+    const rank = page.getByRole("dialog", { name: "Mod rank" });
+    await userEvent.click(rank.getByRole("button", { name: "Rank 10" }));
+    await userEvent.click(rank.getByRole("button", { name: "Unranked" }));
+    await expect.element(screen.getByRole("button", { name: "Rank: Unranked, 10" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Filters", exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Serration", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("Blind Rage")).not.toBeInTheDocument();
+    await userEvent.click(rank.getByRole("button", { name: "Any rank" }));
+    await expect.element(screen.getByText("Blind Rage")).toBeVisible();
   });
 
   it("shows your own rivens and the veiled ones, and opens a riven in Rivens", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
-    const nav = screen.getByRole("navigation", { name: "Mod and arcane categories" });
+    const nav = screen.getByRole("navigation", { name: "Mods & Arcanes" });
     await userEvent.click(nav.getByRole("button", { name: /^Rivens/ }));
     const lato = setCard("Lato Visi-crita-tis");
     await expect.element(lato.getByText("Pistol riven · Naramon")).toBeVisible();
@@ -197,12 +293,19 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
   it("saves and applies a Mods & Arcanes preset", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
-    const owned = screen.getByRole("button", { name: "Owned", exact: true });
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    let owned = page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Owned", exact: true });
     await userEvent.click(owned);
+    await userEvent.keyboard("{Escape}");
     await savePreset("Owned mods");
     await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await userEvent.click(screen.getByRole("button", { name: "Filters" }));
+    owned = page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Owned", exact: true });
     await expect.element(owned).toHaveAttribute("aria-pressed", "false");
+    await userEvent.keyboard("{Escape}");
     await applyPreset("Owned mods");
+    await userEvent.click(screen.getByRole("button", { name: "Filters (1)" }));
+    owned = page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Owned", exact: true });
     await expect.element(owned).toHaveAttribute("aria-pressed", "true");
   });
 

@@ -1,5 +1,5 @@
 import type { CatalogItem } from "../../domain/relics";
-import type { BackendCard } from "../../domain/relicReward";
+import type { BackendCard, OverlayPriority, RewardPick } from "../../domain/relicReward";
 import { noResult } from "./market";
 import type { Fixture } from "./scenario";
 
@@ -59,6 +59,7 @@ const part = (path: string, name: string, owned: number, ducats: number | null =
   name,
   needed,
   owned: { total: owned },
+  complete: owned >= needed,
   ducats,
 });
 
@@ -87,6 +88,7 @@ const REWARD_CARDS: Record<string, Omit<BackendCard, "path">> = {
     parts: RHINO_PRIME_PARTS,
     built: { total: 0 },
     complete_sets: 0,
+    complete_parts: 3,
   },
   "/Lotus/StoreItems/Weapons/Tenno/Melee/Glaive/PrimeGlaive/PrimeGlaiveDisc": {
     name: "Glaive Prime Disc",
@@ -98,6 +100,7 @@ const REWARD_CARDS: Record<string, Omit<BackendCard, "path">> = {
     parts: GLAIVE_PRIME_PARTS,
     built: { total: 1 },
     complete_sets: 1,
+    complete_parts: 1,
   },
 };
 
@@ -105,7 +108,60 @@ function rewardCard(path: string): BackendCard {
   const known = REWARD_CARDS[path];
   if (known) return { path, ...known };
   const name = path.startsWith("?:") ? path.slice(2) : (path.split("/").pop() ?? path);
-  return { path, name, unknown: true, category: null, vaulted: null, ducats: null, set_name: null, parts: null, built: null, complete_sets: null };
+  return {
+    path,
+    name,
+    unknown: true,
+    category: null,
+    vaulted: null,
+    ducats: null,
+    set_name: null,
+    parts: null,
+    built: null,
+    complete_sets: null,
+    complete_parts: null,
+  };
+}
+
+/** The backend's pick (src/backend/crates/player/src/reward_pick.rs) on the fixture cards. */
+function rewardPick(paths: readonly string[], prices: Readonly<Record<string, number>>, priority: OverlayPriority): RewardPick {
+  const cards = paths.map(rewardCard);
+  const sets = cards.map((c) => {
+    if (!c.set_name || !c.parts) return null;
+    let missing = 0;
+    let total = 0;
+    for (const p of c.parts) {
+      const plat = prices[p.name];
+      if (plat === undefined) continue;
+      total += plat * p.needed;
+      missing += plat * Math.max(0, p.needed - p.owned.total);
+    }
+    return { missing, total };
+  });
+  const short = (name: string, set: string) => (name.startsWith(`${set} `) ? name.slice(set.length + 1) : name);
+  const score = (c: BackendCard, i: number): number => {
+    const plat = prices[c.name] ?? 0;
+    if (priority === "plat") return plat;
+    if (priority === "ducat") return c.ducats ?? 0;
+    if (priority === "setPlat") return sets[i]?.missing ?? plat;
+    if (!c.parts || !c.set_name) return plat;
+    const set = c.set_name;
+    const own = c.parts.find((p) => short(p.name, set) === short(c.name, set));
+    if (!own) return 0;
+    const still = own.needed - own.owned.total;
+    if (still <= 0) return -1;
+    return still * 100 - c.parts.reduce((t, p) => t + Math.max(0, p.needed - p.owned.total), 0);
+  };
+  let best: number | null = null;
+  let top = 0;
+  cards.forEach((c, i) => {
+    const s = score(c, i);
+    if (s > top) {
+      best = i;
+      top = s;
+    }
+  });
+  return { best, sets };
 }
 
 export const overlayFixtures = {
@@ -114,6 +170,10 @@ export const overlayFixtures = {
   move_overlay_offscreen: noResult(),
   get_pending_relic_rewards: { alwaysDefault: true, default: () => null } satisfies Fixture<{ items: string[]; positions: number[] } | null>,
   get_reward_cards: { default: ({ paths }) => paths.map(rewardCard), empty: () => [] } satisfies Fixture<BackendCard[], { paths: string[] }>,
+  get_reward_pick: {
+    default: ({ paths, prices, priority }) => rewardPick(paths, prices, priority),
+    empty: () => ({ best: null, sets: [] }),
+  } satisfies Fixture<RewardPick, { paths: string[]; prices: Record<string, number>; priority: OverlayPriority }>,
   get_items_by_paths: { default: () => OVERLAY_CATALOG, empty: () => [] } satisfies Fixture<CatalogItem[], { paths: string[] }>,
   get_item_price: { default: ({ itemName }) => OVERLAY_PRICES[itemName] ?? null, empty: () => null } satisfies Fixture<
     number | null,
@@ -142,6 +202,7 @@ export const overlayFixtures = {
   check_riven: noResult(),
   show_riven_window: noResult(),
   log_relic_fe: noResult<{ msg: string }>(),
+  log_refused_link: noResult<{ link: string; reason: string }>(),
   show_relic_pick_window: noResult(),
   park_relic_pick_window: noResult(),
   show_overlay_status_window: noResult(),

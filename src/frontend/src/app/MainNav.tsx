@@ -68,11 +68,12 @@ type Props = {
   onOpenSettings: () => void;
 };
 
-/** The main window's sidebar: screens, then support and settings at the bottom. */
 /**
  * Keeps the window tall enough for the whole navigation: measured from the
  * navigation itself and times the text size, since the text size zooms the
- * window. Measured again when the navigation or the window changes.
+ * window. Measured again when the navigation or the window changes, and when
+ * the window comes back from the tray, since a height measured while it was
+ * minimized, maximized or hidden is not applied.
  */
 function useNavMinHeight() {
   const ref = useRef<HTMLElement>(null);
@@ -85,19 +86,28 @@ function useNavMinHeight() {
       const height = Math.ceil(navFitHeight(el) * textScale);
       if (height === last) return;
       last = height;
-      void setMainWindowMinHeight(height).catch(() => undefined);
+      void setMainWindowMinHeight(height)
+        .catch(() => false)
+        .then((applied) => {
+          if (!applied && last === height) last = 0;
+        });
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(el);
     for (const child of el.children) observer.observe(child);
+    window.addEventListener("resize", fit);
+    document.addEventListener("visibilitychange", fit);
     return () => {
       observer.disconnect();
+      window.removeEventListener("resize", fit);
+      document.removeEventListener("visibilitychange", fit);
     };
   }, [textScale]);
   return ref;
 }
 
+/** The main window's sidebar: screens, then support and settings at the bottom. */
 export function MainNav({ screens, current, onSelect, settingsOpen, onOpenSettings }: Props) {
   const [collapsed, setCollapsed] = useNavCollapsed();
   const update = usePendingUpdate();

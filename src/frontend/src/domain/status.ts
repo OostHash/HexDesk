@@ -1,6 +1,9 @@
 /** Header status chips: what each state means in words. */
 
-export type ChipState = "online" | "warn" | "offline" | "disabled";
+import type { WfmConnection, WfmStatus } from "./trading";
+
+/** "ingame" is warframe.market's In game, in the site's purple. */
+export type ChipState = "online" | "ingame" | "warn" | "offline" | "disabled";
 export type ChipStatus = { state: ChipState; detail: string; hint: string };
 
 export type MemoryInput = {
@@ -24,8 +27,47 @@ export function memoryStatus({ enabled, monitoring, gameRunning, checking }: Mem
   return { state: "offline", detail: checking ? "Checking…" : "No Game", hint: "Click to check for Warframe again", canPoke: !checking };
 }
 
-export function wfmStatus(loggedIn: boolean): ChipStatus {
-  return loggedIn
-    ? { state: "online", detail: "Online", hint: "Logged in to warframe.market" }
-    : { state: "offline", detail: "Not logged in", hint: "Not logged in to warframe.market — click to open Trading" };
+/** The session as the WFM chip reads it; null when logged out. */
+export type WfmChipInput = { connection: WfmConnection; status: WfmStatus } | null;
+
+const WFM_REPORTED: Readonly<Record<WfmStatus, ChipStatus>> = {
+  ingame: { state: "ingame", detail: "In game", hint: "warframe.market shows you In game" },
+  online: { state: "online", detail: "Online", hint: "warframe.market shows you Online" },
+  invisible: { state: "offline", detail: "Invisible", hint: "warframe.market shows you Invisible" },
+  offline: { state: "offline", detail: "Offline", hint: "warframe.market shows you Offline" },
+};
+
+/**
+ * The WFM chip: the status warframe.market reports, in the site's colours, or the connection while there is no
+ * report to show.
+ */
+export function wfmStatus(session: WfmChipInput): ChipStatus {
+  if (session == null) return { state: "offline", detail: "Not logged in", hint: "Not logged in to warframe.market — click to open Trading" };
+  switch (session.connection) {
+    case "connecting":
+      return { state: "warn", detail: "Connecting…", hint: "Waiting for warframe.market to report your status" };
+    case "reconnecting":
+      return { state: "warn", detail: "Reconnecting…", hint: "The connection to warframe.market was lost; HexDesk is reconnecting" };
+    case "closed":
+      return { state: "warn", detail: "Not connected", hint: "The connection to warframe.market closed; log in again to set your status" };
+    case "idle":
+      return { ...WFM_REPORTED[session.status], hint: "Last status reported by warframe.market" };
+    case "connected":
+      return WFM_REPORTED[session.status];
+  }
+}
+
+/** Why the status cannot be set right now, or null when it can. */
+export function wfmStatusBlocked(connection: WfmConnection): string | null {
+  switch (connection) {
+    case "connecting":
+      return "Waiting for warframe.market to report your status…";
+    case "reconnecting":
+      return "Reconnecting to warframe.market…";
+    case "closed":
+      return "The connection to warframe.market closed. Log in again to set your status.";
+    case "idle":
+    case "connected":
+      return null;
+  }
 }

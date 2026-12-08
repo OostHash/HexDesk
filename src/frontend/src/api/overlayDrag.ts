@@ -12,7 +12,7 @@ const CONTROLS = "button, a, input, select, textarea, summary, [role='slider']";
 /**
  * Lets the player drag this overlay window by its frame, while `enabled`.
  * Once it stands still, the backend puts it on the grid of the game window and
- * saves where it went (`overlay_dropped` in src/backend/src/overlays/window.rs).
+ * saves where it went (`overlay_dropped` in src/backend/src/windows/overlays.rs).
  * Dragging is a mouse shortcut: Settings → Overlays keeps the offsets as
  * fields.
  */

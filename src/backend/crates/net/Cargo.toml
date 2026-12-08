@@ -1,0 +1,25 @@
+[package]
+name = "hexdesk-net"
+version.workspace = true
+description = "HexDesk net: every request and connection to an external source, under its source policy, with timeouts, retries, rate limits and shared responses"
+authors = ["HexDesk contributors"]
+edition = "2021"
+license = "GPL-3.0-only"
+repository = "https://github.com/OostHash/HexDesk"
+publish = false
+
+[lib]
+name = "hexdesk_net"
+
+# Same versions and features as the backend crate, so the lock file gains no
+# new packages.
+[dependencies]
+hexdesk-model = { path = "../model" }
+tracing = "0.1"
+tungstenite = { version = "0.30", features = ["native-tls"] }
+ureq = "3"
+
+# A gzip body for the test that the size limit counts decompressed bytes;
+# the same version ureq already uses.
+[dev-dependencies]
+flate2 = "1"

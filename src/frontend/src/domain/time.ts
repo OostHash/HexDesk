@@ -20,32 +20,3 @@ export function formatDuration(ms: number): string {
 export function untilExpiry(expiry: string, now: number): number {
   return new Date(expiry).getTime() - now;
 }
-
-/** Next 00:00 UTC (daily reset). */
-export function nextUtcMidnight(now: number): string {
-  const d = new Date(now);
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1)).toISOString();
-}
-
-/** Next Monday 00:00 UTC (weekly reset). */
-export function nextWeeklyReset(now: number): string {
-  const d = new Date(now);
-  const day = d.getUTCDay();
-  const add = day === 0 ? 1 : 8 - day;
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + add)).toISOString();
-}
-
-export const DUVIRI_MOODS = ["Joy", "Anger", "Envy", "Sorrow", "Fear", "Neutral"] as const;
-export type DuviriMood = (typeof DUVIRI_MOODS)[number];
-
-const DUVIRI_EPOCH_MS = Date.UTC(2023, 2, 22, 2); // 2023-03-22T02:00:00Z
-const DUVIRI_MOOD_MS = 2 * HOUR;
-
-/** Current Duviri Spiral mood, when it changes, and the mood after it. */
-export function duviriCycle(now: number): { mood: DuviriMood; next: DuviriMood; expiry: string } {
-  const step = Math.floor((now - DUVIRI_EPOCH_MS) / DUVIRI_MOOD_MS);
-  const index = ((step % DUVIRI_MOODS.length) + DUVIRI_MOODS.length) % DUVIRI_MOODS.length;
-  const mood = DUVIRI_MOODS[index] ?? "Neutral";
-  const next = DUVIRI_MOODS[(index + 1) % DUVIRI_MOODS.length] ?? "Joy";
-  return { mood, next, expiry: new Date(DUVIRI_EPOCH_MS + (step + 1) * DUVIRI_MOOD_MS).toISOString() };
-}

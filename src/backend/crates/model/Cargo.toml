@@ -1,0 +1,18 @@
+[package]
+name = "hexdesk-model"
+version.workspace = true
+description = "HexDesk model: value types shared by the crates, without any I/O"
+authors = ["HexDesk contributors"]
+edition = "2021"
+license = "GPL-3.0-only"
+repository = "https://github.com/OostHash/HexDesk"
+publish = false
+
+[lib]
+name = "hexdesk_model"
+
+# Same versions and features as the backend crate, so the lock file gains no
+# new packages.
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

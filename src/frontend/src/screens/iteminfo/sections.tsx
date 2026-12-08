@@ -1,21 +1,19 @@
 import { useMemo } from "react";
-import { useOwnership } from "../../api/inventory";
-import { useCatalogByUniqueName } from "../../api/relics";
 import {
   dropsOf,
   formatChance,
   formatDrain,
-  formatDuration,
   formatNumber,
   formatPercent,
   isRanked,
   maxRankOf,
   polarityName,
   type CompanionDetails,
-  type Crafting,
+  type ComponentView,
   type Drop,
   type FrameDetails,
   type ModDetails,
+  type UseView,
   type WeaponDetails,
 } from "../../domain/items";
 import { REFINEMENT_LABEL, REFINEMENTS, type RelicSource } from "../../domain/relics";
@@ -83,6 +81,26 @@ const keyFacts: InfoSection = {
           ["Aura", details.kind === "frame" ? polarityList(details.aura) : null],
           ["Polarities", polarityList(details.polarities)],
           ["Exilus polarity", details.kind === "weapon" ? maybe(details.exilus_polarity, polarityName) : null],
+        ]}
+      />
+    );
+  },
+};
+
+/** What a plain item is and where to find it. */
+const itemFacts: InfoSection = {
+  id: "item-facts",
+  title: "Overview",
+  tab: "info",
+  wide: true,
+  appliesTo: ({ details }) => details?.kind === "item" && (details.type_name !== "" || details.location !== null),
+  render: ({ details }) => {
+    if (details?.kind !== "item") return null;
+    return (
+      <FactList
+        rows={[
+          ["Type", details.type_name || null],
+          ["Location", details.location],
         ]}
       />
     );
@@ -209,8 +227,8 @@ const about: InfoSection = {
   title: "About",
   tab: "info",
   wide: true,
-  appliesTo: ({ details }) => isGear(details) && details.description !== null,
-  render: ({ details }) => (isGear(details) ? <InfoText>{details.description}</InfoText> : null),
+  appliesTo: ({ details }) => (isGear(details) || details?.kind === "item") && details.description !== null,
+  render: ({ details }) => (isGear(details) || details?.kind === "item" ? <InfoText>{details.description}</InfoText> : null),
 };
 
 const abilities: InfoSection = {
@@ -231,27 +249,26 @@ const abilities: InfoSection = {
 
 type ComponentRow = { uniqueName: string; name: string; count: number; owned: number; open: (() => void) | null };
 
-function CraftingTable({ crafting }: { crafting: Crafting }) {
-  const catalog = useCatalogByUniqueName();
-  const { ownership } = useOwnership();
+export function CraftingTable({ components }: { components: readonly ComponentView[] }) {
   const rows = useMemo<ComponentRow[]>(
     () =>
-      crafting.components.map((c) => {
-        const item = catalog.get(c.unique_name);
+      components.map((c) => {
+        const { name, category } = c;
         return {
-          uniqueName: c.unique_name,
+          uniqueName: c.uniqueName,
           // Without a catalogue entry the path's last part is the only name there is.
-          name: item?.name ?? c.unique_name.split("/").pop() ?? c.unique_name,
+          name: name ?? c.uniqueName.split("/").pop() ?? c.uniqueName,
           count: c.count,
-          owned: ownership.quantities[c.unique_name] ?? 0,
-          open: item
-            ? () => {
-                openItemInfo({ uniqueName: item.unique_name, name: item.name, imageName: item.image_name ?? null, category: item.category });
-              }
-            : null,
+          owned: c.owned,
+          open:
+            name !== null && category !== null
+              ? () => {
+                  openItemInfo({ uniqueName: c.uniqueName, name, category });
+                }
+              : null,
         };
       }),
-    [crafting, catalog, ownership],
+    [components],
   );
   const columns: Array<TableColumn<ComponentRow>> = [
     {
@@ -275,31 +292,41 @@ function CraftingTable({ crafting }: { crafting: Crafting }) {
       cell: (r) => <span className={r.owned >= r.count ? "text-success" : "text-muted"}>{fmt(r.owned)}</span>,
     },
   ];
-  return (
-    <div className="flex flex-col gap-2">
-      <Table label="Components" columns={columns} data={rows} getRowId={(r) => r.uniqueName} />
-      <FactList
-        rows={[
-          ["Credits", maybe(crafting.build_price, fmt)],
-          ["Build time", maybe(crafting.build_time, formatDuration)],
-          ["Makes", maybe(crafting.build_quantity, fmt)],
-        ]}
-      />
-    </div>
-  );
+  return <Table label="Components" columns={columns} data={rows} getRowId={(r) => r.uniqueName} />;
 }
-
-const crafting: InfoSection = {
-  id: "crafting",
-  title: "Crafting",
-  tab: "info",
-  wide: true,
-  appliesTo: ({ details }) => isGear(details) && details.crafting !== null,
-  render: ({ details }) => (isGear(details) && details.crafting ? <CraftingTable crafting={details.crafting} /> : null),
-};
 
 /** Tall lists scroll inside the table, so the window keeps its header and tabs. */
 const LIST_TABLE = "max-h-[60vh]";
+
+const useColumns: Array<TableColumn<UseView>> = [
+  {
+    id: "name",
+    header: "Item",
+    sortValue: (u) => u.name,
+    cell: (u) => (
+      <button
+        type="button"
+        onClick={() => {
+          openItemInfo({ uniqueName: u.uniqueName, name: u.name, category: u.category });
+        }}
+        className="rounded-sm text-start hover:text-accent hover:underline"
+      >
+        {u.name}
+      </button>
+    ),
+  },
+  { id: "category", header: "Category", width: "md", sortValue: (u) => u.category, cell: (u) => u.category },
+  { id: "count", header: "Needed", width: "sm", align: "end", sortValue: (u) => u.count, cell: (u) => fmt(u.count) },
+];
+
+const usedIn: InfoSection = {
+  id: "used-in",
+  title: "Used in",
+  tab: "info",
+  wide: true,
+  appliesTo: ({ usedIn }) => usedIn.length > 0,
+  render: ({ usedIn }) => <Table label="Used in" columns={useColumns} data={usedIn} getRowId={(u) => u.uniqueName} className={LIST_TABLE} />,
+};
 
 const dropColumns: Array<TableColumn<Drop & { key: string }>> = [
   {
@@ -379,6 +406,7 @@ const relics: InfoSection = {
 export const SECTIONS: readonly InfoSection[] = [
   overview,
   keyFacts,
+  itemFacts,
   rankStats,
   weaponStats,
   bodyStats,
@@ -386,7 +414,7 @@ export const SECTIONS: readonly InfoSection[] = [
   copies,
   about,
   abilities,
-  crafting,
+  usedIn,
   relics,
   drops,
 ];

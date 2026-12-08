@@ -14,7 +14,6 @@ import { TimersScreen } from "../screens/timers/TimersScreen";
 import { WelcomeScreen } from "../screens/settings/welcome/WelcomeScreen";
 import { AppLifecycle } from "./AppLifecycle";
 import { ChangeLogDock } from "./ChangeLogDock";
-import { FissureAlerts } from "./FissureAlerts";
 import { Header } from "./Header";
 import { MainNav, type NavScreen } from "./MainNav";
 import { ModularDock } from "./ModularDock";
@@ -69,7 +68,6 @@ export function AppShell() {
     <div className="flex h-full min-h-0 flex-col">
       <TestReportNotices />
       <AppLifecycle />
-      <FissureAlerts />
       <TradeWatcher />
       <RelicOverlayController />
       <WindowTitleBar />

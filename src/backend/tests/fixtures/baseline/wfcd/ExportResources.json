@@ -1,0 +1,344 @@
+{
+ "/Lotus/Types/Items/MiscItems/AlloyPlate": {
+  "name": "/Lotus/Language/Items/AlloyPlate",
+  "description": "/Lotus/Language/Items/AlloyPlateDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/AlloyPlate.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "platinumCost": 30,
+  "purchaseQuantity": 1500,
+  "pickupQuantity": {
+   "minValue": 50,
+   "maxValue": 150
+  },
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthOxides",
+   "count": 15000,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Items/MiscItems/Circuits": {
+  "name": "/Lotus/Language/Items/Circuits",
+  "description": "/Lotus/Language/Items/CircuitsDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/ComponentCircuits.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "platinumCost": 30,
+  "purchaseQuantity": 1500,
+  "pickupQuantity": {
+   "minValue": 35,
+   "maxValue": 50
+  },
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthSynthetics",
+   "count": 7000,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Items/MiscItems/ControlModule": {
+  "name": "/Lotus/Language/Items/ControlModule",
+  "description": "/Lotus/Language/Items/ControlModuleDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/ControlModule.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "platinumCost": 10,
+  "pickupQuantity": {
+   "minValue": 1,
+   "maxValue": 3
+  },
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthSynthetics",
+   "count": 75,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Items/MiscItems/Ferrite": {
+  "name": "/Lotus/Language/Items/Ferrite",
+  "description": "/Lotus/Language/Items/FerriteDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/ComponentFerrite.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "platinumCost": 30,
+  "purchaseQuantity": 3000,
+  "pickupQuantity": {
+   "minValue": 50,
+   "maxValue": 100
+  },
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthOxides",
+   "count": 20000,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Items/MiscItems/Gallium": {
+  "name": "/Lotus/Language/Items/Gallium",
+  "description": "/Lotus/Language/Items/GalliumDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/ComponentGallium.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "platinumCost": 10,
+  "pickupQuantity": {
+   "minValue": 1,
+   "maxValue": 2
+  },
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthOxides",
+   "count": 25,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Items/MiscItems/Morphic": {
+  "name": "/Lotus/Language/Items/Morphic",
+  "description": "/Lotus/Language/Items/MorphicDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/ComponentMorphic.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "platinumCost": 10,
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthBile",
+   "count": 40,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Items/MiscItems/Nanospores": {
+  "name": "/Lotus/Language/Items/Nanospores",
+  "description": "/Lotus/Language/Items/NanosporesDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/ComponentNanospores.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "platinumCost": 30,
+  "purchaseQuantity": 3000,
+  "pickupQuantity": {
+   "minValue": 150,
+   "maxValue": 200
+  },
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthPheromones",
+   "count": 20000,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Items/MiscItems/NeuralSensor": {
+  "name": "/Lotus/Language/Items/NeuralSensor",
+  "description": "/Lotus/Language/Items/NeuralSensorDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/NeuralSensor.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "platinumCost": 10,
+  "pickupQuantity": {
+   "minValue": 1,
+   "maxValue": 2
+  },
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthSynthetics",
+   "count": 25,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Items/MiscItems/OrokinCell": {
+  "name": "/Lotus/Language/Items/OrokinCell",
+  "description": "/Lotus/Language/Items/OrokinCellDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/ComponentCell.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "rarity": "RARE",
+  "platinumCost": 10,
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthSynthetics",
+   "count": 15,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Items/MiscItems/Plastids": {
+  "name": "/Lotus/Language/Items/Plastids",
+  "description": "/Lotus/Language/Items/PlastidsDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/ComponentPlastids.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "platinumCost": 30,
+  "purchaseQuantity": 300,
+  "pickupQuantity": {
+   "minValue": 15,
+   "maxValue": 25
+  },
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthPheromones",
+   "count": 4000,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Items/MiscItems/PolymerBundle": {
+  "name": "/Lotus/Language/Items/PolymerBundle",
+  "description": "/Lotus/Language/Items/PolymerBundleDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/MarketBundles/GearAndResources/PolymerBundle.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "platinumCost": 30,
+  "purchaseQuantity": 300,
+  "pickupQuantity": {
+   "minValue": 40,
+   "maxValue": 75
+  },
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthSynthetics",
+   "count": 12500,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Items/MiscItems/Rubedo": {
+  "name": "/Lotus/Language/Items/Rubedo",
+  "description": "/Lotus/Language/Items/RubedoDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/ComponentRubedo.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "platinumCost": 30,
+  "purchaseQuantity": 450,
+  "pickupQuantity": {
+   "minValue": 15,
+   "maxValue": 25
+  },
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthCalx",
+   "count": 6000,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Items/MiscItems/Salvage": {
+  "name": "/Lotus/Language/Items/Salvage",
+  "description": "/Lotus/Language/Items/SalvageDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/ComponentSalvage.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/ResourceItem",
+  "productCategory": "MiscItems",
+  "platinumCost": 30,
+  "purchaseQuantity": 3000,
+  "pickupQuantity": {
+   "minValue": 75,
+   "maxValue": 150
+  },
+  "helminthSnack": {
+   "type": "/Lotus/Types/Items/InfestedFoundry/HelminthOxides",
+   "count": 20000,
+   "gain": 0.3
+  }
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshChassisComponent": {
+  "name": "/Lotus/Language/Menu/CraftingComponent_AshChassisName",
+  "description": "/Lotus/Language/Menu/CraftingComponent_AshChassisDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/GenericWarframeChassis.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/WarframeComponentItem",
+  "productCategory": "MiscItems",
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshHelmetComponent": {
+  "name": "/Lotus/Language/Menu/CraftingComponent_AshHelmetName",
+  "description": "/Lotus/Language/Menu/CraftingComponent_AshHelmetDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/GenericWarframeHelmet.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/WarframeComponentItem",
+  "productCategory": "MiscItems",
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisComponent": {
+  "name": "/Lotus/Language/Menu/CraftingComponent_AshPrimeChassisName",
+  "description": "/Lotus/Language/Menu/CraftingComponent_AshPrimeChassisDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/GenericWarframePrimeChassis.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/WarframeComponentItem",
+  "productCategory": "MiscItems",
+  "primeSellingPrice": 15,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetComponent": {
+  "name": "/Lotus/Language/Menu/CraftingComponent_AshPrimeHelmetName",
+  "description": "/Lotus/Language/Menu/CraftingComponent_AshPrimeHelmetDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/GenericWarframePrimeHelmet.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/WarframeComponentItem",
+  "productCategory": "MiscItems",
+  "primeSellingPrice": 45,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsComponent": {
+  "name": "/Lotus/Language/Menu/CraftingComponent_AshPrimeSystemsName",
+  "description": "/Lotus/Language/Menu/CraftingComponent_AshPrimeSystemsDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/GenericWarframePrimeSystem.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/WarframeComponentItem",
+  "productCategory": "MiscItems",
+  "primeSellingPrice": 65,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/WarframeRecipes/AshSystemsComponent": {
+  "name": "/Lotus/Language/Menu/CraftingComponent_AshSystemsName",
+  "description": "/Lotus/Language/Menu/CraftingComponent_AshSystemsDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/GenericWarframeSystem.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/WarframeComponentItem",
+  "productCategory": "MiscItems",
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel": {
+  "name": "/Lotus/Language/Menu/CraftingComponent_BratonPrimeBarrel",
+  "description": "/Lotus/Language/CraftingComponents/PrimeWeaponCraftingComponentDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/GenericGunPrimeBarrel.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/MiscItemBase",
+  "productCategory": "MiscItems",
+  "primeSellingPrice": 15,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver": {
+  "name": "/Lotus/Language/Menu/CraftingComponent_BratonPrimeReceiver",
+  "description": "/Lotus/Language/CraftingComponents/PrimeWeaponCraftingComponentDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/GenericGunPrimeReceiver.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/MiscItemBase",
+  "productCategory": "MiscItems",
+  "primeSellingPrice": 45,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock": {
+  "name": "/Lotus/Language/Menu/CraftingComponent_BratonPrimeStock",
+  "description": "/Lotus/Language/CraftingComponents/PrimeWeaponCraftingComponentDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/GenericGunPrimeStock.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/MiscItemBase",
+  "productCategory": "MiscItems",
+  "primeSellingPrice": 25,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel": {
+  "name": "/Lotus/Language/Menu/CraftingComponent_LexPrimeBarrel",
+  "description": "/Lotus/Language/CraftingComponents/PrimeWeaponCraftingComponentDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/GenericGunPrimeBarrel.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/MiscItemBase",
+  "productCategory": "MiscItems",
+  "primeSellingPrice": 15,
+  "excludeFromMarket": true
+ },
+ "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver": {
+  "name": "/Lotus/Language/Menu/CraftingComponent_LexPrimeReceiver",
+  "description": "/Lotus/Language/CraftingComponents/PrimeWeaponCraftingComponentDesc",
+  "icon": "/Lotus/Interface/Icons/StoreIcons/Resources/CraftingComponents/GenericGunPrimeReceiver.png",
+  "codexSecret": false,
+  "parentName": "/Lotus/Types/Items/MiscItems/MiscItemBase",
+  "productCategory": "MiscItems",
+  "primeSellingPrice": 15,
+  "excludeFromMarket": true
+ }
+}

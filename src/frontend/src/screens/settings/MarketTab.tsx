@@ -1,11 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { LogIn, LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import { refreshBulkPrices } from "../../api/inventory";
-import { useSession } from "../../api/trading";
-import { AUTO_INVISIBLE_RANGE, autoInvisibleMinutes, clampMinutes } from "../../domain/settings";
+import { useLogout, useSession } from "../../api/trading";
+import { openScreen } from "../../state/navigation";
 import { Button } from "../../primitives/actions";
 import { Alert } from "../../primitives/display";
-import { FormField, Input } from "../../primitives/forms";
 import { SettingRow, SettingsGroup, SwitchRow, useSettingsFile } from "./parts";
 
 type RefreshState = "idle" | "loading" | "ok" | "error";
@@ -48,29 +48,30 @@ function BulkPricesRefresh() {
   );
 }
 
-function MinutesField({ value, disabled, onCommit }: { value: number; disabled: boolean; onCommit: (minutes: number) => void }) {
-  // The parent keys this field by value, so a saved value resets the draft.
-  const [draft, setDraft] = useState(String(value));
+function Account() {
+  const { data: session } = useSession();
+  const logout = useLogout();
   return (
-    <FormField layout="row" label="Minutes before going invisible" description="Between 1 and 480.">
-      <Input
-        type="number"
-        size="sm"
-        className="w-24 text-end tabular-nums"
-        min={AUTO_INVISIBLE_RANGE.min}
-        max={AUTO_INVISIBLE_RANGE.max}
-        value={draft}
-        disabled={disabled}
-        onChange={(event) => {
-          setDraft(event.target.value);
-        }}
-        onBlur={() => {
-          const minutes = clampMinutes(draft);
-          setDraft(String(minutes));
-          if (minutes !== value) onCommit(minutes);
-        }}
-      />
-    </FormField>
+    <SettingsGroup title="Account">
+      {session ? (
+        <SettingRow label="warframe.market" description={`Logged in as ${session.user}.`}>
+          <Button leadingIcon={LogOut} onClick={logout}>
+            Log out
+          </Button>
+        </SettingRow>
+      ) : (
+        <SettingRow label="warframe.market" description="Not logged in. Log in on Market → Trading.">
+          <Button
+            leadingIcon={LogIn}
+            onClick={() => {
+              openScreen("market");
+            }}
+          >
+            Log in on Trading
+          </Button>
+        </SettingRow>
+      )}
+    </SettingsGroup>
   );
 }
 
@@ -78,10 +79,10 @@ export function MarketTab() {
   const { settings, set } = useSettingsFile();
   const { data: session } = useSession();
   const loggedIn = session != null;
-  const autoInvisible = settings.wfmAutoInvisible === true;
-  const minutes = autoInvisibleMinutes(settings.wfmAutoInvisibleMins);
   return (
     <>
+      <Account />
+
       <SettingsGroup title="Prices">
         <SettingRow label="Bulk prices" description="Download the daily price data again now. Use this when prices look stale or are missing.">
           <BulkPricesRefresh />
@@ -96,7 +97,7 @@ export function MarketTab() {
         )}
         <SwitchRow
           label="Go invisible on start"
-          description="When HexDesk opens, set your warframe.market status to Invisible."
+          description="When HexDesk opens and warframe.market shows you Online or In game, set your status to Invisible."
           checked={settings.wfmInvisibleOnStart === true}
           disabled={!loggedIn}
           onCheckedChange={(on) => {
@@ -105,28 +106,11 @@ export function MarketTab() {
         />
         <SwitchRow
           label="Go invisible on close"
-          description="Before HexDesk exits, set your warframe.market status to Invisible."
+          description="Before HexDesk exits, set your status to Invisible when warframe.market shows you Online or In game."
           checked={settings.wfmInvisibleOnClose === true}
           disabled={!loggedIn}
           onCheckedChange={(on) => {
             set({ wfmInvisibleOnClose: on });
-          }}
-        />
-        <SwitchRow
-          label="Go invisible after a while"
-          description={`After ${String(minutes)} minutes, set your status to Invisible.`}
-          checked={autoInvisible}
-          disabled={!loggedIn}
-          onCheckedChange={(on) => {
-            set({ wfmAutoInvisible: on });
-          }}
-        />
-        <MinutesField
-          key={minutes}
-          value={minutes}
-          disabled={!loggedIn || !autoInvisible}
-          onCommit={(next) => {
-            set({ wfmAutoInvisibleMins: next });
           }}
         />
       </SettingsGroup>

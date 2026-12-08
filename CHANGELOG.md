@@ -7,6 +7,227 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-08
+
+### Added
+
+- The item window shows what resources, fish, gear, railjack parts and other
+  items are, where to find them, where they drop, what they take to craft and
+  which items they are used in.
+- The item window shows the information of the set for a part of a prime set.
+- Syndicate items show what they cost in standing, per bundle where one
+  purchase gives more than one, such as 5 specters.
+- The Syndicates tab shows your rank and standing with each syndicate, read
+  by the inventory scan: the rank next to each store in the sidebar, and
+  above the cards your rank, standing and the standing you can still earn
+  today. Items you can buy now with your rank and standing are marked, and
+  the Filters menu has Can buy now. The standing is kept when HexDesk
+  restarts.
+- Inventory has a Vendors tab after Labs: what vendors such as Teshin,
+  Arbitration Honors, Palladino, Nightwave and Acrithis sell, the NPCs of
+  Cetus, Fortuna, the Necralisk, the Chrysalith and the Drifter's Camp, and
+  Baro Ki'Teer and Varzia under Rotating. Each card shows what it costs in
+  every currency, whether you can afford it, and whether the item is only
+  offered in some rotations. An NPC such as Hai-Luk, Father or Hombask lists
+  everything it sells in one place, also what it sells for its syndicate's
+  standing, with your rank and standing above the cards and the rank each
+  item needs. Baro and Varzia show where and when they are next; while they
+  are away their last offers stay visible, also after HexDesk restarts. The
+  Filters menu has Missing only and Can afford, and search also finds items
+  by the currency they cost.
+- Syndicates, Labs and Vendors have a category navigator with collection
+  counts for each category. The chevron opens or closes a store group
+  independently of the current selection.
+- Settings shows whether the OCR models are downloaded and verified. They can
+  be downloaded again or removed there, and a bar shows how far a download is.
+- The Syndicates, Labs and Vendors tabs have a Sort menu: store order, name,
+  owned count, and on Syndicates the standing price.
+- Every collection screen can move individual filters out of the Filters menu
+  onto the toolbar and move them back. HexDesk remembers the choice per screen.
+- Foundry can filter recipes by required Mastery Rank and save the selection
+  in a filter preset.
+
+### Changed
+
+- Collection toolbars have Clear filters next to search, with sort, presets
+  and pinned preset chips on the row below.
+- Foundry's crafting statuses and their item counts are in Filters. Pin
+  Crafting status to keep them visible on the toolbar.
+- Foundry uses the same navigator as Inventory and lists every category with
+  items in the Foundry catalogue.
+- Foundry opens the shared item window on Crafting. From any screen that
+  opens an item, Crafting can show its recipe tree, what you still need and
+  the Foundry tracking control.
+- Items, Mods & Arcanes and Syndicates use the same Rank control next to
+  Filters.
+- Syndicate stores and dojo research labs moved from Foundry to Inventory, as
+  the Syndicates and Labs tabs. Each tab lists its stores in a sidebar with
+  how much of each you have collected, and has the toolbar of the other
+  Inventory tabs: search, a Filters menu with Missing only, presets, and view
+  settings for card size, images and items per page. Their items use the
+  Inventory cards: a mod looks as it does in Mods & Arcanes, anything else as
+  in Items, with its price and favourite star, and a click opens the item
+  window. Foundry now shows only equipment. Saved syndicate presets keep
+  working; a preset for a research lab is listed under Labs.
+- Ostron, Solaris United, the Entrati, Necraloid, The Holdfasts and Kahl's
+  Garrison are no longer on the Syndicates tab: their NPCs sell on the
+  Vendors tab. A saved preset for one of them moves to Vendors, for the NPC
+  it was filtered on.
+- Item icons come from Digital Extremes' own game data first, with the WFCD
+  images as a backup, and only the icons you actually see are downloaded.
+  HexDesk no longer downloads an image for every item at start; the old image
+  folder, which could take over 600 MB, is removed on the first start.
+  Each icon is checked against the game data before it is saved, and the
+  Data panel shows the status of the list of icons as Image Manifest.
+- The item window shows only the tabs an item has something for, so an item
+  that is not traded or does not drop from relics has no Market or Relics tab.
+- HexDesk only downloads from the sources it knows, and only over HTTPS. A
+  redirect to an unknown site or away from HTTPS is refused, and each source
+  has its own size limit, so a broken or hostile answer cannot fill memory
+  or come from somewhere else.
+- Item images are checked before they are saved: only whole PNG, JPEG and
+  WebP images of a sensible size are kept, under names that cannot reach
+  outside the image folder. A broken or wrong download never replaces an
+  image you already have, and only HexDesk itself can read the saved images.
+- The app window only runs HexDesk's own scripts and styles and only connects
+  to HexDesk itself, so downloaded data can only ever be shown as text.
+- Links only open over HTTPS and on the sites HexDesk links to. A link to
+  anything else is not opened, and the activity console says why.
+- Downloaded data is checked before it is used: an answer that is incomplete,
+  not in the expected form or far smaller or larger than usual never replaces
+  the last valid copy, and the log says which source was refused and why. The
+  diagnostics export lists the hash, size and fetch time of the data in use.
+- Relics, the planner, Prime Sets and the item window take their relic
+  rewards from the item catalogue instead of a separate download, and match
+  each reward to its item directly instead of by name. The Data panel shows
+  the catalogue's status in place of Drop Data.
+- Prime Sets lists each prime item with the relic parts of its recipe. The
+  Kavasa collar set now goes by its full name, Kavasa Prime Kubrow Collar.
+- Prices and warframe.market links are found by the item itself instead of
+  by its name. Companion imprints and Dual Decurion parts now have a price,
+  and a fish of any size takes the price of that fish.
+- Bulk prices are only downloaded when they changed, and the last ones stay
+  in use when the download fails. The Data panel also shows the market item
+  list.
+- The saved inventory keeps only what you own. Names, categories and other
+  item facts always come from the current catalogue, and a saved inventory
+  from an earlier version is converted on the next start.
+- The highest rank for a mod or arcane order on warframe.market is found by
+  the item itself instead of by its name.
+- The Data panel shows for each source whether it has data and how current
+  it is: cached, fresh, stale, unavailable or refreshing, with when the data
+  is from, the last attempt and the next refresh. Failed refreshes and
+  sources that change state appear in the activity console.
+- The worldstate is fetched in the background and Timers updates as soon as
+  a new one arrives. News is fetched every 30 minutes instead of every
+  minute. The Data panel shows the worldstate, its names and the news
+  separately, and only reports a refresh when new data arrived.
+- The Foundry's Building filter and its count no longer wait until the
+  recipes of every item are loaded.
+- In the Riven Analyzer, the score bar of each stat combination takes the
+  colour of its verdict, so a combination with a harmful negative no longer
+  shows green.
+- HexDesk itself keeps your warframe.market session: it logs you back in
+  at start, also while the main window is hidden in the tray, and your
+  sign-in token no longer passes through the app window.
+- HexDesk follows warframe.market's rules for setting your status: it
+  shows the status warframe.market reports and no longer sets it again
+  when warframe.market drops you to offline, and logging in no longer
+  makes you invisible. "Go invisible on start" and "on close" only act
+  when warframe.market shows you Online or In game.
+- HexDesk checks your warframe.market status on sign-in and keeps the
+  connection open while you are Online or In game. It closes the connection
+  when the server reports Invisible or Offline and reopens it when you
+  change your status. The WFM popover shows whether the connection is open.
+  "Keep status for" offers while connected, 30 minutes, 1 hour, 2 hours or
+  4 hours. Warframe.market ends a timed status even when HexDesk is closed.
+  HexDesk shows when the status ends. The minutes from "Go invisible after
+  a while" become the nearest choice.
+- The WFM chip in the header shows your warframe.market status in the
+  site's colours, In game purple and Online green, or that HexDesk is
+  connecting. Click it on any screen to change your status, choose how
+  long it lasts or log out, as you can on Trading.
+- The status controls on Trading are more compact. When Trading cannot set
+  your status, it says why: still connecting, reconnecting, or the
+  connection closed, with a button to log in again.
+- Log out of warframe.market from the WFM chip or the new Account section
+  in Settings → Market instead of on Trading.
+
+- Trading names your warframe.market orders, and puts riven orders with the
+  riven auctions, by the item itself instead of by whether its name
+  contains "riven". An order for an item HexDesk does not know shows as
+  "Unknown item" and cannot be edited from HexDesk, and an order
+  warframe.market sends incomplete or with impossible values is left out,
+  with the reason in the log.
+- The Market tab of the item window gets its order book, price history,
+  48-hour median and the price a new order starts at from HexDesk itself.
+  Orders and history points warframe.market sends incomplete or with
+  impossible values, or with a player name that is not safe to whisper, are
+  left out, and the chart stays while you switch the rank of a mod.
+
+### Fixed
+
+- Prime Set price labels have more contrast, and the accessible names of
+  price buttons include the visible platinum amount.
+- Placed toolbar filters can be reordered reliably with their drag handles or
+  the Left and Right Arrow keys.
+- The Rank column of a mod's sellers and buyers in the item window shows
+  each order's rank instead of always "—".
+- Trading no longer says "Offline — reconnecting" when nothing reconnects.
+  It says "Reconnecting…" only while HexDesk is restoring its connection to
+  warframe.market, and the status buttons wait until the connection is
+  back.
+
+- Items with a rank cap above 30, such as Kuva and Tenet weapons, are no
+  longer shown as Mastered in Inventory at rank 30. The card and its badge
+  now show Mastered only once the item reaches its own cap.
+- The Rivens entry of Mods & Arcanes counts veiled rivens the same way on
+  the cards, in the Owned filter and in the owned total. A veiled riven
+  right after a scan could show as owned on its card and still be left out
+  by the filter.
+- Archon Shards and Forma in the Foundry follow each scan: a shard you take
+  out or a warframe you no longer have no longer keeps showing until
+  HexDesk restarts, and a window that opens or reloads shows them at once
+  instead of after the next scan. Clearing the inventory cache also clears
+  the mastery and Helminth state of the last scan.
+- Trade whispers in Market → Trading stay when the window reloads. A
+  whisper you mark Sold or Ignore is also closed for the automatic listing
+  update, so a later trade with the same player no longer lowers the
+  listing of that earlier whisper's item.
+- Editing a riven auction refuses a buyout below the starting price, or a
+  price of 0, and says why, instead of sending it to warframe.market.
+- Blueprints, Credits, Endo and Platinum show their icon again. An icon that
+  is only a white square or empty in one source is taken from the next one,
+  and items without any icon show their first letter.
+- Sigils and other icons drawn in a single light or dark tone take the text
+  colour of the theme, so they stay visible on the light and the dark theme.
+- The main window comes back from the tray or the taskbar at the size and
+  place it had. It sometimes came back at its smallest size, and the next
+  start could open it small as well.
+- The Riven database is refreshed every day and kept on disk, so the Rivens
+  screen and the riven overlay also have it when HexDesk starts offline. A
+  refresh that misses part of the sheet keeps the last complete database
+  instead of replacing it, and the weapon list updates when a new database
+  arrives.
+- Timers and fissure alerts could show node ids and internal paths for a
+  whole session when the names failed to load at start. The names are now
+  kept on disk and fetched again within minutes when they are missing.
+- Forma Blueprint could show up as "2X Forma Blueprint" worth 25 ducats
+  after a catalogue update. It is now always Forma Blueprint, worth 0.
+- Inventory → Items could hide an item you own when another item has the
+  same name, such as a companion and the resource it is caught as. Every
+  item you own is listed now.
+- Prime set cards show the bulk prices as soon as they are loaded instead of
+  after a restart. A price that is still being fetched shows as loading
+  instead of as "—".
+- Items that only share a name with something on warframe.market no longer
+  show its price: Flawed mods, the blueprints listed for mods and augments,
+  and the Twitch skin.
+- Fissure watch notifications arrive while HexDesk runs in the tray, also when
+  the main window is closed.
+- The Items tab no longer counts the catalogue's nameless "Blueprint" entry,
+  which it did not list, in its totals.
+
 ## [1.3.0] - 2026-11-30
 
 ### Added

@@ -1,0 +1,41 @@
+//! HexDesk worldstate: what runs in the game now, without any I/O.
+//!
+//! The crate describes the requests and reads the answers; the app sends them
+//! through `hexdesk-net`, stores the names and publishes the results.
+//!
+//! - [`api`]: the requests for the worldstate, its names and the news.
+//! - [`Names`]: the English text of language paths and the solar nodes.
+//! - [`parse`]: the worldstate in the shape the frontend reads.
+//! - [`duviri_cycle`], [`next_daily_reset`] and [`next_weekly_reset`]: the
+//!   timers that follow the clock.
+//! - [`TraderMemory`]: what Baro Ki'Teer and Varzia sell, remembered between
+//!   visits.
+//! - [`parse_news`]: the official announcements from Steam.
+//! - [`is_news`]: whether an answer lists news.
+//! - [`FissureWatch`] and [`FissureAlerts`]: the fissures the player watches
+//!   and which of them to announce.
+//! - [`check_worldstate`], [`check_news`] and [`check_names`]: whether an
+//!   answer may replace the last valid one.
+
+pub mod api;
+mod check;
+mod clock;
+mod names;
+mod news;
+mod parse;
+mod traders;
+mod watch;
+
+pub use check::{check_names, check_news, check_worldstate, AnswerError, NamesKind};
+pub use clock::{duviri_cycle, next_daily_reset, next_weekly_reset, DuviriCycle};
+pub use names::{Names, Node};
+pub use news::{is_news, parse_news};
+pub use parse::{is_worldstate, parse};
+pub use traders::{
+    schedule, Trader, TraderMemory, TraderOffer, TraderPrice, TraderSchedule, TraderVisit, AYA,
+    CREDITS, DUCATS, REGAL_AYA,
+};
+pub use watch::{
+    active_fissures, alert_text, format_duration, matches_watch, watched_fissures, watches_from,
+    ActiveFissure, FissureAlerts, FissureWatch,
+};

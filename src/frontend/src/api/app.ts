@@ -60,7 +60,6 @@ export async function refreshCatalogue(queryClient: QueryClient, force: boolean)
     const items = await invoke("fetch_item_list", { force });
     const status = await invoke("get_item_list_status");
     await Promise.all([queryClient.invalidateQueries({ queryKey: ["catalog"] }), queryClient.invalidateQueries({ queryKey: ["inventory"] })]);
-    void invoke("prewarm_image_cache").catch(() => undefined);
     return { items, recipes: status.recipe_count };
   } finally {
     if (restart) await setScanner(queryClient, true);
@@ -171,15 +170,6 @@ export const factoryReset = () => invoke("factory_reset");
 
 // ── Main window ─────────────────────────────────────────────────────────────
 
-export type WindowGeometry = { windowX: number; windowY: number; windowWidth: number; windowHeight: number };
-
-/** Outer position and size in physical pixels, as the settings file stores them. */
-export async function readWindowGeometry(): Promise<WindowGeometry> {
-  const win = getCurrentWindow();
-  const [position, size] = await Promise.all([win.outerPosition(), win.outerSize()]);
-  return { windowX: position.x, windowY: position.y, windowWidth: size.width, windowHeight: size.height };
-}
-
 /** Calls handler (debounced by the caller) whenever the window moves or resizes. */
 export async function onWindowMovedOrResized(handler: () => void): Promise<() => void> {
   const win = getCurrentWindow();
@@ -200,13 +190,9 @@ export function onCloseRequested(onClose: () => Promise<void>): Promise<() => vo
   });
 }
 
-/** Runs beforeQuit, then ends the process (force_quit), also when beforeQuit fails. */
-export async function quitApp(beforeQuit: () => Promise<void>): Promise<void> {
-  try {
-    await beforeQuit();
-  } finally {
-    await invoke("force_quit").catch(() => undefined);
-  }
+/** Quits HexDesk; the backend goes invisible on warframe.market first when the setting asks for it. */
+export async function quitApp(): Promise<void> {
+  await invoke("force_quit").catch(() => undefined);
 }
 
 /** Hides the main window in the tray; the app keeps running. */
@@ -219,9 +205,19 @@ const MAIN_MIN_WIDTH = 640;
  * Keeps the main window at least `height` logical pixels tall, so the
  * navigation fits without scrolling. A monitor too small for that caps it at
  * its work area; the navigation then scrolls.
+ *
+ * Returns false, without changing anything, while the window is minimized,
+ * maximized or hidden; the caller tries again once it is back to its normal
+ * size. Setting a minimum makes Tauri apply the window's current size again:
+ * for a minimized window that size is 0 by 0, so the window would come back
+ * at its minimum size, and a maximized window would be restored.
  */
-export async function setMainWindowMinHeight(height: number): Promise<void> {
+export async function setMainWindowMinHeight(height: number): Promise<boolean> {
+  const win = getCurrentWindow();
+  const [minimized, maximized, visible] = await Promise.all([win.isMinimized(), win.isMaximized(), win.isVisible()]);
+  if (minimized || maximized || !visible) return false;
   const monitor = await currentMonitor().catch(() => null);
   const room = monitor ? monitor.workArea.size.height / (monitor.scaleFactor || 1) : height;
-  await getCurrentWindow().setMinSize(new LogicalSize(MAIN_MIN_WIDTH, Math.ceil(Math.min(height, room))));
+  await win.setMinSize(new LogicalSize(MAIN_MIN_WIDTH, Math.ceil(Math.min(height, room))));
+  return true;
 }

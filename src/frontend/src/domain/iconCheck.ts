@@ -1,23 +1,14 @@
 /** Rules for the item icon check (Settings → Debugging, development builds). */
 
 /** What is wrong with an item's icon. */
-export type IconProblem = "not-in-catalogue" | "no-image-name" | "not-found" | "empty" | "mostly-white" | "mostly-black" | "unreadable";
+export type IconProblem = "not-in-catalogue" | "not-found" | "empty" | "mostly-white" | "mostly-black" | "unreadable";
 
 /** In report order: the gaps first, then icons that load but are hard to see. */
-export const ICON_PROBLEMS: readonly IconProblem[] = [
-  "not-in-catalogue",
-  "no-image-name",
-  "not-found",
-  "empty",
-  "mostly-white",
-  "mostly-black",
-  "unreadable",
-];
+export const ICON_PROBLEMS: readonly IconProblem[] = ["not-in-catalogue", "not-found", "empty", "mostly-white", "mostly-black", "unreadable"];
 
 export const ICON_PROBLEM_LABEL: Readonly<Record<IconProblem, string>> = {
   "not-in-catalogue": "Owned but not in the catalogue",
-  "no-image-name": "No image name in the catalogue",
-  "not-found": "Image not found (cache and CDN)",
+  "not-found": "No icon in any source",
   empty: "Image is empty or almost transparent",
   "mostly-white": "Image is mostly white",
   "mostly-black": "Image is mostly black",
@@ -57,7 +48,7 @@ export function classifyPixels(rgba: ArrayLike<number>): "empty" | "mostly-white
   return null;
 }
 
-export type IconFinding = { name: string; category: string; uniqueName: string; imageName: string | null; problem: IconProblem };
+export type IconFinding = { name: string; category: string; uniqueName: string; problem: IconProblem };
 
 /** Plain-text report, grouped by problem, to paste into an issue. */
 export function formatIconReport(findings: readonly IconFinding[], checked: number): string {
@@ -67,7 +58,7 @@ export function formatIconReport(findings: readonly IconFinding[], checked: numb
     if (group.length === 0) continue;
     lines.push("", `${ICON_PROBLEM_LABEL[problem]} (${String(group.length)})`);
     for (const f of [...group].sort((a, b) => a.name.localeCompare(b.name))) {
-      lines.push(`- ${f.name} [${f.category}] ${f.imageName ?? f.uniqueName}`);
+      lines.push(`- ${f.name} [${f.category}] ${f.uniqueName}`);
     }
   }
   return lines.join("\n");

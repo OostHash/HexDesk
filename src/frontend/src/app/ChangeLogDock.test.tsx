@@ -21,7 +21,7 @@ const LOG: ChangeEntry[] = [
   { id: 1, unique_name: "/Mods/Serration", item_name: "Serration", old_qty: 2, new_qty: 1, delta: -1, timestamp: 1000, rank: 10 },
 ];
 
-function setup(saved: unknown[] = []) {
+function setup(saved: unknown[] = [], log: ChangeEntry[] = LOG) {
   mockWindows("main");
   mockIPC(
     (cmd, args) => {
@@ -30,7 +30,7 @@ function setup(saved: unknown[] = []) {
           saved.push(JSON.parse((args as { json: string }).json));
           return null;
         case "get_change_log":
-          return LOG;
+          return log;
         case "get_all_items":
           return [
             { unique_name: "/Res/Ferrite", name: "Ferrite", category: "Resources" },
@@ -70,6 +70,15 @@ it("opens and lists every change with its range, rank and amount", async () => {
   await expect.element(list.getByText("100 → 150")).toBeVisible();
   await expect.element(list.getByText("R10")).toBeVisible();
   await expect.element(list.getByText("Decreased by")).toBeInTheDocument();
+});
+
+it("shows a hostile item name as text", async () => {
+  const name = '<img src="x" onerror="alert(1)">';
+  const ctx = setup([], [{ id: 1, unique_name: "/Res/Hostile", item_name: name, old_qty: 0, new_qty: 1, delta: 1, timestamp: 1000 }]);
+  const screen = await mount(ctx);
+  await toggle().click();
+  await expect.element(page.getByRole("list", { name: "Changes" }).getByRole("button", { name, exact: true })).toBeVisible();
+  expect(screen.container.querySelector("img[src='x']")).toBeNull();
 });
 
 it("searches on name and category", async () => {

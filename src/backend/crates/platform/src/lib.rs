@@ -11,6 +11,7 @@ pub mod game_paths;
 pub mod game_presence;
 pub mod keyboard_hook;
 mod os;
+pub mod process_regions;
 pub mod shell;
 pub mod single_instance;
 pub mod window_placement;

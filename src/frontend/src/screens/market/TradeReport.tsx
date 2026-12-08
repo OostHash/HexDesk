@@ -1,24 +1,8 @@
 import { ArrowRight, BarChart3 } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
-import { useClock, useTopItems, useTrades } from "../../api/statistics";
-import {
-  byCategory,
-  fmtK,
-  formatWhen,
-  groupSessions,
-  inPeriod,
-  PERIODS,
-  share,
-  signed,
-  topBought,
-  topSold,
-  topTraded,
-  totals,
-  type ItemStat,
-  type Period,
-  type TradeSession,
-} from "../../domain/statistics";
+import { useClock, useTopItems, useTradeReport } from "../../api/statistics";
+import { fmtK, formatWhen, PERIODS, share, signed, type ItemStat, type Period, type TradeSession } from "../../domain/statistics";
 import { ItemImage } from "../../patterns/ItemImage";
 import { RankBar } from "../../patterns/RankBar";
 import { TableScaleProvider, TableScaleStepper, useTableScale } from "../../patterns/TableScale";
@@ -26,7 +10,8 @@ import { cn } from "../../primitives/cn";
 import { Table, type TableColumn } from "../../primitives/data";
 import { Alert, Badge, Card, EmptyState, ProgressBar, Spinner, type Tone } from "../../primitives/display";
 import { RadioGroup } from "../../primitives/forms";
-import { useMinuteNow } from "../../state/useNow";
+
+const NO_TOTALS = { revenue: 0, expenses: 0, profit: 0 };
 
 /** "180 p", "97.8K p" (narrow no-break space keeps them together). */
 const plat = (n: number) => `${fmtK(n)}\u202Fp`;
@@ -67,7 +52,7 @@ function TopItems() {
       cell: (i) =>
         nameWithBar(
           <span className="flex items-center gap-2">
-            <ItemImage size="sm" sources={imageSources(i.image_name, baseUrl)} name={i.name} />
+            <ItemImage size="sm" sources={imageSources(i.unique_name, baseUrl)} name={i.name} />
             {i.name}
           </span>,
           i.total_value_7d,
@@ -206,18 +191,15 @@ function SessionCard({ session, when }: { session: TradeSession; when: string })
 
 /** Trade history: totals, categories, top items, and the per-trade log. */
 export function TradeReport() {
-  const trades = useTrades();
   const { clock, locale } = useClock();
   const [view, setView] = useState<"analytics" | "log">("analytics");
   const [period, setPeriod] = useState<Period>(30);
   const [tableScale, setTableScale] = useTableScale("trades");
-  const all = trades.data;
-  // Whole minutes are precise enough for a period of days, and avoid recomputing every second.
-  const minute = Math.floor(useMinuteNow() / 60_000);
-  const rows = useMemo(() => inPeriod(all ?? [], period, minute * 60_000), [all, period, minute]);
-  const sum = useMemo(() => totals(rows), [rows]);
-  const categories = useMemo(() => byCategory(rows), [rows]);
-  const traded = useMemo(() => topTraded(rows), [rows]);
+  const trades = useTradeReport(period);
+  const report = trades.data;
+  const sum = report?.totals ?? NO_TOTALS;
+  const categories = report?.categories ?? [];
+  const traded = report?.top_traded ?? [];
   const maxProfit = Math.max(0, ...categories.map((c) => c.profit));
   const maxTraded = Math.max(0, ...traded.map((t) => t.total_plat));
 
@@ -284,7 +266,7 @@ export function TradeReport() {
             options={PERIODS.map((p) => ({ value: String(p.value), label: p.label }))}
           />
           <p aria-live="polite" className="text-sm text-muted tabular-nums">
-            {rows.length} trade{rows.length === 1 ? "" : "s"}
+            {report?.count ?? 0} trade{report?.count === 1 ? "" : "s"}
           </p>
           <span className="ms-auto">
             <TableScaleStepper value={tableScale} onChange={setTableScale} />
@@ -297,18 +279,18 @@ export function TradeReport() {
           <Alert tone="danger" title="Could not load trades.">
             {trades.error.message}
           </Alert>
-        ) : (all ?? []).length === 0 ? (
+        ) : (report?.all_count ?? 0) === 0 ? (
           <EmptyState
             icon={BarChart3}
             title="No trade history yet."
             description="Trades are recorded automatically from in-game trade sessions. Finish a trade and it shows up here."
           />
         ) : view === "log" ? (
-          rows.length === 0 ? (
+          (report?.sessions.length ?? 0) === 0 ? (
             <EmptyState title="No trades in this period." />
           ) : (
             <ul aria-label="Trade log" className="flex flex-col gap-2">
-              {groupSessions(rows).map((s) => (
+              {(report?.sessions ?? []).map((s) => (
                 <SessionCard key={s.sessionId} session={s} when={formatWhen(s.timestamp, locale, clock)} />
               ))}
             </ul>
@@ -342,10 +324,10 @@ export function TradeReport() {
             </div>
             <div className="flex flex-wrap gap-3">
               <Panel title="Sales">
-                <ItemTable label="Sales" rows={topSold(rows)} valueClass="text-success" emptyText="No sales recorded." />
+                <ItemTable label="Sales" rows={report?.top_sold ?? []} valueClass="text-success" emptyText="No sales recorded." />
               </Panel>
               <Panel title="Purchases">
-                <ItemTable label="Purchases" rows={topBought(rows)} valueClass="" emptyText="No purchases recorded." />
+                <ItemTable label="Purchases" rows={report?.top_bought ?? []} valueClass="" emptyText="No purchases recorded." />
               </Panel>
             </div>
           </>

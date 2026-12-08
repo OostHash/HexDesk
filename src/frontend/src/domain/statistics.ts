@@ -17,7 +17,14 @@ export type Trade = {
   trade_type: string;
 };
 
-export type TopItem = { name: string; url_name: string; image_name?: string; unit_price: number; daily_volume: number; total_value_7d: number };
+export type TopItem = {
+  name: string;
+  url_name: string;
+  unique_name?: string | null;
+  unit_price: number;
+  daily_volume: number;
+  total_value_7d: number;
+};
 export type TopProgress = { completed: number; total: number; refreshing: boolean };
 export type TrackedItem = { unique_name: string; display_name: string; added_at: string };
 export type SnapshotPoint = { date: string; quantity: number; change: number };
@@ -32,81 +39,10 @@ export const PERIODS: ReadonlyArray<{ value: Period; label: string }> = [
   { value: "all", label: "All" },
 ];
 
-/** Rank stars are private-use characters: "Serration" + 3 stars → "Serration (R3)". */
-export function displayItemName(name: string): string {
-  const rank = name.match(/[\uE000-\uF8FF]/gu)?.length ?? 0;
-  const clean = name.replace(/[\uE000-\uF8FF\p{Cc}]/gu, "").trim();
-  return rank > 0 ? `${clean} (R${String(rank)})` : clean;
-}
-
-export const inPeriod = (trades: readonly Trade[], period: Period, now: number) =>
-  period === "all" ? [...trades] : trades.filter((t) => new Date(t.timestamp).getTime() >= now - period * 86_400_000);
-
-const isOut = (t: Trade) => t.direction === "sold" || t.direction === "traded-out";
-const value = (t: Trade) => t.platinum * t.quantity;
-
-export function totals(trades: readonly Trade[]): { revenue: number; expenses: number; profit: number } {
-  const revenue = trades.filter(isOut).reduce((s, t) => s + value(t), 0);
-  const expenses = trades.filter((t) => !isOut(t)).reduce((s, t) => s + value(t), 0);
-  return { revenue, expenses, profit: revenue - expenses };
-}
-
-export const CATEGORIES = ["Prime", "Riven", "Set", "Arcane", "Mod", "Relic", "Other"] as const;
-export type Category = (typeof CATEGORIES)[number];
-
-export function inferCategory(name: string): Category {
-  const n = name.toLowerCase();
-  if (n.includes("riven")) return "Riven";
-  if (n.includes("arcane")) return "Arcane";
-  if (n.includes("relic")) return "Relic";
-  if (n.includes("prime")) return "Prime";
-  if (/ set$/.test(n)) return "Set";
-  if (/\bmod\b/.test(n)) return "Mod";
-  return "Other";
-}
-
-export type CategoryStat = { category: Category; revenue: number; expenses: number; profit: number };
-
-/** Per category, most profit first. */
-export function byCategory(trades: readonly Trade[]): CategoryStat[] {
-  const map = new Map<Category, { revenue: number; expenses: number }>();
-  for (const t of trades) {
-    const c = inferCategory(t.item_name);
-    const cur = map.get(c) ?? { revenue: 0, expenses: 0 };
-    if (isOut(t)) cur.revenue += value(t);
-    else cur.expenses += value(t);
-    map.set(c, cur);
-  }
-  return [...map.entries()].map(([category, v]) => ({ category, ...v, profit: v.revenue - v.expenses })).sort((a, b) => b.profit - a.profit);
-}
-
+/** Platinum in and out. */
+export type Totals = { revenue: number; expenses: number; profit: number };
+export type CategoryStat = Totals & { category: string };
 export type ItemStat = { item_name: string; quantity: number; total_plat: number };
-
-function aggregate(trades: readonly Trade[]): ItemStat[] {
-  const map = new Map<string, ItemStat>();
-  for (const t of trades) {
-    const cur = map.get(t.item_name) ?? { item_name: t.item_name, quantity: 0, total_plat: 0 };
-    cur.quantity += t.quantity;
-    cur.total_plat += value(t);
-    map.set(t.item_name, cur);
-  }
-  return [...map.values()];
-}
-
-export const TOP_N = 7;
-export const topSold = (trades: readonly Trade[]) =>
-  aggregate(trades.filter(isOut))
-    .sort((a, b) => b.total_plat - a.total_plat)
-    .slice(0, TOP_N);
-export const topBought = (trades: readonly Trade[]) =>
-  aggregate(trades.filter((t) => !isOut(t)))
-    .sort((a, b) => b.total_plat - a.total_plat)
-    .slice(0, TOP_N);
-/** Most traded by value, then by quantity (trades without platinum still count). */
-export const topTraded = (trades: readonly Trade[]) =>
-  aggregate(trades)
-    .sort((a, b) => b.total_plat - a.total_plat || b.quantity - a.quantity)
-    .slice(0, TOP_N);
 
 export type TradeSession = {
   sessionId: string;
@@ -119,42 +55,24 @@ export type TradeSession = {
   timestamp: string;
 };
 
-/** One card per in-game trade; old rows without a session are their own session. Newest first. */
-export function groupSessions(trades: readonly Trade[]): TradeSession[] {
-  const bySession = new Map<string, Trade[]>();
-  const sessions: TradeSession[] = [];
-  for (const t of trades) {
-    if (t.session_id) bySession.set(t.session_id, [...(bySession.get(t.session_id) ?? []), t]);
-    else {
-      const sold = t.direction === "sold";
-      sessions.push({
-        sessionId: String(t.id),
-        withPlayer: t.with_player,
-        tradeType: t.direction === "bought" ? "purchase" : "sale",
-        givenItems: sold ? [{ name: t.item_name, qty: t.quantity }] : [],
-        givenPlat: t.direction === "bought" ? t.platinum : 0,
-        receivedItems: t.direction === "bought" ? [{ name: t.item_name, qty: t.quantity }] : [],
-        receivedPlat: sold ? t.platinum : 0,
-        timestamp: t.timestamp,
-      });
-    }
-  }
-  for (const [sessionId, rows] of bySession) {
-    const first = rows[0];
-    if (!first) continue;
-    sessions.push({
-      sessionId,
-      withPlayer: first.with_player,
-      tradeType: first.trade_type === "purchase" ? "purchase" : first.trade_type === "trade" ? "trade" : "sale",
-      givenItems: rows.filter((r) => r.direction === "sold" || r.direction === "traded-out").map((r) => ({ name: r.item_name, qty: r.quantity })),
-      receivedItems: rows.filter((r) => r.direction === "bought" || r.direction === "traded-in").map((r) => ({ name: r.item_name, qty: r.quantity })),
-      receivedPlat: rows.filter((r) => r.direction === "sold").reduce((s, r) => s + r.platinum, 0),
-      givenPlat: rows.filter((r) => r.direction === "bought").reduce((s, r) => s + r.platinum, 0),
-      timestamp: first.timestamp,
-    });
-  }
-  return sessions.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-}
+/** The trade report of one period (get_trade_report). */
+export type TradeReport = {
+  /** Trades in the period. */
+  count: number;
+  /** Trades in all. */
+  all_count: number;
+  totals: Totals;
+  /** Most profit first. */
+  categories: CategoryStat[];
+  top_sold: ItemStat[];
+  top_bought: ItemStat[];
+  top_traded: ItemStat[];
+  /** Newest first. */
+  sessions: TradeSession[];
+};
+
+/** Days in a period; null for all. */
+export const periodDays = (period: Period): number | null => (period === "all" ? null : period);
 
 /** "12,450" below 10 000, "12.5K" above. */
 export const fmtK = (n: number) => (Math.abs(n) >= 10_000 ? `${(n / 1000).toFixed(1)}K` : n.toLocaleString("en-US"));
@@ -176,24 +94,13 @@ export function formatWhen(iso: string, locale: string, clock: ClockFormat): str
 
 export type Timeframe = 7 | 30 | 90 | "all";
 
-/** Snapshots within the timeframe (dates are YYYY-MM-DD, compared as text). */
-export function snapshotsIn(points: readonly SnapshotPoint[], tf: Timeframe, today: Date): SnapshotPoint[] {
-  if (tf === "all") return [...points];
-  const cutoff = new Date(today);
-  cutoff.setDate(cutoff.getDate() - tf);
-  const cut = cutoff.toISOString().slice(0, 10);
-  return points.filter((p) => p.date >= cut);
-}
-
-/** Current, average change per day and total change (from the second point on). */
-export function snapshotStats(points: readonly SnapshotPoint[]): { current: number | null; avgPerDay: number | null; total: number | null } {
-  const last = points[points.length - 1];
-  if (!last) return { current: null, avgPerDay: null, total: null };
-  if (points.length < 2) return { current: last.quantity, avgPerDay: null, total: null };
-  const total = points.slice(1).reduce((s, p) => s + p.change, 0);
-  // `|| 0` turns a rounded -0 into 0.
-  return { current: last.quantity, avgPerDay: Math.round(total / (points.length - 1)) || 0, total };
-}
+/** A tracked item's quantities over a timeframe with their figures (get_snapshot_report). */
+export type SnapshotReport = {
+  points: SnapshotPoint[];
+  current: number | null;
+  avg_per_day: number | null;
+  total: number | null;
+};
 
 /** Up to 20 untracked catalogue items: exact match, then starts-with, then A–Z. */
 export function trackCandidates<T extends { unique_name: string; name: string }>(

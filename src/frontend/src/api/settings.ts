@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { OcrModelProgress } from "../domain/settings";
 import { invoke } from "./invoke";
 
 /**
@@ -25,6 +26,11 @@ export function useSettings() {
     queryFn: async () => parse(await invoke("load_settings")),
     staleTime: Infinity,
   });
+}
+
+/** The sell-from prices with defaults filled in; under ["settings"], so a saved setting refreshes it. */
+export function useSellFrom() {
+  return useQuery({ queryKey: [...settingsKeys.all, "sell-from"] as const, queryFn: () => invoke("get_sell_from"), staleTime: Infinity });
 }
 
 const saveSettings = (patch: SettingsFile) => invoke("save_settings", { json: JSON.stringify(patch) });
@@ -67,14 +73,66 @@ export function useSaveSettingsConfirmed() {
 
 export const ocrModelsMutationKey = ["settings", "ocr-models"] as const;
 
+const ocrStatusKey = ["ocr-models", "status"] as const;
+const ocrProgressKey = ["ocr-models", "progress"] as const;
+
+/** Keeps how far a model download is (event `ocr-model-progress`); null before one starts. */
+export function setOcrModelProgress(queryClient: QueryClient, progress: OcrModelProgress | null) {
+  queryClient.setQueryData<OcrModelProgress | null>(ocrProgressKey, progress);
+}
+
+/** How far the running model download is; null when nothing was received yet. */
+export function useOcrModelProgress(): OcrModelProgress | null {
+  return useQuery<OcrModelProgress | null>({ queryKey: ocrProgressKey, queryFn: () => null, initialData: null, staleTime: Infinity }).data;
+}
+
+/** Each OCR model with whether it is present and verified. */
+export function useOcrModelStatus() {
+  return useQuery({ queryKey: ocrStatusKey, queryFn: () => invoke("get_ocr_model_status") });
+}
+
+/** Stops using the OCR models and deletes them. */
+export function useRemoveOcrModels() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: ocrModelsMutationKey,
+    mutationFn: () => invoke("remove_ocr_models"),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: settingsKeys.all });
+      void queryClient.invalidateQueries({ queryKey: ocrStatusKey });
+    },
+  });
+}
+
+/** Removes the OCR models and downloads and verifies them again. */
+export function useRedownloadOcrModels() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: ocrModelsMutationKey,
+    onMutate: () => {
+      setOcrModelProgress(queryClient, null);
+    },
+    mutationFn: () => invoke("redownload_ocr_models"),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ocrStatusKey });
+    },
+  });
+}
+
 /** Allows the ocrs models (downloading them first) or stops using them. */
 export function useOcrModels() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: ocrModelsMutationKey,
+    onMutate: () => {
+      setOcrModelProgress(queryClient, null);
+    },
     mutationFn: (enabled: boolean) => invoke("set_ocr_models", { enabled }),
     onSuccess: (_result, enabled) => {
       queryClient.setQueryData<SettingsFile>(settingsKeys.all, (current = {}) => ({ ...current, ocrModels: enabled }));
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ocrStatusKey });
     },
   });
 }

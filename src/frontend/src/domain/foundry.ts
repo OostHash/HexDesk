@@ -1,15 +1,14 @@
-import type { Ownership } from "./completionist.ts";
 import type { PresetCodec } from "./filterPresets.ts";
-import type { CatalogItem } from "./relics.ts";
-import { matchesTerms, splitSearchTerms } from "./relics.ts";
+import { conceptLabel, matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
+import type { ItemSummary } from "./inventory.ts";
+import { matchSearch } from "./search.ts";
 
 /**
  * Foundry logic.
  * Filters keep a stable shape, so saved presets stay compatible.
  */
 
-export const FOUNDRY_CATEGORIES = [
-  "All",
+const FOUNDRY_CATEGORY_ORDER: readonly string[] = [
   "Warframes",
   "Primary",
   "Secondary",
@@ -20,21 +19,64 @@ export const FOUNDRY_CATEGORIES = [
   "Parts",
   "Blueprints",
   "Miscellaneous",
-] as const;
+];
 
-/** Craftable item as get_craftable_items returns it. */
-export type FoundryItem = CatalogItem & {
-  masterable?: boolean | null;
-  /** Set for items acquired in-game rather than built. */
-  source_type?: string | null;
+const categoryOrder = (category: string) => {
+  const index = FOUNDRY_CATEGORY_ORDER.indexOf(category);
+  return index === -1 ? FOUNDRY_CATEGORY_ORDER.length : index;
 };
 
+const compareCategories = (a: string, b: string) => categoryOrder(a) - categoryOrder(b) || a.localeCompare(b, "en");
+
+/** Craftable item as get_craftable_items returns it. */
+/** A craftable item with what the player owns of it (get_craftable_items). */
+export type FoundryItem = ItemSummary & {
+  /** Set for items acquired in-game rather than built. */
+  source_type?: string | null;
+  /** What the item is converted from instead of built ("Kuva Lich", "Tenet Sister"); null for an item built in the Foundry. */
+  converted_from: string | null;
+  /** Forma or Kuva, which "Count Forma/Kuva as owned" treats as owned. */
+  forma_or_kuva: boolean;
+};
+
+/** How far the player is with one part of a recipe tree. */
+export type RecipeTreeStatus = "owned" | "craftable" | "partial" | "missing";
+
+/** Whether a direct part, or else its blueprint, is owned. */
+export type ComponentStatus = "part" | "blueprint" | "none";
+
+/** One part of a recipe with what the player owns of it (get_recipes_bulk). A part listed twice arrives as one. */
 export type RecipeComponent = {
   unique_name: string;
   name: string;
   count: number;
   result_count: number;
+  /** Owned, as a part to build with; 0 for a subsumed warframe. */
+  owned: number;
+  /** Every relic that drops the part. */
+  relics: string[];
+  /** The relics that drop the part that the player owns, in any refinement. */
+  owned_relics: string[];
+  status: RecipeTreeStatus;
+  part: ComponentStatus;
   components: RecipeComponent[];
+};
+
+/** One thing a recipe takes, with how much is owned and still short. */
+export type Need = { unique_name: string; name: string; needed: number; owned: number; short: number };
+
+export type TrackedStatus = "owned" | "ready" | "covered" | "none";
+
+/** An item's recipe with what the player still needs (get_recipes_bulk). */
+export type Recipe = {
+  components: RecipeComponent[];
+  /** Not owned yet and every direct part is there. */
+  ready: boolean;
+  /** Everything short across the whole tree, A–Z. */
+  shopping: Need[];
+  /** What the item takes when tracked, A–Z. */
+  tracked: Need[];
+  tracked_status: TrackedStatus;
 };
 
 export type FoundryFilters = {
@@ -48,9 +90,18 @@ export type FoundryFilters = {
   filterUnmastered: boolean;
   filterOwned: boolean;
   filterUnowned: boolean;
+  filterComplete: boolean;
+  filterIncomplete: boolean;
   filterReady: boolean;
   /** Only items a Foundry job is building. */
   filterBuilding: boolean;
+  filterNotBuilding: boolean;
+  filterTradeable: boolean;
+  filterUntradeable: boolean;
+  /** Syndicate stores to include; empty includes every store. */
+  filterSyndicates: readonly string[];
+  /** Required mastery ranks to show; empty includes every item. */
+  filterMasteryRanks: readonly number[];
   filterLvlCap: boolean;
   ignoreFormaKuva: boolean;
 };
@@ -66,8 +117,15 @@ export const DEFAULT_FOUNDRY_FILTERS: FoundryFilters = {
   filterUnmastered: false,
   filterOwned: false,
   filterUnowned: false,
+  filterComplete: false,
+  filterIncomplete: false,
   filterReady: false,
   filterBuilding: false,
+  filterNotBuilding: false,
+  filterTradeable: false,
+  filterUntradeable: false,
+  filterSyndicates: [],
+  filterMasteryRanks: [],
   filterLvlCap: false,
   ignoreFormaKuva: false,
 };
@@ -76,89 +134,38 @@ export const PAGE_SIZES = [30, 60, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
 export const pageSizeFrom = (v: unknown): PageSize => ((PAGE_SIZES as readonly unknown[]).includes(v) ? (v as PageSize) : 30);
 
-const LEVELABLE = new Set(["Warframes", "Primary", "Secondary", "Melee", "Companions", "Archwing", "Operator Weapons"]);
-
-/** Max rank: WFCD only sets max_level_cap above 30; levelable items default to 30. */
-export function effectiveMaxCap(item: FoundryItem): number | null {
-  if (item.max_level_cap != null && item.max_level_cap > 0) return item.max_level_cap;
-  return LEVELABLE.has(item.category) ? 30 : null;
-}
-
-export const isLichWeapon = (item: { name: string }) => item.name.startsWith("Kuva ") || item.name.startsWith("Tenet ");
-const isPrime = (item: FoundryItem) => item.name.includes("Prime") || item.vaulted != null;
-
-/** Owned quantity; Helminth-subsumed warframes count as 0. */
-export const ownedQty = (own: Ownership, uniqueName: string) => (own.subsumed.has(uniqueName) ? 0 : (own.quantities[uniqueName] ?? 0));
-
-/** Recipes list the same component twice sometimes (Akbolto: 2× Bolto); sum those. */
-export function mergeComponents(components: readonly RecipeComponent[]): RecipeComponent[] {
-  const seen = new Map<string, RecipeComponent>();
-  for (const c of components) {
-    const existing = seen.get(c.unique_name);
-    seen.set(c.unique_name, existing ? { ...existing, count: existing.count + c.count } : { ...c });
-  }
-  return [...seen.values()];
-}
-
-/** Every top-level component present in the needed amount. */
-export function hasAllParts(recipe: readonly RecipeComponent[] | undefined, own: Ownership): boolean {
-  if (!recipe || recipe.length === 0) return false;
-  return mergeComponents(recipe).every((c) => ownedQty(own, c.unique_name) >= (c.count || 1));
-}
-
-/** Ready to build: not owned yet and every part is there. */
-export const isReady = (item: FoundryItem, recipe: readonly RecipeComponent[] | undefined, own: Ownership) =>
-  ownedQty(own, item.unique_name) === 0 && hasAllParts(recipe, own);
-
-export function isMastered(item: FoundryItem, own: Ownership): boolean {
-  const cap = effectiveMaxCap(item);
-  const rank = own.mastery[item.unique_name];
-  return rank !== undefined && cap !== null && rank >= cap;
-}
-
 /** Filters except "Ready", which needs recipes (see `applyReadyFilter`). */
-export function filterItems(items: readonly FoundryItem[], f: FoundryFilters, own: Ownership): FoundryItem[] {
-  const terms = splitSearchTerms(f.search);
+export function filterItems(items: readonly FoundryItem[], f: FoundryFilters): FoundryItem[] {
   return items.filter((i) => {
     if (f.activeCat !== "All" && i.category !== f.activeCat) return false;
-    if (!matchesTerms(terms, i.name)) return false;
-    if (f.filterPrime && !isPrime(i)) return false;
-    if (f.filterNonPrime && isPrime(i)) return false;
-    if (f.filterVaulted && i.vaulted !== true) return false;
-    if (f.filterUnvaulted && i.vaulted !== false) return false;
-    if (f.filterMastered || f.filterUnmastered) {
-      if (!i.masterable) return false;
-      const rank = own.mastery[i.unique_name] ?? 0;
-      const cap = effectiveMaxCap(i) ?? 30;
-      if (f.filterMastered ? rank < cap : rank >= cap) return false;
-    }
-    if (f.filterOwned || f.filterUnowned) {
-      if (f.ignoreFormaKuva && (i.name.includes("Forma") || i.name === "Kuva")) {
-        if (!f.filterOwned) return false;
-      } else {
-        const owned = ownedQty(own, i.unique_name) > 0;
-        if (f.filterOwned ? !owned : owned) return false;
-      }
-    }
+    if (!foundrySearchMatch(i, f.search).matched) return false;
+    if (!matchesConcept(selectionFromBooleans(f.filterPrime, f.filterNonPrime), i.prime)) return false;
+    if (!matchesConcept(selectionFromBooleans(f.filterVaulted, f.filterUnvaulted), i.vaulted)) return false;
+    if (!matchesConcept(selectionFromBooleans(f.filterMastered, f.filterUnmastered), i.masterable === true ? i.mastered : null)) return false;
+    const owned = (f.ignoreFormaKuva && i.forma_or_kuva) || i.owned > 0;
+    if (!matchesConcept(selectionFromBooleans(f.filterOwned, f.filterUnowned), owned)) return false;
+    const complete = (f.ignoreFormaKuva && i.forma_or_kuva) || i.collected;
+    if (!matchesConcept(selectionFromBooleans(f.filterComplete, f.filterIncomplete), complete)) return false;
+    if (!matchesConcept(selectionFromBooleans(f.filterTradeable, f.filterUntradeable), i.tradeable)) return false;
+    if (f.filterSyndicates.length > 0 && !f.filterSyndicates.some((store) => i.syndicates.includes(store))) return false;
+    if (f.filterMasteryRanks.length > 0 && (i.mastery_req == null || !f.filterMasteryRanks.includes(i.mastery_req))) return false;
     if (f.filterLvlCap && !(i.max_level_cap != null && i.max_level_cap > 30)) return false;
     return true;
   });
 }
 
-export function applyReadyFilter(
-  items: readonly FoundryItem[],
-  f: FoundryFilters,
-  recipes: ReadonlyMap<string, RecipeComponent[]>,
-  own: Ownership,
-): FoundryItem[] {
-  if (!f.filterReady) return [...items];
-  return items.filter((i) => isReady(i, recipes.get(i.unique_name), own));
-}
+/** Search fields shared by Foundry filtering and its match explanation. */
+export const foundrySearchMatch = (item: FoundryItem, search: string) =>
+  matchSearch(search, [
+    { label: "Name", values: [item.name], primary: true },
+    { label: "Category", values: [item.category] },
+    { label: "Syndicate", values: item.syndicates },
+    { label: "Relic", values: item.relics },
+  ]);
 
-export function categoryCounts(items: readonly FoundryItem[]): Record<string, number> {
-  const counts: Record<string, number> = { All: items.length };
-  for (const i of items) counts[i.category] = (counts[i.category] ?? 0) + 1;
-  return counts;
+export function applyReadyFilter(items: readonly FoundryItem[], f: FoundryFilters, recipes: ReadonlyMap<string, Recipe>): FoundryItem[] {
+  if (!f.filterReady) return [...items];
+  return items.filter((i) => recipes.get(i.unique_name)?.ready === true);
 }
 
 // ── Status pills (Foundry screen) ────────────────────────────────────────────
@@ -168,10 +175,10 @@ export type FoundryStatus = "all" | "building" | "ready" | "missing" | "unmaster
 
 export const FOUNDRY_STATUSES: ReadonlyArray<{ id: FoundryStatus; label: string }> = [
   { id: "all", label: "All" },
-  { id: "building", label: "Building" },
+  { id: "building", label: conceptLabel("building") },
   { id: "ready", label: "Ready to build" },
-  { id: "missing", label: "Missing" },
-  { id: "unmastered", label: "Unmastered" },
+  { id: "missing", label: conceptLabel("owned", "negative") },
+  { id: "unmastered", label: conceptLabel("mastered", "negative") },
 ];
 
 /** The pill that matches the filters; "all" when none of the status flags is set. */
@@ -189,6 +196,7 @@ export function withStatus(f: FoundryFilters, status: FoundryStatus): FoundryFil
     ...f,
     filterReady: status === "ready",
     filterBuilding: status === "building",
+    filterNotBuilding: status === "building" ? false : f.filterNotBuilding,
     filterUnowned: status === "missing",
     filterOwned: status === "missing" ? false : f.filterOwned,
     filterUnmastered: status === "unmastered",
@@ -205,7 +213,7 @@ export const FOUNDRY_SORTS: ReadonlyArray<{ id: FoundrySort; label: string }> = 
   { id: "name-asc", label: "Name, A–Z" },
   { id: "name-desc", label: "Name, Z–A" },
   { id: "unmastered", label: "Unmastered first" },
-  { id: "missing", label: "Missing first" },
+  { id: "missing", label: "Not owned first" },
   { id: "category", label: "Category" },
 ];
 
@@ -216,20 +224,17 @@ export const foundrySortFrom = (v: unknown): FoundrySort => (FOUNDRY_SORTS.some(
 const byName = (a: FoundryItem, b: FoundryItem) => a.name.localeCompare(b.name, "en");
 
 /** Unmastered masterable items, then mastered ones, then items without mastery. */
-const masteryRankOf = (item: FoundryItem, own: Ownership) => (!item.masterable ? 2 : isMastered(item, own) ? 1 : 0);
+const masteryRankOf = (item: FoundryItem) => (!item.masterable ? 2 : item.mastered ? 1 : 0);
 
 /** A sorted copy; ties are broken by name so the order is stable across inventory updates. */
-export function sortItems(items: readonly FoundryItem[], sort: FoundrySort, own: Ownership): FoundryItem[] {
+export function sortItems(items: readonly FoundryItem[], sort: FoundrySort): FoundryItem[] {
+  if (sort === "category") return [...items].sort((a, b) => compareCategories(a.category, b.category) || byName(a, b));
   const key = (item: FoundryItem): number => {
     switch (sort) {
       case "unmastered":
-        return masteryRankOf(item, own);
+        return masteryRankOf(item);
       case "missing":
-        return ownedQty(own, item.unique_name) > 0 ? 1 : 0;
-      case "category": {
-        const index = (FOUNDRY_CATEGORIES as readonly string[]).indexOf(item.category);
-        return index === -1 ? FOUNDRY_CATEGORIES.length : index;
-      }
+        return item.owned > 0 ? 1 : 0;
       default:
         return 0;
     }
@@ -238,85 +243,35 @@ export function sortItems(items: readonly FoundryItem[], sort: FoundrySort, own:
   return sort === "name-desc" ? sorted.reverse() : sorted;
 }
 
-/** Items being built, when the Building status is on; otherwise all of them. */
-export function applyBuildingFilter(
-  items: readonly FoundryItem[],
-  f: FoundryFilters,
-  recipes: ReadonlyMap<string, RecipeComponent[]>,
-  jobs: ReadonlyArray<{ unique_name: string }>,
-): FoundryItem[] {
-  if (!f.filterBuilding) return [...items];
-  return items.filter((i) => isBuilding(i, recipes.get(i.unique_name), jobs));
+/** Items being built (`get_building_items`), when the Building status is on; otherwise all of them. */
+export function applyBuildingFilter(items: readonly FoundryItem[], f: FoundryFilters, building: ReadonlySet<string>): FoundryItem[] {
+  const selected = selectionFromBooleans(f.filterBuilding, f.filterNotBuilding);
+  return items.filter((i) => matchesConcept(selected, building.has(i.unique_name)));
 }
 
-/** Done: mastered for masterable items, owned for the rest. */
-export const isCollected = (item: FoundryItem, own: Ownership) => (item.masterable ? isMastered(item, own) : ownedQty(own, item.unique_name) > 0);
-
+/** Collected and total items of one category (get_foundry_progress). */
 export type Progress = { done: number; total: number };
 
-/** Collected / total per category, plus "All". */
-export function categoryProgress(items: readonly FoundryItem[], own: Ownership): Record<string, Progress> {
-  const out: Record<string, Progress> = { All: { done: 0, total: 0 } };
-  for (const i of items) {
-    const done = isCollected(i, own) ? 1 : 0;
-    for (const key of ["All", i.category]) {
-      const p = (out[key] ??= { done: 0, total: 0 });
-      p.done += done;
-      p.total += 1;
-    }
-  }
-  return out;
+/** Categories with items in the Foundry catalogue, in navigator order. */
+export function foundryCategories(progress: Readonly<Record<string, Progress>>): string[] {
+  return Object.entries(progress)
+    .filter(([category, count]) => category !== DEFAULT_FOUNDRY_FILTERS.activeCat && count.total > 0)
+    .map(([category]) => category)
+    .sort(compareCategories);
 }
 
 export const percent = (p: Progress) => (p.total === 0 ? 0 : Math.floor((p.done / p.total) * 100));
 
-/** Search jumps to All; Lvl > 30 too; Mastered and Unmastered exclude each other. */
+/** Search and the level-cap filter span all categories. Picking a category clears the search. */
 export function patchFilters(f: FoundryFilters, patch: Partial<FoundryFilters>): FoundryFilters {
   const next = { ...f, ...patch };
   if (patch.search !== undefined && patch.search !== "") next.activeCat = "All";
   if (patch.activeCat !== undefined) next.search = "";
-  if (patch.filterMastered) next.filterUnmastered = false;
-  if (patch.filterUnmastered) next.filterMastered = false;
   if (patch.filterLvlCap) next.activeCat = "All";
-  if (patch.filterOwned) next.filterUnowned = false;
-  if (patch.filterUnowned) next.filterOwned = false;
   return next;
 }
 
-// ── Components ──────────────────────────────────────────────────────────────
-
-export type ComponentStatus = "part" | "blueprint" | "none";
-
-export function componentStatus(c: RecipeComponent, own: Ownership): ComponentStatus {
-  if (ownedQty(own, c.unique_name) >= (c.count || 1)) return "part";
-  const blueprint = c.components[0]?.unique_name;
-  if (blueprint && ownedQty(own, blueprint) > 0) return "blueprint";
-  return "none";
-}
-
-const REFINEMENTS = ["Bronze", "Silver", "Gold", "Platinum"] as const;
-const relicBase = (uniqueName: string) => uniqueName.replace(/(Bronze|Silver|Gold|Platinum)$/, "");
-
-/** Names of owned relics (any refinement) that drop this component. */
-export function ownedRelicsFor(
-  componentUnique: string,
-  relicDrops: Readonly<Record<string, readonly string[]>>,
-  relicNames: ReadonlyMap<string, string>,
-  own: Ownership,
-): string[] {
-  const names = new Set<string>();
-  for (const relic of relicDrops[componentUnique] ?? []) {
-    const base = relicBase(relic);
-    const owned = REFINEMENTS.find((r) => ownedQty(own, `${base}${r}`) > 0);
-    if (!owned) continue;
-    names.add(relicNames.get(`${base}${owned}`) ?? relicNames.get(relic) ?? relic.split("/").pop() ?? relic);
-  }
-  return [...names];
-}
-
 // ── Recipe tree ─────────────────────────────────────────────────────────────
-
-export type RecipeTreeStatus = "owned" | "craftable" | "partial" | "missing";
 
 export type RecipeTreeNode = {
   key: string;
@@ -327,21 +282,12 @@ export type RecipeTreeNode = {
   children?: RecipeTreeNode[];
 };
 
-/**
- * Owned = enough of it; craftable = every direct part is there; partial =
- * some of it or some parts; missing = nothing. Counts are per craft.
- */
-export function recipeTree(recipe: readonly RecipeComponent[], own: Ownership, parentKey = ""): RecipeTreeNode[] {
-  return mergeComponents(recipe).map((c) => {
+/** The recipe as tree nodes with a key per path. Counts are per craft. */
+export function recipeTree(recipe: readonly RecipeComponent[], parentKey = ""): RecipeTreeNode[] {
+  return recipe.map((c) => {
     const key = `${parentKey}/${c.unique_name}`;
-    const owned = ownedQty(own, c.unique_name);
-    const children = c.components.length > 0 ? recipeTree(c.components, own, key) : undefined;
-    let status: RecipeTreeStatus;
-    if (owned >= c.count) status = "owned";
-    else if (children?.every((n) => n.status === "owned")) status = "craftable";
-    else if (owned > 0 || children?.some((n) => n.status !== "missing")) status = "partial";
-    else status = "missing";
-    return { key, label: c.name, owned, needed: c.count, status, ...(children ? { children } : {}) };
+    const children = c.components.length > 0 ? recipeTree(c.components, key) : undefined;
+    return { key, label: c.name, owned: c.owned, needed: c.count, status: c.status, ...(children ? { children } : {}) };
   });
 }
 
@@ -351,44 +297,6 @@ export function defaultExpanded(nodes: readonly RecipeTreeNode[], depth = 0): st
   return nodes.flatMap((n) => (n.children && n.status !== "owned" ? [n.key, ...defaultExpanded(n.children, depth + 1)] : []));
 }
 
-export type Need = { unique_name: string; name: string; needed: number; owned: number };
-
-/** Everything short across the whole tree (leaves and intermediates), A–Z. */
-export function shoppingList(recipe: readonly RecipeComponent[], own: Ownership): Need[] {
-  const acc = new Map<string, { name: string; needed: number }>();
-  const walk = (nodes: readonly RecipeComponent[], multiplier: number) => {
-    for (const node of mergeComponents(nodes)) {
-      const crafts = Math.ceil((node.count * multiplier) / (node.result_count || 1));
-      if (node.components.length > 0) walk(node.components, crafts);
-      const prev = acc.get(node.unique_name);
-      acc.set(node.unique_name, { name: node.name, needed: (prev?.needed ?? 0) + node.count * multiplier });
-    }
-  };
-  walk(recipe, 1);
-  return [...acc.entries()]
-    .map(([unique_name, { name, needed }]) => ({ unique_name, name, needed, owned: ownedQty(own, unique_name) }))
-    .filter((r) => r.owned < r.needed)
-    .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/**
- * A blueprint's path ends in `Blueprint`: `/Lotus/Types/Recipes/SentinelRecipes/WyrmSentinelBlueprint`, and for
- * Dojo items `/Lotus/Weapons/ClanTech/Bio/MiosBlueprint`. Each recipe has one such direct component.
- */
-const isBlueprintPath = (path: string) => path.endsWith("Blueprint");
-
-/**
- * Building: a Foundry job is the item itself or the item's blueprint. The game
- * reports a job under the blueprint's path, and the blueprint can be any of
- * the recipe's direct components: the catalogue does not list it first.
- * Component parts such as `NarinHelmetComponent` are not the item's
- * blueprint.
- */
-export function isBuilding(item: FoundryItem, recipe: readonly RecipeComponent[] | undefined, jobs: ReadonlyArray<{ unique_name: string }>): boolean {
-  const blueprints = (recipe ?? []).map((c) => c.unique_name).filter(isBlueprintPath);
-  return jobs.some((j) => j.unique_name === item.unique_name || blueprints.includes(j.unique_name));
-}
-
 /** Direct wiki page, like the current Foundry (not the search link Inventory uses). */
 export function foundryWikiUrl(name: string): string {
   return `https://wiki.warframe.com/w/${name.replace(" Blueprint", "").replace(/\s+/g, "_")}`;
@@ -396,31 +304,14 @@ export function foundryWikiUrl(name: string): string {
 
 // ── Archon Shards ───────────────────────────────────────────────────────────
 
-export type RawShard = { upgrade_type: string; color: string };
+/** One socketed Archon Shard, as the backend decodes it (`src/backend/crates/player/src/upgrades.rs`). */
 export type ArchonShard = { type: string; tauforged: boolean; boost: string | null };
 
-const SHARD_TYPES: ReadonlyArray<[prefix: string, type: string]> = [
-  ["ACC_RED", "Crimson"],
-  ["ACC_BLUE", "Azure"],
-  ["ACC_GREEN", "Viridian"],
-  ["ACC_YELLOW", "Amber"],
-  ["ACC_PURPLE", "Violet"],
-];
-
-/** Shard colour from a colour name or a number 0–9 (5+ = Tauforged). */
-export function parseShard(raw: RawShard): ArchonShard {
-  let color = raw.color.toUpperCase();
-  const numeric = /^\d+$/.test(color);
-  if (numeric) color = SHARD_TYPES[Number(color) % 5]?.[0] ?? color;
-  const tauforged = color.includes("MYTHIC") || color.includes("TAU") || (numeric && Number(raw.color) >= 5);
-  const type = SHARD_TYPES.find(([prefix]) => color.startsWith(prefix))?.[1] ?? "Unknown";
-  const segment = raw.upgrade_type.split("/").pop() ?? "";
-  const boost = segment
-    .replace(/^ArchonCrystalUpgrade(?:Warframe|Companion)?/, "")
-    .replace(/([A-Z])/g, " $1")
-    .trim();
-  return { type, tauforged, boost: boost || null };
-}
+/** The Archon Shards and Forma of every item by uniqueName (get_item_upgrades and inventory-update). */
+export type ItemUpgrades = {
+  socketed_shards: Readonly<Record<string, readonly ArchonShard[]>>;
+  forma_counts: Readonly<Record<string, number>>;
+};
 
 export const shardLabel = (s: ArchonShard) => `${s.tauforged ? "Tauforged " : ""}${s.type}${s.boost ? ` · ${s.boost}` : ""}`;
 
@@ -441,11 +332,7 @@ const BOOL_KEYS = [
   "ignoreFormaKuva",
 ] as const;
 
-/**
- * Presets store everything except the category. Applying one keeps the
- * category that is open now — the
- * screen passes it in through `withCategory`.
- */
+/** Presets save the filters and keep the open category when applied. */
 export function foundryPresetCodec(activeCat: string): PresetCodec<FoundryFilters> {
   return {
     module: "foundry",
@@ -455,6 +342,18 @@ export function foundryPresetCodec(activeCat: string): PresetCodec<FoundryFilter
       for (const k of BOOL_KEYS) out[k] = v[k] === true;
       // Presets saved before Building was a filter do not have it: they are off.
       out.filterBuilding = v.filterBuilding === true;
+      out.filterNotBuilding = v.filterNotBuilding === true;
+      out.filterComplete = v.filterComplete === true;
+      out.filterIncomplete = v.filterIncomplete === true;
+      out.filterTradeable = v.filterTradeable === true;
+      out.filterUntradeable = v.filterUntradeable === true;
+      out.filterSyndicates =
+        Array.isArray(v.filterSyndicates) && v.filterSyndicates.every((store) => typeof store === "string") ? v.filterSyndicates : [];
+      if (v.filterMasteryRanks !== undefined) {
+        const ranks = v.filterMasteryRanks;
+        if (!Array.isArray(ranks) || !ranks.every((rank) => typeof rank === "number" && Number.isSafeInteger(rank) && rank >= 0)) return null;
+        out.filterMasteryRanks = [...new Set(ranks)].sort((a, b) => a - b);
+      }
       return out;
     },
     encode: (f) => {

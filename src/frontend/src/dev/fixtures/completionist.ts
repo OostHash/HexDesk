@@ -1,4 +1,4 @@
-import type { SyndicateItem, SyndicateStore, WeaponItem } from "../../domain/completionist";
+import type { StoreStanding, SyndicateItem } from "../../domain/completionist";
 import type { Fixture } from "./scenario";
 
 /**
@@ -8,13 +8,23 @@ import type { Fixture } from "./scenario";
  * screenshots never depend on the network.
  */
 
-const item = (unique_name: string, name: string, category: string, tier: string, extra: Partial<SyndicateItem> = {}): SyndicateItem => ({
+/** A store item as the catalogue lists it; the backend adds its status, rank and whether it can be bought (see index.ts). */
+export type RawSyndicateItem = Omit<SyndicateItem, "status" | "merchant" | "rank" | "rank_order" | "rank_number" | "can_buy">;
+/** A store as the catalogue lists it, with the player's standing from the scan. */
+export type RawSyndicateStore = { name: string; items: RawSyndicateItem[]; standing?: StoreStanding };
+
+/** A fixed scan time, so screenshots do not change from day to day. */
+const READ_AT = Date.UTC(2026, 0, 15, 12, 0, 0);
+
+const item = (unique_name: string, name: string, category: string, tier: string, extra: Partial<RawSyndicateItem> = {}): RawSyndicateItem => ({
   unique_name,
   name,
   category,
   tier,
   owned: 0,
   result_owned: 0,
+  standing: null,
+  quantity: 1,
   ...extra,
 });
 
@@ -23,7 +33,7 @@ export const OWNED_QUANTITIES: Record<string, number> = {
   "/Mods/Syndicate/Meridian/Sigil": 1,
   "/Weapons/Meridian/VaykorHekBP": 1,
   "/Weapons/Meridian/VaykorMarelok": 1,
-  "/Mods/Syndicate/Ostron/Plate": 1,
+  "/Mods/Syndicate/Cavia/Plate": 1,
   "/Lab/Tenno/Banshee": 1,
   "/Weapons/Primary/Braton": 1,
   "/Weapons/Primary/BratonPrime": 1,
@@ -40,18 +50,23 @@ export const MASTERY: Record<string, number> = {
 
 export const CONSUMED_SUITS = ["/Warframes/Rhino"];
 
-const syndicates: SyndicateStore[] = [
+const syndicates: RawSyndicateStore[] = [
   {
     name: "Steel Meridian",
+    standing: { standing: 30000, rank: 2, rank_title: "Valiant", daily_left: 12000, read_at: READ_AT },
     items: [
-      item("/Mods/Syndicate/Meridian/Battle", "Scattered Justice", "Mods", "Brave"),
-      item("/Mods/Syndicate/Meridian/Sigil", "Steel Meridian Sigil", "Sigils", "Brave"),
-      item("/Weapons/Meridian/VaykorHekBP", "Vaykor Hek Blueprint", "Primary", "General", { result_unique: "/Weapons/Meridian/VaykorHek" }),
+      item("/Mods/Syndicate/Meridian/Battle", "Scattered Justice", "Mods", "Brave", { standing: 25000 }),
+      item("/Mods/Syndicate/Meridian/Sigil", "Steel Meridian Sigil", "Sigils", "Brave", { standing: 1000 }),
+      item("/Weapons/Meridian/VaykorHekBP", "Vaykor Hek Blueprint", "Primary", "General", {
+        result_unique: "/Weapons/Meridian/VaykorHek",
+        standing: 125000,
+      }),
       item("/Weapons/Meridian/VaykorMarelokBP", "Vaykor Marelok Blueprint", "Secondary", "General", {
         result_unique: "/Weapons/Meridian/VaykorMarelok",
+        standing: 125000,
       }),
-      item("/Mods/Syndicate/Meridian/Justice", "Justice Blades", "Mods", "Valiant"),
-      item("/Mods/Syndicate/Meridian/Vigorous", "Vigorous Swap", "Mods", "Defender"),
+      item("/Mods/Syndicate/Meridian/Justice", "Justice Blades", "Mods", "Valiant", { standing: 25000 }),
+      item("/Mods/Syndicate/Meridian/Vigorous", "Vigorous Swap", "Mods", "Defender", { standing: 50000 }),
     ],
   },
   {
@@ -62,19 +77,15 @@ const syndicates: SyndicateStore[] = [
     ],
   },
   {
-    name: "Ostron",
+    name: "Cavia",
     items: [
-      item("/Mods/Syndicate/Ostron/Plate", "Fish Plate", "Misc", "Visitor"),
-      item("/Mods/Syndicate/Ostron/Zaw", "Zaw Strike", "Melee", "Trusted"),
+      item("/Mods/Syndicate/Cavia/Plate", "Melee Duplicate", "Mods", "Researcher"),
+      item("/Mods/Syndicate/Cavia/Strike", "Sanctum Strike", "Melee", "Expert"),
     ],
-  },
-  {
-    name: "Solaris United",
-    items: [item("/Solaris/Amp", "Amp Prism", "Amps", "Outworlder")],
   },
 ];
 
-const labs: SyndicateStore[] = [
+const labs: RawSyndicateStore[] = [
   {
     name: "Tenno Lab",
     items: [
@@ -85,22 +96,8 @@ const labs: SyndicateStore[] = [
   },
 ];
 
-const weapons: WeaponItem[] = [
-  { unique_name: "/Weapons/Primary/Braton", name: "Braton", category: "Primary" },
-  { unique_name: "/Weapons/Primary/BratonPrime", name: "Braton Prime", category: "Primary", mastery_req: 8 },
-  { unique_name: "/Weapons/Primary/KuvaBramma", name: "Kuva Bramma", category: "Primary", mastery_req: 13, max_level_cap: 40 },
-  { unique_name: "/Weapons/Primary/Soma", name: "Soma", category: "Primary", mastery_req: 6 },
-  { unique_name: "/Weapons/Primary/Tenet", name: "Tenet Arca Plasmor", category: "Primary", mastery_req: 14, max_level_cap: 40 },
-  { unique_name: "/Weapons/Secondary/Lato", name: "Lato", category: "Secondary" },
-  { unique_name: "/Weapons/Secondary/LatoVandal", name: "Lato Vandal", category: "Secondary" },
-  { unique_name: "/Weapons/Ostron/Melee/Plague", name: "Plague Kripath", category: "Melee" },
-  { unique_name: "/Weapons/Melee/Skana", name: "Skana", category: "Melee" },
-  { unique_name: "/Weapons/Operator/Amp", name: "Sirocco", category: "Operator Weapons" },
-];
-
-export const syndicateStores: Fixture<SyndicateStore[]> = { default: () => syndicates, empty: () => [] };
-export const researchLabStores: Fixture<SyndicateStore[]> = { default: () => labs, empty: () => [] };
-export const weaponCatalog: Fixture<WeaponItem[]> = { default: () => weapons, empty: () => [] };
+export const syndicateStores: Fixture<RawSyndicateStore[]> = { default: () => syndicates, empty: () => [] };
+export const researchLabStores: Fixture<RawSyndicateStore[]> = { default: () => labs, empty: () => [] };
 export const savedInventory: Fixture<{ consumedSuits: string[] }> = {
   default: () => ({ consumedSuits: CONSUMED_SUITS }),
   empty: () => ({ consumedSuits: [] }),

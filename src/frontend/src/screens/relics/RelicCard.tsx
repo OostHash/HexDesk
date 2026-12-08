@@ -1,22 +1,18 @@
-import { Check, CheckCheck, Lock, Search } from "lucide-react";
+import { Check, CheckCheck, Search } from "lucide-react";
 import { imageSources } from "../../api/catalog";
-import type { Ownership } from "../../domain/completionist";
 import {
-  findRewardItem,
-  intactRelic,
-  matchesTerms,
-  primeParent,
   REFINEMENTS,
   REFINEMENT_LABEL,
-  refinementCounts,
-  relicComplete,
-  rewardState,
-  type CatalogIndex,
+  relicDone,
+  rewardMatchesSearch,
+  rewardDone,
+  type DropRates,
   type DropReward,
   type Rarity,
   type RelicDrop,
 } from "../../domain/relics";
 import { ItemImage } from "../../patterns/ItemImage";
+import { ConceptBadge } from "../../patterns/FilterControls";
 import { cn } from "../../primitives/cn";
 import { Badge, Card, domainTone } from "../../primitives/display";
 
@@ -27,24 +23,18 @@ export const RARITY_TONE: Readonly<Record<Rarity, Parameters<typeof domainTone>[
 };
 
 type Shared = {
-  index: CatalogIndex;
-  own: Ownership;
   baseUrl: string | undefined;
   ignoreFormaKuva: boolean;
+  /** Null while the drop rates load. */
+  rates: DropRates | null;
   /** Search terms long enough to highlight rewards. */
   highlight: readonly string[];
 };
 
-function rewardImage(reward: DropReward, { index, baseUrl }: Shared): string[] {
-  const item = findRewardItem(reward.itemName, index);
-  const parent = primeParent(reward.itemName);
-  const parentItem = parent ? index.byName.get(parent.toLowerCase()) : undefined;
-  return [...new Set([...imageSources(item?.image_name ?? undefined, baseUrl), ...imageSources(parentItem?.image_name ?? undefined, baseUrl)])];
-}
-
 function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) {
-  const state = rewardState(reward, shared.index, shared.own, shared.ignoreFormaKuva);
-  const highlighted = shared.highlight.length > 0 && matchesTerms(shared.highlight, reward.itemName);
+  const state = { owned: reward.owned, complete: rewardDone(reward, shared.ignoreFormaKuva) };
+  const chance = shared.rates?.intact[reward.rarity];
+  const highlighted = shared.highlight.length > 0 && rewardMatchesSearch(shared.highlight, reward.itemName);
   const label = reward.itemName.replace(" Blueprint", " BP");
   return (
     <li
@@ -54,8 +44,11 @@ function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) 
       )}
       style={domainTone(RARITY_TONE[reward.rarity])}
     >
-      <ItemImage sources={rewardImage(reward, shared)} name={reward.itemName} size="md" />
-      <span className="line-clamp-2 text-xs" title={`${reward.itemName} — ${reward.rarity} (${reward.chance.toFixed(1)}%)`}>
+      <ItemImage sources={imageSources(reward.uniqueName, shared.baseUrl)} name={reward.itemName} size="md" />
+      <span
+        className="line-clamp-2 text-xs"
+        title={`${reward.itemName} — ${reward.rarity}${chance === undefined ? "" : ` (${(chance * 100).toFixed(1)}%)`}`}
+      >
         {label}
       </span>
       <span className="flex flex-wrap justify-center gap-1">
@@ -83,26 +76,17 @@ function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) 
 
 /** Relic with owned counts per refinement and its six rewards. */
 export function RelicCard({ drop, shared }: { drop: RelicDrop; shared: Shared }) {
-  const counts = refinementCounts(drop, shared.index, shared.own);
-  const vaulted = intactRelic(drop, shared.index)?.vaulted === true;
-  const complete = relicComplete(drop, shared.index, shared.own, shared.ignoreFormaKuva);
-  const icon = intactRelic(drop, shared.index)?.image_name ?? undefined;
+  const counts = drop.owned;
+  const vaulted = drop.vaulted === true;
+  const complete = relicDone(drop, shared.ignoreFormaKuva);
   return (
     <li>
       <Card as="article" padding="sm" className={cn("h-full", counts.total === 0 && "border-dashed")}>
         <header className="flex items-center gap-2">
-          <ItemImage sources={imageSources(icon, shared.baseUrl)} name={drop.fullName} />
+          <ItemImage sources={imageSources(drop.uniqueName, shared.baseUrl)} name={drop.fullName} />
           <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{drop.fullName}</h3>
-          {vaulted && (
-            <Badge tone="danger" variant="outline" icon={Lock}>
-              Vaulted
-            </Badge>
-          )}
-          {complete && (
-            <Badge tone="domain" style={domainTone("ducat")} icon={CheckCheck}>
-              All obtained
-            </Badge>
-          )}
+          {vaulted && <ConceptBadge concept="vaulted" />}
+          {complete && <ConceptBadge concept="complete" />}
           <span className="text-base font-semibold tabular-nums" aria-label={`${String(counts.total)} owned`}>
             ×{counts.total}
           </span>
@@ -118,7 +102,7 @@ export function RelicCard({ drop, shared }: { drop: RelicDrop; shared: Shared })
         </p>
         <ul aria-label={`${drop.fullName} rewards`} className="grid grid-cols-3 gap-1.5">
           {drop.rewards.map((reward) => (
-            <RewardTile key={reward.itemName} reward={reward} shared={shared} />
+            <RewardTile key={reward.uniqueName} reward={reward} shared={shared} />
           ))}
         </ul>
       </Card>

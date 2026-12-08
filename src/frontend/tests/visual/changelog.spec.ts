@@ -49,7 +49,11 @@ test("a category opens Inventory on recent changes", async ({ page }) => {
   await dock(page).getByRole("button", { name: "Changelog", exact: true }).click();
   await dock(page).getByRole("button", { name: "Mods" }).click();
   await expect(page.getByRole("heading", { name: "Inventory", level: 1 })).toBeAttached();
-  await expect(page.getByRole("main").getByRole("button", { name: "Changed recently" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("main").getByRole("button", { name: "Filters (1)" }).click();
+  await expect(page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Changed recently" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });
 
 test("narrow window", async ({ page }) => {

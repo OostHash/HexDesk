@@ -1,7 +1,8 @@
 import { BellRing, Eye, ListFilter, Sparkles } from "lucide-react";
 import { useId, useState } from "react";
 import { ensureNotificationPermission } from "../../../api/notifications";
-import { matchesWatch, sortByTier, tierTone, type FissureWatch } from "../../../domain/fissures";
+import { useWatchedFissures } from "../../../api/worldstate";
+import { sortByTier, tierTone, type FissureWatch } from "../../../domain/fissures";
 import { formatDuration, untilExpiry } from "../../../domain/time";
 import type { FissureVariant, WorldState, WsFissure, WsStorm } from "../../../domain/worldstate.types";
 import { ScreenSection } from "../../../patterns/ScreenSection";
@@ -60,6 +61,7 @@ export function FissuresSection({ ws, now, watches, notificationsEnabled, onAddW
   const [permissionDenied, setPermissionDenied] = useState(false);
   const panelId = useId();
 
+  const watched = new Set(useWatchedFissures().map((f) => `${f.variant}:${f.id}`));
   const lists: Record<FissureVariant, ReadonlyArray<WsFissure | WsStorm>> = {
     normal: sortByTier(ws?.fissures ?? []),
     hard: sortByTier(ws?.spFissures ?? []),
@@ -132,13 +134,7 @@ export function FissuresSection({ ws, now, watches, notificationsEnabled, onAddW
             ) : (
               <TileGrid min="sm">
                 {lists[variant].map((fissure) => (
-                  <FissureTile
-                    key={fissure.id}
-                    fissure={fissure}
-                    variant={variant}
-                    now={now}
-                    watched={watches.some((watch) => matchesWatch(watch, fissure, variant))}
-                  />
+                  <FissureTile key={fissure.id} fissure={fissure} variant={variant} now={now} watched={watched.has(`${variant}:${fissure.id}`)} />
                 ))}
               </TileGrid>
             )}

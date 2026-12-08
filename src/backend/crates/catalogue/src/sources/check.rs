@@ -1,0 +1,310 @@
+//! Whether a source body is complete and plausible enough to build from.
+
+use std::collections::HashSet;
+use std::fmt;
+
+use hexdesk_model::{Bounds, Implausible};
+use serde_json::{Map, Value};
+
+/// The shape a source body must have.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shape {
+    /// A WFCD category: a list of items with a path and a name.
+    Items,
+    /// Public Export Plus recipes by blueprint path.
+    Recipes,
+    /// Public Export Plus resources by path.
+    Resources,
+    /// Display text by language key.
+    Dictionary,
+    /// Offers by syndicate.
+    Syndicates,
+    /// Public Export Plus vendor manifests by path.
+    Vendors,
+    /// Ducat values by item name.
+    DucatExceptions,
+}
+
+/// Why a body is refused.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BodyError {
+    /// It is not JSON.
+    Syntax(String),
+    /// It is JSON of another kind.
+    Shape(&'static str),
+    /// More than one record in a hundred lacks what every record has.
+    Records {
+        invalid: usize,
+        total: usize,
+    },
+    Count(Implausible),
+}
+
+impl fmt::Display for BodyError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            BodyError::Syntax(error) => write!(f, "not JSON: {error}"),
+            BodyError::Shape(expected) => write!(f, "not {expected}"),
+            BodyError::Records { invalid, total } => {
+                write!(f, "{invalid} of {total} records are invalid")
+            }
+            BodyError::Count(error) => error.fmt(f),
+        }
+    }
+}
+
+/// The most ducats a part can plausibly be worth.
+const MAX_DUCATS: u64 = 1000;
+/// The most of one component a recipe can plausibly ask for or make.
+const MAX_COUNT: u64 = 10_000_000;
+
+fn is_path(text: &str) -> bool {
+    text.starts_with('/')
+}
+
+fn is_text(value: &Value, field: &str) -> bool {
+    value[field].as_str().is_some_and(|s| !s.trim().is_empty())
+}
+
+fn is_count(value: &Value) -> bool {
+    value.is_null() || value.as_u64().is_some_and(|n| n <= MAX_COUNT)
+}
+
+fn is_recipe(recipe: &Value) -> bool {
+    recipe["resultType"].as_str().is_some_and(is_path)
+        && is_count(&recipe["num"])
+        && recipe["ingredients"].as_array().is_some_and(|list| {
+            list.iter().all(|part| {
+                part["ItemType"].as_str().is_some_and(is_path) && is_count(&part["ItemCount"])
+            })
+        })
+}
+
+/// Counts the valid ones of `records`, refusing a body with too many others.
+fn count_valid(total: usize, records: impl Iterator<Item = bool>) -> Result<usize, BodyError> {
+    let valid = records.filter(|valid| *valid).count();
+    let invalid = total - valid;
+    if invalid * 100 > total {
+        return Err(BodyError::Records { invalid, total });
+    }
+    Ok(valid)
+}
+
+fn count_entries(
+    map: &Map<String, Value>,
+    valid: impl Fn(&str, &Value) -> bool,
+) -> Result<usize, BodyError> {
+    count_valid(map.len(), map.iter().map(|(key, value)| valid(key, value)))
+}
+
+fn object<'a>(
+    value: &'a Value,
+    expected: &'static str,
+) -> Result<&'a Map<String, Value>, BodyError> {
+    value.as_object().ok_or(BodyError::Shape(expected))
+}
+
+/// Parses `body` and checks its shape, its records and how many distinct
+/// records it holds. An item listed twice counts once.
+pub(crate) fn parse(shape: Shape, bounds: Bounds, body: &str) -> Result<Value, BodyError> {
+    let json: Value =
+        serde_json::from_str(body).map_err(|error| BodyError::Syntax(error.to_string()))?;
+    let count = match shape {
+        Shape::Items => {
+            let list = json.as_array().ok_or(BodyError::Shape("a list of items"))?;
+            let mut paths: HashSet<&str> = HashSet::with_capacity(list.len());
+            count_valid(
+                list.len(),
+                list.iter().map(|item| match item["uniqueName"].as_str() {
+                    Some(path) if is_path(path) && is_text(item, "name") => {
+                        paths.insert(path);
+                        true
+                    }
+                    _ => false,
+                }),
+            )?;
+            paths.len()
+        }
+        Shape::Recipes => count_entries(object(&json, "recipes by path")?, |path, recipe| {
+            is_path(path) && is_recipe(recipe)
+        })?,
+        Shape::Resources => count_entries(object(&json, "resources by path")?, |path, r| {
+            is_path(path) && is_text(r, "name")
+        })?,
+        Shape::Dictionary => {
+            count_entries(object(&json, "text by key")?, |_, text| text.is_string())?
+        }
+        Shape::Syndicates => {
+            let offers = object(&json["syndicates"], "offers by syndicate")?;
+            count_entries(offers, |_, list| {
+                list.as_array()
+                    .is_some_and(|list| !list.is_empty() && list.iter().all(|o| is_text(o, "item")))
+            })?
+        }
+        Shape::Vendors => count_entries(object(&json, "vendor manifests by path")?, |path, v| {
+            is_path(path)
+                && v["items"].as_array().is_some_and(|items| {
+                    items
+                        .iter()
+                        .all(|item| item["storeItem"].as_str().is_some_and(is_path))
+                })
+        })?,
+        Shape::DucatExceptions => {
+            let values = object(&json["exceptions"], "ducats by item name")?;
+            count_entries(values, |_, ducats| {
+                ducats.as_u64().is_some_and(|n| n <= MAX_DUCATS)
+            })?
+        }
+    };
+    bounds.check("records", count).map_err(BodyError::Count)?;
+    Ok(json)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const FEW: Bounds = Bounds::new(2, 4);
+
+    fn items(paths: &[&str]) -> String {
+        let list: Vec<Value> = paths
+            .iter()
+            .map(|path| json!({ "uniqueName": path, "name": "Item" }))
+            .collect();
+        Value::from(list).to_string()
+    }
+
+    fn refused(shape: Shape, body: &str) -> BodyError {
+        parse(shape, FEW, body).expect_err("the body is refused")
+    }
+
+    #[test]
+    fn a_complete_category_is_accepted() {
+        assert!(parse(Shape::Items, FEW, &items(&["/a", "/b"])).is_ok());
+    }
+
+    #[test]
+    fn a_malformed_or_cut_off_body_is_refused() {
+        let whole = items(&["/a", "/b"]);
+        assert!(matches!(
+            refused(Shape::Items, &whole[..whole.len() - 3]),
+            BodyError::Syntax(_)
+        ));
+        assert!(matches!(
+            refused(Shape::Items, "<html>502</html>"),
+            BodyError::Syntax(_)
+        ));
+    }
+
+    #[test]
+    fn a_body_of_another_kind_is_refused() {
+        assert!(matches!(
+            refused(Shape::Items, r#"{"message":"Not Found"}"#),
+            BodyError::Shape(_)
+        ));
+        for shape in [
+            Shape::Recipes,
+            Shape::Resources,
+            Shape::Dictionary,
+            Shape::Syndicates,
+            Shape::Vendors,
+            Shape::DucatExceptions,
+        ] {
+            assert!(matches!(refused(shape, "[]"), BodyError::Shape(_)));
+        }
+    }
+
+    #[test]
+    fn a_partial_oversized_or_empty_list_is_refused() {
+        for paths in [&[][..], &["/a"], &["/a", "/b", "/c", "/d", "/e"]] {
+            assert!(matches!(
+                refused(Shape::Items, &items(paths)),
+                BodyError::Count(_)
+            ));
+        }
+    }
+
+    #[test]
+    fn duplicated_items_count_once() {
+        assert!(matches!(
+            refused(Shape::Items, &items(&["/a", "/a", "/a"])),
+            BodyError::Count(_)
+        ));
+    }
+
+    #[test]
+    fn records_without_their_fields_are_refused() {
+        let body = json!([{ "uniqueName": "/a", "name": "A" }, { "uniqueName": "b", "name": "B" }, { "uniqueName": "/c", "name": " " }]);
+        assert_eq!(
+            refused(Shape::Items, &body.to_string()),
+            BodyError::Records {
+                invalid: 2,
+                total: 3
+            }
+        );
+    }
+
+    #[test]
+    fn vendor_manifests_need_items_with_a_store_path() {
+        let offer = |store: Value| json!({ "storeItem": store, "quantity": 1 });
+        let body = |second: Value| {
+            json!({
+                "/Vendors/A": { "items": [offer(json!("/Lotus/StoreItems/A"))] },
+                "/Vendors/B": second,
+            })
+            .to_string()
+        };
+        assert!(parse(Shape::Vendors, FEW, &body(json!({ "items": [] }))).is_ok());
+        for second in [
+            json!({ "items": [offer(json!("A"))] }),
+            json!({ "items": [offer(json!(5))] }),
+            json!({ "items": {} }),
+            json!({}),
+        ] {
+            assert!(
+                matches!(
+                    refused(Shape::Vendors, &body(second.clone())),
+                    BodyError::Records { .. }
+                ),
+                "{second}"
+            );
+        }
+        let manifests = |n: usize| {
+            let map: Map<String, Value> = (0..n)
+                .map(|i| (format!("/Vendors/{i}"), json!({ "items": [] })))
+                .collect();
+            Value::Object(map).to_string()
+        };
+        for n in [0, 1, 5] {
+            assert!(
+                matches!(refused(Shape::Vendors, &manifests(n)), BodyError::Count(_)),
+                "{n} manifests"
+            );
+        }
+    }
+
+    #[test]
+    fn numbers_outside_their_bounds_are_refused() {
+        let recipe = |count: Value| {
+            json!({
+                "/a": { "resultType": "/x", "num": 1, "ingredients": [{ "ItemType": "/i", "ItemCount": count }] },
+                "/b": { "resultType": "/y", "ingredients": [] },
+            })
+            .to_string()
+        };
+        assert!(parse(Shape::Recipes, FEW, &recipe(json!(5))).is_ok());
+        for count in [json!(-1), json!(99_999_999_999_u64), json!("5")] {
+            assert!(matches!(
+                refused(Shape::Recipes, &recipe(count)),
+                BodyError::Records { .. }
+            ));
+        }
+        let ducats = |value: u64| json!({ "exceptions": { "a": 15, "b": value } }).to_string();
+        assert!(parse(Shape::DucatExceptions, FEW, &ducats(100)).is_ok());
+        assert!(matches!(
+            refused(Shape::DucatExceptions, &ducats(5000)),
+            BodyError::Records { .. }
+        ));
+    }
+}

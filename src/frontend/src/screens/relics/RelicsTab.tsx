@@ -1,23 +1,19 @@
-import { CheckCheck, Lock, RefreshCw, SearchX } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { RefreshCw, SearchX } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useImageBaseUrl } from "../../api/catalog";
 import { useFilterPresets } from "../../api/presets";
-import { useDropData } from "../../api/relics";
-import type { Ownership } from "../../domain/completionist";
+import { useDropData, useDropRates, useRelicCounts } from "../../api/relics";
 import {
   DEFAULT_RELIC_FILTERS,
-  ERAS,
   filterRelics,
   highlightTerms,
-  intactRelic,
-  matchesTerms,
+  rewardMatchesSearch,
   REFINEMENTS,
   REFINEMENT_LABEL,
-  refinementCounts,
-  relicComplete,
+  relicDone,
+  relicSearchMatch,
+  type RelicValue,
   relicPresetCodec,
-  splitSearchTerms,
-  type CatalogIndex,
   type RelicDrop,
   type RelicFilters,
 } from "../../domain/relics";
@@ -25,9 +21,9 @@ import { PresetBar } from "../../patterns/PresetBar";
 import { TileGrid } from "../../patterns/TileGrid";
 import { Button } from "../../primitives/actions";
 import { Table, type TableColumn } from "../../primitives/data";
-import { Alert, Badge, Card, Chip, EmptyState, Skeleton, domainTone } from "../../primitives/display";
+import { Alert, Card, EmptyState, Skeleton } from "../../primitives/display";
 import { toast } from "../../primitives/overlay";
-import { SearchInput, Select } from "../../primitives/forms";
+import { Select } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
 import { cn } from "../../primitives/cn";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
@@ -36,6 +32,8 @@ import { ItemImagesContext } from "../../patterns/ItemImage";
 import { useShowImages, ViewControls, type View } from "../../patterns/ViewControls";
 import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 import { RelicCard, type RelicCardShared } from "./RelicCard";
+import { RelicFiltersPopover } from "./RelicFiltersPopover";
+import { FilterSearch, ConceptBadge } from "../../patterns/FilterControls";
 
 const VIEW_KEY = "ff-view-relic";
 
@@ -49,24 +47,9 @@ const SORTS: ReadonlyArray<{ value: RelicFilters["sort"]; label: string }> = [
   { value: "za", label: "Z–A" },
 ];
 
-function toggle<T>(list: readonly T[], value: T): T[] {
-  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
-}
+type Props = { values: ReadonlyMap<string, RelicValue> };
 
-function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1">
-      <span aria-hidden="true" className="me-1 text-xs text-muted">
-        {label}
-      </span>
-      {children}
-    </div>
-  );
-}
-
-type Props = { index: CatalogIndex; own: Ownership; prices: ReadonlyMap<string, number> };
-
-export function RelicsTab({ index, own, prices }: Props) {
+export function RelicsTab({ values }: Props) {
   const drops = useDropData();
   const baseUrl = useImageBaseUrl();
   const [filters, setFilters] = useState<RelicFilters>(DEFAULT_RELIC_FILTERS);
@@ -87,40 +70,43 @@ export function RelicsTab({ index, own, prices }: Props) {
     setPage(0);
   };
 
-  const ctx = useMemo(() => ({ index, own, prices }), [index, own, prices]);
+  const ctx = useMemo(() => ({ values }), [values]);
   const visible = useMemo(() => filterRelics(drops.data ?? [], filters, ctx), [drops.data, filters, ctx]);
-  const ownedCount = useMemo(() => (drops.data ?? []).filter((d) => refinementCounts(d, index, own).total > 0).length, [drops.data, index, own]);
-  const highlight = highlightTerms(splitSearchTerms(filters.search));
-  const rewardMatches = highlight.length > 0 && visible.some((d) => d.rewards.some((r) => matchesTerms(highlight, r.itemName)));
+  const ownedCount = useRelicCounts().owned;
+  const highlight = highlightTerms(filters.search);
+  const rewardMatches = highlight.length > 0 && visible.some((d) => d.rewards.some((r) => rewardMatchesSearch(highlight, r.itemName)));
   const pageCount = Math.ceil(visible.length / pageSize);
   const current = Math.min(page, Math.max(0, pageCount - 1));
   const scroller = useScrollTopOn(current);
   const paged = visible.slice(current * pageSize, (current + 1) * pageSize);
-  const shared: RelicCardShared = { index, own, baseUrl, ignoreFormaKuva: filters.ignoreFormaKuva, highlight };
+  const rates = useDropRates();
+  const shared: RelicCardShared = { baseUrl, ignoreFormaKuva: filters.ignoreFormaKuva, rates, highlight };
 
   const columns = useMemo<Array<TableColumn<RelicDrop>>>(
     () => [
       {
         id: "name",
         header: "Relic",
-        cell: (d) => (
-          <span className="flex items-center gap-2">
-            {d.fullName}
-            {intactRelic(d, index)?.vaulted === true && (
-              <Badge tone="danger" variant="outline" icon={Lock}>
-                Vaulted
-              </Badge>
-            )}
-          </span>
-        ),
+        cell: (d) => {
+          const reason = relicSearchMatch(d, filters.search).reason;
+          return (
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="flex items-center gap-2">
+                {d.fullName}
+                {d.vaulted === true && <ConceptBadge concept="vaulted" />}
+              </span>
+              {reason && <span className="truncate text-xs text-muted">{reason}</span>}
+            </span>
+          );
+        },
       },
-      { id: "owned", header: "Owned", width: "sm", cell: (d) => refinementCounts(d, index, own).total, align: "end" },
+      { id: "owned", header: "Owned", width: "sm", cell: (d) => d.owned.total, align: "end" },
       {
         id: "refinements",
         header: "Refinements",
         width: "lg",
         cell: (d) => {
-          const c = refinementCounts(d, index, own);
+          const c = d.owned;
           return REFINEMENTS.filter((r) => c[r] > 0)
             .map((r) => `${String(c[r])} ${REFINEMENT_LABEL[r]}`)
             .join(", ");
@@ -130,21 +116,16 @@ export function RelicsTab({ index, own, prices }: Props) {
         id: "status",
         header: "Status",
         width: "md",
-        cell: (d) =>
-          relicComplete(d, index, own, filters.ignoreFormaKuva) ? (
-            <Badge tone="domain" style={domainTone("ducat")} icon={CheckCheck}>
-              All obtained
-            </Badge>
-          ) : null,
+        cell: (d) => (relicDone(d, filters.ignoreFormaKuva) ? <ConceptBadge concept="complete" /> : null),
       },
     ],
-    [index, own, filters.ignoreFormaKuva],
+    [filters.ignoreFormaKuva, filters.search],
   );
 
   if (drops.isPending) {
     return (
       <div aria-busy="true" className="flex flex-col gap-3">
-        <p className="text-sm text-muted">Fetching drop data…</p>
+        <p className="text-sm text-muted">Loading relics…</p>
         <TileGrid>
           {Array.from({ length: 6 }, (_, i) => (
             <li key={i}>
@@ -163,13 +144,13 @@ export function RelicsTab({ index, own, prices }: Props) {
       <div className="p-4 lg:p-6">
         <Alert
           tone="danger"
-          title="Could not load relic drop data"
+          title="Could not load the relics"
           action={
             <Button
               size="sm"
               leadingIcon={RefreshCw}
               onClick={() => {
-                drops.refresh().catch(() => toast({ title: "Still could not load drop data", tone: "danger" }));
+                drops.refresh().catch(() => toast({ title: "Still could not load the relics", tone: "danger" }));
               }}
             >
               Retry
@@ -189,9 +170,10 @@ export function RelicsTab({ index, own, prices }: Props) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <SearchInput
+            <FilterSearch
+              clear={presets.clear}
               label="Search relics and rewards"
-              placeholder="Relic or item names (comma-separated)…"
+              placeholder="Relic or reward names…"
               value={filters.search}
               onValueChange={(search) => {
                 update({ search });
@@ -199,98 +181,33 @@ export function RelicsTab({ index, own, prices }: Props) {
               size="sm"
               className="w-72"
             />
-            <FilterGroup label="Era">
-              {ERAS.map((era) => (
-                <Chip
-                  key={era}
-                  active={filters.eras.includes(era.toLowerCase())}
-                  onActiveChange={() => {
-                    update({ eras: toggle(filters.eras, era.toLowerCase()) });
-                  }}
-                >
-                  {era}
-                </Chip>
-              ))}
-            </FilterGroup>
-            <FilterGroup label="Show">
-              <Chip
-                active={filters.ownership.includes("owned")}
-                onActiveChange={() => {
-                  update({ ownership: toggle(filters.ownership, "owned") });
-                }}
-              >
-                Owned
-              </Chip>
-              <Chip
-                active={filters.ownership.includes("notowned")}
-                onActiveChange={() => {
-                  update({ ownership: toggle(filters.ownership, "notowned") });
-                }}
-              >
-                Not owned
-              </Chip>
-              <Chip
-                active={filters.vault.includes("vaulted")}
-                onActiveChange={() => {
-                  update({ vault: toggle(filters.vault, "vaulted") });
-                }}
-              >
-                Vaulted
-              </Chip>
-              <Chip
-                active={filters.vault.includes("unvaulted")}
-                onActiveChange={() => {
-                  update({ vault: toggle(filters.vault, "unvaulted") });
-                }}
-              >
-                Unvaulted
-              </Chip>
-              <Chip
-                active={filters.completion.includes("complete")}
-                onActiveChange={() => {
-                  update({ completion: toggle(filters.completion, "complete") });
-                }}
-              >
-                Completed
-              </Chip>
-              <Chip
-                active={filters.completion.includes("incomplete")}
-                onActiveChange={() => {
-                  update({ completion: toggle(filters.completion, "incomplete") });
-                }}
-              >
-                Uncompleted
-              </Chip>
-              <Chip
-                active={filters.ignoreFormaKuva}
-                onActiveChange={(ignoreFormaKuva) => {
-                  update({ ignoreFormaKuva });
-                }}
-              >
-                Ignore Forma/Kuva
-              </Chip>
-            </FilterGroup>
+            <RelicFiltersPopover screen="relics" filters={filters} onChange={update} />
           </div>
 
+          <PresetBar
+            model={presets}
+            label="Relics"
+            sort={
+              <label className="flex min-w-0 items-center gap-2 text-xs text-muted">
+                Sort
+                <Select
+                  size="sm"
+                  value={filters.sort}
+                  onChange={(event) => {
+                    update({ sort: event.target.value as RelicFilters["sort"] });
+                  }}
+                  className="w-40 min-w-0"
+                >
+                  {SORTS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            }
+          />
           <div className="flex flex-wrap items-center gap-3">
-            <PresetBar model={presets} label="Relics" />
-            <label className="flex items-center gap-2 text-xs text-muted">
-              Sort
-              <Select
-                size="sm"
-                value={filters.sort}
-                onChange={(event) => {
-                  update({ sort: event.target.value as RelicFilters["sort"] });
-                }}
-                className="w-40"
-              >
-                {SORTS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </Select>
-            </label>
             <ViewControls
               screen="relics"
               view={view}

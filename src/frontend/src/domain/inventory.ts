@@ -1,7 +1,7 @@
-import type { Ownership } from "./completionist.ts";
 import type { PresetCodec } from "./filterPresets.ts";
+import { matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
 import type { CatalogItem } from "./relics.ts";
-import { matchesTerms, splitSearchTerms } from "./relics.ts";
+import { matchSearch } from "./search.ts";
 
 /**
  * Inventory logic.
@@ -9,7 +9,7 @@ import { matchesTerms, splitSearchTerms } from "./relics.ts";
  */
 
 export const CATEGORIES: ReadonlyArray<{ id: string; label: string }> = [
-  { id: "all", label: "All Owned" },
+  { id: "all", label: "All" },
   { id: "Resources", label: "Resources" },
   { id: "Mods", label: "Mods" },
   { id: "Relics", label: "Relics" },
@@ -48,11 +48,22 @@ export type InventoryFilters = {
   category: string;
   search: string;
   filterOwned: boolean;
+  filterUnowned: boolean;
+  filterComplete: boolean;
+  filterIncomplete: boolean;
   filterRecent: boolean;
   filterPrime: boolean;
+  filterNonPrime: boolean;
   filterVaulted: boolean;
   filterUnvaulted: boolean;
   filterTradeable: boolean;
+  filterUntradeable: boolean;
+  filterMastered: boolean;
+  filterUnmastered: boolean;
+  filterBuilding: boolean;
+  filterNotBuilding: boolean;
+  /** Syndicate stores to include; empty includes every store. */
+  filterSyndicates: readonly string[];
   /** Mod ranks to show (any of them); empty shows every rank. */
   filterRank: readonly ModRankFilter[];
   sortMode: SortMode;
@@ -61,61 +72,46 @@ export type InventoryFilters = {
 export type ModRankFilter = number | "unranked";
 
 /** Rank filter with `rank` switched on or off, kept in a stable order (Unranked, then ascending). */
-export const toggleRank = (current: readonly ModRankFilter[], rank: ModRankFilter): ModRankFilter[] => {
+export function toggleRank(current: readonly number[], rank: number): number[];
+export function toggleRank(current: readonly ModRankFilter[], rank: ModRankFilter): ModRankFilter[];
+export function toggleRank(current: readonly ModRankFilter[], rank: ModRankFilter): ModRankFilter[] {
   const next = current.includes(rank) ? current.filter((r) => r !== rank) : [...current, rank];
   return next.sort((a, b) => (a === "unranked" ? -1 : b === "unranked" ? 1 : a - b));
-};
+}
 
 export const DEFAULT_INVENTORY_FILTERS: InventoryFilters = {
   category: "all",
   search: "",
   filterOwned: false,
+  filterUnowned: false,
+  filterComplete: false,
+  filterIncomplete: false,
   filterRecent: false,
   filterPrime: false,
+  filterNonPrime: false,
   filterVaulted: false,
   filterUnvaulted: false,
   filterTradeable: false,
+  filterUntradeable: false,
+  filterMastered: false,
+  filterUnmastered: false,
+  filterBuilding: false,
+  filterNotBuilding: false,
+  filterSyndicates: [],
   filterRank: [],
   sortMode: "qty-desc",
 };
 
-/** Ducats per platinum; null unless both are known and above zero. */
-export const ducatsPerPlat = (ducats: number | null | undefined, plat: number | null | undefined): number | null =>
-  ducats != null && plat != null && ducats > 0 && plat > 0 ? ducats / plat : null;
-
-/** The ducat values prime parts have: common 15 and 25, uncommon 45 and 65, rare 100. */
-export const DUCAT_TIERS = [15, 25, 45, 65, 100] as const;
-export type DucatTier = (typeof DUCAT_TIERS)[number];
-
-/** Per ducat value, the price from which a part is better sold than traded for ducats. */
-export type SellFrom = Readonly<Record<DucatTier, number>>;
-
-/**
- * Ten ducats per platinum, rounded up: a common rule of thumb among traders
- * for when Baro Ki'Teer beats warframe.market.
- */
-export const DEFAULT_SELL_FROM: SellFrom = { 15: 2, 25: 3, 45: 5, 65: 7, 100: 10 };
-
-export const SELL_FROM_RANGE = { min: 1, max: 999 } as const;
-
-/** A price typed or stored for one ducat value: a whole number in range, else `fallback`. */
-export function sellFromPrice(v: unknown, fallback: number): number {
-  const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(SELL_FROM_RANGE.max, Math.max(SELL_FROM_RANGE.min, Math.round(n)));
-}
-
-/** The stored `sellFrom` setting (ducat value → platinum), with defaults for what is missing or invalid. */
-export function sellFromSetting(v: unknown): SellFrom {
-  const stored = typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
-  return Object.fromEntries(DUCAT_TIERS.map((t) => [t, sellFromPrice(stored[String(t)], DEFAULT_SELL_FROM[t])])) as Record<DucatTier, number>;
-}
-
-/** The price from which a part of this ducat value is better sold; the nearest tier for other values. */
-export function sellFromFor(ducats: number, table: SellFrom): number {
-  const tier = DUCAT_TIERS.reduce((best, t) => (Math.abs(t - ducats) < Math.abs(best - ducats) ? t : best));
-  return table[tier];
-}
+/** Per ducat value, the price from which a part is better sold than traded for ducats (get_sell_from). */
+export type SellFromTable = {
+  /** Ducat value → platinum. */
+  table: Readonly<Record<string, number>>;
+  /** The ducat values prime parts have, low to high. */
+  tiers: readonly number[];
+  /** The lowest and highest price the player can set. */
+  min: number;
+  max: number;
+};
 
 export const needsPrices = (s: SortMode) => s.startsWith("plat") || s.startsWith("ducat-ratio");
 
@@ -125,29 +121,84 @@ export type InventoryCatalogItem = CatalogItem & { tradeable_wfm?: boolean | nul
 /** Scanner mod counts: uniqueName → { total, by_rank }. */
 export type ModCounts = Readonly<Record<string, { total: number; by_rank: Readonly<Record<string, number>> }>>;
 
+/** One catalogue item with what the player owns of it, composed by the backend (get_item_summaries). */
+export type ItemSummary = InventoryCatalogItem & {
+  /** Copies owned; 0 for a subsumed warframe. */
+  owned: number;
+  /** Item rank reached for mastery. */
+  mastery: number;
+  subsumed: boolean;
+  /** Copies by rank of an owned mod, arcane or riven. */
+  copies: { total: number; by_rank: Readonly<Record<string, number>> } | null;
+  /** Null when warframe.market does not list the item. */
+  market_slug: string | null;
+  /** A prime item or part. */
+  prime: boolean;
+  /** Players can trade it. */
+  tradeable: boolean;
+  /** Reached its mastery cap. */
+  mastered: boolean;
+  /** Done for the collection: mastered for masterable items, owned for the rest. */
+  collected: boolean;
+  /** Syndicate stores that sell the item or its blueprint. */
+  syndicates: readonly string[];
+  /** Relics that drop the item. */
+  relics: readonly string[];
+  /** How Mods & Arcanes files and filters a mod or arcane; absent for other items. */
+  mod_info?: ModInfo;
+  /** The current market price in platinum; null without one. */
+  plat: number | null;
+  /** Ducats per platinum, worked out by the backend; null unless both are known and above zero. */
+  ducats_per_plat: number | null;
+};
+
+/** How Mods & Arcanes files and filters one mod or arcane (`hexdesk-data`). */
+export type ModInfo = {
+  /** Every navigator entry it is in: ids from MOD_GROUPS (src/frontend/src/domain/items.ts). */
+  groups: readonly string[];
+  /** Fits an exilus slot. */
+  exilus: boolean;
+  /** Owned, with no copy at the max rank yet. */
+  incomplete: boolean;
+  /** A veiled riven placeholder. */
+  veiled_riven: boolean;
+};
+
+/** Owned and total listed items per category, and the ranks owned mods have (get_inventory_counts). */
+export type InventoryCounts = {
+  owned: Readonly<Record<string, number>>;
+  total: Readonly<Record<string, number>>;
+  /** Ranks above 0 that an owned mod has, low to high. */
+  ranks: readonly number[];
+};
+
+/** Owned and total items per Mods & Arcanes navigator entry (get_mod_group_counts); an entry without items is absent. */
+export type ModGroupCounts = {
+  owned: Readonly<Record<string, number>>;
+  total: Readonly<Record<string, number>>;
+};
+
+/** How an item changed within the "Changed recently" window (get_recent_changes). */
+export type RecentChange = { delta: number; last_changed: number };
+
 export type InventoryRow = {
-  item: InventoryCatalogItem;
+  item: ItemSummary;
   qty: number;
   plat: number | null;
   ducats: number | null;
   mastery: number;
+  /** Why the search matched when the item name did not. */
+  reason: string | null;
 };
 
 export type InventoryContext = {
-  items: readonly InventoryCatalogItem[];
-  own: Ownership;
-  /** Bulk platinum prices by lowercase name; null while loading or unavailable. */
-  prices: ReadonlyMap<string, number> | null;
-  /** uniqueName → last change (seconds). */
-  lastChanged: Readonly<Record<string, number>>;
-  mods: ModCounts;
+  items: readonly ItemSummary[];
+  /** Whether the items carry prices yet; price sorts fall back until they do. */
+  pricesReady: boolean;
+  /** Items that changed recently, by uniqueName. */
+  recent: ReadonlyMap<string, RecentChange>;
+  building?: ReadonlySet<string>;
 };
-
-const isModLike = (category: string) => category === "Mods" || category === "Arcanes";
-
-function tradeable(item: InventoryCatalogItem, plat: number | null): boolean {
-  return item.tradeable_wfm ?? (plat !== null || (item.ducats ?? 0) > 0 || isModLike(item.category));
-}
 
 /** Sort used now: price sorts fall back to `fallback` until prices are ready. */
 export function effectiveSort(f: InventoryFilters, pricesReady: boolean, fallback: SortMode): SortMode {
@@ -155,23 +206,30 @@ export function effectiveSort(f: InventoryFilters, pricesReady: boolean, fallbac
 }
 
 export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbackSort: SortMode = "qty-desc"): { rows: InventoryRow[] } {
-  const terms = splitSearchTerms(f.search);
-  const ready = ctx.prices !== null;
-  const sort = effectiveSort(f, ready, fallbackSort);
+  const sort = effectiveSort(f, ctx.pricesReady, fallbackSort);
   const rows: InventoryRow[] = [];
   for (const item of ctx.items) {
-    if (item.name === "Blueprint") continue;
     if (f.category !== "all" && item.category !== f.category) continue;
-    if (!matchesTerms(terms, item.name)) continue;
-    const qty = ctx.own.subsumed.has(item.unique_name) ? 0 : (ctx.own.quantities[item.unique_name] ?? 0);
-    if (f.filterOwned && qty === 0) continue;
-    if (f.filterRecent && ctx.lastChanged[item.unique_name] === undefined) continue;
-    if (f.filterPrime && !item.name.includes("Prime") && (item.vaulted ?? null) === null) continue;
-    if (f.filterVaulted && item.vaulted !== true) continue;
-    if (f.filterUnvaulted && item.vaulted !== false) continue;
-    const plat = ctx.prices?.get(item.name.toLowerCase()) ?? null;
+    const search = matchSearch(f.search, [
+      { label: "Name", values: [item.name], primary: true },
+      { label: "Category", values: [item.category] },
+      { label: "Syndicate", values: item.syndicates },
+      { label: "Relic", values: item.relics },
+    ]);
+    if (!search.matched) continue;
+    const qty = item.owned;
+    if (!matchesConcept(selectionFromBooleans(f.filterOwned, f.filterUnowned), qty > 0)) continue;
+    if (!matchesConcept(selectionFromBooleans(f.filterComplete, f.filterIncomplete), item.collected)) continue;
+    if (f.filterRecent && !ctx.recent.has(item.unique_name)) continue;
+    if (!matchesConcept(selectionFromBooleans(f.filterPrime, f.filterNonPrime), item.prime)) continue;
+    if (!matchesConcept(selectionFromBooleans(f.filterVaulted, f.filterUnvaulted), item.vaulted)) continue;
+    const plat = item.plat;
     const ducats = item.ducats ?? null;
-    if (f.filterTradeable && !tradeable(item, plat)) continue;
+    if (!matchesConcept(selectionFromBooleans(f.filterTradeable, f.filterUntradeable), item.tradeable)) continue;
+    const mastered = item.masterable === true ? item.mastered : null;
+    if (!matchesConcept(selectionFromBooleans(f.filterMastered, f.filterUnmastered), mastered)) continue;
+    if (!matchesConcept(selectionFromBooleans(f.filterBuilding, f.filterNotBuilding), ctx.building?.has(item.unique_name) ?? false)) continue;
+    if (f.filterSyndicates.length > 0 && !f.filterSyndicates.some((store) => item.syndicates.includes(store))) continue;
     if (sort.startsWith("ducat-ratio")) {
       if (!(plat !== null && plat > 0 && ducats !== null && ducats > 0)) continue;
     } else if (sort.startsWith("plat")) {
@@ -179,15 +237,15 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
     } else if (sort.startsWith("ducat") && !(ducats !== null && ducats > 0)) {
       continue;
     }
-    if (f.filterRank.length > 0 && isModLike(item.category)) {
-      const counts = ctx.mods[item.unique_name];
+    if (f.filterRank.length > 0 && item.mod_info !== undefined) {
+      const counts = item.copies;
       if (!counts) continue;
       if (!f.filterRank.some((r) => (counts.by_rank[r === "unranked" ? "0" : String(r)] ?? 0) > 0)) continue;
     }
-    rows.push({ item, qty, plat, ducats, mastery: ctx.own.mastery[item.unique_name] ?? 0 });
+    rows.push({ item, qty, plat, ducats, mastery: item.mastery, reason: search.reason });
   }
   const byName = (a: InventoryRow, b: InventoryRow) => a.item.name.localeCompare(b.item.name);
-  const ratio = (r: InventoryRow) => ducatsPerPlat(r.ducats, r.plat) ?? 0;
+  const ratio = (r: InventoryRow) => r.item.ducats_per_plat ?? 0;
   rows.sort((a, b) => {
     switch (sort) {
       case "plat-asc":
@@ -214,31 +272,6 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
     }
   });
   return { rows };
-}
-
-/** Owned and total per category; "all" counts everything. */
-export function categoryCounts(
-  items: readonly InventoryCatalogItem[],
-  own: Ownership,
-): { owned: Record<string, number>; total: Record<string, number> } {
-  const owned: Record<string, number> = { all: 0 };
-  const total: Record<string, number> = { all: items.length };
-  for (const item of items) {
-    total[item.category] = (total[item.category] ?? 0) + 1;
-    if ((own.quantities[item.unique_name] ?? 0) > 0) {
-      owned.all = (owned.all ?? 0) + 1;
-      owned[item.category] = (owned[item.category] ?? 0) + 1;
-    }
-  }
-  return { owned, total };
-}
-
-/** Ranks above 0 that any scanned mod has, for the rank filter. */
-export function availableRanks(mods: ModCounts): number[] {
-  const set = new Set<number>();
-  for (const m of Object.values(mods))
-    for (const [rank, count] of Object.entries(m.by_rank)) if (Number(rank) > 0 && count > 0) set.add(Number(rank));
-  return [...set].sort((a, b) => a - b);
 }
 
 // ── Changes ─────────────────────────────────────────────────────────────────
@@ -271,50 +304,6 @@ export const RECENT_WINDOW_LABEL: Readonly<Record<RecentWindow, string>> = {
 /** The stored setting, or "since HexDesk started" when it is missing or unknown. */
 export const recentWindowFrom = (v: unknown): RecentWindow =>
   typeof v === "string" && (RECENT_WINDOWS as readonly string[]).includes(v) ? (v as RecentWindow) : "session";
-
-const WINDOW_SECONDS: Readonly<Record<"hour" | "day" | "week", number>> = { hour: 3600, day: 86_400, week: 604_800 };
-
-/** Start of the window in unix seconds: changes at or after it count as recent. */
-export function recentSince(window: RecentWindow, nowSec: number, appStartedAt: number): number {
-  switch (window) {
-    case "session":
-      return appStartedAt;
-    case "all":
-      return 0;
-    default:
-      return nowSec - WINDOW_SECONDS[window];
-  }
-}
-
-/**
- * Latest change time per item, counting only changes at or after `since`
- * (unix seconds). Items without such a change are not in the map, so the
- * "Changed recently" filter leaves them out.
- */
-export function lastChangedMap(changes: readonly ChangeEntry[], since: number): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const c of changes) {
-    if (c.timestamp >= since) out[c.unique_name] = Math.max(out[c.unique_name] ?? 0, c.timestamp);
-  }
-  return out;
-}
-
-/** Net change of one item since `since` (unix seconds), and how long ago it last changed; null without changes. */
-export function recentDelta(
-  changes: readonly ChangeEntry[],
-  uniqueName: string,
-  since: number,
-  nowSec: number,
-): { delta: number; minutesAgo: number } | null {
-  const recent = changes.filter((c) => c.unique_name === uniqueName && c.timestamp >= since);
-  const first = recent[0];
-  if (!first) return null;
-  // Whole-item entries carry the quantity change; per-rank entries (mods) only count when there are none.
-  const whole = recent.filter((c) => c.rank === undefined || c.rank === null);
-  const delta = (whole.length > 0 ? whole : recent).reduce((s, c) => s + c.delta, 0);
-  const latest = Math.max(...recent.map((c) => c.timestamp));
-  return { delta, minutesAgo: Math.max(0, Math.floor((nowSec - latest) / 60)) };
-}
 
 /** Short age for a change badge: now, 12m, 3h, 2d. */
 export function formatAge(minutes: number): string {
@@ -362,11 +351,21 @@ export const inventoryPresetCodec: PresetCodec<InventoryFilters> = {
       category: v.category,
       search: v.search,
       filterOwned: v.filterOwned === true,
+      filterUnowned: v.filterUnowned === true,
+      filterComplete: v.filterComplete === true,
+      filterIncomplete: v.filterIncomplete === true,
       filterRecent: v.filterRecent === true,
       filterPrime: v.filterPrime === true,
+      filterNonPrime: v.filterNonPrime === true,
       filterVaulted: v.filterVaulted === true,
       filterUnvaulted: v.filterUnvaulted === true,
       filterTradeable: v.filterTradeable === true,
+      filterUntradeable: v.filterUntradeable === true,
+      filterMastered: v.filterMastered === true,
+      filterUnmastered: v.filterUnmastered === true,
+      filterBuilding: v.filterBuilding === true,
+      filterNotBuilding: v.filterNotBuilding === true,
+      filterSyndicates: Array.isArray(v.filterSyndicates) && v.filterSyndicates.every((store) => typeof store === "string") ? v.filterSyndicates : [],
       filterRank,
       sortMode,
     };

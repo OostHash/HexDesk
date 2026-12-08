@@ -1,16 +1,8 @@
 import { useState } from "react";
 import { usePresetManager } from "../../api/presets";
 import type { PresetModule } from "../../domain/filterPresets";
-import {
-  DUCAT_TIERS,
-  RECENT_WINDOW_LABEL,
-  RECENT_WINDOWS,
-  recentWindowFrom,
-  SELL_FROM_RANGE,
-  sellFromPrice,
-  sellFromSetting,
-  type DucatTier,
-} from "../../domain/inventory";
+import { useSellFrom } from "../../api/settings";
+import { RECENT_WINDOW_LABEL, RECENT_WINDOWS, recentWindowFrom, type SellFromTable } from "../../domain/inventory";
 import { PresetList } from "../../patterns/PresetBar";
 import { FormField, Input, Select } from "../../primitives/forms";
 import { SettingsGroup, SwitchRow, useSettingsFile } from "./parts";
@@ -20,8 +12,10 @@ const PAGES: ReadonlyArray<{ value: PresetModule; label: string }> = [
   { value: "inventory", label: "Inventory: Items" },
   { value: "sets", label: "Inventory: Prime Sets" },
   { value: "mods", label: "Inventory: Mods & Arcanes" },
+  { value: "syndicates", label: "Inventory: Syndicates" },
+  { value: "labs", label: "Inventory: Labs" },
+  { value: "vendors", label: "Inventory: Vendors" },
   { value: "foundry", label: "Foundry: Equipment" },
-  { value: "syndicates", label: "Foundry: Syndicates" },
   { value: "relics", label: "Relics: Browser" },
   { value: "planner", label: "Relics: Planner" },
   { value: "market", label: "Market: Listings" },
@@ -55,7 +49,15 @@ function RecentWindowGroup() {
   );
 }
 
-function SellFromField({ tier, value, onCommit }: { tier: DucatTier; value: number; onCommit: (price: number) => void }) {
+type SellFromFieldProps = { tier: number; value: number; range: Pick<SellFromTable, "min" | "max">; onCommit: (price: number) => void };
+
+/** A typed price as a whole number within the range; `value` when the text is not a number. */
+const typedPrice = (draft: string, value: number, { min, max }: SellFromFieldProps["range"]) => {
+  const n = draft.trim() === "" ? NaN : Number(draft);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : value;
+};
+
+function SellFromField({ tier, value, range, onCommit }: SellFromFieldProps) {
   // The parent keys this field by value, so a saved value resets the draft.
   const [draft, setDraft] = useState(String(value));
   return (
@@ -67,14 +69,14 @@ function SellFromField({ tier, value, onCommit }: { tier: DucatTier; value: numb
           size="sm"
           className="w-20 text-end tabular-nums"
           aria-label={`Sell ${String(tier)}-ducat parts from, in platinum`}
-          min={SELL_FROM_RANGE.min}
-          max={SELL_FROM_RANGE.max}
+          min={range.min}
+          max={range.max}
           value={draft}
           onChange={(event) => {
             setDraft(event.target.value);
           }}
           onBlur={() => {
-            const price = sellFromPrice(draft, value);
+            const price = typedPrice(draft, value, range);
             setDraft(String(price));
             if (price !== value) onCommit(price);
           }}
@@ -87,19 +89,22 @@ function SellFromField({ tier, value, onCommit }: { tier: DucatTier; value: numb
 
 /** Per ducat value, from which price Prime Sets marks a part as better sold than traded for ducats. */
 function SellFromGroup() {
-  const { settings, set } = useSettingsFile();
-  const table = sellFromSetting(settings.sellFrom);
+  const { set } = useSettingsFile();
+  const { data } = useSellFrom();
+  if (!data) return null;
+  const { table, tiers } = data;
   return (
     <SettingsGroup title="Ducats or platinum">
       <p className="px-1 text-xs text-muted">
         Prime Sets marks a part's price when it sells for at least this much, and its ducats when it sells for less: then Baro Ki'Teer is the better
         deal.
       </p>
-      {DUCAT_TIERS.map((tier) => (
+      {tiers.map((tier) => (
         <SellFromField
-          key={`${String(tier)}-${String(table[tier])}`}
+          key={`${String(tier)}-${String(table[tier] ?? "")}`}
           tier={tier}
-          value={table[tier]}
+          value={table[tier] ?? data.min}
+          range={data}
           onCommit={(price) => {
             set({ sellFrom: { ...table, [tier]: price } });
           }}

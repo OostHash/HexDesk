@@ -1,20 +1,18 @@
 import type { CardMeta, CardRow } from "./items.ts";
-import { isRiven, modDisplayName } from "./items.ts";
+import { modDisplayName } from "./items.ts";
+import type { ModInfo } from "./inventory.ts";
 import type { ModFilters } from "./market.ts";
-import { isModOrArcane } from "./market.ts";
+import { matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
 import { matchMod } from "./modSearch.ts";
 import type { CatalogItem } from "./relics.ts";
-import { groupRivens, polarityName, rivenCategory, rivenModName, titleCase, wfmPolarity, type OwnedRiven } from "./rivens.ts";
+import type { OwnedRivens, VeiledRivens } from "./rivens.ts";
 
 /**
  * The Rivens entry of Mods & Arcanes. Every riven you own is unique, so it is
- * not a catalogue item: these cards come from the inventory read with
- * `get_rivens`. Veiled rivens only carry their type, so they stay catalogue
- * placeholders with how many you have.
+ * not a catalogue item: these cards come from `get_rivens`. Veiled rivens only
+ * carry their type, so they stay catalogue placeholders with how many you
+ * have.
  */
-
-/** A riven reaches rank 8 at most. */
-export const RIVEN_MAX_RANK = 8;
 
 /** One owned riven, unlocked (weapon and stats known) or with its challenge revealed. */
 export type RivenCard = {
@@ -26,52 +24,49 @@ export type RivenCard = {
   subline: string;
   state: "unlocked" | "revealed";
   rank: number;
+  maxRank: number;
+  /** Below its max rank, from the backend. */
+  incomplete: boolean;
   rerolls: number;
   /** Lower case, as the polarity filter writes it; null when unknown. */
   polarity: string | null;
 };
 
-export type RivenEntry = { kind: "riven"; riven: RivenCard } | { kind: "veiled"; item: CatalogItem; count: number };
+export type RivenEntry = { kind: "riven"; riven: RivenCard } | ({ kind: "veiled"; item: RivenCatalogItem } & VeiledRivens);
 
-/** Veiled rivens sit under ".../Randomized/Raw..." in the catalogue. */
-const isVeiledPlaceholder = (i: CatalogItem) => isModOrArcane(i) && isRiven(i.unique_name) && i.unique_name.includes("/Randomized/Raw");
+/** A catalogue item with how Mods & Arcanes files it, as get_item_summaries gives it. */
+export type RivenCatalogItem = CatalogItem & { mod_info?: ModInfo };
 
-/** The weapon's name, or the last part of its path when the catalogue does not know it. */
-const weaponName = (compat: string, names: ReadonlyMap<string, string>) => names.get(compat) ?? compat.split("/").pop() ?? compat;
+const isVeiledPlaceholder = (i: RivenCatalogItem) => i.mod_info?.veiled_riven === true;
+const NOT_OWNED: VeiledRivens = { count: 0, rank: 0, incomplete: false };
 
-/** Cards for the rivens you own, except veiled ones. `names` maps a weapon uniqueName to its name. */
-export function ownRivenCards(list: readonly OwnedRiven[], names: ReadonlyMap<string, string>): RivenCard[] {
-  const { unlocked, revealed } = groupRivens(list);
-  const card = (r: OwnedRiven, state: RivenCard["state"]): RivenCard => {
-    const category = rivenCategory(r.item_type);
-    const polarity = polarityName(r.polarity);
-    const name = state === "unlocked" && r.compat ? `${weaponName(r.compat, names)} ${titleCase(rivenModName(r))}`.trim() : `${category} Riven Mod`;
-    return {
-      id: r.item_id,
-      itemType: r.item_type,
-      name,
-      subline: [`${category} riven`, polarity].filter((p): p is string => !!p).join(" · "),
-      state,
-      rank: r.mod_rank,
-      rerolls: r.rerolls,
-      polarity: r.polarity ? wfmPolarity(r.polarity) : null,
-    };
-  };
-  return [...unlocked.map((r) => card(r, "unlocked")), ...revealed.map((r) => card(r, "revealed"))];
-}
-
-/** Veiled rivens you have, per catalogue type. */
-export function veiledCounts(list: readonly OwnedRiven[]): ReadonlyMap<string, number> {
-  const out = new Map<string, number>();
-  for (const r of groupRivens(list).unrevealed) out.set(r.item_type, (out.get(r.item_type) ?? 0) + r.count);
-  return out;
+/** Cards for the rivens you own, except veiled ones. */
+export function ownRivenCards(owned: OwnedRivens): RivenCard[] {
+  return owned.rivens.flatMap((r): RivenCard[] =>
+    r.stage === "unrevealed"
+      ? []
+      : [
+          {
+            id: r.item_id,
+            itemType: r.item_type,
+            name: r.name,
+            subline: [`${r.category} riven`, r.polarity].filter((p): p is string => !!p).join(" · "),
+            state: r.stage,
+            rank: r.rank,
+            maxRank: r.max_rank,
+            incomplete: r.incomplete,
+            rerolls: r.rerolls,
+            polarity: r.polarity ? r.wfm_polarity : null,
+          },
+        ],
+  );
 }
 
 /** The small table of a riven card. */
 export function rivenRows(r: RivenCard): CardRow[] {
   if (r.state === "revealed") return [{ label: "State", value: "Challenge to complete" }];
   return [
-    { label: "Rank", value: `${String(r.rank)}/${String(RIVEN_MAX_RANK)}` },
+    { label: "Rank", value: `${String(r.rank)}/${String(r.maxRank)}` },
     { label: "Rerolls", value: String(r.rerolls) },
   ];
 }
@@ -85,15 +80,15 @@ const countOf = (e: RivenEntry) => (e.kind === "riven" ? 1 : e.count);
  * platinum; your own rivens have no market price.
  */
 export function visibleRivens(
-  catalog: readonly CatalogItem[],
+  catalog: readonly RivenCatalogItem[],
   rivens: readonly RivenCard[],
-  veiled: ReadonlyMap<string, number>,
+  veiled: ReadonlyMap<string, VeiledRivens>,
   f: ModFilters,
   ctx: { meta: Readonly<Record<string, CardMeta>>; price: (item: CatalogItem) => number },
 ): RivenEntry[] {
   const entries: RivenEntry[] = [
     ...rivens.map((riven): RivenEntry => ({ kind: "riven", riven })),
-    ...catalog.filter(isVeiledPlaceholder).map((item): RivenEntry => ({ kind: "veiled", item, count: veiled.get(item.unique_name) ?? 0 })),
+    ...catalog.filter(isVeiledPlaceholder).map((item): RivenEntry => ({ kind: "veiled", item, ...(veiled.get(item.unique_name) ?? NOT_OWNED) })),
   ];
   const keep = (e: RivenEntry): boolean => {
     const typeId = e.kind === "riven" ? e.riven.itemType : e.item.unique_name;
@@ -103,17 +98,15 @@ export function visibleRivens(
     if (f.rarity.length > 0 && !f.rarity.includes(meta?.rarity ?? "")) return false;
     // Rivens are neither augments nor exilus mods.
     if (f.traits.length > 0) return false;
-    if (e.kind === "veiled") {
-      if (f.polarity.length > 0) return false;
-      if (f.ranks.length > 0 && !(f.ranks.includes("unranked") && e.count > 0)) return false;
-      // A veiled riven cannot be ranked, so it is never incomplete.
-      if (f.incomplete) return false;
-      return !f.owned || e.count > 0;
-    }
-    const r = e.riven;
-    if (f.polarity.length > 0 && !f.polarity.includes(r.polarity ?? "")) return false;
-    if (f.ranks.length > 0 && !f.ranks.some((k) => (k === "unranked" ? r.rank === 0 : k === r.rank))) return false;
-    if (f.incomplete && r.rank >= RIVEN_MAX_RANK) return false;
+    const facts = e.kind === "riven" ? { ...e.riven, count: 1 } : { ...e, polarity: null };
+    if (!matchesConcept(selectionFromBooleans(f.owned, f.notOwned), facts.count > 0)) return false;
+    if (f.polarity.length > 0 && !f.polarity.includes(facts.polarity ?? "")) return false;
+    // A placeholder you do not own has no rank to match.
+    if (f.ranks.length > 0 && (facts.count === 0 || !f.ranks.some((k) => (k === "unranked" ? facts.rank === 0 : k === facts.rank)))) return false;
+    // A placeholder you do not own has nothing to be complete or incomplete about.
+    if (!matchesConcept(selectionFromBooleans(f.complete, f.incomplete), facts.count === 0 ? null : !facts.incomplete)) return false;
+    if (!matchesConcept(selectionFromBooleans(f.tradeable, f.notTradeable), true)) return false;
+    if (f.recent) return false;
     return true;
   };
   const price = (e: RivenEntry) => (e.kind === "veiled" ? ctx.price(e.item) : 0);
@@ -124,9 +117,4 @@ export function visibleRivens(
     if (f.sort === "za") return byName(b, a);
     return byName(a, b);
   });
-}
-
-/** Owned and total for the Rivens entry of the navigator. */
-export function rivenGroupCount(entries: readonly RivenEntry[]): { owned: number; total: number } {
-  return { owned: entries.filter((e) => countOf(e) > 0).length, total: entries.length };
 }

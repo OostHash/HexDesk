@@ -221,7 +221,14 @@ mod tests {
                 {"ItemType": "/Lotus/Types/Recipes/Weapons/LatoBlueprint", "CompletionDate": {"$date": {"$numberLong": "1700000000000"}}},
                 {"ItemType": "/Lotus/Types/Recipes/Weapons/BratonBlueprint", "CompletionDate": {"$date": {"$numberLong": 1_700_000_000_001_i64}}}
             ],
-            "InfestedFoundry": {"ConsumedSuits": [{"s": "/Lotus/Powersuits/Mag/Mag"}]}
+            "InfestedFoundry": {"ConsumedSuits": [{"s": "/Lotus/Powersuits/Mag/Mag"}]},
+            "Affiliations": [
+                {"Tag": "CetusSyndicate", "Standing": 45_000, "Title": 3, "FreeFavorsEarned": [1]},
+                {"Tag": "RedVeilSyndicate", "Standing": -12_000, "Title": -1},
+                {"Tag": "VentKidsSyndicate", "Standing": 200}
+            ],
+            "DailyAffiliation": 20_000,
+            "DailyAffiliationCetus": 18_500
         })
     }
 
@@ -314,6 +321,12 @@ mod tests {
                 {"item_type": "/Lotus/Types/Recipes/Weapons/BratonBlueprint", "completion_ms": 1_700_000_000_001_i64}
             ],
             "consumed_suits": ["/Lotus/Powersuits/Mag/Mag"],
+            "standing": [
+                {"tag": "CetusSyndicate", "standing": 45_000, "rank": 3},
+                {"tag": "RedVeilSyndicate", "standing": -12_000, "rank": -1},
+                {"tag": "VentKidsSyndicate", "standing": 200, "rank": 0}
+            ],
+            "daily_standing": {"DailyAffiliation": 20_000, "DailyAffiliationCetus": 18_500},
             "rivens": [
                 {
                     "item_id": "",
@@ -388,8 +401,8 @@ mod tests {
             .filter(|s| !matches!(s.state, SectionState::Read(_)))
             .map(|s| s.section.name)
             .collect();
-        // The blob leaves out the unique sections it has no items for and
-        // CrewShipRawSalvage.
+        // The blob leaves out the unique sections it has no items for,
+        // CrewShipRawSalvage and most daily standing pools.
         assert_eq!(
             not_read,
             [
@@ -401,7 +414,19 @@ mod tests {
                 "Sentinels",
                 "SentinelWeapons",
                 "MechSuits",
-                "CrewShipRawSalvage"
+                "CrewShipRawSalvage",
+                "DailyAffiliationPvp",
+                "DailyAffiliationLibrary",
+                "DailyAffiliationQuills",
+                "DailyAffiliationSolaris",
+                "DailyAffiliationVentkids",
+                "DailyAffiliationVox",
+                "DailyAffiliationEntrati",
+                "DailyAffiliationNecraloid",
+                "DailyAffiliationZariman",
+                "DailyAffiliationKahl",
+                "DailyAffiliationCavia",
+                "DailyAffiliationHex"
             ]
         );
         assert!(not_read
@@ -504,5 +529,104 @@ mod tests {
         let read = read_blob(&raw[1..]).unwrap();
         assert!(!read.front_intact);
         assert_eq!(read.sections, read_blob(&raw).unwrap().sections);
+    }
+
+    fn standing_read(affiliations: serde_json::Value) -> SectionState {
+        let mut body = full_account_json();
+        body["Affiliations"] = affiliations;
+        state(&read_blob(&blob_from(&body)).unwrap(), "Affiliations").clone()
+    }
+
+    #[test]
+    fn an_invalid_affiliation_is_left_out_with_its_reason() {
+        let read = standing_read(serde_json::json!([
+            {"Tag": "CetusSyndicate", "Standing": 45_000, "Title": 3},
+            {"Tag": "ConclaveSyndicate", "Title": 2},
+            {"Tag": "QuillsSyndicate", "Standing": "many", "Title": 1},
+            {"Tag": "VoxSyndicate", "Standing": 1.5},
+            {"Tag": "EntratiSyndicate", "Standing": 100, "Title": "Family"},
+            {"Tag": "ZarimanSyndicate", "Standing": 100, "Title": 5000},
+            {"Tag": "KahlSyndicate", "Standing": 1_000_000_000},
+            {"Tag": "Not a tag!", "Standing": 100},
+            {"Standing": 100, "Title": 1},
+            {"Tag": "CetusSyndicate", "Standing": 1, "Title": 0},
+            "CetusSyndicate",
+            {"Tag": "RedVeilSyndicate", "Standing": -44_000, "Title": -2}
+        ]));
+        let SectionState::Read(SectionContent::Standing { entries, left_out }) = read else {
+            panic!("Affiliations was not read: {read:?}");
+        };
+        let tags: Vec<(&str, i64, i32)> = entries
+            .iter()
+            .map(|e| (e.tag.as_str(), e.standing, e.rank))
+            .collect();
+        assert_eq!(
+            tags,
+            [
+                ("CetusSyndicate", 45_000, 3),
+                ("ConclaveSyndicate", 0, 2),
+                ("RedVeilSyndicate", -44_000, -2)
+            ]
+        );
+        let reasons: Vec<(usize, Option<&str>, &str)> = left_out
+            .iter()
+            .map(|l| (l.index, l.tag.as_deref(), l.reason.as_str()))
+            .collect();
+        assert_eq!(
+            reasons,
+            [
+                (2, Some("QuillsSyndicate"), "Standing is not a whole number"),
+                (3, Some("VoxSyndicate"), "Standing is not a whole number"),
+                (4, Some("EntratiSyndicate"), "Title is not a whole number"),
+                (5, Some("ZarimanSyndicate"), "Title out of range"),
+                (6, Some("KahlSyndicate"), "Standing out of range"),
+                (7, None, "no valid Tag"),
+                (8, None, "no valid Tag"),
+                (9, Some("CetusSyndicate"), "Tag seen before"),
+                (10, None, "not an object"),
+            ]
+        );
+    }
+
+    #[test]
+    fn affiliations_with_another_shape_are_unreadable() {
+        assert_eq!(
+            standing_read(serde_json::json!({"Tag": "CetusSyndicate"})),
+            SectionState::Unreadable {
+                expected: "an array"
+            }
+        );
+    }
+
+    #[test]
+    fn an_empty_affiliations_section_is_read_as_empty() {
+        assert_eq!(
+            standing_read(serde_json::json!([])),
+            SectionState::Read(SectionContent::Standing {
+                entries: Vec::new(),
+                left_out: Vec::new()
+            })
+        );
+    }
+
+    #[test]
+    fn an_implausible_daily_pool_is_unreadable() {
+        for value in [
+            serde_json::json!(-1),
+            serde_json::json!(2_000_000),
+            serde_json::json!("full"),
+        ] {
+            let mut body = full_account_json();
+            body["DailyAffiliationCetus"] = value;
+            let read = read_blob(&blob_from(&body)).unwrap();
+            assert!(matches!(
+                state(&read, "DailyAffiliationCetus"),
+                SectionState::Unreadable { .. }
+            ));
+            assert!(!read
+                .to_inventory()
+                .daily_standing
+                .contains_key("DailyAffiliationCetus"));
+        }
     }
 }

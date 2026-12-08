@@ -2,8 +2,9 @@ import { BookOpen } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { imageSources, useImageBaseUrl } from "../api/catalog";
 import { openExternal } from "../api/links";
-import { prioritisePrice, useCatalogList, useWfmLookup } from "../api/market";
-import { normalizeForWfm, type MarketTarget } from "../domain/market";
+import { prioritisePrice, useCatalogList, useMarketItems } from "../api/market";
+import { craftingOf } from "../domain/items";
+import type { MarketTarget } from "../domain/market";
 import { wikiUrl } from "../domain/wiki";
 import { ItemImage } from "../patterns/ItemImage";
 import { TableScaleProvider, TableScaleStepper, useTableScale } from "../patterns/TableScale";
@@ -13,6 +14,7 @@ import { Badge, Skeleton } from "../primitives/display";
 import { Tab, TabList, TabPanel, Tabs } from "../primitives/navigation";
 import { Modal } from "../primitives/overlay";
 import { SetPartStrip, setTarget, useSetData } from "../screens/inventory/SetParts";
+import { FoundryTrackingControl, ItemCrafting } from "../screens/iteminfo/ItemCrafting";
 import { ItemInfoTab, useItemInfo, type ItemInfoData } from "../screens/iteminfo/ItemInfo";
 import { MarketPanel } from "../screens/market/MarketPanel";
 import type { InfoSection, ItemInfoTarget } from "../state/itemInfo";
@@ -26,58 +28,42 @@ import {
   type ItemWindowTab,
 } from "../state/itemWindow";
 
-const TAB_LABEL: Readonly<Record<ItemWindowTab, string>> = { market: "Market", info: "Info", relics: "Relics", drops: "Drops" };
+const TAB_LABEL: Readonly<Record<ItemWindowTab, string>> = { market: "Market", info: "Info", crafting: "Crafting", relics: "Relics", drops: "Drops" };
 
 /**
  * The catalogue item and the warframe.market item of a request. A request
  * from the market names only the market item, and one from a card only the
- * catalogue item; the other is found by name.
+ * catalogue item; the other is found through the market entries of the
+ * catalogue (get_market_items).
  */
 function useResolved(request: ItemWindowRequest | null): { item: ItemInfoTarget | null; market: MarketTarget | null } {
   const catalog = useCatalogList();
   const { sets } = useSetData();
-  const lookup = useWfmLookup();
+  const entries = useMarketItems();
   return useMemo(() => {
     if (!request) return { item: null, market: null };
     let item = request.item;
     if (!item && request.market) {
-      const name = request.market.name.toLowerCase();
-      const set = name.endsWith(" set") ? sets.find((s) => `${s.name} set`.toLowerCase() === name) : undefined;
-      const found = set ? null : catalog.data?.find((i) => i.name.toLowerCase() === name);
-      item = set
-        ? setTarget(set)
-        : found
-          ? { uniqueName: found.unique_name, name: found.name, imageName: found.image_name ?? request.market.imageName, category: found.category }
-          : null;
+      const slug = request.market.slug;
+      const set = sets.find((s) => entries.get(s.parent.unique_name)?.set?.slug === slug);
+      const unique = set ? undefined : [...entries].find(([, entry]) => entry.item?.slug === slug)?.[0];
+      const found = unique === undefined ? undefined : catalog.data?.find((i) => i.unique_name === unique);
+      item = set ? setTarget(set) : found ? { uniqueName: found.unique_name, name: found.name, category: found.category } : null;
     }
     let market = request.market;
     if (!market && item) {
-      const slug = lookup.get(normalizeForWfm(item.name));
-      market = slug ? { slug, name: item.name, imageName: item.imageName, rank: null } : null;
+      const entry = entries.get(item.uniqueName);
+      const slug = (item.set === undefined ? entry?.item?.slug : entry?.set?.slug) ?? null;
+      market = slug ? { slug, name: item.name, rank: null } : null;
     }
     return { item, market };
-  }, [request, catalog.data, sets, lookup]);
-}
-
-/** What an empty tab says, so a tab never just disappears. */
-function emptyText(tab: ItemWindowTab, name: string): string {
-  switch (tab) {
-    case "market":
-      return `${name} is not traded on warframe.market.`;
-    case "relics":
-      return `${name} does not drop from relics.`;
-    case "drops":
-      return `No drop locations are known for ${name}.`;
-    case "info":
-      return "Nothing more is known about this item.";
-  }
+  }, [request, catalog.data, sets, entries]);
 }
 
 const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm text-muted">{children}</p>;
 
 /**
- * Market, Info, Relics and Drops, the same four for every item, so the window
- * looks alike from every screen. A tab without data says so.
+ * Tabs with content for the selected item, in the same order for every item.
  */
 function WindowTabs({
   info,
@@ -97,41 +83,50 @@ function WindowTabs({
   useEffect(() => {
     if (market) prioritisePrice(market.slug);
   }, [market]);
+  if (info?.pending) return <Skeleton lines={5} />;
+
+  const hasContent = (tab: ItemWindowTab): boolean => {
+    if (tab === "crafting") return info !== null && (info.foundry !== null || craftingOf(info.ctx.details) !== null);
+    if (tab === "market" && tradableTarget) return true;
+    if (tab === "info" && (info?.maxRank ?? 0) > 0) return true;
+    return (info?.byTab[tab].length ?? 0) > 0;
+  };
+  const tabs = ITEM_WINDOW_TABS.filter(hasContent);
+  const [first] = tabs;
+  if (first === undefined) return <Empty>Nothing more is known about this item.</Empty>;
+  // The chosen tab stays chosen for the next item that has it.
+  const selected = tabs.includes(chosen) ? chosen : tabs.includes("info") ? "info" : first;
+
   const panel = (tab: ItemWindowTab): ReactNode => {
-    if (info?.pending) return <Skeleton lines={5} />;
-    if (tab === "market") {
-      const sections = info && info.byTab.market.length > 0 ? <ItemInfoTab data={info} tab="market" /> : null;
-      return (
-        <div className="flex flex-col gap-4">
-          {sections}
-          {tradableTarget ? (
-            <MarketPanel key={`${tradableTarget.slug}-${String(tradableTarget.rank)}`} target={tradableTarget} onClose={closeItemWindow} />
-          ) : (
-            <Empty>{emptyText(tab, name)}</Empty>
-          )}
-        </div>
-      );
-    }
-    const hasRank = tab === "info" && (info?.maxRank ?? 0) > 0;
-    if (!info || (info.byTab[tab].length === 0 && !hasRank)) return <Empty>{emptyText(tab, name)}</Empty>;
-    return <ItemInfoTab data={info} tab={tab} />;
+    if (tab === "crafting") return info && <ItemCrafting foundry={info.foundry} ctx={info.ctx} />;
+    if (tab !== "market") return info && <ItemInfoTab data={info} tab={tab} />;
+    return (
+      <div className="flex flex-col gap-4">
+        {info && info.byTab.market.length > 0 && <ItemInfoTab data={info} tab="market" />}
+        {tradableTarget ? (
+          <MarketPanel key={`${tradableTarget.slug}-${String(tradableTarget.rank)}`} target={tradableTarget} onClose={closeItemWindow} />
+        ) : (
+          <Empty>{`${name} is not traded on warframe.market.`}</Empty>
+        )}
+      </div>
+    );
   };
   return (
     <Tabs
-      selectedKey={chosen}
+      selectedKey={selected}
       onSelectionChange={(tab: ItemWindowTab) => {
         setChosen(tab);
         rememberItemWindowTab(tab);
       }}
     >
       <TabList label="Item">
-        {ITEM_WINDOW_TABS.map((tab) => (
+        {tabs.map((tab) => (
           <Tab key={tab} id={tab}>
             {TAB_LABEL[tab]}
           </Tab>
         ))}
       </TabList>
-      {ITEM_WINDOW_TABS.map((tab) => (
+      {tabs.map((tab) => (
         <TabPanel key={tab} id={tab}>
           {panel(tab)}
         </TabPanel>
@@ -165,6 +160,7 @@ function Header({
       </div>
       <div className="flex items-center gap-2">
         <TableScaleStepper value={tableScale} onChange={onTableScaleChange} />
+        {info?.foundry && <FoundryTrackingControl id={info.ctx.target.uniqueName} name={info.ctx.target.set ?? name} />}
         <Button size="sm" variant="ghost" leadingIcon={BookOpen} onClick={() => void openExternal(info?.wikiUrl ?? wikiUrl(name))}>
           Wiki
         </Button>
@@ -188,7 +184,9 @@ function CatalogItemBody({
   extraSections: readonly InfoSection[];
   image: readonly string[];
 } & TableSize) {
-  const info = useItemInfo(item, extraSections);
+  const { sets } = useSetData();
+  const set = item.set === undefined ? sets.find((s) => s.parts.some((p) => p.unique_name === item.uniqueName)) : undefined;
+  const info = useItemInfo(item, extraSections, set ? { uniqueName: set.parent.unique_name, name: set.name } : null);
   return (
     <div className="flex flex-col gap-4">
       <Header info={info} name={item.name} image={image} tableScale={tableScale} onTableScaleChange={onTableScaleChange} />
@@ -210,8 +208,7 @@ export function ItemWindowHost({ extraSections = NO_SECTIONS }: { extraSections?
   const { item, market } = useResolved(request);
   const baseUrl = useImageBaseUrl();
   const name = item?.name ?? market?.name ?? "";
-  const imageName = item?.imageName ?? market?.imageName ?? null;
-  const image = imageSources(imageName ?? undefined, baseUrl);
+  const image = imageSources(item?.uniqueName, baseUrl);
   const [tableScale, setTableScale] = useTableScale("item-window");
   return (
     <Modal open={request !== null} onClose={closeItemWindow} size="xl" placement="top" title={request && name}>

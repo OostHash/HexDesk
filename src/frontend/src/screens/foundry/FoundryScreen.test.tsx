@@ -4,28 +4,32 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../theme/index.css";
-import { liveKeys, masteryKeys } from "../../api/inventory";
-import { FOUNDRY_CRAFTING, FOUNDRY_FORMA, FOUNDRY_MASTERY, FOUNDRY_SHARDS } from "../../dev/fixtures/foundry";
+import { liveKeys, upgradesKeys } from "../../api/inventory";
+import { FOUNDRY_CRAFTING, FOUNDRY_FORMA, FOUNDRY_SHARDS } from "../../dev/fixtures/foundry";
+import { ItemWindowHost } from "../../dev/hosts";
 import { installMocks } from "../../dev/installMocks";
+import { closeItemInfo } from "../../state/itemInfo";
 import { FoundryScreen } from "./FoundryScreen";
 
 async function renderScreen(search = "") {
   installMocks(search);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  // Pushed-only data normally arrives by the inventory-update event.
-  client.setQueryData(masteryKeys.all, FOUNDRY_MASTERY);
+  // Crafting normally arrives by the inventory-update event; shards and Forma are set too, so no command is needed.
   client.setQueryData(liveKeys.crafting, FOUNDRY_CRAFTING);
-  client.setQueryData(liveKeys.shards, FOUNDRY_SHARDS);
-  client.setQueryData(liveKeys.forma, FOUNDRY_FORMA);
+  client.setQueryData(upgradesKeys.all, { socketed_shards: FOUNDRY_SHARDS, forma_counts: FOUNDRY_FORMA });
   return render(
     <QueryClientProvider client={client}>
       <FoundryScreen />
+      <ItemWindowHost />
     </QueryClientProvider>,
   );
 }
 
 const search = () => page.getByRole("searchbox", { name: "Search recipes" });
 const card = (name: string) => page.getByRole("article").filter({ has: page.getByRole("heading", { name: `${name} — show recipe` }) });
+const filtersButton = () => page.getByRole("button", { name: /^Filters(?: \(\d+\))?$/ });
+const filtersDialog = () => page.getByRole("dialog", { name: "Filters" });
+const statusGroup = () => page.getByRole("group", { name: "Status", exact: true });
 
 describe("FoundryScreen — equipment", () => {
   beforeEach(() => {
@@ -33,9 +37,11 @@ describe("FoundryScreen — equipment", () => {
     localStorage.removeItem("ff-recipes-foundry");
     localStorage.removeItem("ff-page-size-foundry");
     localStorage.removeItem("ff-sort-foundry");
+    localStorage.removeItem("ff-toolbar-filters-foundry");
     sessionStorage.removeItem("ff-mock-settings");
   });
   afterEach(() => {
+    closeItemInfo();
     clearMocks();
   });
 
@@ -60,14 +66,17 @@ describe("FoundryScreen — equipment", () => {
 
   it("filters ready items across all pages", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("group", { name: "Status" }).getByRole("button", { name: /^Ready to build/ }));
+    await userEvent.click(filtersButton());
+    await userEvent.click(statusGroup().getByRole("button", { name: /^Ready to build/ }));
+    await expect.element(filtersButton()).toHaveTextContent("Filters (1)");
     await expect.element(screen.getByText(/^1 item · /)).toBeVisible();
     await expect.element(card("Braton Prime")).toBeVisible();
   });
 
   it("shows what is building with the status pill", async () => {
     const screen = await renderScreen();
-    const status = screen.getByRole("group", { name: "Status" });
+    await userEvent.click(filtersButton());
+    const status = statusGroup();
     await userEvent.click(status.getByRole("button", { name: /^Building/ }));
     await expect.element(screen.getByText(/^1 item · /)).toBeVisible();
     await expect.element(card("Forma")).toBeVisible();
@@ -76,19 +85,68 @@ describe("FoundryScreen — equipment", () => {
   });
 
   it("counts Building and Ready to build without selecting them, and only what their lists show", async () => {
-    const screen = await renderScreen();
-    const status = screen.getByRole("group", { name: "Status" });
-    const pill = (name: RegExp) => () => status.getByRole("button", { name }).element().textContent;
+    await renderScreen();
+    await userEvent.click(filtersButton());
+    const pill = (name: RegExp) => () => statusGroup().getByRole("button", { name }).element().textContent;
     await expect.poll(pill(/^Ready to build/)).toBe("Ready to build1");
     await expect.poll(pill(/^Building/)).toBe("Building1");
+    await userEvent.keyboard("{Escape}");
     await userEvent.fill(search(), "braton");
+    await userEvent.click(filtersButton());
     await expect.poll(pill(/^Building/)).toBe("Building0");
+  });
+
+  it("moves crafting statuses between the Filters menu and toolbar and remembers their placement", async () => {
+    const screen = await renderScreen();
+    const dialog = filtersDialog();
+    const edit = dialog.getByRole("button", { name: "Edit toolbar filters" });
+    const finish = dialog.getByRole("button", { name: "Finish editing toolbar filters" });
+    const placement = dialog.getByRole("button", { name: "Crafting status", exact: true });
+    const building = statusGroup().getByRole("button", { name: /^Building/ });
+
+    await userEvent.click(filtersButton());
+    await userEvent.click(building);
+    await userEvent.click(edit);
+    await userEvent.click(placement);
+    await userEvent.click(finish);
+    await expect.element(dialog.getByRole("group", { name: "Status", exact: true })).not.toBeInTheDocument();
+    await expect.element(building).toHaveAttribute("aria-pressed", "true");
+    await screen.unmount();
+
+    await renderScreen();
+    await expect.element(building).toBeVisible();
+    await userEvent.click(filtersButton());
+    await userEvent.click(edit);
+    await userEvent.click(placement);
+    await userEvent.click(finish);
+    await expect.element(dialog.getByRole("group", { name: "Status", exact: true })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(building).not.toBeInTheDocument();
   });
 
   it("shows the collected progress of the open category", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("navigation", { name: "Foundry" }).getByRole("button", { name: /^Warframes/ }));
+    const navigator = screen.getByRole("navigation", { name: "Foundry" });
+    await expect.element(navigator.getByRole("heading")).not.toBeInTheDocument();
+    await expect.element(navigator.getByRole("button", { name: /^Blueprints/ })).not.toBeInTheDocument();
+    await userEvent.click(navigator.getByRole("button", { name: /^Warframes/ }));
     await expect.element(screen.getByText(/ · \d+ \/ 4 collected \(\d+%\)$/)).toBeVisible();
+  });
+
+  it("filters by the required mastery ranks in the selected category", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("navigation", { name: "Foundry" }).getByRole("button", { name: /^Primary/ }));
+    await userEvent.click(screen.getByRole("button", { name: "MR: Any" }));
+    const ranks = page.getByRole("dialog", { name: "Mastery rank" });
+    await userEvent.click(ranks.getByRole("button", { name: "MR 13", exact: true }));
+    await expect.element(card("Kuva Bramma")).toBeVisible();
+    await expect.element(card("Braton Prime")).not.toBeInTheDocument();
+    await userEvent.click(ranks.getByRole("button", { name: "MR 8", exact: true }));
+    await expect.element(card("Braton Prime")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "MR: 8, 13" })).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await expect.element(screen.getByRole("button", { name: "MR: Any" })).toBeVisible();
   });
 
   it("hides the recipes on the cards and remembers it", async () => {
@@ -134,11 +192,12 @@ describe("FoundryScreen — equipment", () => {
     await expect.element(screen.getByText(/^28 items · /)).toBeVisible();
   });
 
-  it("opens the recipe with the tree and the shopping list", async () => {
+  it("opens the shared item window on the recipe with the tree and shopping list", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("button", { name: /^Excalibur Prime — show recipe/ }));
     const dialog = page.getByRole("dialog", { name: /Excalibur Prime/ });
     await expect.element(dialog).toBeVisible();
+    await expect.element(dialog.getByRole("tab", { name: "Crafting" })).toHaveAttribute("aria-selected", "true");
     const tree = dialog.getByRole("treegrid", { name: "Recipe of Excalibur Prime" });
     await expect.element(tree.getByRole("row", { name: /Excalibur Prime Systems/ }).first()).toBeVisible();
     await expect.element(tree.getByText("14 / 20 · −6")).toBeVisible();

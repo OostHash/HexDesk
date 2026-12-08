@@ -4,9 +4,8 @@ import { isTauri } from "../../api/env";
 import { onEvent } from "../../api/events";
 import { openExternal } from "../../api/links";
 import { requestRivenCheck } from "../../api/overlays";
-import { useRivenAnalysis, useRivenWeapons, useRollActions } from "../../api/rivens";
+import { useRivenAnalysis, useRivenWeapons, useRollActions, useRollStats } from "../../api/rivens";
 import {
-  ALL_STATS,
   filledStats,
   rollLabel,
   splitSigns,
@@ -21,7 +20,7 @@ import { Badge, Card, Chip, ProgressBar } from "../../primitives/display";
 import { ComboBox, Input } from "../../primitives/forms";
 import { toast } from "../../primitives/overlay";
 import { SavedRolls } from "./SavedRolls";
-import { VerdictBadge, scoreTone } from "./verdict";
+import { VERDICT_TONE, VerdictBadge } from "./verdict";
 
 const SHEET_URL = "https://docs.google.com/spreadsheets/d/1zbaeJBuBn44cbVKzJins_E3hTDpnmvOk8heYN-G8yy8";
 
@@ -74,14 +73,14 @@ function AnalysisView({ analysis }: { analysis: RivenAnalysis }) {
         <Card key={alt.label} as="article" padding="sm" className="flex flex-col gap-2">
           <header className="flex flex-wrap items-center gap-2">
             {several && <Badge variant="outline">{alt.label}</Badge>}
-            <VerdictBadge verdict={alt.verdict} />
+            <VerdictBadge verdict={alt.verdict} level={alt.level} />
           </header>
           <ProgressBar
             value={Math.round(alt.score * 100)}
             max={100}
             label={`${String(Math.round(alt.score * 100))}%`}
             name={several ? `${alt.label} score` : "Score"}
-            tone={scoreTone(alt.score)}
+            tone={VERDICT_TONE[alt.level]}
           />
           <ul className="flex flex-col gap-1 text-sm">
             {alt.matched.map((s) => (
@@ -134,6 +133,7 @@ function AnalysisView({ analysis }: { analysis: RivenAnalysis }) {
 /** Rate a riven roll for a weapon and keep the good ones. */
 export function AnalyzerTab() {
   const weapons = useRivenWeapons();
+  const rollStats = useRollStats();
   const actions = useRollActions();
   const [typed, setTyped] = useState("");
   const [weapon, setWeapon] = useState("");
@@ -238,15 +238,15 @@ export function AnalyzerTab() {
           <div role="group" aria-label="Stats rolled" className="flex flex-col gap-2">
             <p className="text-xs text-muted">Stats rolled — choose them here, then set + or − and the value below.</p>
             <div className="flex flex-wrap gap-1">
-              {ALL_STATS.map((name) => (
+              {rollStats.map((stat) => (
                 <Chip
-                  key={name}
-                  active={stats.some((s) => s.name === name)}
+                  key={stat.name}
+                  active={stats.some((s) => s.name === stat.name)}
                   onActiveChange={() => {
-                    setStats(toggleRollStat(stats, name));
+                    setStats(toggleRollStat(stats, stat));
                   }}
                 >
-                  {name}
+                  {stat.name}
                 </Chip>
               ))}
             </div>

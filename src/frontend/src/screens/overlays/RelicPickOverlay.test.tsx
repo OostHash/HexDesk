@@ -111,7 +111,7 @@ it("shows the preview, which live data replaces", async () => {
     await emit("relic-pick-preview", {});
     expect(page.getByRole("main", { name: "Relic pick" }).query()).not.toBeNull();
   });
-  await emit("relic-pick-open", { era: "NEO", relics: [] });
+  await emit("relic-pick-open", { era: "NEO", relics: [], top: { unowned: [], ducat: [], platinum: [] } });
   await expect.element(page.getByText("No Neo relics in inventory")).toBeVisible();
   await emit("relic-pick-preview-close", {});
   await expect.element(page.getByText("No Neo relics in inventory")).toBeVisible();
@@ -142,6 +142,8 @@ it("does not call an unconfirmed relic an inventory recommendation", async () =>
   await emit("relic-pick-open", {
     era: "NEO",
     relics: [{ ...PREVIEW_PICK.relics[0], on_screen: false }],
+    // The backend recommends no relic the screen did not confirm.
+    top: { unowned: [], ducat: [], platinum: [] },
   });
   await expect.element(page.getByText("No Neo relics confirmed on screen")).toBeVisible();
 });

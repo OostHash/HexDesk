@@ -1,0 +1,4882 @@
+[
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionESilver",
+  "name": "Axi A1 Exceptional",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiA.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 13,
+    "item": {
+     "name": "Akstiletto Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel",
+     "warframeMarket": {
+      "id": "573b804a0ec44a47787a6916",
+      "urlName": "akstiletto_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Trinity Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "561536a1b66f836f854b966a",
+      "urlName": "trinity_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Fragor Prime Head",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead",
+     "warframeMarket": {
+      "id": "573b80280ec44a47787a6913",
+      "urlName": "fragor_prime_head"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Dual Kamas Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle",
+     "warframeMarket": {
+      "id": "561536e4b66f836f8e15eb18",
+      "urlName": "dual_kamas_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Braton Prime Stock",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff35",
+      "urlName": "braton_prime_stock"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 4,
+    "item": {
+     "name": "Nikana Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint",
+     "warframeMarket": {
+      "id": "56c3bbee5d2f0202da32e940",
+      "urlName": "nikana_prime_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionEGold",
+  "name": "Axi A1 Flawless",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiB.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 17,
+    "item": {
+     "name": "Akstiletto Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel",
+     "warframeMarket": {
+      "id": "573b804a0ec44a47787a6916",
+      "urlName": "akstiletto_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Trinity Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "561536a1b66f836f854b966a",
+      "urlName": "trinity_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Fragor Prime Head",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead",
+     "warframeMarket": {
+      "id": "573b80280ec44a47787a6913",
+      "urlName": "fragor_prime_head"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Dual Kamas Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle",
+     "warframeMarket": {
+      "id": "561536e4b66f836f8e15eb18",
+      "urlName": "dual_kamas_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Braton Prime Stock",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff35",
+      "urlName": "braton_prime_stock"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 6,
+    "item": {
+     "name": "Nikana Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint",
+     "warframeMarket": {
+      "id": "56c3bbee5d2f0202da32e940",
+      "urlName": "nikana_prime_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionEBronze",
+  "name": "Axi A1 Intact",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiD.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 11,
+    "item": {
+     "name": "Akstiletto Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel",
+     "warframeMarket": {
+      "id": "573b804a0ec44a47787a6916",
+      "urlName": "akstiletto_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Trinity Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "561536a1b66f836f854b966a",
+      "urlName": "trinity_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Fragor Prime Head",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead",
+     "warframeMarket": {
+      "id": "573b80280ec44a47787a6913",
+      "urlName": "fragor_prime_head"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Dual Kamas Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle",
+     "warframeMarket": {
+      "id": "561536e4b66f836f8e15eb18",
+      "urlName": "dual_kamas_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Braton Prime Stock",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff35",
+      "urlName": "braton_prime_stock"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 2,
+    "item": {
+     "name": "Nikana Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint",
+     "warframeMarket": {
+      "id": "56c3bbee5d2f0202da32e940",
+      "urlName": "nikana_prime_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionEPlatinum",
+  "name": "Axi A1 Radiant",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiC.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 20,
+    "item": {
+     "name": "Akstiletto Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeBarrel",
+     "warframeMarket": {
+      "id": "573b804a0ec44a47787a6916",
+      "urlName": "akstiletto_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Trinity Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/TrinityPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "561536a1b66f836f854b966a",
+      "urlName": "trinity_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Fragor Prime Head",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/FragorPrimeHead",
+     "warframeMarket": {
+      "id": "573b80280ec44a47787a6913",
+      "urlName": "fragor_prime_head"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Dual Kamas Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeDualKamasHandle",
+     "warframeMarket": {
+      "id": "561536e4b66f836f8e15eb18",
+      "urlName": "dual_kamas_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Braton Prime Stock",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeStock",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff35",
+      "urlName": "braton_prime_stock"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 10,
+    "item": {
+     "name": "Nikana Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PrimeNikanaBlueprint",
+     "warframeMarket": {
+      "id": "56c3bbee5d2f0202da32e940",
+      "urlName": "nikana_prime_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBSilver",
+  "name": "Axi A16 Exceptional",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiA.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 4,
+    "item": {
+     "name": "Afuris Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver",
+     "warframeMarket": {
+      "id": "639a941e74b02f0088877853",
+      "urlName": "afuris_prime_receiver"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Revenant Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "633e2e6af570d10793afb816",
+      "urlName": "revenant_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Harrow Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "61bb64fd3132ff00482b5fc4",
+      "urlName": "harrow_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Scourge Prime Blade",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade",
+     "warframeMarket": {
+      "id": "61bb64fb3132ff00482b5fb8",
+      "urlName": "scourge_prime_blade"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Braton Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff33",
+      "urlName": "braton_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Fang Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff42",
+      "urlName": "fang_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBGold",
+  "name": "Axi A16 Flawless",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiB.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 6,
+    "item": {
+     "name": "Afuris Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver",
+     "warframeMarket": {
+      "id": "639a941e74b02f0088877853",
+      "urlName": "afuris_prime_receiver"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Revenant Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "633e2e6af570d10793afb816",
+      "urlName": "revenant_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Harrow Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "61bb64fd3132ff00482b5fc4",
+      "urlName": "harrow_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Scourge Prime Blade",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade",
+     "warframeMarket": {
+      "id": "61bb64fb3132ff00482b5fb8",
+      "urlName": "scourge_prime_blade"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Braton Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff33",
+      "urlName": "braton_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Fang Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff42",
+      "urlName": "fang_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBBronze",
+  "name": "Axi A16 Intact",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiD.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 2,
+    "item": {
+     "name": "Afuris Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver",
+     "warframeMarket": {
+      "id": "639a941e74b02f0088877853",
+      "urlName": "afuris_prime_receiver"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Revenant Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "633e2e6af570d10793afb816",
+      "urlName": "revenant_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Harrow Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "61bb64fd3132ff00482b5fc4",
+      "urlName": "harrow_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Scourge Prime Blade",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade",
+     "warframeMarket": {
+      "id": "61bb64fb3132ff00482b5fb8",
+      "urlName": "scourge_prime_blade"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Braton Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff33",
+      "urlName": "braton_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Fang Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff42",
+      "urlName": "fang_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionHildrynPrimeBPlatinum",
+  "name": "Axi A16 Radiant",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiC.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 10,
+    "item": {
+     "name": "Afuris Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver",
+     "warframeMarket": {
+      "id": "639a941e74b02f0088877853",
+      "urlName": "afuris_prime_receiver"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Revenant Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/RevenantPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "633e2e6af570d10793afb816",
+      "urlName": "revenant_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Harrow Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/HarrowPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "61bb64fd3132ff00482b5fc4",
+      "urlName": "harrow_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Scourge Prime Blade",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/ScourgePrimeBlade",
+     "warframeMarket": {
+      "id": "61bb64fb3132ff00482b5fb8",
+      "urlName": "scourge_prime_blade"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Braton Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff33",
+      "urlName": "braton_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Fang Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff42",
+      "urlName": "fang_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDSilver",
+  "name": "Axi A17 Exceptional",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiA.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 4,
+    "item": {
+     "name": "Afuris Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver",
+     "warframeMarket": {
+      "id": "639a941e74b02f0088877853",
+      "urlName": "afuris_prime_receiver"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Orthos Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff51",
+      "urlName": "orthos_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Shade Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint",
+     "warframeMarket": {
+      "id": "641263e07d179f02100c6d42",
+      "urlName": "shade_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Wisp Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "64c2aa1666456704eba6ba44",
+      "urlName": "wisp_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Braton Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff32",
+      "urlName": "braton_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDGold",
+  "name": "Axi A17 Flawless",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiB.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 6,
+    "item": {
+     "name": "Afuris Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver",
+     "warframeMarket": {
+      "id": "639a941e74b02f0088877853",
+      "urlName": "afuris_prime_receiver"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Orthos Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff51",
+      "urlName": "orthos_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Shade Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint",
+     "warframeMarket": {
+      "id": "641263e07d179f02100c6d42",
+      "urlName": "shade_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Wisp Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "64c2aa1666456704eba6ba44",
+      "urlName": "wisp_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Braton Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff32",
+      "urlName": "braton_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDBronze",
+  "name": "Axi A17 Intact",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiD.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 2,
+    "item": {
+     "name": "Afuris Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver",
+     "warframeMarket": {
+      "id": "639a941e74b02f0088877853",
+      "urlName": "afuris_prime_receiver"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Orthos Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff51",
+      "urlName": "orthos_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Shade Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint",
+     "warframeMarket": {
+      "id": "641263e07d179f02100c6d42",
+      "urlName": "shade_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Wisp Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "64c2aa1666456704eba6ba44",
+      "urlName": "wisp_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Braton Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff32",
+      "urlName": "braton_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionGrendelPrimeDPlatinum",
+  "name": "Axi A17 Radiant",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiC.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 10,
+    "item": {
+     "name": "Afuris Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AfurisPrimeReceiver",
+     "warframeMarket": {
+      "id": "639a941e74b02f0088877853",
+      "urlName": "afuris_prime_receiver"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Orthos Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PolearmPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff51",
+      "urlName": "orthos_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Shade Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/SentinelRecipes/ShadePrimeSentinelBlueprint",
+     "warframeMarket": {
+      "id": "641263e07d179f02100c6d42",
+      "urlName": "shade_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Wisp Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/WispPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "64c2aa1666456704eba6ba44",
+      "urlName": "wisp_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Braton Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeBarrel",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff32",
+      "urlName": "braton_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionPSilver",
+  "name": "Axi A2 Exceptional",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiA.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 4,
+    "item": {
+     "name": "Aklex Prime Link",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink",
+     "warframeMarket": {
+      "id": "588c7923c353473a172364f3",
+      "urlName": "aklex_prime_link"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Aklex Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint",
+     "warframeMarket": {
+      "id": "588bc3bcc353473a172364f2",
+      "urlName": "aklex_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Lex Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4e",
+      "urlName": "lex_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Lex Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4f",
+      "urlName": "lex_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Lex Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4d",
+      "urlName": "lex_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionPGold",
+  "name": "Axi A2 Flawless",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiB.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 6,
+    "item": {
+     "name": "Aklex Prime Link",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink",
+     "warframeMarket": {
+      "id": "588c7923c353473a172364f3",
+      "urlName": "aklex_prime_link"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Aklex Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint",
+     "warframeMarket": {
+      "id": "588bc3bcc353473a172364f2",
+      "urlName": "aklex_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Lex Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4e",
+      "urlName": "lex_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Lex Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4f",
+      "urlName": "lex_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Lex Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4d",
+      "urlName": "lex_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionPBronze",
+  "name": "Axi A2 Intact",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiD.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 2,
+    "item": {
+     "name": "Aklex Prime Link",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink",
+     "warframeMarket": {
+      "id": "588c7923c353473a172364f3",
+      "urlName": "aklex_prime_link"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Aklex Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint",
+     "warframeMarket": {
+      "id": "588bc3bcc353473a172364f2",
+      "urlName": "aklex_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Lex Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4e",
+      "urlName": "lex_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Lex Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4f",
+      "urlName": "lex_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Lex Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4d",
+      "urlName": "lex_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionPPlatinum",
+  "name": "Axi A2 Radiant",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiC.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 10,
+    "item": {
+     "name": "Aklex Prime Link",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AklexPrimeLink",
+     "warframeMarket": {
+      "id": "588c7923c353473a172364f3",
+      "urlName": "aklex_prime_link"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Aklex Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/AklexPrimeBlueprint",
+     "warframeMarket": {
+      "id": "588bc3bcc353473a172364f2",
+      "urlName": "aklex_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Lex Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/LexPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4e",
+      "urlName": "lex_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Lex Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4f",
+      "urlName": "lex_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Lex Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeBarrel",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4d",
+      "urlName": "lex_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultASilver",
+  "name": "Axi A7 Exceptional",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiA.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 4,
+    "item": {
+     "name": "Ash Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "559daaafe779897b399db0fd",
+      "urlName": "ash_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Fragor Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint",
+     "warframeMarket": {
+      "id": "573b801c0ec44a47787a6911",
+      "urlName": "fragor_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "2X Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Carrier Prime Systems",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems",
+     "warframeMarket": {
+      "id": "559daad8e779897b4f59525f",
+      "urlName": "carrier_prime_systems"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Braton Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff33",
+      "urlName": "braton_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Akstiletto Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver",
+     "warframeMarket": {
+      "id": "573b804f0ec44a47787a6917",
+      "urlName": "akstiletto_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultAGold",
+  "name": "Axi A7 Flawless",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiB.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 6,
+    "item": {
+     "name": "Ash Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "559daaafe779897b399db0fd",
+      "urlName": "ash_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Fragor Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint",
+     "warframeMarket": {
+      "id": "573b801c0ec44a47787a6911",
+      "urlName": "fragor_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "2X Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Carrier Prime Systems",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems",
+     "warframeMarket": {
+      "id": "559daad8e779897b4f59525f",
+      "urlName": "carrier_prime_systems"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Braton Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff33",
+      "urlName": "braton_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Akstiletto Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver",
+     "warframeMarket": {
+      "id": "573b804f0ec44a47787a6917",
+      "urlName": "akstiletto_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultABronze",
+  "name": "Axi A7 Intact",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiD.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 2,
+    "item": {
+     "name": "Ash Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "559daaafe779897b399db0fd",
+      "urlName": "ash_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Fragor Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint",
+     "warframeMarket": {
+      "id": "573b801c0ec44a47787a6911",
+      "urlName": "fragor_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "2X Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Carrier Prime Systems",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems",
+     "warframeMarket": {
+      "id": "559daad8e779897b4f59525f",
+      "urlName": "carrier_prime_systems"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Braton Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff33",
+      "urlName": "braton_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Akstiletto Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver",
+     "warframeMarket": {
+      "id": "573b804f0ec44a47787a6917",
+      "urlName": "akstiletto_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionAshVaubanVaultAPlatinum",
+  "name": "Axi A7 Radiant",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiC.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 10,
+    "item": {
+     "name": "Ash Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "559daaafe779897b399db0fd",
+      "urlName": "ash_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Fragor Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/FragorPrimeBlueprint",
+     "warframeMarket": {
+      "id": "573b801c0ec44a47787a6911",
+      "urlName": "fragor_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "2X Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Carrier Prime Systems",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierSystems",
+     "warframeMarket": {
+      "id": "559daad8e779897b4f59525f",
+      "urlName": "carrier_prime_systems"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Braton Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/BratonPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff33",
+      "urlName": "braton_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Akstiletto Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/AkstilettoPrimeReceiver",
+     "warframeMarket": {
+      "id": "573b804f0ec44a47787a6917",
+      "urlName": "akstiletto_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionRSilver",
+  "name": "Axi B1 Exceptional",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiA.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 4,
+    "item": {
+     "name": "Banshee Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "58b57068eb26db5c3119210d",
+      "urlName": "banshee_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Cernos Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint",
+     "warframeMarket": {
+      "id": "583580d52c2ada003badef85",
+      "urlName": "cernos_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Kavasa Prime Buckle",
+     "uniqueName": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent",
+     "warframeMarket": {
+      "id": "56153730b66f836f9488bcce",
+      "urlName": "kavasa_prime_buckle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Euphona Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint",
+     "warframeMarket": {
+      "id": "58b57068eb26db5c31192112",
+      "urlName": "euphona_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Ash Prime Chassis Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint",
+     "warframeMarket": {
+      "id": "559daaa7e779897b35d626c6",
+      "urlName": "ash_prime_chassis_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Fang Prime Blade",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff40",
+      "urlName": "fang_prime_blade"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionRGold",
+  "name": "Axi B1 Flawless",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiB.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 6,
+    "item": {
+     "name": "Banshee Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "58b57068eb26db5c3119210d",
+      "urlName": "banshee_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Cernos Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint",
+     "warframeMarket": {
+      "id": "583580d52c2ada003badef85",
+      "urlName": "cernos_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Kavasa Prime Buckle",
+     "uniqueName": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent",
+     "warframeMarket": {
+      "id": "56153730b66f836f9488bcce",
+      "urlName": "kavasa_prime_buckle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Euphona Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint",
+     "warframeMarket": {
+      "id": "58b57068eb26db5c31192112",
+      "urlName": "euphona_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Ash Prime Chassis Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint",
+     "warframeMarket": {
+      "id": "559daaa7e779897b35d626c6",
+      "urlName": "ash_prime_chassis_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Fang Prime Blade",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff40",
+      "urlName": "fang_prime_blade"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionRBronze",
+  "name": "Axi B1 Intact",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiD.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 2,
+    "item": {
+     "name": "Banshee Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "58b57068eb26db5c3119210d",
+      "urlName": "banshee_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Cernos Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint",
+     "warframeMarket": {
+      "id": "583580d52c2ada003badef85",
+      "urlName": "cernos_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Kavasa Prime Buckle",
+     "uniqueName": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent",
+     "warframeMarket": {
+      "id": "56153730b66f836f9488bcce",
+      "urlName": "kavasa_prime_buckle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Euphona Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint",
+     "warframeMarket": {
+      "id": "58b57068eb26db5c31192112",
+      "urlName": "euphona_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Ash Prime Chassis Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint",
+     "warframeMarket": {
+      "id": "559daaa7e779897b35d626c6",
+      "urlName": "ash_prime_chassis_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Fang Prime Blade",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff40",
+      "urlName": "fang_prime_blade"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionRPlatinum",
+  "name": "Axi B1 Radiant",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiC.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 10,
+    "item": {
+     "name": "Banshee Prime Systems Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/BansheePrimeSystemsBlueprint",
+     "warframeMarket": {
+      "id": "58b57068eb26db5c3119210d",
+      "urlName": "banshee_prime_systems_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Cernos Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PrimeCernosBlueprint",
+     "warframeMarket": {
+      "id": "583580d52c2ada003badef85",
+      "urlName": "cernos_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Kavasa Prime Buckle",
+     "uniqueName": "/Lotus/Types/Recipes/Kubrow/Collars/PrimeKubrowCollarABuckleComponent",
+     "warframeMarket": {
+      "id": "56153730b66f836f9488bcce",
+      "urlName": "kavasa_prime_buckle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Euphona Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/Prime1HShotgunBlueprint",
+     "warframeMarket": {
+      "id": "58b57068eb26db5c31192112",
+      "urlName": "euphona_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Ash Prime Chassis Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeChassisBlueprint",
+     "warframeMarket": {
+      "id": "559daaa7e779897b35d626c6",
+      "urlName": "ash_prime_chassis_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Fang Prime Blade",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangBlade",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff40",
+      "urlName": "fang_prime_blade"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCSilver",
+  "name": "Axi C13 Exceptional",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiA.png",
+  "category": "Relics",
+  "drops": [
+   {
+    "location": "Void/Mithra (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 0.25,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Void/Mot (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 0.25,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Earth/Cetus (Level 15 - 25 Plague Star), Rotation A",
+    "type": "Axi C13 Relic",
+    "chance": 0.42,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Earth/Cetus (Level 15 - 25 Plague Star), Rotation A",
+    "type": "Axi C13 Relic",
+    "chance": 0.67,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Lua/Yuvarium (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 10.2,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Lua/Apollo (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 11.04,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Zabala (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 11.11,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Phalan (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Phalan (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Sporid (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Sporid (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Xini (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Xini (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Lua/Apollo (Disruption), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Pluto/Cerberus (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Pluto/Cerberus (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Sedna/Berehynia (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Sedna/Berehynia (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Veil Proxima/Calabash (Skirmish)",
+    "type": "Axi C13 Relic",
+    "chance": 2.35,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Veil Proxima/Numina (Skirmish)",
+    "type": "Axi C13 Relic",
+    "chance": 2.35,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void Storm (Veil Proxima)",
+    "type": "Axi C13 Relic (Radiant)",
+    "chance": 2.44,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Belenus (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 2.51,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Jupiter/Ganymede (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 4.76,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/Circulus (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 5.77,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Elite Sanctuary Onslaught, Rotation C",
+    "type": "Axi C13 Relic (Radiant)",
+    "chance": 5.84,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Aten (Mobile Defense)",
+    "type": "Axi C13 Relic",
+    "chance": 5.88,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Marduk (Sabotage)",
+    "type": "Axi C13 Relic",
+    "chance": 5.88,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Ixodes (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Kala-Azar (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Kuva Fortress/Nabuk (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/StöFler (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Proteus (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Outer Terminus (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Hydron (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Bianca (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Miranda (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Stephano (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Oestrus (Infested Salvage), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.14,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Mars/Tyana Pass (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 7.32,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Kuva Fortress/Taveuni (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 7.41,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Höllvania/Solstice Square (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 7.56,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Single Squad (Steel Path), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Single Squad, Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Squad VS Squad (Steel Path), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Squad VS Squad, Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Caelus (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 8.6,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Deimos/Armatus (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.09,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Yursa (Defection), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.09,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Veil Proxima/Sabmir Cloud (Skirmish), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 9.09,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Kappa (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Mithra (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.48,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Mot (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.48,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Deimos/Terrorem (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Hymeno (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Ixodes (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Kala-Azar (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Nimus (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Europa/Cholistan (Excavation), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Kuva Fortress/Nabuk (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/StöFler (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/Tycho (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Despina (Excavation), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Kelashin (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Proteus (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Hieracon (Excavation), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Outer Terminus (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Palus (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Amarna (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Hydron (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Scylla (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Selkie (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Yemaja (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Assur (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Bianca (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Cupid (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Miranda (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Ophelia (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Stephano (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   }
+  ],
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 4,
+    "item": {
+     "name": "Caliban Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "68adcffe731e63abe79a5d11",
+      "urlName": "caliban_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Voruna Prime Chassis Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint",
+     "warframeMarket": {
+      "id": "69d67673b3984cc97e24174f",
+      "urlName": "voruna_prime_chassis_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Braton Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff34",
+      "urlName": "braton_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Sarofang Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle",
+     "warframeMarket": {
+      "id": "69d67752b3984cc97e24175b",
+      "urlName": "sarofang_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Bronco Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff36",
+      "urlName": "bronco_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": false,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCGold",
+  "name": "Axi C13 Flawless",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiB.png",
+  "category": "Relics",
+  "drops": [
+   {
+    "location": "Void/Mithra (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 0.25,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Void/Mot (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 0.25,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Earth/Cetus (Level 15 - 25 Plague Star), Rotation A",
+    "type": "Axi C13 Relic",
+    "chance": 0.42,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Earth/Cetus (Level 15 - 25 Plague Star), Rotation A",
+    "type": "Axi C13 Relic",
+    "chance": 0.67,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Lua/Yuvarium (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 10.2,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Lua/Apollo (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 11.04,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Zabala (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 11.11,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Phalan (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Phalan (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Sporid (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Sporid (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Xini (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Xini (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Lua/Apollo (Disruption), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Pluto/Cerberus (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Pluto/Cerberus (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Sedna/Berehynia (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Sedna/Berehynia (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Veil Proxima/Calabash (Skirmish)",
+    "type": "Axi C13 Relic",
+    "chance": 2.35,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Veil Proxima/Numina (Skirmish)",
+    "type": "Axi C13 Relic",
+    "chance": 2.35,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void Storm (Veil Proxima)",
+    "type": "Axi C13 Relic (Radiant)",
+    "chance": 2.44,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Belenus (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 2.51,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Jupiter/Ganymede (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 4.76,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/Circulus (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 5.77,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Elite Sanctuary Onslaught, Rotation C",
+    "type": "Axi C13 Relic (Radiant)",
+    "chance": 5.84,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Aten (Mobile Defense)",
+    "type": "Axi C13 Relic",
+    "chance": 5.88,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Marduk (Sabotage)",
+    "type": "Axi C13 Relic",
+    "chance": 5.88,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Ixodes (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Kala-Azar (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Kuva Fortress/Nabuk (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/StöFler (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Proteus (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Outer Terminus (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Hydron (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Bianca (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Miranda (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Stephano (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Oestrus (Infested Salvage), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.14,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Mars/Tyana Pass (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 7.32,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Kuva Fortress/Taveuni (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 7.41,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Höllvania/Solstice Square (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 7.56,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Single Squad (Steel Path), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Single Squad, Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Squad VS Squad (Steel Path), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Squad VS Squad, Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Caelus (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 8.6,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Deimos/Armatus (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.09,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Yursa (Defection), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.09,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Veil Proxima/Sabmir Cloud (Skirmish), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 9.09,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Kappa (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Mithra (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.48,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Mot (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.48,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Deimos/Terrorem (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Hymeno (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Ixodes (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Kala-Azar (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Nimus (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Europa/Cholistan (Excavation), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Kuva Fortress/Nabuk (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/StöFler (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/Tycho (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Despina (Excavation), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Kelashin (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Proteus (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Hieracon (Excavation), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Outer Terminus (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Palus (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Amarna (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Hydron (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Scylla (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Selkie (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Yemaja (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Assur (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Bianca (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Cupid (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Miranda (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Ophelia (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Stephano (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   }
+  ],
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 6,
+    "item": {
+     "name": "Caliban Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "68adcffe731e63abe79a5d11",
+      "urlName": "caliban_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Voruna Prime Chassis Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint",
+     "warframeMarket": {
+      "id": "69d67673b3984cc97e24174f",
+      "urlName": "voruna_prime_chassis_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Braton Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff34",
+      "urlName": "braton_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Sarofang Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle",
+     "warframeMarket": {
+      "id": "69d67752b3984cc97e24175b",
+      "urlName": "sarofang_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Bronco Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff36",
+      "urlName": "bronco_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": false,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCBronze",
+  "name": "Axi C13 Intact",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiD.png",
+  "category": "Relics",
+  "drops": [
+   {
+    "location": "Void/Mithra (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 0.25,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Void/Mot (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 0.25,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Earth/Cetus (Level 15 - 25 Plague Star), Rotation A",
+    "type": "Axi C13 Relic",
+    "chance": 0.42,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Earth/Cetus (Level 15 - 25 Plague Star), Rotation A",
+    "type": "Axi C13 Relic",
+    "chance": 0.67,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Lua/Yuvarium (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 10.2,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Lua/Apollo (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 11.04,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Zabala (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 11.11,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Phalan (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Phalan (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Sporid (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Sporid (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Xini (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Xini (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Lua/Apollo (Disruption), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Pluto/Cerberus (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Pluto/Cerberus (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Sedna/Berehynia (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Sedna/Berehynia (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Veil Proxima/Calabash (Skirmish)",
+    "type": "Axi C13 Relic",
+    "chance": 2.35,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Veil Proxima/Numina (Skirmish)",
+    "type": "Axi C13 Relic",
+    "chance": 2.35,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void Storm (Veil Proxima)",
+    "type": "Axi C13 Relic (Radiant)",
+    "chance": 2.44,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Belenus (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 2.51,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Jupiter/Ganymede (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 4.76,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/Circulus (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 5.77,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Elite Sanctuary Onslaught, Rotation C",
+    "type": "Axi C13 Relic (Radiant)",
+    "chance": 5.84,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Aten (Mobile Defense)",
+    "type": "Axi C13 Relic",
+    "chance": 5.88,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Marduk (Sabotage)",
+    "type": "Axi C13 Relic",
+    "chance": 5.88,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Ixodes (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Kala-Azar (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Kuva Fortress/Nabuk (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/StöFler (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Proteus (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Outer Terminus (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Hydron (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Bianca (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Miranda (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Stephano (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Oestrus (Infested Salvage), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.14,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Mars/Tyana Pass (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 7.32,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Kuva Fortress/Taveuni (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 7.41,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Höllvania/Solstice Square (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 7.56,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Single Squad (Steel Path), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Single Squad, Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Squad VS Squad (Steel Path), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Squad VS Squad, Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Caelus (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 8.6,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Deimos/Armatus (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.09,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Yursa (Defection), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.09,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Veil Proxima/Sabmir Cloud (Skirmish), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 9.09,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Kappa (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Mithra (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.48,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Mot (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.48,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Deimos/Terrorem (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Hymeno (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Ixodes (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Kala-Azar (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Nimus (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Europa/Cholistan (Excavation), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Kuva Fortress/Nabuk (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/StöFler (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/Tycho (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Despina (Excavation), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Kelashin (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Proteus (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Hieracon (Excavation), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Outer Terminus (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Palus (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Amarna (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Hydron (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Scylla (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Selkie (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Yemaja (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Assur (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Bianca (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Cupid (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Miranda (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Ophelia (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Stephano (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   }
+  ],
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 2,
+    "item": {
+     "name": "Caliban Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "68adcffe731e63abe79a5d11",
+      "urlName": "caliban_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Voruna Prime Chassis Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint",
+     "warframeMarket": {
+      "id": "69d67673b3984cc97e24174f",
+      "urlName": "voruna_prime_chassis_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Braton Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff34",
+      "urlName": "braton_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Sarofang Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle",
+     "warframeMarket": {
+      "id": "69d67752b3984cc97e24175b",
+      "urlName": "sarofang_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Bronco Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff36",
+      "urlName": "bronco_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": false,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionCitrinePrimeCPlatinum",
+  "name": "Axi C13 Radiant",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiC.png",
+  "category": "Relics",
+  "drops": [
+   {
+    "location": "Void/Mithra (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 0.25,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Void/Mot (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 0.25,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Earth/Cetus (Level 15 - 25 Plague Star), Rotation A",
+    "type": "Axi C13 Relic",
+    "chance": 0.42,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Earth/Cetus (Level 15 - 25 Plague Star), Rotation A",
+    "type": "Axi C13 Relic",
+    "chance": 0.67,
+    "rarity": "Legendary"
+   },
+   {
+    "location": "Lua/Yuvarium (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 10.2,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Lua/Apollo (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 11.04,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Zabala (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 11.11,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Phalan (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Phalan (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Sporid (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Sporid (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Xini (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Eris/Xini (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Lua/Apollo (Disruption), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Pluto/Cerberus (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Pluto/Cerberus (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Sedna/Berehynia (Interception), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Sedna/Berehynia (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 12.5,
+    "rarity": "Uncommon"
+   },
+   {
+    "location": "Veil Proxima/Calabash (Skirmish)",
+    "type": "Axi C13 Relic",
+    "chance": 2.35,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Veil Proxima/Numina (Skirmish)",
+    "type": "Axi C13 Relic",
+    "chance": 2.35,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void Storm (Veil Proxima)",
+    "type": "Axi C13 Relic (Radiant)",
+    "chance": 2.44,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Belenus (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 2.51,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Jupiter/Ganymede (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 4.76,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/Circulus (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 5.77,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Elite Sanctuary Onslaught, Rotation C",
+    "type": "Axi C13 Relic (Radiant)",
+    "chance": 5.84,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Aten (Mobile Defense)",
+    "type": "Axi C13 Relic",
+    "chance": 5.88,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Marduk (Sabotage)",
+    "type": "Axi C13 Relic",
+    "chance": 5.88,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Ixodes (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Kala-Azar (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Kuva Fortress/Nabuk (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/StöFler (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Proteus (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Outer Terminus (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Hydron (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Bianca (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Miranda (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Stephano (Defense), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 6.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Oestrus (Infested Salvage), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.14,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Mars/Tyana Pass (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 7.32,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Kuva Fortress/Taveuni (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 7.41,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Höllvania/Solstice Square (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 7.56,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Single Squad (Steel Path), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Single Squad, Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Squad VS Squad (Steel Path), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Faceoff: Squad VS Squad, Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 7.69,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Caelus (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 8.6,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Deimos/Armatus (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.09,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Yursa (Defection), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.09,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Veil Proxima/Sabmir Cloud (Skirmish), Rotation B",
+    "type": "Axi C13 Relic",
+    "chance": 9.09,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Kappa (Disruption), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.25,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Mithra (Interception), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.48,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Void/Mot (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.48,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Deimos/Terrorem (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Hymeno (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Ixodes (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Kala-Azar (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Eris/Nimus (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Europa/Cholistan (Excavation), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Kuva Fortress/Nabuk (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/StöFler (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Lua/Tycho (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Despina (Excavation), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Kelashin (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Neptune/Proteus (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Hieracon (Excavation), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Outer Terminus (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Pluto/Palus (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Amarna (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Hydron (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Scylla (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Selkie (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Sedna/Yemaja (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Assur (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Bianca (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Cupid (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Miranda (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Ophelia (Survival), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   },
+   {
+    "location": "Uranus/Stephano (Defense), Rotation C",
+    "type": "Axi C13 Relic",
+    "chance": 9.68,
+    "rarity": "Rare"
+   }
+  ],
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 10,
+    "item": {
+     "name": "Caliban Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/CalibanPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "68adcffe731e63abe79a5d11",
+      "urlName": "caliban_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Voruna Prime Chassis Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/VorunaPrimeChassisBlueprint",
+     "warframeMarket": {
+      "id": "69d67673b3984cc97e24174f",
+      "urlName": "voruna_prime_chassis_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Braton Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BratonPrimeReceiver",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff34",
+      "urlName": "braton_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Sarofang Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/SarofangPrimeHandle",
+     "warframeMarket": {
+      "id": "69d67752b3984cc97e24175b",
+      "urlName": "sarofang_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Bronco Prime Barrel",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/BroncoPrimeBarrel",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff36",
+      "urlName": "bronco_prime_barrel"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": false,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultASilver",
+  "name": "Axi I3 Exceptional",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiA.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 4,
+    "item": {
+     "name": "Inaros Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "5f0deab69f527b024d48f057",
+      "urlName": "inaros_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Ash Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint",
+     "warframeMarket": {
+      "id": "559daa9fe779897b3263c2c7",
+      "urlName": "ash_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Fang Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff42",
+      "urlName": "fang_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Panthera Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint",
+     "warframeMarket": {
+      "id": "5f0e0fdd9f527b0285718f1d",
+      "urlName": "panthera_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Karyst Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint",
+     "warframeMarket": {
+      "id": "5f0e0fde9f527b0285718f1e",
+      "urlName": "karyst_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultAGold",
+  "name": "Axi I3 Flawless",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiB.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 6,
+    "item": {
+     "name": "Inaros Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "5f0deab69f527b024d48f057",
+      "urlName": "inaros_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Ash Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint",
+     "warframeMarket": {
+      "id": "559daa9fe779897b3263c2c7",
+      "urlName": "ash_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Fang Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff42",
+      "urlName": "fang_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Panthera Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint",
+     "warframeMarket": {
+      "id": "5f0e0fdd9f527b0285718f1d",
+      "urlName": "panthera_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Karyst Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint",
+     "warframeMarket": {
+      "id": "5f0e0fde9f527b0285718f1e",
+      "urlName": "karyst_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultABronze",
+  "name": "Axi I3 Intact",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiD.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 2,
+    "item": {
+     "name": "Inaros Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "5f0deab69f527b024d48f057",
+      "urlName": "inaros_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Ash Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint",
+     "warframeMarket": {
+      "id": "559daa9fe779897b3263c2c7",
+      "urlName": "ash_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Fang Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff42",
+      "urlName": "fang_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Panthera Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint",
+     "warframeMarket": {
+      "id": "5f0e0fdd9f527b0285718f1d",
+      "urlName": "panthera_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Karyst Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint",
+     "warframeMarket": {
+      "id": "5f0e0fde9f527b0285718f1e",
+      "urlName": "karyst_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionInarosAshVaultAPlatinum",
+  "name": "Axi I3 Radiant",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiC.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 10,
+    "item": {
+     "name": "Inaros Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/InarosPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "5f0deab69f527b024d48f057",
+      "urlName": "inaros_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Ash Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeBlueprint",
+     "warframeMarket": {
+      "id": "559daa9fe779897b3263c2c7",
+      "urlName": "ash_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Fang Prime Handle",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeFangHandle",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff42",
+      "urlName": "fang_prime_handle"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Panthera Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/PantheraPrimeBlueprint",
+     "warframeMarket": {
+      "id": "5f0e0fdd9f527b0285718f1d",
+      "urlName": "panthera_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Karyst Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/KarystPrimeBlueprint",
+     "warframeMarket": {
+      "id": "5f0e0fde9f527b0285718f1e",
+      "urlName": "karyst_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionGSilver",
+  "name": "Axi N2 Exceptional",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiA.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Carrier Prime Carapace",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace",
+     "warframeMarket": {
+      "id": "559daad1e779897b4be73862",
+      "urlName": "carrier_prime_carapace"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Lex Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4f",
+      "urlName": "lex_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "2X Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 4,
+    "item": {
+     "name": "Nikana Prime Hilt",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle",
+     "warframeMarket": {
+      "id": "56c3bbf85d2f0202da32e942",
+      "urlName": "nikana_prime_hilt"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 13,
+    "item": {
+     "name": "Ash Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "559daab7e779897b3d86cb8f",
+      "urlName": "ash_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 23.33,
+    "item": {
+     "name": "Bronco Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff37",
+      "urlName": "bronco_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionGGold",
+  "name": "Axi N2 Flawless",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiB.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 20,
+    "item": {
+     "name": "Carrier Prime Carapace",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace",
+     "warframeMarket": {
+      "id": "559daad1e779897b4be73862",
+      "urlName": "carrier_prime_carapace"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Lex Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4f",
+      "urlName": "lex_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "2X Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 6,
+    "item": {
+     "name": "Nikana Prime Hilt",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle",
+     "warframeMarket": {
+      "id": "56c3bbf85d2f0202da32e942",
+      "urlName": "nikana_prime_hilt"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 17,
+    "item": {
+     "name": "Ash Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "559daab7e779897b3d86cb8f",
+      "urlName": "ash_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Bronco Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff37",
+      "urlName": "bronco_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionGBronze",
+  "name": "Axi N2 Intact",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiD.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Carrier Prime Carapace",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace",
+     "warframeMarket": {
+      "id": "559daad1e779897b4be73862",
+      "urlName": "carrier_prime_carapace"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Lex Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4f",
+      "urlName": "lex_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "2X Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 2,
+    "item": {
+     "name": "Nikana Prime Hilt",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle",
+     "warframeMarket": {
+      "id": "56c3bbf85d2f0202da32e942",
+      "urlName": "nikana_prime_hilt"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 11,
+    "item": {
+     "name": "Ash Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "559daab7e779897b3d86cb8f",
+      "urlName": "ash_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 25.33,
+    "item": {
+     "name": "Bronco Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff37",
+      "urlName": "bronco_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ },
+ {
+  "uniqueName": "/Lotus/Types/Game/Projections/T4VoidProjectionGPlatinum",
+  "name": "Axi N2 Radiant",
+  "codexSecret": false,
+  "description": "An artifact containing Orokin secrets. It can only be opened through the power of the Void.",
+  "type": "Relic",
+  "imageName": "RelicAxiC.png",
+  "category": "Relics",
+  "tradable": true,
+  "rewards": [
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Carrier Prime Carapace",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeCarrierCarapace",
+     "warframeMarket": {
+      "id": "559daad1e779897b4be73862",
+      "urlName": "carrier_prime_carapace"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Lex Prime Receiver",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/LexPrimeReceiver",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff4f",
+      "urlName": "lex_prime_receiver"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "2X Forma Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Components/FormaBlueprint"
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 10,
+    "item": {
+     "name": "Nikana Prime Hilt",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/WeaponParts/PrimeNikanaHandle",
+     "warframeMarket": {
+      "id": "56c3bbf85d2f0202da32e942",
+      "urlName": "nikana_prime_hilt"
+     }
+    },
+    "rarity": "Rare"
+   },
+   {
+    "chance": 20,
+    "item": {
+     "name": "Ash Prime Neuroptics Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/WarframeRecipes/AshPrimeHelmetBlueprint",
+     "warframeMarket": {
+      "id": "559daab7e779897b3d86cb8f",
+      "urlName": "ash_prime_neuroptics_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   },
+   {
+    "chance": 16.67,
+    "item": {
+     "name": "Bronco Prime Blueprint",
+     "uniqueName": "/Lotus/Types/Recipes/Weapons/BroncoPrimeBlueprint",
+     "warframeMarket": {
+      "id": "54a73e65e779893a797fff37",
+      "urlName": "bronco_prime_blueprint"
+     }
+    },
+    "rarity": "Uncommon"
+   }
+  ],
+  "vaulted": true,
+  "masterable": false
+ }
+]

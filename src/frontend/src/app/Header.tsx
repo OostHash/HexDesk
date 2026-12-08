@@ -4,14 +4,14 @@ import { pokeScan, refreshAllCaches, useBlobStatus, useCacheStatuses, useGameSta
 import { useOverlayStatus } from "../api/overlays";
 import { useSettings } from "../api/settings";
 import { useDiscardTestReport, useExportTestReport, useTestReportFlows } from "../api/testReport";
-import { useSession } from "../api/trading";
 import { useNow } from "../state/useNow";
-import { cacheAge, cacheHealth, cacheLabel, sourceTone } from "../domain/cache";
-import { memoryStatus, POKE_MS, wfmStatus } from "../domain/status";
+import { cacheAge, cacheDetails, cacheHealth, cacheLabel, stateTone } from "../domain/cache";
+import { memoryStatus, POKE_MS } from "../domain/status";
 import { StatusChip } from "../patterns/StatusChip";
 import { Button } from "../primitives/actions";
 import { Badge } from "../primitives/display";
 import { Popover, toast } from "../primitives/overlay";
+import { WfmChip } from "./WfmChip";
 
 /** Stays a little after "Refresh all data". */
 const REFRESH_FEEDBACK_MS = 2000;
@@ -34,7 +34,11 @@ export function Header({ onOpenScreen, onOpenSettings }: Props) {
       <div className="ms-auto flex flex-wrap items-center gap-1.5">
         <OverlayStatus />
         <MemoryChip onOpenSettings={onOpenSettings} />
-        <WfmChip onOpenScreen={onOpenScreen} />
+        <WfmChip
+          onOpenTrading={() => {
+            onOpenScreen("market");
+          }}
+        />
         <DataChip />
       </div>
     </header>
@@ -222,26 +226,6 @@ function MemoryChip({ onOpenSettings }: Pick<Props, "onOpenSettings">) {
   );
 }
 
-function WfmChip({ onOpenScreen }: Pick<Props, "onOpenScreen">) {
-  const { data: session } = useSession();
-  const status = wfmStatus(session != null);
-  return (
-    <StatusChip
-      label="WFM"
-      state={status.state}
-      detail={status.detail}
-      hint={status.hint}
-      onClick={
-        session == null
-          ? () => {
-              onOpenScreen("market");
-            }
-          : undefined
-      }
-    />
-  );
-}
-
 const HEALTH = {
   fresh: { state: "online", detail: "fresh" },
   stale: { state: "warn", detail: "stale" },
@@ -272,8 +256,8 @@ function DataChip() {
             <div key={key} className="contents">
               <dt className="font-medium">{cacheLabel(key)}</dt>
               <dd className="text-end">
-                <Badge tone={sourceTone(status.source)} title={status.warning ?? undefined}>
-                  {status.source} · {cacheAge(status.last_updated, now)}
+                <Badge tone={stateTone(status.state)} title={cacheDetails(status, now)}>
+                  {status.state} · {cacheAge(status.last_success, now)}
                 </Badge>
               </dd>
             </div>

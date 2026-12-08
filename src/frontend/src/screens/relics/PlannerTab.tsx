@@ -1,23 +1,22 @@
-import { ChevronRight, Lock } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useDropData } from "../../api/relics";
-import type { Ownership } from "../../domain/completionist";
+import { useDropData, useDropRates } from "../../api/relics";
 import {
   DEFAULT_PLANNER_FILTERS,
-  DROP_RATES,
   ERAS,
   plannerPresetCodec,
   plannerRows,
   REFINEMENTS,
   REFINEMENT_LABEL,
-  type CatalogIndex,
   type PlannerFilters,
   type PlannerOptions,
   type PlannerRow,
   type Refinement,
+  type RelicValue,
 } from "../../domain/relics";
 import { useFilterPresets } from "../../api/presets";
 import { PresetBar } from "../../patterns/PresetBar";
+import { FilterSearch, ConceptBadge, ConceptChip } from "../../patterns/FilterControls";
 import { TableScaleProvider, TableScaleStepper, useTableScale } from "../../patterns/TableScale";
 import { Button } from "../../primitives/actions";
 import { Table, type SortingState, type TableColumn } from "../../primitives/data";
@@ -32,6 +31,8 @@ const formatValue = (value: number, metric: PlannerOptions["metric"]) =>
   value < 0.05 ? "—" : `${value.toFixed(1)}${metric === "plat" ? "p" : " dc"}`;
 
 function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: PlannerOptions["metric"]; onClose: () => void }) {
+  const rates = useDropRates();
+  const percent = (rate: number | undefined, digits: number) => (rate === undefined ? "—" : `${(rate * 100).toFixed(digits)}%`);
   return (
     <Modal
       open={row !== null}
@@ -44,7 +45,7 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
           <p className="flex flex-wrap gap-x-4 text-xs text-muted">
             {REFINEMENTS.map((r) => (
               <span key={r}>
-                {REFINEMENT_LABEL[r]}: {String(Math.round(DROP_RATES[r].Rare * 100))}% rare
+                {REFINEMENT_LABEL[r]}: {percent(rates?.[r].Rare, 0)} rare
               </span>
             ))}
           </p>
@@ -75,7 +76,7 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
                       {reward.rarity}
                     </Badge>
                   </td>
-                  <td className="py-1 text-end tabular-nums">{(DROP_RATES[row.best][reward.rarity] * 100).toFixed(2)}%</td>
+                  <td className="py-1 text-end tabular-nums">{percent(rates?.[row.best][reward.rarity], 2)}</td>
                   <td className="py-1 text-end tabular-nums">{formatValue(row.values[i] ?? 0, metric)}</td>
                 </tr>
               ))}
@@ -87,10 +88,10 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
   );
 }
 
-type Props = { index: CatalogIndex; own: Ownership; prices: ReadonlyMap<string, number> };
+type Props = { values: ReadonlyMap<string, RelicValue> };
 
 /** Expected value per refinement, for deciding what to refine and run. */
-export function PlannerTab({ index, own, prices }: Props) {
+export function PlannerTab({ values }: Props) {
   const drops = useDropData();
   const [filters, setFilters] = useState<PlannerFilters>(DEFAULT_PLANNER_FILTERS);
   // The filters are the planner's options plus the table sort.
@@ -103,7 +104,7 @@ export function PlannerTab({ index, own, prices }: Props) {
     setFilters({ ...filters, ...patch });
   };
 
-  const rows = useMemo(() => plannerRows(drops.data ?? [], options, { index, own, prices }), [drops.data, options, index, own, prices]);
+  const rows = useMemo(() => plannerRows(drops.data ?? [], options, { values }), [drops.data, options, values]);
 
   const columns = useMemo<Array<TableColumn<PlannerRow>>>(
     () => [
@@ -112,23 +113,22 @@ export function PlannerTab({ index, own, prices }: Props) {
         header: "Relic",
         sortValue: (r) => r.drop.fullName,
         cell: (r) => (
-          <span className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              trailingIcon={ChevronRight}
-              aria-haspopup="dialog"
-              onClick={() => {
-                setDetail(r);
-              }}
-            >
-              {r.drop.fullName}
-            </Button>
-            {r.vaulted && (
-              <Badge tone="danger" variant="outline" icon={Lock}>
-                Vaulted
-              </Badge>
-            )}
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                trailingIcon={ChevronRight}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setDetail(r);
+                }}
+              >
+                {r.drop.fullName}
+              </Button>
+              {r.vaulted && <ConceptBadge concept="vaulted" />}
+            </span>
+            {r.reason && <span className="truncate text-xs text-muted">{r.reason}</span>}
           </span>
         ),
       },
@@ -186,81 +186,153 @@ export function PlannerTab({ index, own, prices }: Props) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
-        <RadioGroup
-          legend="Metric"
-          hideLegend
-          appearance="segmented"
-          value={options.metric}
-          onValueChange={(metric) => {
-            set({ metric });
-          }}
-          options={[
-            { value: "plat", label: "Platinum" },
-            { value: "ducat", label: "Ducats" },
-          ]}
-        />
-        <RadioGroup
-          legend="Squad"
-          hideLegend
-          appearance="segmented"
-          value={String(options.squad) as "1" | "2" | "3" | "4"}
-          onValueChange={(squad) => {
-            set({ squad: Number(squad) as PlannerOptions["squad"] });
-          }}
-          options={[
-            { value: "1", label: "Solo" },
-            { value: "2", label: "2 players" },
-            { value: "3", label: "3 players" },
-            { value: "4", label: "4 players" },
-          ]}
-        />
-        <RadioGroup
-          legend="Vault"
-          hideLegend
-          appearance="segmented"
-          value={options.vault}
-          onValueChange={(vault) => {
-            set({ vault });
-          }}
-          options={[
-            { value: "all", label: "All" },
-            { value: "unvaulted", label: "Unvaulted" },
-            { value: "vaulted", label: "Vaulted" },
-          ]}
-        />
-        <div role="group" aria-label="Era" className="flex items-center gap-1">
-          <span aria-hidden="true" className="me-1 text-xs text-muted">
-            Era
-          </span>
-          <div className="flex flex-wrap gap-1">
-            {PLANNER_ERAS.map((era) => (
-              <Chip
-                key={era}
-                active={options.eras.includes(era.toLowerCase())}
-                onActiveChange={() => {
-                  const e = era.toLowerCase();
-                  set({ eras: options.eras.includes(e) ? options.eras.filter((x) => x !== e) : [...options.eras, e] });
-                }}
-              >
-                {era}
-              </Chip>
-            ))}
+      <div className="flex shrink-0 flex-col gap-2 border-b border-border bg-bg px-4 py-3 lg:px-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <FilterSearch
+            clear={presets.clear}
+            label="Search planner relics and rewards"
+            placeholder="Relic or reward names…"
+            value={options.search}
+            onValueChange={(search) => {
+              set({ search });
+            }}
+            size="sm"
+            className="w-72"
+          />
+          <RadioGroup
+            legend="Metric"
+            hideLegend
+            appearance="segmented"
+            value={options.metric}
+            onValueChange={(metric) => {
+              set({ metric });
+            }}
+            options={[
+              { value: "plat", label: "Platinum" },
+              { value: "ducat", label: "Ducats" },
+            ]}
+          />
+          <RadioGroup
+            legend="Squad"
+            hideLegend
+            appearance="segmented"
+            value={String(options.squad) as "1" | "2" | "3" | "4"}
+            onValueChange={(squad) => {
+              set({ squad: Number(squad) as PlannerOptions["squad"] });
+            }}
+            options={[
+              { value: "1", label: "Solo" },
+              { value: "2", label: "2 players" },
+              { value: "3", label: "3 players" },
+              { value: "4", label: "4 players" },
+            ]}
+          />
+          <div role="group" aria-label="Vault" className="flex items-center gap-1">
+            <ConceptChip
+              concept="vaulted"
+              active={options.vault.includes("vaulted")}
+              onActiveChange={() => {
+                set({
+                  vault: options.vault.includes("vaulted") ? options.vault.filter((value) => value !== "vaulted") : [...options.vault, "vaulted"],
+                });
+              }}
+            />
+            <ConceptChip
+              concept="vaulted"
+              polarity="negative"
+              active={options.vault.includes("unvaulted")}
+              onActiveChange={() => {
+                set({
+                  vault: options.vault.includes("unvaulted")
+                    ? options.vault.filter((value) => value !== "unvaulted")
+                    : [...options.vault, "unvaulted"],
+                });
+              }}
+            />
           </div>
+          <div role="group" aria-label="Era" className="flex items-center gap-1">
+            <span aria-hidden="true" className="me-1 text-xs text-muted">
+              Era
+            </span>
+            <div className="flex flex-wrap gap-1">
+              {PLANNER_ERAS.map((era) => (
+                <Chip
+                  key={era}
+                  active={options.eras.includes(era.toLowerCase())}
+                  onActiveChange={() => {
+                    const e = era.toLowerCase();
+                    set({ eras: options.eras.includes(e) ? options.eras.filter((x) => x !== e) : [...options.eras, e] });
+                  }}
+                >
+                  {era}
+                </Chip>
+              ))}
+            </div>
+          </div>
+          <div role="group" aria-label="Ownership" className="flex items-center gap-1">
+            <ConceptChip
+              concept="owned"
+              active={options.ownership.includes("owned")}
+              onActiveChange={() => {
+                set({
+                  ownership: options.ownership.includes("owned")
+                    ? options.ownership.filter((value) => value !== "owned")
+                    : [...options.ownership, "owned"],
+                });
+              }}
+            />
+            <ConceptChip
+              concept="owned"
+              polarity="negative"
+              active={options.ownership.includes("notowned")}
+              onActiveChange={() => {
+                set({
+                  ownership: options.ownership.includes("notowned")
+                    ? options.ownership.filter((value) => value !== "notowned")
+                    : [...options.ownership, "notowned"],
+                });
+              }}
+            />
+          </div>
+          <div role="group" aria-label="Completion" className="flex items-center gap-1">
+            <ConceptChip
+              concept="complete"
+              active={options.completion.includes("complete")}
+              onActiveChange={() => {
+                set({
+                  completion: options.completion.includes("complete")
+                    ? options.completion.filter((value) => value !== "complete")
+                    : [...options.completion, "complete"],
+                });
+              }}
+            />
+            <ConceptChip
+              concept="complete"
+              polarity="negative"
+              active={options.completion.includes("incomplete")}
+              onActiveChange={() => {
+                set({
+                  completion: options.completion.includes("incomplete")
+                    ? options.completion.filter((value) => value !== "incomplete")
+                    : [...options.completion, "incomplete"],
+                });
+              }}
+            />
+            <Chip
+              active={options.ignoreFormaKuva}
+              onActiveChange={(ignoreFormaKuva) => {
+                set({ ignoreFormaKuva });
+              }}
+            >
+              Count Forma/Kuva as complete
+            </Chip>
+          </div>
+          <TableScaleStepper value={tableScale} onChange={setTableScale} />
+          <p aria-live="polite" className="ms-auto text-xs text-muted tabular-nums">
+            {rows.length} relics
+          </p>
         </div>
-        <Chip
-          active={options.ownedOnly}
-          onActiveChange={(ownedOnly) => {
-            set({ ownedOnly });
-          }}
-        >
-          Owned only
-        </Chip>
         <PresetBar model={presets} label="Planner" />
-        <TableScaleStepper value={tableScale} onChange={setTableScale} />
-        <p aria-live="polite" className="ms-auto text-xs text-muted tabular-nums">
-          {rows.length} relics
-        </p>
       </div>
 
       <TableScaleProvider scale={tableScale}>
@@ -275,7 +347,7 @@ export function PlannerTab({ index, own, prices }: Props) {
             setFilters({ ...filters, sort: first ? { id: first.id, desc: first.desc } : null });
           }}
           className="min-h-0 flex-1 rounded-none border-0"
-          empty={<EmptyState title="No relics match." description="Try turning off Owned only." />}
+          empty={<EmptyState title="No relics match." description="Change the search or filters." />}
         />
       </TableScaleProvider>
       <Details

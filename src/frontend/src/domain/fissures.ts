@@ -1,4 +1,4 @@
-import type { FissureVariant, WsFissure, WsStorm } from "./worldstate.types.ts";
+import type { FissureVariant } from "./worldstate.types.ts";
 
 /** A saved fissure watch (persisted in settings as `fissureWatches`). */
 export type FissureWatch = {
@@ -45,25 +45,6 @@ export const MISSION_TYPES_BY_VARIANT: Readonly<Record<FissureWatch["variant"], 
   storm: ["Any", "Skirmish", "Volatile", "Defense", "Extermination", "Sabotage", "Assassination"],
 };
 
-/**
- * Whether a fissure matches a watch: variant first; tier with bidirectional Omnia (an Omnia watch matches every
- * tier except Requiem, an Omnia fissure matches every watch except Requiem);
- * then mission type.
- */
-export function matchesWatch(watch: FissureWatch, fissure: WsFissure | WsStorm, variant: FissureVariant): boolean {
-  if (watch.variant !== "any" && watch.variant !== variant) return false;
-  if (watch.tier !== "Any") {
-    if (watch.tier === "Omnia") {
-      if (fissure.tier === "Requiem") return false;
-    } else if (fissure.tier === "Omnia") {
-      if (watch.tier === "Requiem") return false;
-    } else if (watch.tier !== fissure.tier) {
-      return false;
-    }
-  }
-  return watch.missionType === "Any" || fissure.missionType === watch.missionType;
-}
-
 const isWatch = (value: unknown): value is FissureWatch =>
   typeof value === "object" &&
   value !== null &&
@@ -100,41 +81,15 @@ export function tierTone(tier: string): "tier-lith" | "tier-meso" | "tier-neo" |
   }
 }
 
-export type MatchedFissure = { fissure: WsFissure | WsStorm; variant: FissureVariant };
-/** Per watch id: the fissure ids it matched last time. */
-export type SeenFissures = ReadonlyMap<string, ReadonlySet<string>>;
-
-/**
- * New matches since the last poll, for OS notifications: a newly added
- * watch announces what is live right now; watches
- * restored from settings at startup are seeded silently; `live` replaces the
- * caller's seen-state, which drops expired fissures and removed watches.
- */
-export function collectNewMatches(
-  ws: { fissures?: WsFissure[]; spFissures?: WsFissure[]; voidStorms?: WsStorm[] },
-  watches: readonly FissureWatch[],
-  seen: SeenFissures,
-  restoredIds: ReadonlySet<string> = new Set(),
-): { fresh: MatchedFissure[]; live: Map<string, Set<string>> } {
-  const byVariant: Array<[ReadonlyArray<WsFissure | WsStorm>, FissureVariant]> = [
-    [ws.fissures ?? [], "normal"],
-    [ws.spFissures ?? [], "hard"],
-    [ws.voidStorms ?? [], "storm"],
-  ];
-  const live = new Map<string, Set<string>>();
-  const fresh = new Map<string, MatchedFissure>();
-  for (const watch of watches) {
-    const matched = new Set<string>();
-    const previous = seen.get(watch.id);
-    const announces = previous !== undefined || !restoredIds.has(watch.id);
-    for (const [list, variant] of byVariant) {
-      for (const fissure of list) {
-        if (!fissure.id || !matchesWatch(watch, fissure, variant)) continue;
-        matched.add(fissure.id);
-        if (announces && !previous?.has(fissure.id)) fresh.set(fissure.id, { fissure, variant });
-      }
-    }
-    live.set(watch.id, matched);
-  }
-  return { fresh: [...fresh.values()], live };
-}
+/** An active fissure a watch matches (get_watched_fissures). */
+export type WatchedFissure = {
+  id: string;
+  tier: string;
+  tierNum: number;
+  missionType: string;
+  node: string;
+  enemy: string;
+  /** Unix milliseconds. */
+  expiryMs: number;
+  variant: FissureVariant;
+};

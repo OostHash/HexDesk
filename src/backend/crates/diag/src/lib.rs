@@ -43,6 +43,7 @@
 //! ```
 
 mod collector;
+pub mod diagnostics;
 mod entry;
 mod error;
 mod export;

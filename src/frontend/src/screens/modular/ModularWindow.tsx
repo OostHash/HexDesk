@@ -1,12 +1,12 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ExternalLink, PanelRightClose, Star, X } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { useCraftableItems, useRecipes } from "../../api/foundry";
-import { useOwnership } from "../../api/inventory";
+import { summariesOf, useItemSummaries } from "../../api/items";
 import { useModularPrefs } from "../../api/modular";
-import { useCatalogByUniqueName } from "../../api/relics";
-import { useWorldState } from "../../api/worldstate";
+import { useWatchedFissures, useWorldState } from "../../api/worldstate";
 import { tierTone } from "../../domain/fissures";
-import { moveItem, trackedNeeds, trackedStatus, VARIANT_LABEL, watchedFissures, type SectionId, type TrackedStatus } from "../../domain/modular";
+import type { TrackedStatus } from "../../domain/foundry";
+import { moveItem, VARIANT_LABEL, type SectionId } from "../../domain/modular";
 import { formatDuration, untilExpiry } from "../../domain/time";
 import { getTimerInfo, TIMER_LABELS } from "../../domain/timers";
 import { IconButton } from "../../primitives/actions";
@@ -58,21 +58,21 @@ const STATUS: Record<Exclude<TrackedStatus, "none">, { label: string; title: str
 
 function Tracking({ view }: { view: "missing" | "all" }) {
   const { prefs, setTracked } = useModularPrefs();
-  const { ownership } = useOwnership();
   const craftable = useCraftableItems().data;
   const recipes = useRecipes(prefs.tracked);
-  const names = useMemo(() => new Map((craftable ?? []).map((c) => [c.unique_name, c.name])), [craftable]);
+  const byId = useMemo(() => new Map((craftable ?? []).map((c) => [c.unique_name, c])), [craftable]);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   if (prefs.tracked.length === 0) return <Empty>Star ☆ items in Foundry to track them.</Empty>;
   return (
     <ul className="flex flex-col">
       {prefs.tracked.map((id, index) => {
-        const name = names.get(id);
-        if (!name) return null;
+        const item = byId.get(id);
+        if (!item) return null;
+        const { name } = item;
         const recipe = recipes?.get(id);
-        const needs = recipe ? trackedNeeds(id, recipe, ownership) : [];
-        const status = trackedStatus(id, recipe, needs, ownership);
-        const rows = view === "all" ? needs : needs.filter((n) => n.shortage > 0);
+        const needs = recipe?.tracked ?? [];
+        const status = recipe?.tracked_status ?? "none";
+        const rows = view === "all" ? needs : needs.filter((n) => n.short > 0);
         const open = needs.length > 0 && !collapsed.has(id);
         const listId = `needs-${id}`;
         return (
@@ -128,13 +128,13 @@ function Tracking({ view }: { view: "missing" | "all" }) {
                 ) : (
                   rows.map((r) => (
                     <li key={r.unique_name} className="flex items-center justify-between gap-1.5 py-0.5 text-xs">
-                      <span className={cn("min-w-0 flex-1 truncate", r.shortage > 0 ? "text-text" : "text-muted")}>{r.name}</span>
+                      <span className={cn("min-w-0 flex-1 truncate", r.short > 0 ? "text-text" : "text-muted")}>{r.name}</span>
                       <span className="flex shrink-0 items-center gap-1 tabular-nums">
-                        <span className={r.shortage === 0 ? "text-success" : "text-danger"}>{r.owned.toLocaleString()}</span>
+                        <span className={r.short === 0 ? "text-success" : "text-danger"}>{r.owned.toLocaleString()}</span>
                         <span className="text-muted">/ {r.needed.toLocaleString()}</span>
-                        {r.shortage > 0 && (
+                        {r.short > 0 && (
                           <Badge tone="danger">
-                            <span className="sr-only">short </span>−{r.shortage.toLocaleString()}
+                            <span className="sr-only">short </span>−{r.short.toLocaleString()}
                           </Badge>
                         )}
                       </span>
@@ -152,8 +152,8 @@ function Tracking({ view }: { view: "missing" | "all" }) {
 
 function Favorites() {
   const { prefs, setFavorites } = useModularPrefs();
-  const { ownership } = useOwnership();
-  const catalog = useCatalogByUniqueName();
+  const summaries = useItemSummaries();
+  const catalog = useMemo(() => new Map(summariesOf(summaries.data).map((i) => [i.unique_name, i])), [summaries.data]);
   if (prefs.favorites.length === 0) return <Empty>Star ☆ items in Inventory to favorite them.</Empty>;
   return (
     <ul className="flex flex-col">
@@ -166,7 +166,7 @@ function Favorites() {
             <span className="min-w-0 flex-1 truncate text-sm" title={item.name}>
               {item.name}
             </span>
-            <span className="shrink-0 text-sm font-semibold text-text tabular-nums">{(ownership.quantities[id] ?? 0).toLocaleString()}</span>
+            <span className="shrink-0 text-sm font-semibold text-text tabular-nums">{item.owned.toLocaleString()}</span>
             <IconButton
               size="sm"
               icon={Star}
@@ -192,7 +192,7 @@ function Timers() {
     <ul className="flex flex-col">
       {prefs.timerFavorites.map((id, index) => {
         const label = TIMER_LABELS[id];
-        const info = ws ? getTimerInfo(id, ws, now) : null;
+        const info = ws ? getTimerInfo(id, ws) : null;
         return (
           <li key={id} className="flex items-center gap-1 border-b border-border/35 px-1 py-0.5 last:border-b-0 hover:bg-hover">
             <MoveButtons items={prefs.timerFavorites} index={index} name={label} onMove={setTimerFavorites} />
@@ -221,14 +221,14 @@ function Timers() {
 
 function Fissures() {
   const { prefs } = useModularPrefs();
-  const ws = useWorldState().data;
-  const matched = useMemo(() => watchedFissures(ws, prefs.watches), [ws, prefs.watches]);
+  const matched = useWatchedFissures();
   const now = useNow(matched.length > 0);
   if (prefs.watches.length === 0) return <Empty>Add fissure watches in the Timers tab.</Empty>;
   if (matched.length === 0) return <Empty>No matching fissures active.</Empty>;
   return (
     <ul className="flex flex-col">
-      {matched.map(({ fissure, variant }) => {
+      {matched.map((fissure) => {
+        const { variant } = fissure;
         const tone = tierTone(fissure.tier);
         return (
           <li key={`${variant}:${fissure.id}`} className="flex flex-col border-b border-border/35 px-2 py-1 last:border-b-0">
@@ -238,7 +238,7 @@ function Fissures() {
               </Badge>
               <span className="min-w-0 flex-1 truncate">{fissure.missionType}</span>
               <span className="shrink-0 text-xs text-muted">{VARIANT_LABEL[variant]}</span>
-              <span className="shrink-0 text-xs font-semibold text-text tabular-nums">{formatDuration(untilExpiry(fissure.expiry, now))}</span>
+              <span className="shrink-0 text-xs font-semibold text-text tabular-nums">{formatDuration(fissure.expiryMs - now)}</span>
             </span>
             <span className="truncate text-xs text-muted">
               {fissure.enemy} {fissure.node}

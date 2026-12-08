@@ -214,7 +214,7 @@ struct RawAbility {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct RawComponent {
+pub(crate) struct RawComponent {
     unique_name: String,
     item_count: Option<u32>,
 }
@@ -247,24 +247,38 @@ fn whole(v: Option<f64>) -> Option<u32> {
         .map(|n| n.round() as u32)
 }
 
+/// What the blueprint of an item takes; `None` without components.
+pub(crate) fn crafting_of(
+    components: &[RawComponent],
+    build_price: Option<u64>,
+    build_time: Option<u64>,
+    build_quantity: Option<u32>,
+) -> Option<Crafting> {
+    if components.is_empty() {
+        return None;
+    }
+    Some(Crafting {
+        components: components
+            .iter()
+            .map(|c| Component {
+                unique_name: c.unique_name.clone(),
+                count: c.item_count.unwrap_or(1),
+            })
+            .collect(),
+        build_price,
+        build_time,
+        build_quantity: build_quantity.filter(|q| *q > 1),
+    })
+}
+
 impl RawGear {
     fn crafting(&self) -> Option<Crafting> {
-        if self.components.is_empty() {
-            return None;
-        }
-        Some(Crafting {
-            components: self
-                .components
-                .iter()
-                .map(|c| Component {
-                    unique_name: c.unique_name.clone(),
-                    count: c.item_count.unwrap_or(1),
-                })
-                .collect(),
-            build_price: self.build_price,
-            build_time: self.build_time,
-            build_quantity: self.build_quantity.filter(|q| *q > 1),
-        })
+        crafting_of(
+            &self.components,
+            self.build_price,
+            self.build_time,
+            self.build_quantity,
+        )
     }
 
     fn damage(&self) -> Vec<DamageShare> {

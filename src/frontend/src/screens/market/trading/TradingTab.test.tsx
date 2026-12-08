@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../theme/index.css";
-import { addWhisper, handleTradeCompleted } from "../../../api/trading";
-import { resetMockTrading } from "../../../dev/fixtures/trading";
+import { applyListingChanges, applyWhispers, handleTradeCompleted, whisperArrived } from "../../../api/trading";
+import { addMockOrder, patchMockSession, resetMockTrading, setMockWhispers } from "../../../dev/fixtures/trading";
+import type { WfmManagedOrder, WfmSessionData, Whisper } from "../../../domain/trading";
 import { installMocks } from "../../../dev/installMocks";
 import { ToastRegion } from "../../../primitives/overlay";
 import { closeItemWindow } from "../../../state/itemWindow";
@@ -14,9 +15,15 @@ import { MarketScreen } from "../MarketScreen";
 
 let client: QueryClient;
 
-async function renderScreen({ loggedIn = true } = {}) {
+async function renderScreen({
+  loggedIn = true,
+  session = {},
+  orders = [],
+}: { loggedIn?: boolean; session?: Partial<WfmSessionData>; orders?: WfmManagedOrder[] } = {}) {
   installMocks();
   resetMockTrading(loggedIn);
+  patchMockSession(session);
+  orders.forEach(addMockOrder);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -62,8 +69,40 @@ describe("Trading", () => {
     await expect.element(screen.getByText("Invalid email or password")).toBeVisible();
     await userEvent.fill(screen.getByLabelText("Password"), "test-password");
     await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-    await expect.element(screen.getByText("Tenno", { exact: true })).toBeVisible();
     await expect.element(screen.getByRole("radio", { name: "Invisible" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Log out" }).query()).toBeNull();
+  });
+
+  it("keeps a visible status for the chosen time", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByText("Online", { exact: true }));
+    await expect.element(screen.getByRole("radio", { name: "Online" })).toBeChecked();
+    const keep = screen.getByRole("combobox", { name: "Keep status for" });
+    await expect.element(keep).toHaveValue("connected");
+    await keep.selectOptions("1 hour");
+    await expect.element(keep).toHaveValue("60");
+  });
+
+  it("offers status changes while the connection is idle", async () => {
+    const screen = await renderScreen();
+    await expect.element(screen.getByRole("radio", { name: "Invisible" })).toBeChecked();
+    await expect.element(screen.getByRole("combobox", { name: "Keep status for" })).toBeDisabled();
+    await expect.element(screen.getByRole("radio", { name: "Online" })).toBeEnabled();
+  });
+
+  it("says why no status can be set while reconnecting", async () => {
+    const screen = await renderScreen({ session: { connection: "reconnecting" } });
+    await expect
+      .element(screen.getByRole("status").filter({ hasText: "Reconnecting…" }))
+      .toHaveAttribute("title", "Reconnecting to warframe.market…");
+    await expect.element(screen.getByRole("radio", { name: "Online" })).toBeDisabled();
+  });
+
+  it("offers a new login when the connection closed", async () => {
+    const screen = await renderScreen({ session: { connection: "closed" } });
+    await expect.element(screen.getByText(/connection to warframe.market closed/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Log in again" }));
+    await expect.element(screen.getByRole("textbox", { name: "Email" })).toBeVisible();
   });
 
   it("lists my orders without rivens and searches them", async () => {
@@ -75,6 +114,25 @@ describe("Trading", () => {
     await userEvent.fill(screen.getByRole("searchbox", { name: "Search listings" }), "serr");
     await expect.element(listings().getByText(/^Serration/)).toBeVisible();
     await expect.element(listings().getByText("Nova Prime Set")).not.toBeInTheDocument();
+  });
+
+  it("lists an order for an item the backend does not know, but cannot edit it", async () => {
+    const unknown: WfmManagedOrder = {
+      id: "o9",
+      itemId: "gone_item",
+      type: "sell",
+      platinum: 5,
+      quantity: 1,
+      rank: null,
+      visible: true,
+      name: "Unknown item",
+      slug: null,
+      riven: false,
+    };
+    const screen = await renderScreen({ orders: [unknown] });
+    await expect.element(listings().getByText("Unknown item")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Edit Unknown item" })).toBeDisabled();
+    await expect.element(screen.getByRole("button", { name: "Delete Unknown item" })).toBeEnabled();
   });
 
   it("saves and applies a Listings preset", async () => {
@@ -123,19 +181,49 @@ describe("Trading", () => {
     const write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     const screen = await renderScreen();
     await expect.element(listings()).toBeVisible();
-    addWhisper(client, { from: "Buyer1", message: "WTB", item: "Nova Prime Set", price: 180, timestamp: "12:00" });
+    // What the backend sends: the new whisper, then its inbox at each step.
+    const whisper: Whisper = {
+      id: 1,
+      from: "Buyer1",
+      message: "WTB",
+      item: "Nova Prime Set",
+      price: 180,
+      timestamp: "12:00",
+      completedAt: null,
+      expiresAt: null,
+      revertInfo: null,
+    };
+    whisperArrived(client);
+    applyWhispers(client, setMockWhispers([whisper]));
     await expect.element(screen.getByRole("tab", { name: "Trading (1 new)" })).toBeVisible();
     await userEvent.click(screen.getByText("Messages (1 new)"));
     const card = screen.getByRole("article").filter({ hasText: "Buyer1" });
     await expect.element(card.getByText("Nova Prime Set")).toBeVisible();
     await expect.element(screen.getByRole("tab", { name: "Trading", exact: true })).toBeVisible();
 
-    await handleTradeCompleted(
-      client,
-      { withPlayer: "buyer1", tradeType: "sale", offeredItems: [{ name: "Nova Prime Blueprint", qty: 1 }] },
-      new Map(),
-    );
+    const answered = { ...whisper, completedAt: 1_000, expiresAt: 301_000 };
+    applyWhispers(client, setMockWhispers([answered]));
+    handleTradeCompleted({ withPlayer: "buyer1", tradeType: "sale", offeredItems: [{ name: "Nova Prime Blueprint", qty: 1 }], whisper: answered });
     await expect.element(card.getByText("Completed in game · closes in 5 min")).toBeVisible();
+    // What the backend reports after lowering the Nova Prime Set listing.
+    const revertInfo = { orderId: "o1", itemId: "nova_prime_set", platinum: 180, originalQty: 2, newQty: 1, visible: true };
+    applyListingChanges(client, {
+      withPlayer: "buyer1",
+      changes: [
+        {
+          id: "1-o1",
+          timestamp: 1,
+          action: "decreased",
+          itemName: "Nova Prime Set",
+          withPlayer: "buyer1",
+          platinum: 180,
+          oldQty: 2,
+          newQty: 1,
+          revertInfo,
+        },
+      ],
+    });
+    applyWhispers(client, setMockWhispers([{ ...answered, revertInfo }]));
     await expect.element(card.getByText("WFM quantity 2 → 1")).toBeVisible();
     expect(write).toHaveBeenCalledWith("/w Buyer1 Nova Prime Set sold! Thank you.");
 

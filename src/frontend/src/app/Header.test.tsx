@@ -5,24 +5,31 @@ import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { appKeys } from "../api/app";
 import { Header } from "./Header";
+import { mockSession } from "../dev/fixtures/trading";
+import type { WfmSessionData } from "../domain/trading";
 
 afterEach(async () => {
   await cleanup();
   clearMocks();
 });
 
-type Backend = { settings?: Record<string, unknown>; session?: [string, string] | null; monitoring?: boolean; reportFlows?: number };
+type Backend = { settings?: Record<string, unknown>; session?: WfmSessionData | null; monitoring?: boolean; reportFlows?: number };
 
 function setup(backend: Backend = {}) {
   const calls: string[] = [];
   mockWindows("main");
-  mockIPC((cmd) => {
+  mockIPC((cmd, args) => {
     calls.push(cmd);
     switch (cmd) {
       case "load_settings":
         return JSON.stringify(backend.settings ?? {});
       case "wfm_get_session":
         return backend.session ?? null;
+      case "wfm_set_status": {
+        const status = (args as { status: string }).status;
+        if (backend.session) backend.session = mockSession(status, { user: backend.session.user, keepMinutes: backend.session.keepMinutes });
+        return null;
+      }
       case "get_monitor_status":
         return backend.monitoring ?? false;
       case "get_player_name":
@@ -37,8 +44,8 @@ function setup(backend: Backend = {}) {
         return null;
       case "get_cache_statuses":
         return {
-          worldstate: { source: "fresh", last_updated: null, warning: null },
-          "drop-data": { source: "stale", last_updated: null, warning: null },
+          worldstate: { state: "fresh", last_success: null, last_attempt: null, next_refresh: null, warning: null },
+          catalogue: { state: "stale", last_success: null, last_attempt: null, next_refresh: null, warning: null },
         };
       default:
         return null;
@@ -85,11 +92,72 @@ it("opens Market from the WFM chip when logged out", async () => {
   expect(ctx.onOpenScreen).toHaveBeenCalledWith("market");
 });
 
-it("shows WFM online without an action", async () => {
-  const ctx = setup({ session: ["tenno", "online"] });
+const statusPanel = () => page.getByRole("dialog", { name: "warframe.market status" });
+
+it("shows the reported status and changes it from the header", async () => {
+  const ctx = setup({ session: mockSession("ingame", { user: "tenno" }) });
   await mount(ctx);
-  await expect.element(page.getByText("Online")).toBeVisible();
-  expect(page.getByRole("button", { name: /WFM/ }).query()).toBeNull();
+  await page.getByRole("button", { name: /^WFM ?: In game$/ }).click();
+  const panel = statusPanel();
+  await expect.element(panel.getByRole("radio", { name: "In game" })).toBeChecked();
+  await expect.element(panel.getByText("tenno")).toBeVisible();
+  await panel.getByText("Online", { exact: true }).click();
+  await expect.element(panel.getByRole("radio", { name: "Online" })).toBeChecked();
+  expect(ctx.calls).toContain("wfm_set_status");
+});
+
+it("keeps a visible status for the chosen time", async () => {
+  const ctx = setup({ session: mockSession("online") });
+  await mount(ctx);
+  await page.getByRole("button", { name: /^WFM ?: Online$/ }).click();
+  const keep = statusPanel().getByRole("combobox", { name: "Keep status for" });
+  await expect.element(keep).toHaveValue("connected");
+  await keep.selectOptions("1 hour");
+  await expect.element(keep).toHaveValue("60");
+  expect(ctx.calls).toContain("wfm_set_keep_status");
+});
+
+it("shows when the connection is idle and reopens it when setting a visible status", async () => {
+  const ctx = setup({ session: mockSession("invisible") });
+  await mount(ctx);
+  await page.getByRole("button", { name: /^WFM ?: Invisible$/ }).click();
+  const panel = statusPanel();
+  const connection = panel.getByRole("status");
+  await expect.element(connection).toHaveTextContent("Connection: Idle");
+  await expect.element(panel.getByRole("combobox", { name: "Keep status for" })).toBeDisabled();
+  await panel.getByText("Online", { exact: true }).click();
+  await expect.element(connection).toHaveTextContent("Connection: Open");
+  await expect.element(panel.getByRole("radio", { name: "Online" })).toBeChecked();
+  await panel.getByText("Invisible", { exact: true }).click();
+  await expect.element(connection).toHaveTextContent("Connection: Idle");
+  await expect.element(panel.getByRole("radio", { name: "Invisible" })).toBeChecked();
+});
+
+it("says why the status cannot be set while reconnecting", async () => {
+  const ctx = setup({ session: mockSession("online", { connection: "reconnecting" }) });
+  await mount(ctx);
+  await page.getByRole("button", { name: /^WFM ?: Reconnecting…$/ }).click();
+  await expect.element(statusPanel().getByRole("status")).toHaveTextContent("Connection: Reconnecting…");
+  await expect.element(statusPanel().getByRole("radio", { name: "Online" })).toBeDisabled();
+});
+
+it("offers a new login when the connection closed", async () => {
+  const ctx = setup({ session: mockSession("invisible", { connection: "closed" }) });
+  await mount(ctx);
+  await page.getByRole("button", { name: /^WFM ?: Not connected$/ }).click();
+  await statusPanel().getByRole("button", { name: "Log in again" }).click();
+  expect(ctx.calls).toContain("wfm_logout");
+  expect(ctx.onOpenScreen).toHaveBeenCalledWith("market");
+  await expect.element(page.getByRole("button", { name: /^WFM ?: Not logged in$/ })).toBeVisible();
+});
+
+it("logs out from the header", async () => {
+  const ctx = setup({ session: mockSession("online") });
+  await mount(ctx);
+  await page.getByRole("button", { name: /^WFM ?: Online$/ }).click();
+  await statusPanel().getByRole("button", { name: "Log out" }).click();
+  expect(ctx.calls).toContain("wfm_logout");
+  await expect.element(page.getByRole("button", { name: /^WFM ?: Not logged in$/ })).toBeVisible();
 });
 
 it("lists the data caches and refreshes them all", async () => {

@@ -1,0 +1,62 @@
+[
+ {
+  "uniqueName": "/Lotus/Upgrades/CosmeticEnhancers/Utility/GolemArcaneRadialEnergyOnEnergyPickup",
+  "name": "Arcane Energize",
+  "codexSecret": true,
+  "rarity": "Legendary",
+  "levelStats": [
+   {
+    "stats": [
+     "On Energy Pickup:\\n60% chance to replenish 25 Energy to self and allies within 15m\\n15s cooldown"
+    ]
+   },
+   {
+    "stats": [
+     "On Energy Pickup:\\n60% chance to replenish 50 Energy to self and allies within 15m\\n15s cooldown"
+    ]
+   },
+   {
+    "stats": [
+     "On Energy Pickup:\\n60% chance to replenish 75 Energy to self and allies within 15m\\n15s cooldown"
+    ]
+   },
+   {
+    "stats": [
+     "On Energy Pickup:\\n60% chance to replenish 100 Energy to self and allies within 15m\\n15s cooldown\\n+1 Arcane Revive",
+     "+1 Arcane Revive"
+    ]
+   },
+   {
+    "stats": [
+     "On Energy Pickup:\\n60% chance to replenish 125 Energy to self and allies within 15m\\n15s cooldown\\n+1 Arcane Revive",
+     "+1 Arcane Revive"
+    ]
+   },
+   {
+    "stats": [
+     "On Energy Pickup:\\n60% chance to replenish 150 Energy to self and allies within 15m\\n15s cooldown\\n+1 Arcane Revive",
+     "+1 Arcane Revive"
+    ]
+   }
+  ],
+  "type": "Warframe Arcane",
+  "imageName": "ArcaneProjectionBI.png",
+  "category": "Arcanes",
+  "drops": [],
+  "tradable": true,
+  "wikiAvailable": true,
+  "wikiaThumbnail": "https://wiki.warframe.com/images/ArcaneEnergize.png?cc86e",
+  "wikiaUrl": "https://wiki.warframe.com/w/Arcane_Energize",
+  "introduced": {
+   "name": "Update 17.9.1",
+   "url": "https://wiki.warframe.com/w/Update_17%23Update_17.9.1",
+   "aliases": [
+    "17.9.1"
+   ],
+   "parent": "17.9",
+   "date": "2015-10-29"
+  },
+  "releaseDate": "2015-10-29",
+  "masterable": false
+ }
+]

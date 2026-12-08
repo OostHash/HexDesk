@@ -1,6 +1,6 @@
 //! Platforms without screen capture yet.
 
-use crate::frame::Frame;
+use hexdesk_model::Frame;
 
 /// How the game was captured.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

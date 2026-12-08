@@ -1,0 +1,37 @@
+name: Close issues
+
+# Closes the issues a pull request names with a closing keyword when it merges
+# into a release branch. GitHub does this itself only for the default branch.
+# A pull request from a fork has a read-only token, so its issues are closed by
+# hand.
+on:
+  pull_request:
+    types: [closed]
+    branches: ["release/**"]
+
+permissions: {}
+
+jobs:
+  close:
+    name: Close issues
+    if: >-
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merged code, not the pull request's own branch.
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+
+      - name: Close the named issues
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          # Untrusted text, only passed as an environment variable.
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node .github/scripts/close-issues/close-issues.mjs
