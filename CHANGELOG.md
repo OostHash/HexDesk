@@ -7,6 +7,29 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-08
+
+### Changed
+
+- Vendors are grouped by planet, as on the star chart, with each hub as a
+  heading.
+- The shop navigator in Vendors, Syndicates and Labs can be made wider or
+  narrower by dragging its edge. Each tab remembers its width.
+- Vendors are listed under the NPC's own name. An NPC with several shops in
+  one hub, such as Ticker, Acrithis and Archimedean Yonta, is one vendor.
+
+### Fixed
+
+- Relic Packs, Lavos parts and other standing offers that were listed under
+  an unassigned merchant now show under the NPC who sells them.
+- Inventory shows more shops and their in-game locations, including Cavia,
+  The Hex, Chipper’s Stock shop, Ordis and Cephalon Melica. Event-only shops
+  are labeled, and Nightwave uses the live season.
+- Inventory hides unidentified offers and shops, and retired vendor shops.
+  This keeps internal game paths out of item cards and collection totals.
+- Honoria, mission keys, credit packs and standing bundles show their
+  localized names in Inventory.
+
 ## [2.0.0] - 2026-12-08
 
 ### Added
