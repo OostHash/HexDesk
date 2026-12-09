@@ -1,4 +1,4 @@
-import type { StoreStanding, SyndicateItem } from "../../domain/completionist";
+import type { StoreStanding, SyndicateItem, SyndicateStore } from "../../domain/completionist";
 import type { Fixture } from "./scenario";
 
 /**
@@ -11,7 +11,10 @@ import type { Fixture } from "./scenario";
 /** A store item as the catalogue lists it; the backend adds its status, rank and whether it can be bought (see index.ts). */
 export type RawSyndicateItem = Omit<SyndicateItem, "status" | "merchant" | "rank" | "rank_order" | "rank_number" | "can_buy">;
 /** A store as the catalogue lists it, with the player's standing from the scan. */
-export type RawSyndicateStore = { name: string; items: RawSyndicateItem[]; standing?: StoreStanding };
+export type RawSyndicateStore = Pick<SyndicateStore, "name" | "npc" | "location" | "availability"> & {
+  items: RawSyndicateItem[];
+  standing?: StoreStanding;
+};
 
 /** A fixed scan time, so screenshots do not change from day to day. */
 const READ_AT = Date.UTC(2026, 0, 15, 12, 0, 0);
@@ -78,6 +81,9 @@ const syndicates: RawSyndicateStore[] = [
   },
   {
     name: "Cavia",
+    npc: "Bird 3",
+    location: "Sanctum Anatomica, Deimos",
+    availability: "permanent",
     items: [
       item("/Mods/Syndicate/Cavia/Plate", "Melee Duplicate", "Mods", "Researcher"),
       item("/Mods/Syndicate/Cavia/Strike", "Sanctum Strike", "Melee", "Expert"),

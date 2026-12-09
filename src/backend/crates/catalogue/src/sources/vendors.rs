@@ -1,24 +1,21 @@
 //! Public Export Plus `ExportVendors.json`: what the in-game vendors sell.
-//!
-//! The export names no vendor: it lists offers by manifest path. [`VENDORS`]
-//! is HexDesk's own choice of the vendors worth showing, with their names and
-//! where they are. It leaves out vendors whose stock is a syndicate store
-//! (those are on the Syndicates tab), event vendors, and vendors that sell
-//! only packs or bundles no name table knows.
 
 use std::collections::{HashMap, HashSet};
 
 use hexdesk_model::ItemId;
+use serde::Deserialize;
 use serde_json::Value;
 use tracing::warn;
 
+use super::shop_metadata::{Shop, NON_SHOPS, SHOPS};
 use crate::names::NameResolver;
-use crate::types::{Vendor, VendorOffer, VendorPrice, WfcdItem};
+use crate::types::{
+    ShopAvailability, Vendor, VendorOffer, VendorPrice, WfcdItem, UNIDENTIFIED_ITEM_PREFIX,
+    UNIDENTIFIED_SHOP_PREFIX,
+};
 
 /// Where every vendor manifest path starts.
 const MANIFEST_BASE: &str = "/Lotus/Types/Game/VendorManifests/";
-/// The Nightwave Cred offerings of every season are kept in the export; the
-/// running one is the intermission with the highest number.
 const NIGHTWAVE_PREFIX: &str = "Events/RadioLegionIntermission";
 const NIGHTWAVE_SUFFIX: &str = "VendorManifest";
 
@@ -27,171 +24,6 @@ const NIGHTWAVE_SUFFIX: &str = "VendorManifest";
 const MAX_PRICE: u64 = 100_000_000;
 /// The most items one purchase or one purchase limit can plausibly be.
 const MAX_QUANTITY: u64 = 100_000;
-
-/// Which manifests a vendor sells from.
-enum Manifests {
-    /// These manifests, under [`MANIFEST_BASE`].
-    Fixed(&'static [&'static str]),
-    /// The running Nightwave season's.
-    Nightwave,
-}
-
-/// One vendor HexDesk shows.
-struct VendorSpec {
-    id: &'static str,
-    name: &'static str,
-    group: &'static str,
-    manifests: Manifests,
-}
-
-const fn vendor(
-    id: &'static str,
-    name: &'static str,
-    group: &'static str,
-    manifests: &'static [&'static str],
-) -> VendorSpec {
-    VendorSpec {
-        id,
-        name,
-        group,
-        manifests: Manifests::Fixed(manifests),
-    }
-}
-
-/// The vendors HexDesk shows, in sidebar order.
-const VENDORS: &[VendorSpec] = &[
-    vendor(
-        "teshin",
-        "Teshin",
-        "Hubs",
-        &["Hubs/TeshinHardModeVendorManifest"],
-    ),
-    vendor(
-        "arbitration-honors",
-        "Arbitration Honors",
-        "Hubs",
-        &["Hubs/EliteAlertVendorManifest"],
-    ),
-    vendor(
-        "palladino",
-        "Palladino",
-        "Hubs",
-        &["Hubs/IronwakeDondaVendorManifest"],
-    ),
-    VendorSpec {
-        id: "nightwave",
-        name: "Nightwave",
-        group: "Hubs",
-        manifests: Manifests::Nightwave,
-    },
-    vendor(
-        "acrithis",
-        "Acrithis",
-        "Hubs",
-        &[
-            "Duviri/AcrithisVendorManifest",
-            "Duviri/AcrithisKullervoShopManifest",
-            "Duviri/AcrithisEnigmaGyrumShopManifest",
-        ],
-    ),
-    vendor(
-        "eleanor",
-        "Eleanor",
-        "Hubs",
-        &["TheHex/InfestedLichWeaponVendorManifest"],
-    ),
-    vendor(
-        "focus-schools",
-        "Focus schools",
-        "Hubs",
-        &[
-            "FocusSchools/MaduraiVendorManifest",
-            "FocusSchools/NaramonVendorManifest",
-            "FocusSchools/UnairuVendorManifest",
-            "FocusSchools/VazarinVendorManifest",
-            "FocusSchools/ZenurikVendorManifest",
-        ],
-    ),
-    vendor(
-        "hai-luk",
-        "Hai-Luk",
-        "Cetus",
-        &["Ostron/FishmongerVendorManifest"],
-    ),
-    vendor(
-        "old-man-suumbaat",
-        "Old Man Suumbaat",
-        "Cetus",
-        &["Ostron/ProspectorVendorManifest"],
-    ),
-    vendor(
-        "master-teasonai",
-        "Master Teasonai",
-        "Cetus",
-        &["Ostron/ConservationRewardsManifest"],
-    ),
-    vendor("nakak", "Nakak", "Cetus", &["Ostron/MaskSalesmanManifest"]),
-    vendor(
-        "the-business",
-        "The Business",
-        "Fortuna",
-        &["Solaris/FishmongerVendorManifest"],
-    ),
-    vendor(
-        "smokefinger",
-        "Smokefinger",
-        "Fortuna",
-        &["Solaris/ProspectorVendorManifest"],
-    ),
-    vendor(
-        "nightcap",
-        "Nightcap",
-        "Fortuna",
-        &[
-            "Solaris/NightcapVendorManifest",
-            "Solaris/NightcapCosmeticVendorManifest",
-        ],
-    ),
-    vendor(
-        "mother",
-        "Mother",
-        "Necralisk",
-        &["Deimos/EntratiFragmentVendorProductsManifest"],
-    ),
-    vendor(
-        "father",
-        "Father",
-        "Necralisk",
-        &["Deimos/ProspectorVendorManifest"],
-    ),
-    vendor(
-        "daughter",
-        "Daughter",
-        "Necralisk",
-        &["Deimos/FishmongerVendorManifest"],
-    ),
-    vendor(
-        "son",
-        "Son",
-        "Necralisk",
-        &[
-            "Deimos/PetVendorManifest",
-            "Deimos/ConservationRewardsManifest",
-        ],
-    ),
-    vendor(
-        "grandmother",
-        "Grandmother",
-        "Necralisk",
-        &["Deimos/HivemindTokenVendorManifest"],
-    ),
-    vendor(
-        "otak",
-        "Otak",
-        "Necralisk",
-        &["Deimos/OtakLastWishManifest"],
-    ),
-];
 
 /// The focus school a `focusXpCost` polarity pays with.
 fn focus_school(polarity: &str) -> Option<&'static str> {
@@ -212,124 +44,325 @@ pub(crate) struct VendorNames<'a> {
     pub(crate) resolver: &'a NameResolver,
     /// blueprint uniqueName → what it crafts.
     pub(crate) blueprint_results: &'a HashMap<String, String>,
+    pub(crate) bundles: Option<&'a Value>,
+    pub(crate) dictionary: Option<&'a Value>,
 }
 
 impl VendorNames<'_> {
-    fn name(&self, unique: &str) -> Option<String> {
+    pub(super) fn name(&self, unique: &str) -> Option<String> {
+        self.item_name(unique)
+            .or_else(|| self.bundle_name(self.bundle(unique)?))
+    }
+
+    pub(super) fn bundle(&self, unique: &str) -> Option<&Value> {
+        self.bundles?.get(unique)
+    }
+
+    fn item_name(&self, unique: &str) -> Option<String> {
         match self.items.get(unique) {
             Some(item) => Some(item.name.clone()),
             None => self.resolver.resolve(unique),
         }
     }
+
+    fn bundle_name(&self, bundle: &Value) -> Option<String> {
+        if let Some(name) = bundle["name"]
+            .as_str()
+            .and_then(|key| self.dictionary?.get(key)?.as_str())
+            .map(super::wfcd_items::strip_tags)
+            .filter(|name| !name.trim().is_empty())
+        {
+            return Some(name.to_string());
+        }
+        let items: Vec<_> = bundle["components"]
+            .as_array()?
+            .iter()
+            .map(|item| {
+                let path = ItemId::from_path(item["typeName"].as_str()?);
+                let name = self.item_name(path.as_str())?;
+                let quantity = item["purchaseQuantity"].as_u64()?;
+                Some(if quantity > 1 {
+                    format!("{quantity} × {name}")
+                } else {
+                    name
+                })
+            })
+            .collect::<Option<_>>()?;
+        (!items.is_empty()).then(|| items.join(" + "))
+    }
 }
 
-/// The vendors of [`VENDORS`] with what they sell, from ExportVendors. A
-/// vendor that is missing from the body or sells nothing with a known name is
-/// left out. Offers no name table knows are left out rather than guessed at.
-#[tracing::instrument(target = "hexdesk::catalogue", level = "debug", skip_all)]
+/// Wiki prices for manifests whose export omits the cost, and the classroom
+/// shop's stock for when the export omits its manifest.
+#[derive(Deserialize)]
+struct WikiOffers {
+    amir: Vec<(String, u32)>,
+    velimir: Vec<(String, u32)>,
+    melica: Vec<(String, u32, u32, Option<u32>)>,
+}
+
+fn apply_wiki_prices(offers: &mut [VendorOffer], wiki: &[(String, u32)]) {
+    // Match the localized name within this manifest. The wiki has no item paths.
+    for offer in offers.iter_mut().filter(|offer| offer.prices.is_empty()) {
+        if let Some((_, price)) = wiki
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(&offer.name))
+        {
+            offer.prices.push(VendorPrice {
+                currency: "/_standing/HexSyndicate".into(),
+                name: None,
+                min: *price,
+                max: *price,
+            });
+            offer.syndicate_tag = Some("HexSyndicate".into());
+            offer.rank_number = Some(5);
+        }
+    }
+}
+
+fn classroom_offers(
+    melica: &[(String, u32, u32, Option<u32>)],
+    names: &VendorNames<'_>,
+) -> Vec<VendorOffer> {
+    let path_by_name = |name: &str| {
+        let mut paths = names
+            .items
+            .values()
+            .filter(|item| item.name.eq_ignore_ascii_case(name));
+        let item = paths.next()?;
+        paths.next().is_none().then_some(*item)
+    };
+    let currency =
+        path_by_name("Entropic Kuva").map_or("vendor/wiki/entropic-kuva", |item| &item.unique_name);
+    melica
+        .iter()
+        .map(|(name, cost, quantity, purchase_limit)| {
+            let resolved = path_by_name(name);
+            let unique_name = resolved.map_or_else(
+                || format!("vendor/wiki/melica/{name}"),
+                |item| item.unique_name.clone(),
+            );
+            VendorOffer {
+                result_unique: names.blueprint_results.get(&unique_name).cloned(),
+                unique_name,
+                category: resolved.map_or_else(|| "Unknown".into(), |item| item.category.clone()),
+                image_name: resolved.and_then(|item| item.image_name.clone()),
+                name: name.clone(),
+                quantity: *quantity,
+                prices: vec![VendorPrice {
+                    currency: currency.into(),
+                    name: Some("Entropic Kuva".into()),
+                    min: *cost,
+                    max: *cost,
+                }],
+                random_price: false,
+                rotates: false,
+                purchase_limit: *purchase_limit,
+                syndicate_tag: None,
+                rank_number: None,
+            }
+        })
+        .collect()
+}
+
+/// Read each exported shop, preserving unnamed offers and uncovered manifests.
 pub(crate) fn parse_vendor_catalog(json: Option<&Value>, names: &VendorNames<'_>) -> Vec<Vendor> {
     let Some(manifests) = json.and_then(Value::as_object) else {
-        warn!("ExportVendors unavailable — no vendor offers");
+        warn!("ExportVendors unavailable");
         return Vec::new();
     };
-    let nightwave = running_nightwave(manifests.keys().map(String::as_str));
+    let wiki: WikiOffers = serde_json::from_str(include_str!("../../data/vendor_offers.json"))
+        .expect("bundled vendor offers");
+    let mut classified = HashSet::new();
     let mut vendors = Vec::new();
-    let mut unnamed: Vec<String> = Vec::new();
-    for spec in VENDORS {
-        let paths: Vec<String> = match &spec.manifests {
-            Manifests::Fixed(list) => list.iter().map(|m| format!("{MANIFEST_BASE}{m}")).collect(),
-            Manifests::Nightwave => nightwave.iter().cloned().collect(),
-        };
+    for shop in SHOPS {
+        if shop.id == "nightwave" {
+            for (path, manifest) in manifests {
+                let Some(season) = nightwave_season(path) else {
+                    continue;
+                };
+                classified.insert(path.as_str());
+                let mut vendor = shop_record(shop, manifest_offers(path, manifest, names));
+                vendor.season = Some(format!("RadioLegionIntermission{season}Syndicate"));
+                vendors.push(vendor);
+            }
+            continue;
+        }
         let mut offers = Vec::new();
-        let mut seen: HashSet<String> = HashSet::new();
-        for path in &paths {
-            let Some(manifest) = manifests.get(path) else {
-                warn!(vendor = spec.id, manifest = %path, "vendor manifest missing from ExportVendors");
-                continue;
-            };
-            let dynamic = manifest["isDynamic"].as_bool().unwrap_or(false);
-            for entry in manifest["items"].as_array().into_iter().flatten() {
-                match offer(entry, dynamic, names) {
-                    Some(offer) => {
-                        if seen.insert(offer.unique_name.clone()) {
+        let mut seen = HashSet::new();
+        let mut present = shop.manifests.is_empty();
+        for suffix in shop.manifests {
+            let path = format!("{MANIFEST_BASE}{suffix}");
+            match manifests.get_key_value(&path) {
+                Some((path, manifest)) => {
+                    present = true;
+                    classified.insert(path.as_str());
+                    for offer in manifest_offers(path, manifest, names) {
+                        let key = (
+                            offer.unique_name.clone(),
+                            offer.quantity,
+                            offer
+                                .prices
+                                .iter()
+                                .map(|price| (price.currency.clone(), price.min, price.max))
+                                .collect::<Vec<_>>(),
+                            offer.random_price,
+                            offer.rank_number,
+                        );
+                        if seen.insert(key) {
                             offers.push(offer);
                         }
                     }
-                    None => unnamed.extend(entry["storeItem"].as_str().map(str::to_string)),
+                }
+                None => {
+                    warn!(shop = shop.id, manifest = %path, "shop manifest missing from ExportVendors")
                 }
             }
         }
-        if offers.is_empty() {
-            warn!(vendor = spec.id, "vendor has no offers with a known name");
+        if present {
+            match shop.id {
+                "amir" => apply_wiki_prices(&mut offers, &wiki.amir),
+                "velimir" => apply_wiki_prices(&mut offers, &wiki.velimir),
+                _ => {}
+            }
+            vendors.push(shop_record(shop, offers));
+        } else if shop.id == "cephalon-melica" {
+            // The export can omit the classroom manifest. The bundled stock keeps
+            // the shop listed, and its unmatched paths stay marked as unverified.
+            vendors.push(shop_record(shop, classroom_offers(&wiki.melica, names)));
+        }
+    }
+
+    for (path, manifest) in manifests {
+        let suffix = path.strip_prefix(MANIFEST_BASE).unwrap_or(path);
+        if classified.contains(path.as_str()) || NON_SHOPS.contains(&suffix) {
             continue;
         }
+        warn!(manifest = %path, "vendor manifest has no verified shop identity");
         vendors.push(Vendor {
-            id: spec.id.to_string(),
-            name: spec.name.to_string(),
-            group: spec.group.to_string(),
-            offers,
+            id: format!("manifest:{path}"),
+            name: format!("{UNIDENTIFIED_SHOP_PREFIX}{suffix}"),
+            group: "Unidentified shops".into(),
+            npc: None,
+            location: None,
+            syndicate: None,
+            availability: if manifest["requiredGoalTag"]
+                .as_str()
+                .is_some_and(|tag| !tag.is_empty())
+            {
+                ShopAvailability::EventOnly
+            } else {
+                ShopAvailability::Unknown
+            },
+            season: None,
+            offers: manifest_offers(path, manifest, names),
         });
-    }
-    if !unnamed.is_empty() {
-        warn!(
-            count = unnamed.len(),
-            sample = ?unnamed.iter().take(10).collect::<Vec<_>>(),
-            "vendor offers with no name in any name table were left out"
-        );
     }
     vendors
 }
 
-/// The manifest path of the running Nightwave season.
-fn running_nightwave<'a>(paths: impl Iterator<Item = &'a str>) -> Option<String> {
-    paths
-        .filter_map(|path| {
-            let season = path
-                .strip_prefix(MANIFEST_BASE)?
-                .strip_prefix(NIGHTWAVE_PREFIX)?
-                .strip_suffix(NIGHTWAVE_SUFFIX)?
-                .parse::<u32>()
-                .ok()?;
-            Some((season, path))
-        })
-        .max_by_key(|(season, _)| *season)
-        .map(|(_, path)| path.to_string())
+fn shop_record(shop: &Shop, offers: Vec<VendorOffer>) -> Vendor {
+    Vendor {
+        id: shop.id.into(),
+        name: shop.name.into(),
+        group: shop.group.into(),
+        npc: shop.npc.map(str::to_string),
+        location: Some(shop.location.into()),
+        syndicate: shop.syndicate.map(str::to_string),
+        availability: shop.availability,
+        season: None,
+        offers,
+    }
 }
 
-/// One offer, or `None` when no name table knows what it sells.
+fn manifest_offers(path: &str, manifest: &Value, names: &VendorNames<'_>) -> Vec<VendorOffer> {
+    let dynamic = manifest["isDynamic"].as_bool().unwrap_or(false)
+        || path.ends_with("/ZarimanWeaponsmithIncarnonShopManifest");
+    let Some(items) = manifest["items"].as_array() else {
+        warn!(manifest = path, "vendor manifest has no offer list");
+        return Vec::new();
+    };
+    let mut unnamed = 0;
+    let offers = items
+        .iter()
+        .filter_map(|entry| {
+            let offer = offer(entry, dynamic, names);
+            if offer.as_ref().is_none_or(|item| item.category == "Unknown") {
+                unnamed += 1;
+            }
+            offer
+        })
+        .collect();
+    if unnamed > 0 {
+        warn!(
+            manifest = path,
+            count = unnamed,
+            "vendor offers could not be fully identified"
+        );
+    }
+    offers
+}
+
+fn nightwave_season(path: &str) -> Option<u32> {
+    path.strip_prefix(MANIFEST_BASE)?
+        .strip_prefix(NIGHTWAVE_PREFIX)?
+        .strip_suffix(NIGHTWAVE_SUFFIX)?
+        .parse()
+        .ok()
+}
+
+/// One offer with a path that can be used to track its ownership.
 fn offer(entry: &Value, dynamic: bool, names: &VendorNames<'_>) -> Option<VendorOffer> {
-    let unique = ItemId::from_path(entry["storeItem"].as_str()?)
-        .as_str()
-        .to_string();
+    let unique = ItemId::from_path(
+        entry["storeItem"]
+            .as_str()
+            .filter(|path| path.starts_with("/Lotus/"))?,
+    )
+    .as_str()
+    .to_string();
     let item = names.items.get(unique.as_str());
-    let name = names.name(&unique)?;
+    let bundle = names.bundle(&unique);
+    let name = names.name(&unique);
     let result_unique = names.blueprint_results.get(&unique).cloned();
     let category = match item {
         Some(item) => item.category.clone(),
         None if result_unique.is_some() => "Blueprints".to_string(),
+        None if name.is_none() => "Unknown".to_string(),
+        None if bundle.is_some() => "Bundles".to_string(),
         None => "Misc".to_string(),
     };
     let image_name = match item {
         Some(item) => item.image_name.clone(),
-        None => names.resolver.icon(&unique).map(str::to_string),
+        None => names
+            .resolver
+            .icon(&unique)
+            .or_else(|| bundle?["icon"].as_str()?.rsplit('/').next())
+            .map(str::to_string),
     };
     let prices = prices_of(entry, names);
+    let tag = entry["syndicate"]["tag"].as_str();
     if prices.is_none() {
         warn!(item = %unique, "vendor offer has no valid price");
     }
-    let random_price = prices.as_ref().is_some_and(Vec::is_empty)
-        && entry["numRandomItemPrices"].as_u64().is_some_and(|n| n > 0);
+    let random_price =
+        prices.is_some() && entry["numRandomItemPrices"].as_u64().is_some_and(|n| n > 0);
     Some(VendorOffer {
+        name: name.unwrap_or_else(|| format!("{UNIDENTIFIED_ITEM_PREFIX}{unique}")),
         unique_name: unique,
-        name,
         category,
         image_name,
         result_unique,
         quantity: count(&entry["quantity"], MAX_QUANTITY).unwrap_or(1),
         prices: prices.unwrap_or_default(),
         random_price,
-        rotates: dynamic && entry["alwaysOffered"].as_bool() != Some(true),
+        rotates: entry["rotatedWeekly"].as_bool() == Some(true)
+            || (dynamic && entry["alwaysOffered"].as_bool() != Some(true)),
         purchase_limit: count(&entry["purchaseLimit"], MAX_QUANTITY),
+        syndicate_tag: tag.map(str::to_string),
+        rank_number: entry["syndicate"]["minRank"]
+            .as_u64()
+            .filter(|n| *n <= 100)
+            .map(|n| n as u32),
     })
 }
 
@@ -393,6 +426,19 @@ fn prices_of(entry: &Value, names: &VendorNames<'_>) -> Option<Vec<VendorPrice>>
             max: n,
         });
     }
+    if let Some(syndicate) = entry.get("syndicate") {
+        let tag = syndicate["tag"].as_str().filter(|tag| !tag.is_empty())?;
+        let cost = syndicate["standingCost"].as_u64()?;
+        if cost > 0 {
+            let cost = count(&syndicate["standingCost"], MAX_PRICE)?;
+            prices.push(VendorPrice {
+                currency: format!("/_standing/{tag}"),
+                name: None,
+                min: cost,
+                max: cost,
+            });
+        }
+    }
     Some(prices)
 }
 
@@ -446,6 +492,8 @@ mod tests {
             items: items.iter().map(|i| (i.unique_name.as_str(), i)).collect(),
             resolver: &resolver,
             blueprint_results: &results,
+            bundles: None,
+            dictionary: None,
         };
         parse_vendor_catalog(Some(&body), &names)
     }
@@ -464,9 +512,11 @@ mod tests {
     }
 
     fn offers(body: Value) -> Vec<VendorOffer> {
-        let mut vendors = parse(body);
-        assert_eq!(vendors.len(), 1, "only Teshin is in the body");
-        vendors.remove(0).offers
+        parse(body)
+            .into_iter()
+            .find(|shop| shop.id == "teshin")
+            .expect("Teshin is in the body")
+            .offers
     }
 
     #[test]
@@ -501,6 +551,8 @@ mod tests {
                 random_price: false,
                 rotates: false,
                 purchase_limit: None,
+                syndicate_tag: None,
+                rank_number: None,
             }
         );
         let kuva = &offers[1];
@@ -589,17 +641,15 @@ mod tests {
     }
 
     #[test]
-    fn unknown_items_are_left_out_and_a_vendor_without_known_items_too() {
+    fn unknown_items_keep_their_path_and_an_explicit_fallback() {
         let offers = offers(teshin(json!([
             { "storeItem": "/Lotus/Types/StoreItems/Packages/SomeBundle" },
             { "storeItem": "/Lotus/StoreItems/Types/Items/MiscItems/Kuva" },
         ])));
-        assert_eq!(offers.len(), 1);
-
-        assert!(parse(teshin(json!([
-            { "storeItem": "/Lotus/Types/StoreItems/Packages/SomeBundle" },
-        ])))
-        .is_empty());
+        assert_eq!(offers.len(), 2);
+        assert!(offers[0].name.starts_with("Unidentified item"));
+        assert_eq!(offers[0].category, "Unknown");
+        assert_eq!(offers[1].name, "Kuva");
     }
 
     #[test]
@@ -610,19 +660,23 @@ mod tests {
 
     #[test]
     fn an_empty_or_missing_body_has_no_vendors() {
-        assert!(parse(json!({})).is_empty());
+        assert!(parse(json!({}))
+            .iter()
+            .all(|shop| shop.id == "cephalon-melica" || shop.offers.is_empty()));
         assert!(parse(json!([])).is_empty());
         let (items, resolver, results) = catalogue();
         let names = VendorNames {
             items: items.iter().map(|i| (i.unique_name.as_str(), i)).collect(),
             resolver: &resolver,
             blueprint_results: &results,
+            bundles: None,
+            dictionary: None,
         };
         assert!(parse_vendor_catalog(None, &names).is_empty());
     }
 
     #[test]
-    fn nightwave_sells_from_the_running_season() {
+    fn nightwave_stock_is_keyed_by_worldstate_affiliation() {
         let season = |n: u32, item: &str| {
             (
                 format!("{MANIFEST_BASE}{NIGHTWAVE_PREFIX}{n}{NIGHTWAVE_SUFFIX}"),
@@ -638,21 +692,168 @@ mod tests {
         .collect();
 
         let vendors = parse(Value::Object(body));
-        assert_eq!(vendors.len(), 1);
-        assert_eq!(vendors[0].id, "nightwave");
-        assert_eq!(vendors[0].offers[0].name, "Kuva");
+        let nightwave: Vec<_> = vendors
+            .iter()
+            .filter(|shop| shop.id == "nightwave")
+            .collect();
+        assert_eq!(nightwave.len(), 3);
+        assert!(nightwave.iter().any(|shop| shop.season.as_deref()
+            == Some("RadioLegionIntermission16Syndicate")
+            && shop.offers[0].name == "Kuva"));
     }
 
     #[test]
-    fn every_vendor_has_a_unique_id_and_a_known_group() {
+    fn chippers_garrison_rank_gates_stock_and_does_not_add_a_standing_price() {
+        let shops = parse(json!({
+            "/Lotus/Types/Game/VendorManifests/Kahl/ChipperVendorManifest": {
+                "items": [{
+                    "storeItem": KUVA,
+                    "itemPrices": [{ "ItemType": "/Lotus/Types/Items/Kahl/KahlCreds", "ItemCount": 60 }],
+                    "syndicate": { "tag": "KahlSyndicate", "minRank": 2, "standingCost": 0 }
+                }]
+            }
+        }));
+        let chipper = shops.iter().find(|shop| shop.id == "chipper").unwrap();
+        assert_eq!(chipper.npc.as_deref(), Some("Chipper"));
+        assert_eq!(chipper.syndicate.as_deref(), Some("Kahl's Garrison"));
+        let offer = &chipper.offers[0];
+        assert_eq!(offer.rank_number, Some(2));
+        assert_eq!(offer.syndicate_tag.as_deref(), Some("KahlSyndicate"));
+        assert_eq!(offer.prices.len(), 1);
+        assert!(offer.prices[0].currency.ends_with("/KahlCreds"));
+        assert_eq!(offer.prices[0].max, 60);
+    }
+
+    #[test]
+    fn known_shops_have_unique_ids_and_manifests() {
         let mut ids = HashSet::new();
-        for spec in VENDORS {
-            assert!(ids.insert(spec.id), "{} is listed twice", spec.id);
-            assert!(
-                ["Hubs", "Cetus", "Fortuna", "Necralisk"].contains(&spec.group),
-                "{}",
-                spec.id
-            );
+        let mut manifests = HashSet::new();
+        for shop in SHOPS {
+            assert!(ids.insert(shop.id), "{} is listed twice", shop.id);
+            for manifest in shop.manifests {
+                assert!(manifests.insert(manifest), "{manifest} is assigned twice");
+            }
         }
+    }
+
+    #[test]
+    fn known_and_unidentified_manifests_keep_their_availability_and_location() {
+        let item = json!({ "items": [{ "storeItem": KUVA }] });
+        let sample = [
+            (
+                "Deimos/ProspectorVendorManifest",
+                "otak",
+                "Necralisk, Deimos",
+                ShopAvailability::Permanent,
+            ),
+            (
+                "Deimos/EntratiFragmentVendorProductsManifest",
+                "grandmother",
+                "Necralisk, Deimos",
+                ShopAvailability::Permanent,
+            ),
+            (
+                "GameModes/AscensionVendorManifest",
+                "ordis",
+                "Drifter’s Camp, Earth",
+                ShopAvailability::Permanent,
+            ),
+            (
+                "TheHex/InfestedLichWeaponVendorManifest",
+                "eleanor",
+                "Höllvania Central Mall",
+                ShopAvailability::Permanent,
+            ),
+            (
+                "Hubs/AspirantZorbaVendorManifest",
+                "aspirant-zorba",
+                "Relays · outside the Arbiters of Hexis enclave",
+                ShopAvailability::Permanent,
+            ),
+            (
+                "Events/WaterFightVendorManifest",
+                "dog-days",
+                "Cetus, Earth",
+                ShopAvailability::EventOnly,
+            ),
+            (
+                "Events/ScarletSpearManifest",
+                "scarlet-spear",
+                "Scarlet Spear Flotilla",
+                ShopAvailability::Unavailable,
+            ),
+            (
+                "Events/RoadToTauEventVendorManifest",
+                "taubound",
+                "Praghasa relay, Eris",
+                ShopAvailability::Unavailable,
+            ),
+        ];
+        let mut body: serde_json::Map<String, Value> = sample
+            .iter()
+            .map(|(path, ..)| (format!("{MANIFEST_BASE}{path}"), item.clone()))
+            .collect();
+        body.insert(
+            format!("{MANIFEST_BASE}New/UnmappedManifest"),
+            json!({
+                "requiredGoalTag": "NewEvent", "items": [{ "storeItem": "/Lotus/Types/Unknown" }]
+            }),
+        );
+        let shops = parse(body.into());
+        for (_, id, location, availability) in sample {
+            let shop = shops.iter().find(|shop| shop.id == id).unwrap();
+            assert_eq!(shop.location.as_deref(), Some(location));
+            assert_eq!(shop.availability, availability);
+            assert_eq!(shop.offers[0].name, "Kuva");
+        }
+        let unknown = shops
+            .iter()
+            .find(|shop| shop.id.starts_with("manifest:"))
+            .unwrap();
+        assert_eq!(unknown.availability, ShopAvailability::EventOnly);
+        assert!(unknown.location.is_none());
+        assert!(unknown.npc.is_none());
+        assert_eq!(unknown.offers[0].unique_name, "/Lotus/Types/Unknown");
+    }
+
+    #[test]
+    fn melica_uses_the_exported_manifest_and_falls_back_to_bundled_stock() {
+        let melica = |body: Value| {
+            parse(body)
+                .into_iter()
+                .find(|shop| shop.id == "cephalon-melica")
+                .expect("Melica is listed")
+        };
+
+        let exported = melica(json!({
+            "/Lotus/Types/Game/VendorManifests/Hubs/MelicaVendorManifest": {
+                "items": [{ "storeItem": "/Lotus/StoreItems/Types/Items/MiscItems/Kuva" }]
+            }
+        }));
+        assert_eq!(exported.offers.len(), 1);
+        assert_eq!(exported.offers[0].unique_name, KUVA);
+
+        let bundled = melica(json!({}));
+        assert_eq!(bundled.offers.len(), 44);
+        assert!(bundled
+            .offers
+            .iter()
+            .any(|offer| offer.unique_name.starts_with("vendor/wiki/melica/")));
+    }
+
+    #[test]
+    fn non_shop_manifests_are_not_listed() {
+        let body: serde_json::Map<String, Value> = NON_SHOPS
+            .iter()
+            .map(|suffix| {
+                (
+                    format!("{MANIFEST_BASE}{suffix}"),
+                    json!({ "items": [{ "storeItem": KUVA }] }),
+                )
+            })
+            .collect();
+        assert!(parse(body.into())
+            .iter()
+            .all(|shop| !shop.id.starts_with("manifest:")));
     }
 }

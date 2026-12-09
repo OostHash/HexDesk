@@ -36,6 +36,7 @@ pub use sets::{prime_sets, PrimeSet};
 pub use snapshot::{details_index, Catalogue, DETAIL_CATEGORIES};
 pub use sources::wfcd_items::fallback_items;
 pub use types::{
-    FetchResult, RecipeComponent, RelicReward, SyndicateOffer, Vendor, VendorOffer, VendorPrice,
-    WfcdItem,
+    FetchResult, RecipeComponent, RelicReward, ShopAvailability, SyndicateOffer, Vendor,
+    VendorOffer, VendorPrice, WfcdItem, UNIDENTIFIED_ITEM_PREFIX, UNIDENTIFIED_SHOP_PREFIX,
+    UNIDENTIFIED_SYNDICATE_PREFIX,
 };

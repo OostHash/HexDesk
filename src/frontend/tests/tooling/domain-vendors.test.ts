@@ -3,6 +3,7 @@ import {
   DEFAULT_VENDOR_FILTERS,
   filterVendorItems,
   orderVendors,
+  vendorPlanet,
   priceRows,
   sortVendorOffers,
   vendorPresetCodec,
@@ -45,16 +46,19 @@ const store = (id: string, group: string): VendorStore => ({
 });
 
 describe("vendors", () => {
-  it("orders vendors by group and keeps the backend order within one", () => {
+  it("orders vendors by planet, then hub, and keeps the backend order within one", () => {
     const ordered = orderVendors([
       store("baro", "Rotating"),
-      store("hai-luk", "Cetus"),
-      store("teshin", "Hubs"),
-      store("x", "Elsewhere"),
       store("chipper", "Drifter's Camp"),
+      store("hai-luk", "Cetus"),
+      store("teshin", "Relays"),
+      store("x", "Elsewhere"),
+      store("ticker", "Fortuna"),
+      store("loid", "Sanctum Anatomica"),
       store("nakak", "Cetus"),
     ]);
-    expect(ordered.map((s) => s.id)).toEqual(["teshin", "hai-luk", "nakak", "chipper", "baro", "x"]);
+    expect(ordered.map((s) => s.id)).toEqual(["ticker", "hai-luk", "nakak", "chipper", "loid", "teshin", "baro", "x"]);
+    expect(ordered.map(vendorPlanet)).toEqual(["Venus", "Earth", "Earth", "Earth", "Deimos", "Relays", "Rotating", "Elsewhere"]);
   });
 
   it("shows each part of a price, a range, a bundle and a random price", () => {
@@ -69,7 +73,7 @@ describe("vendors", () => {
     ]);
     expect(priceRows(item({ random_price: true }))).toEqual([{ label: "Price", value: "Varies" }]);
     expect(priceRows(item({}))).toEqual([]);
-    expect(priceRows(item({ prices: [{ ...essence, name: null }] }))).toEqual([{ label: "Price", value: "15" }]);
+    expect(priceRows(item({ prices: [{ ...essence, name: null }] }))).toEqual([{ label: "Unidentified currency", value: "15" }]);
   });
 
   it("filters on missing, affordable and a search over name, category and currency, sorted by name", () => {

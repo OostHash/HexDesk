@@ -1,3 +1,4 @@
+import { SHOP_AVAILABILITY_LABEL } from "../../domain/completionist";
 import { CircleCheckBig, Database, RefreshCw, RotateCw, Wallet } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl, useVendorStores } from "../../api/catalog";
@@ -18,6 +19,7 @@ import {
   priceRows,
   sortVendorOffers,
   vendorGroupSelection,
+  vendorPlanet,
   vendorPresetCodec,
   vendorSelectionGroup,
   VENDOR_SORTS,
@@ -114,7 +116,7 @@ function VendorFiltersPopover({
   return <ToolbarFilters screen={screen} active={active} groups={groups} className="w-64" />;
 }
 
-/** All offers, selectable group totals and vendors nested under expandable groups. */
+/** All offers, selectable planet totals and vendors nested under expandable planets, headed by hub. */
 function VendorNav({
   stores,
   selection,
@@ -124,15 +126,15 @@ function VendorNav({
   selection: string | null;
   onSelect: (id: string | null) => void;
 }) {
-  const groups = [...new Set(stores.map((s) => s.group))];
+  const groups = [...new Set(stores.map(vendorPlanet))];
   const allDone = stores.reduce((sum, store) => sum + store.complete, 0);
   const allTotal = stores.reduce((sum, store) => sum + store.total, 0);
   const selectedVendor = stores.find((s) => s.id === selection);
   const selectedGroup = vendorSelectionGroup(selection);
-  const initialGroup = selectedVendor?.group ?? selectedGroup ?? groups[0];
+  const initialGroup = (selectedVendor && vendorPlanet(selectedVendor)) ?? selectedGroup ?? groups[0];
 
   const treeGroups = groups.map((group) => {
-    const inGroup = stores.filter((store) => store.group === group);
+    const inGroup = stores.filter((store) => vendorPlanet(store) === group);
     const done = inGroup.reduce((sum, store) => sum + store.complete, 0);
     const total = inGroup.reduce((sum, store) => sum + store.total, 0);
     const groupSelection = vendorGroupSelection(group);
@@ -153,6 +155,8 @@ function VendorNav({
       rows: inGroup.map((store) => ({
         id: store.id,
         label: store.name,
+        // Groups without a planet, such as Relays or Events, are their own heading.
+        section: store.group === group ? undefined : store.group,
         active: store.id === selection,
         onSelect: () => {
           onSelect(store.id);
@@ -213,6 +217,8 @@ function VendorBadges({ item, vendor }: { item: VendorItem; vendor?: string | un
     <>
       {vendor && <Badge variant="outline">{vendor}</Badge>}
       {(item.status === "blueprint" || item.status === "subsumed") && <StatusBadge status={item.status} />}
+      {item.unique_name.startsWith("vendor/wiki/") && <Badge variant="outline">Ownership unverified</Badge>}
+      {item.prices.length === 0 && !item.random_price && <Badge variant="outline">Price unverified</Badge>}
       {item.can_afford === true && (
         <Badge tone="success" icon={Wallet} title="You hold enough of every currency it costs, and the rank it needs">
           Can afford
@@ -229,21 +235,26 @@ function VendorBadges({ item, vendor }: { item: VendorItem; vendor?: string | un
 }
 
 /** Your rank and standing with the syndicate an NPC sells for, above its cards. */
-function StandingLine({ syndicate, standing }: { syndicate: string; standing: StoreStanding | null }) {
+function StandingLine({ syndicate, standing, rankOnly }: { syndicate: string; standing: StoreStanding | null; rankOnly: boolean }) {
   if (!standing) {
-    return <p className="text-xs text-muted">{syndicate} standing not read yet. The memory scan reads it while Warframe runs.</p>;
+    return (
+      <p className="text-xs text-muted">
+        {syndicate} {rankOnly ? "rank" : "standing"} not read yet. The memory scan reads it while Warframe runs.
+      </p>
+    );
   }
   const readAt = standing.read_at === null ? null : new Date(standing.read_at);
+  const summary = rankOnly ? [`Rank ${String(standing.rank)}`, standing.rank_title].filter(Boolean).join(" · ") : standingSummary(standing);
   return (
     <p className="text-xs text-muted tabular-nums" title={readAt ? `Read ${readAt.toLocaleString()}` : undefined}>
-      {syndicate} · <span className="font-semibold text-text">{standingSummary(standing)}</span>
+      {syndicate} · <span className="font-semibold text-text">{summary}</span>
     </p>
   );
 }
 
 /** Where a rotating trader is or will be, above its cards; follows the clock so arrival and departure show without a refresh. */
-function VisitLine({ visit }: { visit: VendorVisit }) {
-  return <p className="text-xs text-muted">{visitSummary(visit, useMinuteNow())}</p>;
+function VisitLine({ visit, permanent }: { visit: VendorVisit; permanent: boolean }) {
+  return <p className="text-xs text-muted">{visitSummary(visit, useMinuteNow(), permanent)}</p>;
 }
 
 /** Vendors in Inventory: one vendor at a time, with what you have of what it sells. */
@@ -275,12 +286,12 @@ export function VendorsTab() {
   const building = useMemo(() => new Set(crafting.map((c) => c.unique_name)), [crafting]);
   const ordered = useMemo(() => orderVendors(stores.data ?? NO_STORES), [stores.data]);
   const active = ordered.find((s) => s.id === selected);
-  const groups = useMemo(() => [...new Set(ordered.map((store) => store.group))], [ordered]);
+  const groups = useMemo(() => [...new Set(ordered.map(vendorPlanet))], [ordered]);
   const requestedGroup = vendorSelectionGroup(selected);
   const activeGroup = requestedGroup && groups.includes(requestedGroup) ? requestedGroup : null;
   const visibleSelection = active?.id ?? (activeGroup ? vendorGroupSelection(activeGroup) : null);
   const scopeStores = useMemo(
-    () => (active ? [active] : activeGroup ? ordered.filter((store) => store.group === activeGroup) : ordered),
+    () => (active ? [active] : activeGroup ? ordered.filter((store) => vendorPlanet(store) === activeGroup) : ordered),
     [active, activeGroup, ordered],
   );
   const scopeLabel = active?.name ?? activeGroup ?? "All";
@@ -374,7 +385,7 @@ export function VendorsTab() {
   return (
     <ItemImagesContext value={showImages}>
       <div className="flex min-h-0 flex-1">
-        <InventorySidebarStack>
+        <InventorySidebarStack screen="vendors">
           <VendorNav
             stores={ordered}
             selection={visibleSelection}
@@ -441,8 +452,26 @@ export function VendorsTab() {
                 </label>
               }
             />
-            {active?.visit && <VisitLine visit={active.visit} />}
-            {active?.syndicate && <StandingLine syndicate={active.syndicate} standing={active.standing} />}
+            {active && (
+              <p className="text-xs text-muted">
+                {[
+                  active.npc && !active.name.startsWith(active.npc) ? active.npc : null,
+                  active.location ?? "Location unverified",
+                  ...(active.availability ? [SHOP_AVAILABILITY_LABEL[active.availability]] : []),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
+            {active?.visit && <VisitLine visit={active.visit} permanent={active.availability === "permanent"} />}
+            {active?.syndicate &&
+              (active.items.some((item) => item.prices.some((price) => price.currency.startsWith("/_standing/"))) ? (
+                <StandingLine syndicate={active.syndicate} standing={active.standing} rankOnly={false} />
+              ) : active.id === "chipper" || active.id === "nightcap" ? (
+                <StandingLine syndicate={active.syndicate} standing={active.standing} rankOnly />
+              ) : (
+                <p className="text-xs text-muted">{active.syndicate}</p>
+              ))}
             <ProgressBar
               name={`${scopeHeading} progress`}
               value={scopeComplete}
@@ -469,13 +498,15 @@ export function VendorsTab() {
               <EmptyState
                 icon={CircleCheckBig}
                 title={
-                  affordableOnly
-                    ? "Nothing you can afford with your currencies, rank and standing."
-                    : missingOnly
-                      ? "Nothing missing — all items complete!"
-                      : search
-                        ? "No items match your search."
-                        : "No offers in this selection."
+                  active?.stock_unverified && active.items.length === 0
+                    ? "No verified offers available for this shop."
+                    : affordableOnly
+                      ? "Nothing you can afford with your currencies, rank and standing."
+                      : missingOnly
+                        ? "Nothing missing — all items complete!"
+                        : search
+                          ? "No items match your search."
+                          : "No offers in this selection."
                 }
               />
             ) : (
@@ -483,7 +514,14 @@ export function VendorsTab() {
                 {pageEntries.map(({ item, store }) => (
                   // An NPC can sell one item both for standing and for another currency.
                   <ItemCard
-                    key={`${store.id} ${item.unique_name} ${item.prices.map((p) => p.currency).join(" ")}`}
+                    key={JSON.stringify([
+                      store.id,
+                      item.unique_name,
+                      item.quantity,
+                      item.rank_number,
+                      item.prices.map(({ currency, min, max }) => [currency, min, max]),
+                      item.random_price,
+                    ])}
                     {...cardFor(item, active ? undefined : store.name)}
                   />
                 ))}

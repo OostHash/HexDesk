@@ -3,12 +3,17 @@
 
 use std::collections::HashMap;
 
-use hexdesk_catalogue::{Catalogue, VendorOffer, VendorPrice, WfcdItem};
+use hexdesk_catalogue::{
+    Catalogue, ShopAvailability, Vendor, VendorOffer, VendorPrice, WfcdItem,
+    UNIDENTIFIED_ITEM_PREFIX, UNIDENTIFIED_SHOP_PREFIX,
+};
 use hexdesk_model::Standing;
 use serde::Serialize;
 
 use crate::holdings::{offer_status, Holdings, OfferStatus};
-use crate::stores::{npc_syndicate_stores, Store, StoreItem, StoreStanding};
+use crate::stores::{
+    npc_syndicate_stores, rank_title, standing_for, store_for_tag, Store, StoreItem, StoreStanding,
+};
 
 /// The sidebar group of the traders that come and go.
 pub const ROTATING: &str = "Rotating";
@@ -27,7 +32,7 @@ const NPC_STORES: &[(&str, &str, &[Npc])] = &[
         &[
             ("Hok", "hok", "Hok"),
             ("Old Man Suumbaat", "old-man-suumbaat", "Old Man Suumbaat"),
-            ("Fisher Hai-Luk", "hai-luk", "Hai-Luk"),
+            ("Fisher Hai-Luk", "hai-luk", "Fisher Hai-Luk"),
             ("Master Teasonai", "master-teasonai", "Master Teasonai"),
         ],
     ),
@@ -60,11 +65,6 @@ const NPC_STORES: &[(&str, &str, &[Npc])] = &[
             ("Cavalero", "cavalero", "Cavalero"),
         ],
     ),
-    (
-        "Kahl's Garrison",
-        "Drifter's Camp",
-        &[("Chipper", "chipper", "Chipper")],
-    ),
 ];
 
 /// Whether `store` is a syndicate whose offers are shown under its NPCs.
@@ -77,8 +77,12 @@ pub(crate) fn is_npc_store(store: &str) -> bool {
 pub struct VendorStore {
     pub id: String,
     pub name: String,
-    /// Where the vendor is, such as `Hubs` or `Cetus`, or [`ROTATING`].
+    /// Sidebar group.
     pub group: String,
+    pub npc: Option<String>,
+    pub location: Option<String>,
+    pub availability: ShopAvailability,
+    pub stock_unverified: bool,
     pub items: Vec<VendorItem>,
     /// Items with [`OfferStatus::Complete`].
     pub complete: u32,
@@ -101,7 +105,7 @@ pub struct VendorVisit {
     /// The relay's name.
     pub location: String,
     /// When the offers were first seen, in Unix seconds.
-    pub offers_seen: i64,
+    pub offers_seen: Option<i64>,
     /// Whether the offers are those of the visit above; otherwise they are
     /// from an earlier visit.
     pub offers_current: bool,
@@ -185,15 +189,14 @@ const UNCOUNTED: &[(&str, &str)] = &[("/_currency/RegalAya", "Regal Aya")];
 
 /// The vendors from the catalogue with the standing offers of the NPCs in
 /// [`NPC_STORES`] added, then the rotating traders. The standing and each
-/// offer's rank are as of `now`, in Unix milliseconds. Rotating offers the
-/// catalogue has no name for are left out, as the catalogue does with its own
-/// vendors.
+/// offer's rank are as of `now`, in Unix milliseconds.
 pub fn vendor_stores(
     catalogue: &Catalogue,
     holdings: &Holdings,
     standing: &Standing,
     now: i64,
     rotating: Vec<RotatingStock>,
+    active_nightwave: Option<&str>,
 ) -> Vec<VendorStore> {
     let items: HashMap<&str, &WfcdItem> = catalogue
         .items
@@ -202,8 +205,12 @@ pub fn vendor_stores(
         .collect();
     let scanned = !holdings.quantities.is_empty();
     let held = |currency: &str| -> Option<i64> {
-        let counted =
-            !currency.starts_with("/_") || COUNTED.iter().any(|(key, _)| *key == currency);
+        if let Some(tag) = currency.strip_prefix("/_standing/") {
+            return standing_for(store_for_tag(tag)?, standing, now)
+                .map(|standing| standing.standing);
+        }
+        let counted = (currency.starts_with('/') && !currency.starts_with("/_"))
+            || COUNTED.iter().any(|(key, _)| *key == currency);
         (scanned && counted).then(|| holdings.quantity(currency))
     };
     let currency_name = |currency: &str| -> Option<String> {
@@ -221,22 +228,26 @@ pub fn vendor_stores(
     let mut stores: Vec<VendorStore> = catalogue
         .vendors
         .iter()
-        .map(|vendor| VendorStore {
-            id: vendor.id.clone(),
-            name: vendor.name.clone(),
-            group: vendor.group.clone(),
-            items: vendor
-                .offers
-                .iter()
-                .map(|offer| vendor_item(offer, holdings, &held))
-                .collect(),
-            complete: 0,
-            total: 0,
-            visit: None,
-            syndicate: None,
-            standing: None,
-        })
+        .filter(|vendor| vendor.id != "nightwave")
+        .map(|vendor| from_catalogue(vendor, holdings, standing, now, &held))
         .collect();
+    let mut nightwave = catalogue
+        .vendors
+        .iter()
+        .filter(|vendor| vendor.id == "nightwave");
+    let active = active_nightwave.and_then(|season| {
+        nightwave
+            .clone()
+            .find(|shop| shop.season.as_deref() == Some(season))
+    });
+    if let Some(vendor) = active.or_else(|| nightwave.next()) {
+        let mut store = from_catalogue(vendor, holdings, standing, now, &held);
+        if active.is_none() {
+            store.items.clear();
+            store.stock_unverified = true;
+        }
+        stores.push(store);
+    }
 
     for store in npc_syndicate_stores(catalogue, holdings, standing, now) {
         add_npc_offers(&mut stores, store);
@@ -246,18 +257,27 @@ pub fn vendor_stores(
         let offers: Vec<VendorItem> = stock
             .offers
             .iter()
-            .filter_map(|offer| {
-                let named = rotating_offer(offer, &items, catalogue, &currency_name)?;
-                Some(vendor_item(&named, holdings, &held))
+            .map(|offer| {
+                vendor_item(
+                    &rotating_offer(offer, &items, catalogue, &currency_name),
+                    holdings,
+                    &held,
+                )
             })
             .collect();
-        if offers.is_empty() {
-            continue;
-        }
+        let is_varzia = stock.id == "varzia";
         stores.push(VendorStore {
+            npc: Some(stock.name.clone()),
             id: stock.id,
             name: stock.name,
             group: ROTATING.to_string(),
+            location: Some(stock.visit.location.clone()),
+            availability: if is_varzia {
+                ShopAvailability::Permanent
+            } else {
+                ShopAvailability::Rotating
+            },
+            stock_unverified: offers.is_empty(),
             items: offers,
             complete: 0,
             total: 0,
@@ -266,16 +286,115 @@ pub fn vendor_stores(
             standing: None,
         });
     }
+    for (id, name, location, availability) in [
+        ("baro", "Baro Ki'Teer", None, ShopAvailability::Rotating),
+        (
+            "varzia",
+            "Varzia",
+            Some("Maroo's Bazaar (Mars)"),
+            ShopAvailability::Permanent,
+        ),
+    ] {
+        if !stores.iter().any(|store| store.id == id) {
+            stores.push(VendorStore {
+                id: id.into(),
+                name: name.into(),
+                npc: Some(name.into()),
+                group: ROTATING.into(),
+                location: location.map(str::to_string),
+                availability,
+                stock_unverified: true,
+                items: Vec::new(),
+                complete: 0,
+                total: 0,
+                visit: None,
+                syndicate: None,
+                standing: None,
+            });
+        }
+    }
 
-    for store in &mut stores {
+    stores.retain_mut(|store| {
+        if store.availability == ShopAvailability::Unavailable
+            || store.name.starts_with(UNIDENTIFIED_SHOP_PREFIX)
+        {
+            return false;
+        }
+        store
+            .items
+            .retain(|item| !item.name.starts_with(UNIDENTIFIED_ITEM_PREFIX));
+        if store.items.is_empty() {
+            store.stock_unverified = true;
+            return store.group == ROTATING || store.id == "nightwave";
+        }
         store.total = store.items.len() as u32;
         store.complete = store
             .items
             .iter()
             .filter(|item| item.status == OfferStatus::Complete)
             .count() as u32;
-    }
+        true
+    });
     stores
+}
+
+fn from_catalogue(
+    vendor: &Vendor,
+    holdings: &Holdings,
+    standing: &Standing,
+    now: i64,
+    held: &dyn Fn(&str) -> Option<i64>,
+) -> VendorStore {
+    let own = vendor
+        .syndicate
+        .as_deref()
+        .and_then(|store| standing_for(store, standing, now));
+    let items = vendor
+        .offers
+        .iter()
+        .map(|offer| {
+            let mut item = vendor_item(offer, holdings, held);
+            for price in &mut item.prices {
+                if let Some(tag) = price.currency.strip_prefix("/_standing/") {
+                    price.name = Some(store_for_tag(tag).map_or_else(
+                        || format!("Standing · {tag}"),
+                        |name| format!("{name} standing"),
+                    ));
+                }
+            }
+            if let (Some(tag), Some(rank)) = (offer.syndicate_tag.as_deref(), offer.rank_number) {
+                let syndicate = store_for_tag(tag);
+                item.rank = Some(
+                    syndicate
+                        .and_then(|name| rank_title(name, rank as i32))
+                        .unwrap_or_else(|| "Required rank".into()),
+                );
+                let current = syndicate.and_then(|name| standing_for(name, standing, now));
+                item.can_afford = match (item.can_afford, current) {
+                    (Some(false), _) => Some(false),
+                    (_, Some(current)) if current.rank < rank as i32 => Some(false),
+                    (Some(true), Some(_)) => Some(true),
+                    _ => None,
+                };
+            }
+            item
+        })
+        .collect();
+    VendorStore {
+        id: vendor.id.clone(),
+        name: vendor.name.clone(),
+        group: vendor.group.clone(),
+        npc: vendor.npc.clone(),
+        location: vendor.location.clone(),
+        syndicate: vendor.syndicate.clone(),
+        availability: vendor.availability,
+        stock_unverified: vendor.offers.is_empty(),
+        items,
+        complete: 0,
+        total: 0,
+        visit: None,
+        standing: own,
+    }
 }
 
 /// Adds a syndicate store's offers to the vendors of its NPCs: to the
@@ -290,19 +409,44 @@ fn add_npc_offers(stores: &mut Vec<VendorStore>, store: Store) {
     let currency = format!("/_standing/{syndicate}");
     let price_name = format!("{syndicate} standing");
     for item in store.items {
-        let merchant = item.merchant.clone().unwrap_or_default();
-        let (id, name) = npcs
-            .iter()
-            .find(|(m, ..)| *m == merchant)
+        let merchant = item.merchant.as_deref().or(match npcs {
+            [(merchant, ..)] => Some(*merchant),
+            _ => None,
+        });
+        let npc = npcs.iter().find(|(label, ..)| Some(*label) == merchant);
+        let (id, name) = npc
             .map(|(_, id, name)| (id.to_string(), name.to_string()))
-            .unwrap_or_else(|| (slug(&merchant), merchant.clone()));
+            .unwrap_or_else(|| {
+                let name = merchant.unwrap_or("Unassigned merchant");
+                (
+                    format!("{}:{}", slug(syndicate), name),
+                    format!("{syndicate} · {name}"),
+                )
+            });
         let index = match stores.iter().position(|s| s.id == id) {
             Some(index) => index,
             None => {
                 stores.push(VendorStore {
                     id,
                     name,
+                    npc: npc.map(|(_, _, name)| (*name).to_string()),
                     group: group.to_string(),
+                    location: npc.map(|_| {
+                        match *group {
+                            "Cetus" => "Cetus, Earth",
+                            "Fortuna" => "Fortuna, Venus",
+                            "Necralisk" if *syndicate == "Necraloid" => {
+                                "Necralisk, Deimos · Necraloid room"
+                            }
+                            "Necralisk" => "Necralisk, Deimos",
+                            "Chrysalith" => "Chrysalith, Zariman",
+                            _ => group,
+                        }
+                        .into()
+                    }),
+                    availability: npc
+                        .map_or(ShopAvailability::Unknown, |_| ShopAvailability::Permanent),
+                    stock_unverified: false,
                     items: Vec::new(),
                     complete: 0,
                     total: 0,
@@ -341,7 +485,7 @@ fn standing_item(
     price_name: &str,
     standing: Option<&StoreStanding>,
 ) -> VendorItem {
-    let prices = item
+    let mut prices: Vec<_> = item
         .standing
         .map(|price| VendorCost {
             currency: currency.to_string(),
@@ -352,6 +496,15 @@ fn standing_item(
         })
         .into_iter()
         .collect();
+    if let Some(credits) = item.credits {
+        prices.push(VendorCost {
+            currency: "/_currency/Credits".into(),
+            name: Some("Credits".into()),
+            min: credits,
+            max: credits,
+            held: None,
+        });
+    }
     VendorItem {
         unique_name: item.unique_name,
         name: item.name,
@@ -371,23 +524,27 @@ fn standing_item(
     }
 }
 
-/// A rotating offer in the catalogue's terms; `None` when the catalogue has
-/// no name for it.
+/// A rotating offer with its inventory path, including unnamed items.
 fn rotating_offer(
     offer: &RotatingOffer,
     items: &HashMap<&str, &WfcdItem>,
     catalogue: &Catalogue,
     currency_name: &dyn Fn(&str) -> Option<String>,
-) -> Option<VendorOffer> {
+) -> VendorOffer {
     let unique = offer.unique_name.as_str();
     let (name, category) = match items.get(unique) {
         Some(item) => (item.name.clone(), item.category.clone()),
-        None => {
-            let (name, _) = catalogue.blueprint_names.get(unique)?;
-            (name.clone(), "Blueprints".to_string())
-        }
+        None => catalogue.blueprint_names.get(unique).map_or_else(
+            || {
+                (
+                    format!("{UNIDENTIFIED_ITEM_PREFIX}{unique}"),
+                    "Unknown".into(),
+                )
+            },
+            |(name, _)| (name.clone(), "Blueprints".into()),
+        ),
     };
-    Some(VendorOffer {
+    VendorOffer {
         unique_name: unique.to_string(),
         name,
         category,
@@ -407,7 +564,9 @@ fn rotating_offer(
         random_price: false,
         rotates: false,
         purchase_limit: None,
-    })
+        syndicate_tag: None,
+        rank_number: None,
+    }
 }
 
 fn vendor_item(
@@ -431,7 +590,7 @@ fn vendor_item(
             held: held(&price.currency),
         })
         .collect();
-    let can_afford = if prices.is_empty() {
+    let can_afford = if prices.is_empty() || offer.random_price {
         None
     } else {
         prices
@@ -459,7 +618,7 @@ fn vendor_item(
         rotates: offer.rotates,
         purchase_limit: offer.purchase_limit,
         rank: None,
-        rank_number: None,
+        rank_number: offer.rank_number,
         can_afford,
     }
 }
@@ -478,7 +637,7 @@ mod tests {
         holdings: &Holdings,
         rotating: Vec<RotatingStock>,
     ) -> Vec<VendorStore> {
-        vendor_stores(catalogue, holdings, &Standing::default(), 0, rotating)
+        vendor_stores(catalogue, holdings, &Standing::default(), 0, rotating, None)
     }
 
     const ESSENCE: &str = "/Lotus/Types/Items/MiscItems/SteelEssence";
@@ -527,6 +686,8 @@ mod tests {
             random_price: false,
             rotates: false,
             purchase_limit: None,
+            syndicate_tag: None,
+            rank_number: None,
         }
     }
 
@@ -551,7 +712,12 @@ mod tests {
                 vendors: vec![Vendor {
                     id: "teshin".into(),
                     name: "Teshin".into(),
-                    group: "Hubs".into(),
+                    group: "Relays".into(),
+                    npc: Some("Teshin".into()),
+                    location: Some("Relays · Conclave enclave".into()),
+                    syndicate: None,
+                    availability: ShopAvailability::Permanent,
+                    season: None,
                     offers,
                 }],
                 weapon_dispositions: HashMap::new(),
@@ -579,7 +745,7 @@ mod tests {
                 activation_ms: 1_000,
                 expiry_ms: 2_000,
                 location: "Mercury Relay".into(),
-                offers_seen: 7,
+                offers_seen: Some(7),
                 offers_current: true,
             },
             offers,
@@ -659,6 +825,33 @@ mod tests {
     }
 
     #[test]
+    fn unidentified_offers_and_archived_or_empty_shops_stay_out_of_inventory() {
+        let known = offer(ARMS_BP, vec![price(ESSENCE, "Steel Essence", 15, 15)]);
+        let mut unknown = offer("/Lotus/Test", Vec::new());
+        unknown.name = format!("{UNIDENTIFIED_ITEM_PREFIX}{}", unknown.unique_name);
+        let mut catalogue = catalogue(vec![known.clone(), unknown.clone()]);
+        let mut maroo = catalogue.vendors[0].clone();
+        maroo.id = "maroo".into();
+        maroo.offers = vec![unknown];
+        let mut archived = catalogue.vendors[0].clone();
+        archived.id = "scarlet-spear".into();
+        archived.availability = ShopAvailability::Unavailable;
+        let mut unidentified = catalogue.vendors[0].clone();
+        unidentified.id = "manifest:test".into();
+        unidentified.name = format!("{UNIDENTIFIED_SHOP_PREFIX}Test");
+        unidentified.availability = ShopAvailability::EventOnly;
+        catalogue.vendors.extend([maroo, archived, unidentified]);
+
+        let stores = join(&catalogue, &holdings(&[(ESSENCE, 1)]), Vec::new());
+        let visible_ids: Vec<_> = stores.iter().map(|store| store.id.as_str()).collect();
+        assert_eq!(visible_ids, ["teshin", "baro", "varzia"]);
+        assert_eq!(stores[0].total, 1);
+        assert_eq!(stores[0].items[0].unique_name, known.unique_name);
+        assert_eq!(stores[0].items[0].can_afford, Some(false));
+        assert_eq!(catalogue.vendors[0].offers.len(), 2);
+    }
+
+    #[test]
     fn rotating_offers_are_named_from_the_catalogue_and_grouped_last() {
         let offers = vec![
             RotatingOffer {
@@ -679,12 +872,15 @@ mod tests {
             &holdings(&[(DUCATS, 400), ("/_currency/Credits", 200_000), (CHAMBER, 1)]),
             vec![stock(offers)],
         );
-        let baro = stores.last().expect("Baro's store");
+        let baro = stores
+            .iter()
+            .find(|store| store.id == "baro")
+            .expect("Baro's store");
         assert_eq!(
             (baro.group.as_str(), baro.total, baro.complete),
             (ROTATING, 2, 1)
         );
-        assert_eq!(baro.visit.as_ref().map(|v| v.offers_seen), Some(7));
+        assert_eq!(baro.visit.as_ref().and_then(|v| v.offers_seen), Some(7));
 
         let chamber = &baro.items[0];
         assert_eq!(chamber.name, "Primed Chamber");
@@ -706,7 +902,47 @@ mod tests {
     }
 
     #[test]
-    fn a_rotating_trader_without_known_offers_is_left_out() {
+    fn nightwave_shows_only_the_confirmed_affiliations_stock() {
+        let mut catalogue = catalogue(Vec::new());
+        for (tag, item) in [
+            ("RadioLegionIntermission16Syndicate", ARMS_BP),
+            ("RadioLegionIntermission17Syndicate", CHAMBER),
+        ] {
+            catalogue.vendors.push(Vendor {
+                id: "nightwave".into(),
+                name: "Nightwave".into(),
+                group: "Menus".into(),
+                npc: None,
+                location: Some("Nightwave menu".into()),
+                syndicate: Some("Nightwave".into()),
+                availability: ShopAvailability::Rotating,
+                season: Some(tag.into()),
+                offers: vec![offer(item, Vec::new())],
+            });
+        }
+        let stock = |tag| {
+            vendor_stores(
+                &catalogue,
+                &Holdings::default(),
+                &Standing::default(),
+                0,
+                Vec::new(),
+                tag,
+            )
+            .into_iter()
+            .find(|shop| shop.id == "nightwave")
+            .unwrap()
+        };
+        let active = stock(Some("RadioLegionIntermission16Syndicate"));
+        assert_eq!(active.items[0].unique_name, ARMS_BP);
+        assert!(!active.stock_unverified);
+        let unknown = stock(Some("RadioLegionIntermission18Syndicate"));
+        assert!(unknown.items.is_empty());
+        assert!(unknown.stock_unverified);
+    }
+
+    #[test]
+    fn an_unnamed_rotating_offer_is_hidden_but_its_visit_remains() {
         let offers = vec![RotatingOffer {
             unique_name: "/Lotus/Types/StoreItems/Packages/Unknown".into(),
             prices: vec![(DUCATS.into(), 100)],
@@ -716,7 +952,10 @@ mod tests {
             &Holdings::default(),
             vec![stock(offers)],
         );
-        assert!(stores.iter().all(|s| s.group != ROTATING));
+        let baro = stores.iter().find(|shop| shop.id == "baro").unwrap();
+        assert!(baro.items.is_empty());
+        assert!(baro.stock_unverified);
+        assert!(baro.visit.is_some());
     }
 
     fn syndicate_offer(
@@ -733,6 +972,8 @@ mod tests {
             ducats: None,
             result_unique: None,
             standing: Some(standing),
+            credits: None,
+            rank_number: None,
             quantity: 1,
         }
     }
@@ -758,8 +999,13 @@ mod tests {
         ]);
         catalogue.vendors.push(Vendor {
             id: "hai-luk".into(),
-            name: "Hai-Luk".into(),
+            name: "Fisher Hai-Luk".into(),
             group: "Cetus".into(),
+            npc: Some("Fisher Hai-Luk".into()),
+            location: Some("Cetus, Earth".into()),
+            syndicate: Some("Ostron".into()),
+            availability: ShopAvailability::Permanent,
+            season: None,
             offers: vec![offer(
                 "/Fish",
                 vec![price("/_currency/Platinum", "Platinum", 5, 10)],
@@ -788,6 +1034,7 @@ mod tests {
             &ostron_standing(2_000, 3),
             2,
             Vec::new(),
+            None,
         );
         let hai_luk = stores.iter().find(|s| s.id == "hai-luk").expect("Hai-Luk");
         let names: Vec<&str> = hai_luk
@@ -831,14 +1078,17 @@ mod tests {
             ("Hok", "Cetus", 1)
         );
         assert_eq!(hok.standing, None, "no scan read the standing");
+        assert_eq!(hok.location.as_deref(), Some("Cetus, Earth"));
         let new = stores
             .iter()
-            .find(|s| s.id == "someone-new")
+            .find(|s| s.id == "ostron:Someone New")
             .expect("a merchant the table lacks");
         assert_eq!(
             (new.name.as_str(), new.group.as_str()),
-            ("Someone New", "Cetus")
+            ("Ostron · Someone New", "Cetus")
         );
+        assert_eq!(new.availability, ShopAvailability::Unknown);
+        assert!(new.location.is_none());
         assert!(stores
             .iter()
             .all(|s| s.syndicate.as_deref() != Some("Steel Meridian")));

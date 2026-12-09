@@ -19,6 +19,14 @@ pub enum Shape {
     Dictionary,
     /// Offers by syndicate.
     Syndicates,
+    /// Public Export Plus cosmetics and Honoria by path.
+    Flavour,
+    /// Public Export Plus mission keys by path.
+    Keys,
+    /// Public Export Plus bundles by item path.
+    Bundles,
+    /// Public Export Plus syndicates by affiliation tag.
+    ExportSyndicates,
     /// Public Export Plus vendor manifests by path.
     Vendors,
     /// Ducat values by item name.
@@ -139,6 +147,81 @@ pub(crate) fn parse(shape: Shape, bounds: Bounds, body: &str) -> Result<Value, B
             count_entries(offers, |_, list| {
                 list.as_array()
                     .is_some_and(|list| !list.is_empty() && list.iter().all(|o| is_text(o, "item")))
+            })?
+        }
+        Shape::Flavour => count_entries(object(&json, "flavour items by path")?, |path, entry| {
+            path.starts_with("/Lotus/")
+                && entry.is_object()
+                && entry.get("name").is_none_or(|name| {
+                    name.as_str()
+                        .is_some_and(|s| s.is_empty() || s.starts_with("/Lotus/Language/"))
+                })
+        })?,
+        Shape::Keys => count_entries(object(&json, "mission keys by path")?, |path, entry| {
+            path.starts_with("/Lotus/")
+                && entry.is_object()
+                && entry.get("name").is_none_or(Value::is_string)
+        })?,
+        Shape::Bundles => count_entries(object(&json, "bundles by item path")?, |path, entry| {
+            path.starts_with("/Lotus/")
+                && entry.get("name").is_none_or(|name| {
+                    name.as_str()
+                        .is_some_and(|s| s.starts_with("/Lotus/Language/"))
+                })
+                && entry["components"].as_array().is_some_and(|items| {
+                    (1..=256).contains(&items.len())
+                        && items.iter().all(|item| {
+                            item["typeName"]
+                                .as_str()
+                                .is_some_and(|path| path.starts_with("/Lotus/"))
+                                && item["purchaseQuantity"]
+                                    .as_u64()
+                                    .is_some_and(|n| (1..=MAX_COUNT).contains(&n))
+                        })
+                })
+        })?,
+        Shape::ExportSyndicates => {
+            let syndicates = object(&json, "syndicates by affiliation tag")?;
+            for tag in [
+                "ArbitersSyndicate",
+                "CetusSyndicate",
+                "EntratiLabSyndicate",
+                "HexSyndicate",
+                "LibrarySyndicate",
+                "ZarimanSyndicate",
+            ] {
+                if syndicates
+                    .get(tag)
+                    .and_then(|entry| entry["favours"].as_array())
+                    .is_none_or(Vec::is_empty)
+                {
+                    return Err(BodyError::Shape("a complete syndicate export"));
+                }
+            }
+            count_entries(syndicates, |tag, entry| {
+                entry["uniqueName"]
+                    .as_str()
+                    .and_then(|path| path.strip_prefix("/Lotus/Syndicates/"))
+                    .and_then(|path| path.rsplit('/').next())
+                    == Some(tag)
+                    && entry["name"]
+                        .as_str()
+                        .is_some_and(|s| s.starts_with("/Lotus/Language/"))
+                    && entry["favours"].as_array().is_some_and(|offers| {
+                        offers.len() <= 2_000
+                            && offers.iter().all(|offer| {
+                                offer["storeItem"]
+                                    .as_str()
+                                    .is_some_and(|path| path.starts_with("/Lotus/"))
+                                    && offer["standingCost"]
+                                        .as_u64()
+                                        .is_some_and(|n| n <= 1_000_000)
+                                    && offer["creditsCost"]
+                                        .as_u64()
+                                        .is_some_and(|n| n <= 100_000_000)
+                                    && offer["requiredLevel"].as_u64().is_some_and(|n| n <= 1_000)
+                            })
+                    })
             })?
         }
         Shape::Vendors => count_entries(object(&json, "vendor manifests by path")?, |path, v| {
@@ -282,6 +365,72 @@ mod tests {
                 "{n} manifests"
             );
         }
+    }
+
+    #[test]
+    fn flavour_records_can_explicitly_have_no_translation() {
+        let body = |untranslated| {
+            json!({
+            "/Lotus/Types/Items/Titles/RoatheTitles/TitleArgon": { "name": "/Lotus/Language/Titles/TitleArgonDesc" },
+            "/Lotus/Types/Items/Titles/InternalTitle": { "name": untranslated },
+        }).to_string()
+        };
+        assert!(parse(Shape::Flavour, FEW, &body(json!(""))).is_ok());
+        assert!(parse(Shape::Flavour, FEW, &body(json!(123))).is_err());
+    }
+
+    #[test]
+    fn key_records_can_have_localization_keys_literal_labels_or_no_name() {
+        let body = json!({
+            "/Lotus/Types/Keys/GrendelKeyA": { "name": "/Lotus/Language/Items/GrendelChassisKeyName" },
+            "/Lotus/Types/Keys/Test": { "name": "DESIGN TEST KEY" },
+            "/Lotus/Types/Keys/Internal": {}
+        }).to_string();
+        assert!(parse(Shape::Keys, FEW, &body).is_ok());
+    }
+
+    #[test]
+    fn bundle_components_need_item_paths_and_positive_quantities() {
+        let body = |quantity| {
+            json!({
+            "/Lotus/Bundle": { "components": [{ "typeName": "/Lotus/StoreItems/A", "purchaseQuantity": quantity }] }
+        }).to_string()
+        };
+        assert!(parse(Shape::Bundles, Bounds::new(1, 4), &body(1)).is_ok());
+        assert!(parse(Shape::Bundles, Bounds::new(1, 4), &body(0)).is_err());
+    }
+
+    #[test]
+    fn syndicate_export_requires_the_established_shops_and_valid_favour_costs() {
+        let tags = [
+            "ArbitersSyndicate",
+            "CetusSyndicate",
+            "EntratiLabSyndicate",
+            "HexSyndicate",
+            "LibrarySyndicate",
+            "ZarimanSyndicate",
+        ];
+        let mut body: Map<String, Value> = tags.into_iter().map(|tag| (tag.into(), json!({
+            "name": "/Lotus/Language/Syndicates/Test",
+            "uniqueName": format!("/Lotus/Syndicates/{tag}"),
+            "favours": [{ "storeItem": "/Lotus/StoreItems/A", "standingCost": 10, "creditsCost": 0, "requiredLevel": 1 }]
+        }))).collect();
+        let bounds = Bounds::new(6, 8);
+        let check = |body: Map<String, Value>| {
+            parse(
+                Shape::ExportSyndicates,
+                bounds,
+                &Value::Object(body).to_string(),
+            )
+        };
+        assert!(check(body.clone()).is_ok());
+        body.get_mut("HexSyndicate").unwrap()["favours"][0]["standingCost"] = json!("10");
+        assert!(matches!(
+            check(body.clone()),
+            Err(BodyError::Records { .. })
+        ));
+        body.remove("HexSyndicate");
+        assert!(matches!(check(body), Err(BodyError::Shape(_))));
     }
 
     #[test]

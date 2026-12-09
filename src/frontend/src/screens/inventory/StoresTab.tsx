@@ -17,6 +17,7 @@ import {
   standingSummary,
   storeItemSearchMatch,
   STORE_TAB_GROUPS,
+  SHOP_AVAILABILITY_LABEL,
   SYNDICATE_GROUPS,
   SYNDICATE_META,
   SYNDICATE_SORTS,
@@ -464,7 +465,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
   return (
     <ItemImagesContext value={showImages}>
       <div className="flex min-h-0 flex-1">
-        <InventorySidebarStack>
+        <InventorySidebarStack screen={tab}>
           <StoreNav
             tab={tab}
             stores={ordered}
@@ -572,7 +573,20 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
                 }}
               />
             )}
-            {!multiStoreView && tab === "syndicates" && active && <StandingLine standing={active.standing} />}
+            {!multiStoreView && tab === "syndicates" && active && (
+              <>
+                <p className="text-xs text-muted">
+                  {[
+                    active.npc === active.name ? null : active.npc,
+                    active.location ?? "Location unverified",
+                    active.availability && SHOP_AVAILABILITY_LABEL[active.availability],
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+                <StandingLine standing={active.standing} />
+              </>
+            )}
             <ProgressBar
               name={`${scopeName} progress`}
               value={scopeComplete}
@@ -615,7 +629,10 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
             ) : (
               <ul className={CARD_GRID} style={cardGridStyle(11, cardScale)}>
                 {pageEntries.map(({ item, tier, store, reason }) => (
-                  <ItemCard key={`${store.name}:${item.unique_name}`} {...cardFor(item, tier, reason, multiStoreView ? store.name : undefined)} />
+                  <ItemCard
+                    key={JSON.stringify([store.name, item.unique_name, item.tier, item.standing, item.credits])}
+                    {...cardFor(item, tier, reason, multiStoreView ? store.name : undefined)}
+                  />
                 ))}
               </ul>
             )}

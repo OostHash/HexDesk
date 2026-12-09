@@ -2,6 +2,11 @@
 
 use std::collections::{HashMap, HashSet};
 
+/// Diagnostic labels stored with offers whose localized name has not resolved.
+pub const UNIDENTIFIED_ITEM_PREFIX: &str = "Unidentified item · ";
+pub const UNIDENTIFIED_SHOP_PREFIX: &str = "Unidentified shop · ";
+pub const UNIDENTIFIED_SYNDICATE_PREFIX: &str = "Unidentified syndicate · ";
+
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct WfcdItem {
     pub name: String,
@@ -68,6 +73,10 @@ pub struct SyndicateOffer {
     /// valid price.
     #[serde(default)]
     pub standing: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credits: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rank_number: Option<u32>,
     /// How many one purchase gives, such as 5 for "5x Roller Specter".
     #[serde(default = "one")]
     pub quantity: u32,
@@ -77,14 +86,37 @@ fn one() -> u32 {
     1
 }
 
-/// A vendor and what it sells.
+/// When the shop itself is available. An open shop can still rotate its stock.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShopAvailability {
+    Permanent,
+    Rotating,
+    EventOnly,
+    Unavailable,
+    #[default]
+    Unknown,
+}
+
+/// A shop and what it sells.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Vendor {
     /// Stable id, such as `teshin`.
     pub id: String,
     pub name: String,
-    /// Where the vendor is, such as `Hubs` or `Cetus`; the sidebar groups by it.
+    /// Sidebar group.
     pub group: String,
+    #[serde(default)]
+    pub npc: Option<String>,
+    #[serde(default)]
+    pub location: Option<String>,
+    #[serde(default)]
+    pub syndicate: Option<String>,
+    #[serde(default)]
+    pub availability: ShopAvailability,
+    /// Affiliation tag used by the world state for Nightwave seasons.
+    #[serde(default)]
+    pub season: Option<String>,
     pub offers: Vec<VendorOffer>,
 }
 
@@ -108,6 +140,10 @@ pub struct VendorOffer {
     pub rotates: bool,
     /// How often the item can be bought per rotation.
     pub purchase_limit: Option<u32>,
+    #[serde(default)]
+    pub syndicate_tag: Option<String>,
+    #[serde(default)]
+    pub rank_number: Option<u32>,
 }
 
 /// One part of a price.

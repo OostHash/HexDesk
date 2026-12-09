@@ -448,6 +448,8 @@ mod tests {
             ducats: None,
             result_unique: Some("/Result".to_string()),
             standing: Some(5_000),
+            credits: None,
+            rank_number: None,
             quantity: 1,
         };
         with_sources(

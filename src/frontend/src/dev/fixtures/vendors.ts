@@ -49,7 +49,7 @@ const store = (id: string, name: string, group: string, items: VendorItem[], vis
 });
 
 const vendors: VendorStore[] = [
-  store("teshin", "Teshin", "Hubs", [
+  store("teshin", "Teshin", "Relays", [
     item("/Vendors/Teshin/ArmsBlueprint", "Teshin Arms Blueprint", "Blueprints", {
       result_unique: "/Vendors/Teshin/Arms",
       result_owned: 1,
@@ -69,7 +69,7 @@ const vendors: VendorStore[] = [
       can_afford: false,
     }),
   ]),
-  store("focus-schools", "Focus schools", "Hubs", [
+  store("focus-schools", "Focus schools", "Menus", [
     item("/Vendors/Focus/MaduraiPoster", "Madurai Poster", "Misc", { prices: [cost("/_focus/Madurai", "Madurai Focus", 1_000_000)] }),
   ]),
   {
@@ -110,7 +110,7 @@ const vendors: VendorStore[] = [
     syndicate: "Ostron",
     standing: OSTRON,
   },
-  store("acrithis", "Acrithis", "Hubs", [
+  store("acrithis", "Acrithis", "Duviri", [
     item("/Vendors/Acrithis/Ferrite", "Ferrite", "Resources", {
       random_price: true,
       rotates: true,

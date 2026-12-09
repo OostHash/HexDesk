@@ -1,6 +1,8 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { Fragment, useId, useState, type CSSProperties, type ReactNode } from "react";
 import { IconButton } from "../primitives/actions";
+import { ResizeHandle } from "../primitives/behavior/ResizeHandle";
+import type { PageSizeScreen } from "./PageSize";
 import { cn } from "../primitives/cn";
 import { SidebarItem } from "../primitives/navigation";
 
@@ -10,6 +12,8 @@ export type InventorySidebarRow = {
   badge?: ReactNode;
   active: boolean;
   onSelect: () => void;
+  /** In a branch: a subheading shown above the first row that has it. */
+  section?: string | undefined;
 };
 
 export type InventorySidebarSection = {
@@ -28,11 +32,48 @@ export type InventorySidebarBranch = {
   onSelect: () => void;
 };
 
-/** Stacks navigators on narrower layouts and gives them separate columns on wide layouts. */
-export function InventorySidebarStack({ children }: { children: ReactNode }) {
+/** Width of the first navigator in px; the user drags it, the screen remembers it. */
+const NAV_WIDTH = { min: 176, max: 480, initial: 224 } as const;
+
+const navWidthKey = (screen: PageSizeScreen) => `ff-nav-width-${screen}`;
+
+const readNavWidth = (screen: PageSizeScreen): number => {
+  try {
+    const v = Number(localStorage.getItem(navWidthKey(screen)));
+    return Number.isInteger(v) && v >= NAV_WIDTH.min && v <= NAV_WIDTH.max ? v : NAV_WIDTH.initial;
+  } catch {
+    return NAV_WIDTH.initial;
+  }
+};
+
+/**
+ * Stacks navigators on narrower layouts and gives them separate columns on
+ * wide layouts. The first navigator's width can be dragged, so long names fit.
+ */
+export function InventorySidebarStack({ screen, children }: { screen: PageSizeScreen; children: ReactNode }) {
+  const [width, setWidth] = useState(() => readNavWidth(screen));
   return (
-    <div className="grid min-h-0 w-56 shrink-0 grid-rows-[fit-content(55%)_minmax(0,1fr)] overflow-hidden border-e border-border xl:w-[28rem] xl:grid-cols-[14rem_14rem] xl:grid-rows-1 [&>nav]:min-h-0 [&>nav]:w-full [&>nav]:border-e-0">
+    <div
+      style={{ "--hex-nav-w": `${String(width)}px` } as CSSProperties}
+      className="relative grid min-h-0 w-(--hex-nav-w) shrink-0 grid-rows-[fit-content(55%)_minmax(0,1fr)] overflow-hidden border-e border-border xl:w-[calc(var(--hex-nav-w)+14rem)] xl:grid-cols-[var(--hex-nav-w)_14rem] xl:grid-rows-1 [&>nav]:min-h-0 [&>nav]:w-full [&>nav]:border-e-0"
+    >
       {children}
+      <ResizeHandle
+        label="Navigator width"
+        axis="x"
+        value={width}
+        min={NAV_WIDTH.min}
+        max={NAV_WIDTH.max}
+        onValueChange={setWidth}
+        onValueCommit={(value) => {
+          try {
+            localStorage.setItem(navWidthKey(screen), String(value));
+          } catch {
+            // Storage full or blocked: the width still holds for this session.
+          }
+        }}
+        className="absolute inset-y-0 start-[calc(var(--hex-nav-w)-0.375rem)] z-(--hex-z-sticky) w-1.5"
+      />
     </div>
   );
 }
@@ -141,13 +182,15 @@ export function InventorySidebar({
             <div id={listId} hidden={!isExpanded}>
               {isExpanded && (
                 <ul className="relative ms-5 flex flex-col gap-0.5 ps-2 before:absolute before:start-0 before:top-0 before:bottom-[calc(var(--hex-control-md)/2)] before:border-s before:border-border before:content-['']">
-                  {branch.rows.map((row) => (
-                    <li
-                      key={row.id}
-                      className="relative before:absolute before:start-[-0.5rem] before:top-1/2 before:w-2 before:border-t before:border-border"
-                    >
-                      <SidebarItem active={row.active} label={row.label} badge={row.badge} onClick={row.onSelect} />
-                    </li>
+                  {branch.rows.map((row, rowIndex) => (
+                    <Fragment key={row.id}>
+                      {row.section !== undefined && row.section !== branch.rows[rowIndex - 1]?.section && (
+                        <li className="px-3 pt-1.5 pb-0.5 text-xs text-muted">{row.section}</li>
+                      )}
+                      <li className="relative before:absolute before:start-[-0.5rem] before:top-1/2 before:w-2 before:border-t before:border-border">
+                        <SidebarItem active={row.active} label={row.label} badge={row.badge} onClick={row.onSelect} />
+                      </li>
+                    </Fragment>
                   ))}
                 </ul>
               )}

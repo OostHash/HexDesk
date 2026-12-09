@@ -318,7 +318,12 @@ fn fetch_checked(
         // previous copy. Non-required sources (Arcanes) are skipped on failure
         // regardless of whether we hold a cached ETag for them.
         let Some(json) = resolved.json else {
-            if spec.required {
+            if spec.required
+                || (matches!(
+                    spec.name.as_str(),
+                    super::EXPORT_SYNDICATES | super::EXPORT_BUNDLES
+                ) && etag.is_some())
+            {
                 return Err(format!("{} unavailable", spec.name));
             }
             continue;
@@ -338,15 +343,22 @@ fn fetch_checked(
         .collect();
 
     info!(categories = categories.len(), "catalogue sources assembled");
+    let vendor_name_tables: Vec<_> = super::VENDOR_NAME_TABLES
+        .iter()
+        .filter_map(|&(key, _, _, _)| bodies.get(key))
+        .collect();
     let mut result = crate::build(crate::Bodies {
         categories: &categories,
         recipes: bodies.get(EXPORT_RECIPES),
         syndicates: bodies.get(SYNDICATES),
+        export_syndicates: bodies.get(super::EXPORT_SYNDICATES),
         relics: bodies.get("Relics"),
         resources: bodies.get(EXPORT_RESOURCES),
         dict: bodies.get(DICT_EN),
         ducat_exceptions: bodies.get(DUCAT_EXCEPTIONS),
         vendors: bodies.get(EXPORT_VENDORS),
+        bundles: bodies.get(super::EXPORT_BUNDLES),
+        vendor_name_tables: &vendor_name_tables,
     })?;
     if let Err(e) = limits.check(&result, bodies.contains_key(EXPORT_RECIPES)) {
         warn!(reason = %e, "Catalogue build rejected");
