@@ -1,0 +1,81 @@
+use crate::types::ShopAvailability::{self, EventOnly, Permanent, Rotating, Unavailable};
+
+pub(super) struct Shop {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub npc: Option<&'static str>,
+    pub group: &'static str,
+    pub location: &'static str,
+    pub syndicate: Option<&'static str>,
+    pub availability: ShopAvailability,
+    pub manifests: &'static [&'static str],
+}
+
+/// The export identifies offers by manifest path. The shop identity and its
+/// in-game location come from the Warframe Wiki and Digital Extremes' patch
+/// notes, indexed in docs/vendor-coverage.md.
+#[rustfmt::skip]
+pub(super) const SHOPS: &[Shop] = &[
+    Shop { id: "teshin", name: "Teshin", npc: Some("Teshin"), group: "Relays", location: "Relays · Conclave enclave", syndicate: None, availability: Permanent, manifests: &["Hubs/TeshinHardModeVendorManifest"] },
+    Shop { id: "arbitration-honors", name: "Arbitration Honors", npc: Some("Arbitration representative"), group: "Relays", location: "Relays · Arbiters of Hexis enclave", syndicate: Some("Arbiters of Hexis"), availability: Permanent, manifests: &["Hubs/EliteAlertVendorManifest"] },
+    Shop { id: "aspirant-zorba", name: "Aspirant Zorba", npc: Some("Aspirant Zorba"), group: "Relays", location: "Relays · outside the Arbiters of Hexis enclave", syndicate: Some("Arbiters of Hexis"), availability: Permanent, manifests: &["Hubs/AspirantZorbaVendorManifest"] },
+    Shop { id: "ergo-glast", name: "Ergo Glast", npc: Some("Ergo Glast"), group: "Relays", location: "Relays · Perrin Sequence enclave", syndicate: Some("The Perrin Sequence"), availability: Permanent, manifests: &["Hubs/PerrinSequenceWeaponVendorManifest"] },
+    Shop { id: "maroo", name: "Maroo", npc: Some("Maroo"), group: "Maroo's Bazaar", location: "Maroo’s Bazaar, Mars / Clan menu", syndicate: None, availability: Permanent, manifests: &["Hubs/GuildAdvertisementVendorManifest"] },
+    Shop { id: "palladino", name: "Palladino", npc: Some("Palladino"), group: "Iron Wake", location: "Iron Wake, Earth", syndicate: None, availability: Permanent, manifests: &["Hubs/IronwakeDondaVendorManifest"] },
+    Shop { id: "flawed-mods", name: "Flawed Mods", npc: None, group: "Iron Wake", location: "Iron Wake, Earth · container near Cressa Tal", syndicate: None, availability: Permanent, manifests: &["Hubs/IronwakeFlawedModVendorManifest"] },
+    Shop { id: "hunhow", name: "Hunhow", npc: Some("Hunhow"), group: "Pontis Tower", location: "Pontis Tower, Uranus", syndicate: None, availability: Permanent, manifests: &["Hubs/HunhowVendorManifest"] },
+    Shop { id: "acrithis", name: "Acrithis", npc: Some("Acrithis"), group: "Duviri", location: "Duviri and the Dormizone", syndicate: None, availability: Permanent, manifests: &["Duviri/AcrithisVendorManifest", "Duviri/AcrithisKullervoShopManifest", "Duviri/AcrithisEnigmaGyrumShopManifest", "Events/DuviriMurmurPostEventVendorManifest"] },
+    Shop { id: "drifter-weapons", name: "Drifter Melee Weapons", npc: None, group: "Duviri", location: "Teshin’s Cave, Duviri", syndicate: None, availability: Permanent, manifests: &["Duviri/DrifterWeaponsVendorManifest"] },
+    Shop { id: "focus-schools", name: "Focus Schools", npc: None, group: "Menus", location: "Operator / Drifter Focus menu", syndicate: None, availability: Permanent, manifests: &["FocusSchools/MaduraiVendorManifest", "FocusSchools/NaramonVendorManifest", "FocusSchools/UnairuVendorManifest", "FocusSchools/VazarinVendorManifest", "FocusSchools/ZenurikVendorManifest"] },
+    Shop { id: "hai-luk", name: "Fisher Hai-Luk", npc: Some("Fisher Hai-Luk"), group: "Cetus", location: "Cetus, Earth", syndicate: Some("Ostron"), availability: Permanent, manifests: &["Ostron/FishmongerVendorManifest"] },
+    Shop { id: "old-man-suumbaat", name: "Old Man Suumbaat", npc: Some("Old Man Suumbaat"), group: "Cetus", location: "Cetus, Earth", syndicate: Some("Ostron"), availability: Permanent, manifests: &["Ostron/ProspectorVendorManifest"] },
+    Shop { id: "master-teasonai", name: "Master Teasonai", npc: Some("Master Teasonai"), group: "Cetus", location: "Cetus, Earth", syndicate: Some("Ostron"), availability: Permanent, manifests: &["Ostron/ConservationRewardsManifest", "Ostron/PetVendorManifest"] },
+    Shop { id: "nakak", name: "Nakak", npc: Some("Nakak"), group: "Cetus", location: "Cetus, Earth", syndicate: Some("Ostron"), availability: Permanent, manifests: &["Ostron/MaskSalesmanManifest"] },
+    Shop { id: "koumei-shrine", name: "Koumei’s Shrine", npc: None, group: "Cetus", location: "Cetus, Earth", syndicate: None, availability: Permanent, manifests: &["Ostron/FiveFatesVendorManifest"] },
+    Shop { id: "the-business", name: "The Business", npc: Some("The Business"), group: "Fortuna", location: "Fortuna, Venus", syndicate: Some("Solaris United"), availability: Permanent, manifests: &["Solaris/FishmongerVendorManifest", "Solaris/ConservationRewardsManifest"] },
+    Shop { id: "smokefinger", name: "Smokefinger", npc: Some("Smokefinger"), group: "Fortuna", location: "Fortuna, Venus", syndicate: Some("Solaris United"), availability: Permanent, manifests: &["Solaris/ProspectorVendorManifest"] },
+    Shop { id: "ticker", name: "Ticker", npc: Some("Ticker"), group: "Fortuna", location: "Fortuna, Venus", syndicate: Some("Solaris United"), availability: Permanent, manifests: &["Solaris/DebtTokenVendorManifest", "Solaris/DebtTokenVendorRepossessionsManifest", "Hubs/RailjackCrewMemberVendorManifest"] },
+    Shop { id: "little-duck-exotics", name: "Little Duck", npc: Some("Little Duck"), group: "Fortuna", location: "Fortuna, Venus · back room", syndicate: Some("Vox Solaris"), availability: Permanent, manifests: &["Solaris/SentientInvasionManifest"] },
+    Shop { id: "nightcap", name: "Nightcap", npc: Some("Nightcap"), group: "Fortuna", location: "Fortuna, Venus · The Airlock", syndicate: Some("Nightcap"), availability: Permanent, manifests: &["Solaris/NightcapVendorManifest", "Solaris/NightcapCosmeticVendorManifest"] },
+    Shop { id: "father", name: "Father", npc: Some("Father"), group: "Necralisk", location: "Necralisk, Deimos", syndicate: Some("Entrati"), availability: Permanent, manifests: &["Deimos/HivemindCommisionsManifestWeaponsmith"] },
+    Shop { id: "daughter", name: "Daughter", npc: Some("Daughter"), group: "Necralisk", location: "Necralisk, Deimos", syndicate: Some("Entrati"), availability: Permanent, manifests: &["Deimos/FishmongerVendorManifest", "Deimos/HivemindCommisionsManifestFishmonger"] },
+    Shop { id: "son", name: "Son", npc: Some("Son"), group: "Necralisk", location: "Necralisk, Deimos", syndicate: Some("Entrati"), availability: Permanent, manifests: &["Deimos/PetVendorManifest", "Deimos/ConservationRewardsManifest", "Deimos/HivemindCommisionsManifestPetVendor"] },
+    Shop { id: "grandmother", name: "Grandmother", npc: Some("Grandmother"), group: "Necralisk", location: "Necralisk, Deimos", syndicate: Some("Entrati"), availability: Permanent, manifests: &["Deimos/EntratiFragmentVendorProductsManifest", "Deimos/HivemindTokenVendorManifest", "Deimos/HivemindCommisionsManifestTokenVendor"] },
+    Shop { id: "otak", name: "Otak", npc: Some("Otak"), group: "Necralisk", location: "Necralisk, Deimos", syndicate: Some("Entrati"), availability: Permanent, manifests: &["Deimos/ProspectorVendorManifest", "Deimos/HivemindCommisionsManifestProspector", "Deimos/OtakLastWishManifest"] },
+    Shop { id: "loid", name: "Loid", npc: Some("Loid"), group: "Necralisk", location: "Necralisk, Deimos · Necraloid room", syndicate: Some("Necraloid"), availability: Permanent, manifests: &["Deimos/HivemindCommisionsManifestNecromech"] },
+    Shop { id: "loid-sanctum", name: "Loid", npc: Some("Loid"), group: "Sanctum Anatomica", location: "Sanctum Anatomica, Deimos", syndicate: Some("Cavia"), availability: Permanent, manifests: &["EntratiLabs/EntratiLabsArcaneShopManifest", "EntratiLabs/EntratiLabsCommisionsManifest", "EntratiLabs/EntratiLabsDisruptionVendorManifest"] },
+    Shop { id: "bird-3", name: "Bird 3", npc: Some("Bird 3"), group: "Sanctum Anatomica", location: "Sanctum Anatomica, Deimos", syndicate: Some("Cavia"), availability: Permanent, manifests: &["EntratiLabs/EntratiLabVendorManifest"] },
+    Shop { id: "chipper", name: "Chipper", npc: Some("Chipper"), group: "Drifter's Camp", location: "Drifter’s Camp, Earth", syndicate: Some("Kahl's Garrison"), availability: Permanent, manifests: &["Kahl/ChipperVendorManifest"] },
+    Shop { id: "ordis", name: "Ordis", npc: Some("Ordis"), group: "Drifter's Camp", location: "Drifter’s Camp, Earth", syndicate: None, availability: Permanent, manifests: &["GameModes/AscensionVendorManifest"] },
+    Shop { id: "cavalero", name: "Cavalero", npc: Some("Cavalero"), group: "Chrysalith", location: "Chrysalith, Zariman", syndicate: Some("The Holdfasts"), availability: Permanent, manifests: &["Zariman/ZarimanWeaponsmithIncarnonShopManifest"] },
+    Shop { id: "yonta", name: "Archimedean Yonta", npc: Some("Archimedean Yonta"), group: "Chrysalith", location: "Chrysalith, Zariman", syndicate: Some("The Holdfasts"), availability: Permanent, manifests: &["Zariman/ArchimedeanVendorManifest", "Zariman/ZarimanCommisionsManifestArchimedean", "Zariman/ArchimedeanVoidEclipseManifest"] },
+    Shop { id: "eleanor", name: "Eleanor", npc: Some("Eleanor"), group: "Höllvania Central Mall", location: "Höllvania Central Mall", syndicate: Some("The Hex"), availability: Permanent, manifests: &["TheHex/InfestedLichWeaponVendorManifest"] },
+    Shop { id: "minerva", name: "Minerva", npc: Some("Minerva"), group: "Höllvania Central Mall", location: "Höllvania Central Mall · The Round Table", syndicate: Some("The Hex"), availability: Permanent, manifests: &["TheHex/HexScaldranWeaponsVendorManifest"] },
+    Shop { id: "velimir", name: "Velimir", npc: Some("Velimir"), group: "Höllvania Central Mall", location: "Höllvania Central Mall · The Round Table", syndicate: Some("The Hex"), availability: Permanent, manifests: &["TheHex/HexFurnitureVendorManifest"] },
+    Shop { id: "amir", name: "Amir", npc: Some("Amir"), group: "Höllvania Central Mall", location: "Höllvania Central Mall · Höllvandeim", syndicate: Some("The Hex"), availability: Permanent, manifests: &["TheHex/AmirNightwaveVendorManifest"] },
+    Shop { id: "flare", name: "Flare", npc: Some("Flare"), group: "Höllvania Central Mall", location: "Höllvania Central Mall · The Round Table", syndicate: Some("The Hex"), availability: Permanent, manifests: &["TheHex/Temple1999VendorManifest"] },
+    Shop { id: "kaya", name: "Kaya", npc: Some("Kaya"), group: "Höllvania Central Mall", location: "Höllvania Central Mall · outside The Round Table", syndicate: Some("The Hex"), availability: Permanent, manifests: &["TheHex/Nova1999ConquestShopManifest"] },
+    Shop { id: "marie", name: "Marie", npc: Some("Marie Leroux"), group: "La Cathédrale", location: "La Cathédrale · portal in Sanctum Anatomica", syndicate: None, availability: Permanent, manifests: &["Tau/Prequel/TriadAntiqueVendorManifest", "Tau/Prequel/TriadExchangeVendorManifest"] },
+    Shop { id: "lyon", name: "Lyon", npc: Some("Lyon Allard"), group: "La Cathédrale", location: "La Cathédrale · portal in Sanctum Anatomica", syndicate: None, availability: Permanent, manifests: &["Tau/Prequel/TriadDecorationsVendorManifest"] },
+    Shop { id: "roathe", name: "Roathe", npc: Some("Roathe"), group: "La Cathédrale", location: "La Cathédrale · portal in Sanctum Anatomica", syndicate: None, availability: Permanent, manifests: &["Tau/Prequel/RoatheHonoriaVendorManifest", "Tau/Prequel/TriadPityVendorManifest"] },
+    Shop { id: "cephalon-melica", name: "Cephalon Melica", npc: Some("Cephalon Melica"), group: "Yuvan Peak", location: "Yuvan Peak, Earth / Chrysalith, Zariman", syndicate: None, availability: Permanent, manifests: &["Hubs/MelicaVendorManifest"] },
+    Shop { id: "nightwave", name: "Nightwave", npc: None, group: "Menus", location: "Nightwave menu · Cred Offerings", syndicate: Some("Nightwave"), availability: Rotating, manifests: &[] },
+    Shop { id: "dog-days", name: "Dog Days", npc: Some("Nakak"), group: "Events", location: "Cetus, Earth", syndicate: None, availability: EventOnly, manifests: &["Events/WaterFightVendorManifest"] },
+    Shop { id: "star-days", name: "Star Days", npc: Some("Ticker"), group: "Events", location: "Fortuna, Venus", syndicate: None, availability: EventOnly, manifests: &["Events/FortunaValentinesVendorManifest"] },
+    Shop { id: "nights-of-naberus", name: "Nights of Naberus", npc: Some("Daughter"), group: "Events", location: "Necralisk, Deimos", syndicate: None, availability: EventOnly, manifests: &["Events/DeimosHalloweenVendorManifest"] },
+    Shop { id: "belly-of-the-beast", name: "Operation: Belly of the Beast", npc: Some("Ordis"), group: "Events", location: "Larunda Relay, Mercury", syndicate: None, availability: EventOnly, manifests: &["Events/JadeShadowsEventVendorManifest", "Events/JadeShadowsEventClanManifest"] },
+    Shop { id: "eight-claw", name: "Operation: Eight Claw", npc: Some("Dominus Thrax"), group: "Events", location: "Dormizone", syndicate: None, availability: EventOnly, manifests: &["Events/DuviriMurmurInvasionVendorManifest"] },
+    Shop { id: "atramentum", name: "Operation: Atramentum", npc: Some("Aspirant Zorba"), group: "Events", location: "Relays · outside the Arbiters of Hexis enclave", syndicate: Some("Arbiters of Hexis"), availability: EventOnly, manifests: &["Events/ShadowgrapherEventVendorManifest"] },
+    Shop { id: "blood-of-perita", name: "Operation: Blood of Perita", npc: Some("Roathe"), group: "Events", location: "La Cathédrale · portal in Sanctum Anatomica", syndicate: None, availability: EventOnly, manifests: &["Tau/Prequel/TriadEventVendorManifest"] },
+    Shop { id: "taubound", name: "Epoch Operation: Taubound", npc: Some("Praghasa"), group: "Events", location: "Praghasa relay, Eris", syndicate: None, availability: Unavailable, manifests: &["Events/RoadToTauEventVendorManifest"] },
+    Shop { id: "gargoyles-cry", name: "Operation: Gargoyle’s Cry", npc: None, group: "Events", location: "Clan Dojo · Jahu Gargoyle", syndicate: None, availability: Unavailable, manifests: &["Events/EntratiEventVendorManifest"] },
+    Shop { id: "scarlet-spear", name: "Operation: Scarlet Spear", npc: Some("Little Duck"), group: "Events", location: "Scarlet Spear Flotilla", syndicate: None, availability: Unavailable, manifests: &["Events/ScarletSpearManifest"] },
+    Shop { id: "orphix-venom", name: "Operation: Orphix Venom", npc: Some("Father"), group: "Events", location: "Necralisk, Deimos", syndicate: None, availability: Unavailable, manifests: &["Events/MechSurvivalVendorManifest"] },
+    Shop { id: "ambulas-reborn", name: "Operation: Ambulas Reborn", npc: Some("Ergo Glast"), group: "Events", location: "Relays · Perrin Sequence enclave", syndicate: Some("The Perrin Sequence"), availability: Unavailable, manifests: &["Events/AmbulasEventVendorManifest"] },
+];
+
+/// Known non-shop entries. Other unmatched manifests remain visible.
+pub(super) const NON_SHOPS: &[&str] = &[
+    "Events/RadioLegionDummyManifest",
+    "KuvaKeys/KuvaKeysVendorManifest",
+];

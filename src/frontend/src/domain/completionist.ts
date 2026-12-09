@@ -8,6 +8,16 @@ import { matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
 import type { CardRow } from "./items.ts";
 import { matchSearch } from "./search.ts";
 
+export type ShopAvailability = "permanent" | "rotating" | "event_only" | "unavailable" | "unknown";
+
+export const SHOP_AVAILABILITY_LABEL: Readonly<Record<ShopAvailability, string>> = {
+  permanent: "Permanent shop",
+  rotating: "Rotating shop",
+  event_only: "Event only",
+  unavailable: "Unavailable",
+  unknown: "Availability unverified",
+};
+
 export type SyndicateItem = {
   unique_name: string;
   name: string;
@@ -29,6 +39,7 @@ export type SyndicateItem = {
   rank_number: number | null;
   /** The standing one purchase costs; null in a research lab and without a valid price. */
   standing: number | null;
+  credits?: number | null;
   /** How many one purchase gives, such as 5 specters; 1 in a research lab. */
   quantity: number;
   /**
@@ -40,6 +51,9 @@ export type SyndicateItem = {
 
 export type SyndicateStore = {
   name: string;
+  npc?: string | null;
+  location?: string | null;
+  availability?: ShopAvailability;
   items: SyndicateItem[];
   /** Items with the "complete" status. */
   complete: number;
@@ -184,6 +198,7 @@ export const SYNDICATE_META: Readonly<Record<string, SyndicateMeta>> = {
     tone: "syndicate-kahl-s-garrison",
   },
   Cavia: { group: "openworld", tone: "syndicate-cavia" },
+  "The Hex": { group: "openworld", tone: "syndicate-ventkids" },
   "Bio Lab": {
     group: "lab",
     tone: "syndicate-bio-lab",
@@ -227,10 +242,12 @@ export const SYNDICATE_META: Readonly<Record<string, SyndicateMeta>> = {
 export const syndicateGroup = (name: string): SyndicateGroup => SYNDICATE_META[name]?.group ?? "other";
 
 /** The price row of a store card: "25,000", or "2,500 for 5" for a bundle; none without a standing price. */
-export function standingRows(item: Pick<SyndicateItem, "standing" | "quantity">): CardRow[] {
-  if (item.standing === null) return [];
-  const price = item.standing.toLocaleString("en-US");
-  return [{ label: "Standing", value: item.quantity > 1 ? `${price} for ${String(item.quantity)}` : price }];
+export function standingRows(item: Pick<SyndicateItem, "standing" | "credits" | "quantity">): CardRow[] {
+  const bundle = item.quantity > 1 ? ` for ${String(item.quantity)}` : "";
+  const rows: CardRow[] = [];
+  if (item.standing !== null) rows.push({ label: "Standing", value: item.standing.toLocaleString("en-US") + bundle });
+  if (item.credits != null) rows.push({ label: "Credits", value: item.credits.toLocaleString("en-US") + bundle });
+  return rows;
 }
 
 /** The items of one tier (merchant and rank) that the current search and Missing only leave. */

@@ -666,9 +666,25 @@ mod tests {
             let (head, body) = ask(addr, &browser_request("/Lotus/A", "close")).await;
             assert!(head.starts_with("HTTP/1.1 200 OK"), "{head}");
             assert_eq!(body, png);
+            // The first request tries each source once, in order.
+            assert_eq!(icons.fetched().len(), 4);
             ask(addr, &browser_request("/Lotus/A", "close")).await;
         });
-        assert_eq!(icons.fetched().len(), 4);
+        // The second request does not ask the sources that gave nothing again.
+        // The source that worked is downloaded again when its cache file
+        // cannot be read or written, which the server treats as a miss.
+        let fetched = icons.fetched();
+        for name in ["blank.png", "broken.png", "page.png"] {
+            assert_eq!(
+                fetched.iter().filter(|url| url.ends_with(name)).count(),
+                1,
+                "{name} in {fetched:?}"
+            );
+        }
+        assert!(
+            fetched.iter().any(|url| url.ends_with("good.png")),
+            "{fetched:?}"
+        );
         for name in ["blank.png", "broken.png", "page.png"] {
             assert!(!dir.join(name).exists(), "{name}");
         }

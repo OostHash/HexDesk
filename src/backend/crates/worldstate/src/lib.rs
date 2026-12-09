@@ -30,7 +30,7 @@ pub use check::{check_names, check_news, check_worldstate, AnswerError, NamesKin
 pub use clock::{duviri_cycle, next_daily_reset, next_weekly_reset, DuviriCycle};
 pub use names::{Names, Node};
 pub use news::{is_news, parse_news};
-pub use parse::{is_worldstate, parse};
+pub use parse::{active_nightwave_tag, is_worldstate, parse};
 pub use traders::{
     schedule, Trader, TraderMemory, TraderOffer, TraderPrice, TraderSchedule, TraderVisit, AYA,
     CREDITS, DUCATS, REGAL_AYA,

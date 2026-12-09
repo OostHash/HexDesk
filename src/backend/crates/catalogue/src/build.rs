@@ -14,7 +14,7 @@ use crate::sources::relics::{
     add_missing_relic_rewards, merge_relic_drops, parse_relic_drops, parse_relic_item_names,
     parse_relics_rewards,
 };
-use crate::sources::syndicates::parse_syndicate_store_catalog;
+use crate::sources::syndicates::{apply_syndicate_export, parse_syndicate_store_catalog};
 use crate::sources::vendors::{parse_vendor_catalog, VendorNames};
 use crate::sources::wfcd_items::{strip_tags, wfcd_category_to_display};
 use crate::types::{FetchResult, RecipeComponent, WfcdItem};
@@ -29,11 +29,14 @@ pub struct Bodies<'a> {
     pub categories: &'a [(&'a str, &'a serde_json::Value)],
     pub recipes: Option<&'a serde_json::Value>,
     pub syndicates: Option<&'a serde_json::Value>,
+    pub export_syndicates: Option<&'a serde_json::Value>,
     pub relics: Option<&'a serde_json::Value>,
     pub resources: Option<&'a serde_json::Value>,
     pub dict: Option<&'a serde_json::Value>,
     pub ducat_exceptions: Option<&'a serde_json::Value>,
     pub vendors: Option<&'a serde_json::Value>,
+    pub bundles: Option<&'a serde_json::Value>,
+    pub vendor_name_tables: &'a [&'a serde_json::Value],
 }
 
 /// Builds the catalogue from the source bodies. Fails only when the WFCD
@@ -51,11 +54,14 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         categories: _,
         recipes: recipes_json,
         syndicates: syndicates_json,
+        export_syndicates,
         relics: relics_json,
         resources: resources_json,
         dict: dict_json,
         ducat_exceptions: ducat_exceptions_json,
         vendors: vendors_json,
+        bundles,
+        vendor_name_tables,
     } = bodies;
     let mut items: Vec<WfcdItem> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
@@ -829,15 +835,29 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         }
     }
 
-    // Vendors are named after the finished items, so they run last.
-    let vendors = parse_vendor_catalog(
-        vendors_json,
-        &VendorNames {
-            items: items.iter().map(|i| (i.unique_name.as_str(), i)).collect(),
-            resolver: &resolver,
-            blueprint_results: &bp_to_result,
-        },
+    // Vendors need names for cosmetics and packs that the ownership list does not use.
+    for &table in vendor_name_tables {
+        for (path, name) in parse_name_db(Some(table), dict_json) {
+            resolver.by_unique.entry(path).or_insert(name);
+        }
+        for (path, icon) in parse_icon_db(Some(table)) {
+            resolver.icons.entry(path).or_insert(icon);
+        }
+    }
+    let vendor_names = VendorNames {
+        items: items.iter().map(|i| (i.unique_name.as_str(), i)).collect(),
+        resolver: &resolver,
+        blueprint_results: &bp_to_result,
+        bundles,
+        dictionary: dict_json,
+    };
+    apply_syndicate_export(
+        &mut syndicate_catalog,
+        export_syndicates,
+        dict_json,
+        &vendor_names,
     );
+    let vendors = parse_vendor_catalog(vendors_json, &vendor_names);
 
     // Riven dispositions are the omegaAttenuation values already in the item list.
     let weapon_dispositions: HashMap<String, f32> = items

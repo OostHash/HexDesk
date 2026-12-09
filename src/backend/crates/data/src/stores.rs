@@ -3,7 +3,10 @@
 
 use std::collections::HashMap;
 
-use hexdesk_catalogue::{Catalogue, RecipeComponent, SyndicateOffer, WfcdItem};
+use hexdesk_catalogue::{
+    Catalogue, RecipeComponent, ShopAvailability, SyndicateOffer, WfcdItem,
+    UNIDENTIFIED_ITEM_PREFIX, UNIDENTIFIED_SYNDICATE_PREFIX,
+};
 use hexdesk_model::{Standing, SyndicateStanding};
 use serde::Serialize;
 
@@ -25,6 +28,8 @@ pub const SYNDICATE_ORDER: &[&str] = &[
     "The Holdfasts",
     "Kahl's Garrison",
     "Cavia",
+    "The Hex",
+    "Nightcap",
     "The Quills",
     "Vox Solaris",
     "Ventkids",
@@ -363,6 +368,7 @@ pub struct StoreItem {
     /// The standing one purchase costs; `None` in a research lab and when
     /// the source gives no valid price.
     pub standing: Option<u32>,
+    pub credits: Option<u32>,
     /// How many one purchase gives; 1 in a research lab.
     pub quantity: u32,
     /// Whether the player's rank and standing allow buying it now; `None`
@@ -450,7 +456,7 @@ const STORE_RANKS: &[(&str, &[&str])] = &[
     ),
     (
         "Kahl's Garrison",
-        &["Encampment", "Fort", "Settlement", "Home"],
+        &["Shelter", "Encampment", "Fort", "Settlement", "Home"],
     ),
     (
         "The Quills",
@@ -488,6 +494,39 @@ const STORE_RANKS: &[(&str, &[&str])] = &[
     (
         "Conclave",
         &["Mistral", "Whirlwind", "Tempest", "Hurricane", "Typhoon"],
+    ),
+    (
+        "Cavia",
+        &[
+            "Neutral",
+            "Assistant",
+            "Researcher",
+            "Colleague",
+            "Scholar",
+            "Illuminate",
+        ],
+    ),
+    (
+        "The Hex",
+        &[
+            "Neutral",
+            "Leftovers",
+            "Fresh Slice",
+            "2-for-1",
+            "Hot & Fresh",
+            "Pizza Party",
+        ],
+    ),
+    (
+        "Nightcap",
+        &[
+            "Neutral",
+            "Unknowing",
+            "Curious",
+            "Seeker",
+            "Gardener",
+            "Steward",
+        ],
     ),
     (
         "Operational Supply",
@@ -555,7 +594,7 @@ fn split_tier(tier: &str) -> (Option<String>, String) {
     if let Some(rest) = tier.strip_prefix('(') {
         if let Some((merchant, rank)) = rest.split_once("),") {
             let rank = rank.trim();
-            if !merchant.is_empty() && !rank.is_empty() {
+            if !merchant.is_empty() {
                 return (Some(merchant.to_string()), rank.to_string());
             }
         }
@@ -580,14 +619,22 @@ fn with_ranks(mut stores: Vec<Store>, lab: bool) -> Vec<Store> {
                 item.tier = (*rank).to_string();
             }
             let (merchant, rank) = split_tier(&item.tier);
-            let order = ranks.iter().position(|r| *r == rank).map(|i| i as u32);
+            let order = ranks
+                .iter()
+                .position(|r| r.eq_ignore_ascii_case(&rank))
+                .map(|i| i as u32);
             let from_zero = ranks.first() == Some(&"Neutral");
-            item.rank_number = order
-                .filter(|_| !lab)
-                .map(|i| if from_zero { i } else { i + 1 });
-            item.rank_order = order;
-            item.merchant = merchant;
-            item.rank = rank;
+            item.rank_number = item.rank_number.or_else(|| {
+                order
+                    .filter(|_| !lab)
+                    .map(|i| if from_zero { i } else { i + 1 })
+            });
+            if lab {
+                item.rank_number = None;
+            }
+            item.rank_order = order.or(item.rank_number);
+            item.merchant = merchant.or_else(|| store.npc.map(str::to_string));
+            item.rank = order.map_or(rank, |i| ranks[i as usize].to_string());
         }
     }
     stores
@@ -597,6 +644,9 @@ fn with_ranks(mut stores: Vec<Store>, lab: bool) -> Vec<Store> {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Store {
     pub name: String,
+    pub npc: Option<&'static str>,
+    pub location: Option<&'static str>,
+    pub availability: ShopAvailability,
     pub items: Vec<StoreItem>,
     /// Items with [`OfferStatus::Complete`].
     pub complete: u32,
@@ -667,10 +717,11 @@ pub fn syndicate_stores(
 ) -> Vec<Store> {
     let mut stores = with_standing(
         syndicates(&catalogue.syndicate_catalog, holdings),
+        holdings,
         standing,
         now,
     );
-    stores.retain(|store| !is_npc_store(&store.name));
+    stores.retain(|store| !is_npc_store(&store.name) && store.name != "Kahl's Garrison");
     stores
 }
 
@@ -684,6 +735,7 @@ pub(crate) fn npc_syndicate_stores(
 ) -> Vec<Store> {
     let mut stores = with_standing(
         syndicates(&catalogue.syndicate_catalog, holdings),
+        holdings,
         standing,
         now,
     );
@@ -764,6 +816,8 @@ const STORE_TAGS: &[(&str, &str, Option<&str>)] = &[
         Some("DailyAffiliationLibrary"),
     ),
     ("Conclave", "ConclaveSyndicate", Some("DailyAffiliationPvp")),
+    ("The Hex", "HexSyndicate", Some("DailyAffiliationHex")),
+    ("Nightcap", "NightcapJournalSyndicate", None),
     ("Operational Supply", "EventSyndicate", None),
 ];
 
@@ -780,48 +834,69 @@ pub fn store_for_tag(tag: &str) -> Option<&'static str> {
 const DAY_MS: i64 = 86_400_000;
 
 /// Fills in each store's standing and each item's `can_buy`.
-fn with_standing(mut stores: Vec<Store>, standing: &Standing, now: i64) -> Vec<Store> {
-    let daily_fresh = standing
-        .daily_read_at
-        .is_some_and(|at| at.div_euclid(DAY_MS) == now.div_euclid(DAY_MS));
+fn with_standing(
+    mut stores: Vec<Store>,
+    holdings: &Holdings,
+    standing: &Standing,
+    now: i64,
+) -> Vec<Store> {
     for store in &mut stores {
-        let Some((_, tag, pool)) = STORE_TAGS.iter().find(|(name, ..)| *name == store.name) else {
-            continue;
-        };
-        // A scan lists only the syndicates the player has standing or a rank
-        // with, so a store missing from a scan is neutral.
-        let neutral = SyndicateStanding {
-            standing: 0,
-            rank: 0,
-        };
-        let Some(own) = standing
-            .syndicates
-            .get(*tag)
-            .copied()
-            .or(standing.read_at.map(|_| neutral))
-        else {
-            continue;
-        };
-        let daily_left = pool
-            .filter(|_| daily_fresh)
-            .and_then(|pool| standing.daily_left.get(pool).copied());
-        store.standing = Some(StoreStanding {
-            standing: own.standing,
-            rank: own.rank,
-            rank_title: rank_title(&store.name, own.rank),
-            daily_left,
-            read_at: standing.read_at,
-        });
+        store.standing = standing_for(&store.name, standing, now);
         for item in &mut store.items {
-            item.can_buy = can_buy(item, own.standing, own.rank);
+            if matches!(
+                store.availability,
+                ShopAvailability::EventOnly | ShopAvailability::Unavailable
+            ) {
+                continue;
+            }
+            item.can_buy = store
+                .standing
+                .as_ref()
+                .and_then(|own| can_buy(item, own.standing, own.rank));
+            if item.credits.is_some() && item.can_buy != Some(false) {
+                let credits = (!holdings.quantities.is_empty())
+                    .then(|| holdings.quantity("/_currency/Credits"));
+                let can_pay = credits
+                    .zip(item.credits)
+                    .map(|(held, price)| held >= i64::from(price));
+                item.can_buy = match (item.can_buy, can_pay) {
+                    (_, Some(false)) => Some(false),
+                    (Some(true), Some(true)) => Some(true),
+                    _ => None,
+                };
+            }
         }
     }
     stores
 }
 
+pub(crate) fn standing_for(store: &str, standing: &Standing, now: i64) -> Option<StoreStanding> {
+    let (_, tag, pool) = STORE_TAGS.iter().find(|(name, ..)| *name == store)?;
+    let own = standing.syndicates.get(*tag).copied().or_else(|| {
+        standing.read_at.map(|_| SyndicateStanding {
+            standing: 0,
+            rank: 0,
+        })
+    })?;
+    let daily_left = pool
+        .filter(|_| {
+            standing
+                .daily_read_at
+                .is_some_and(|at| at.div_euclid(DAY_MS) == now.div_euclid(DAY_MS))
+        })
+        .and_then(|pool| standing.daily_left.get(pool).copied());
+    Some(StoreStanding {
+        standing: own.standing,
+        rank: own.rank,
+        rank_title: rank_title(store, own.rank),
+        daily_left,
+        read_at: standing.read_at,
+    })
+}
+
 /// The name of standing rank `rank` in a store. Rank 0 is "Neutral" in
 /// every store with ranks.
-fn rank_title(store: &str, rank: i32) -> Option<String> {
+pub(crate) fn rank_title(store: &str, rank: i32) -> Option<String> {
     let (_, ranks) = STORE_RANKS.iter().find(|(name, _)| *name == store)?;
     let index = if ranks.first() == Some(&"Neutral") {
         rank
@@ -839,8 +914,8 @@ fn rank_title(store: &str, rank: i32) -> Option<String> {
 /// Whether a player with `standing` at `rank` can buy `item` now. An item
 /// without a rank, such as at Cephalon Simaris, needs only the standing.
 fn can_buy(item: &StoreItem, standing: i64, rank: i32) -> Option<bool> {
-    let price = i64::from(item.standing?);
-    let rank_ok = if item.rank.is_empty() {
+    let price = i64::from(item.standing.or_else(|| item.credits.map(|_| 0))?);
+    let rank_ok = if item.rank.is_empty() && item.rank_number.is_none() {
         true
     } else {
         rank >= i32::try_from(item.rank_number?).ok()?
@@ -856,38 +931,88 @@ pub fn research_lab_stores(catalogue: &Catalogue, holdings: &Holdings) -> Vec<St
     labs(&catalogue.items, &catalogue.recipes, holdings)
 }
 
+/// NPC and location for the standing shops. The export only identifies the faction.
+fn syndicate_shop(name: &str) -> (Option<&'static str>, Option<&'static str>, ShopAvailability) {
+    use ShopAvailability::{EventOnly, Permanent, Unknown};
+    match name {
+        "Steel Meridian"
+        | "Arbiters of Hexis"
+        | "Cephalon Suda"
+        | "The Perrin Sequence"
+        | "Red Veil"
+        | "New Loka" => (None, Some("Relays · syndicate enclave"), Permanent),
+        "The Quills" => (
+            Some("Quill Onkko"),
+            Some("Cetus, Earth · Quills’ cave"),
+            Permanent,
+        ),
+        "Vox Solaris" => (
+            Some("Little Duck"),
+            Some("Fortuna, Venus · back room"),
+            Permanent,
+        ),
+        "Ventkids" => (
+            Some("Roky"),
+            Some("Fortuna, Venus · Ventkids’ hideout"),
+            Permanent,
+        ),
+        "Cavia" => (Some("Bird 3"), Some("Sanctum Anatomica, Deimos"), Permanent),
+        "The Hex" => (None, Some("Höllvania Central Mall"), Permanent),
+        "Cephalon Simaris" => (
+            Some("Cephalon Simaris"),
+            Some("Relays · Sanctuary"),
+            Permanent,
+        ),
+        "Conclave" => (Some("Teshin"), Some("Relays · Conclave enclave"), Permanent),
+        "Operational Supply" => (
+            Some("Nakak"),
+            Some("Cetus, Earth · Operation: Plague Star"),
+            EventOnly,
+        ),
+        _ => (None, None, Unknown),
+    }
+}
+
 fn syndicates(catalog: &HashMap<String, Vec<SyndicateOffer>>, holdings: &Holdings) -> Vec<Store> {
-    let store = |name: &str, offers: &[SyndicateOffer]| Store {
-        name: name.to_string(),
-        items: offers
-            .iter()
-            .map(|offer| StoreItem {
-                unique_name: offer.unique_name.clone(),
-                name: offer.name.clone(),
-                category: offer.category.clone(),
-                tier: offer.tier.clone(),
-                ducats: offer.ducats,
-                owned: count(holdings, &offer.unique_name),
-                result_unique: offer.result_unique.clone(),
-                result_owned: offer
-                    .result_unique
-                    .as_deref()
-                    .map_or(0, |result| count(holdings, result)),
-                status: OfferStatus::None,
-                merchant: None,
-                rank: String::new(),
-                rank_order: None,
-                rank_number: None,
-                standing: offer.standing,
-                quantity: offer.quantity,
-                can_buy: None,
-            })
-            .collect(),
-        complete: 0,
-        total: 0,
-        merchants: Vec::new(),
-        ranks: Vec::new(),
-        standing: None,
+    let store = |name: &str, offers: &[SyndicateOffer]| {
+        let (npc, location, availability) = syndicate_shop(name);
+        Store {
+            name: name.to_string(),
+            npc,
+            location,
+            availability,
+            items: offers
+                .iter()
+                .filter(|offer| !offer.name.starts_with(UNIDENTIFIED_ITEM_PREFIX))
+                .map(|offer| StoreItem {
+                    unique_name: offer.unique_name.clone(),
+                    name: offer.name.clone(),
+                    category: offer.category.clone(),
+                    tier: offer.tier.clone(),
+                    ducats: offer.ducats,
+                    owned: count(holdings, &offer.unique_name),
+                    result_unique: offer.result_unique.clone(),
+                    result_owned: offer
+                        .result_unique
+                        .as_deref()
+                        .map_or(0, |result| count(holdings, result)),
+                    status: OfferStatus::None,
+                    merchant: None,
+                    rank: String::new(),
+                    rank_order: None,
+                    rank_number: offer.rank_number,
+                    standing: offer.standing,
+                    credits: offer.credits,
+                    quantity: offer.quantity,
+                    can_buy: None,
+                })
+                .collect(),
+            complete: 0,
+            total: 0,
+            merchants: Vec::new(),
+            ranks: Vec::new(),
+            standing: None,
+        }
     };
     let mut stores: Vec<Store> = SYNDICATE_ORDER
         .iter()
@@ -898,6 +1023,9 @@ fn syndicates(catalog: &HashMap<String, Vec<SyndicateOffer>>, holdings: &Holding
             stores.push(store(name, offers));
         }
     }
+    stores.retain(|store| {
+        !store.name.starts_with(UNIDENTIFIED_SYNDICATE_PREFIX) && !store.items.is_empty()
+    });
     with_status(with_ranks(stores, false), holdings)
 }
 
@@ -931,6 +1059,9 @@ fn labs(
             lab_items.sort_by(|a, b| a.tier.cmp(&b.tier).then(a.name.cmp(&b.name)));
             Store {
                 name: lab.to_string(),
+                npc: None,
+                location: None,
+                availability: ShopAvailability::Permanent,
                 items: lab_items,
                 complete: 0,
                 total: 0,
@@ -976,6 +1107,7 @@ fn lab_item(
         rank_order: None,
         rank_number: None,
         standing: None,
+        credits: None,
         quantity: 1,
         can_buy: None,
     })
@@ -1180,6 +1312,31 @@ mod tests {
     }
 
     #[test]
+    fn unidentified_standing_offers_and_empty_stores_do_not_count_toward_progress() {
+        let known = priced("/Lotus/Named", "Brave", Some(100));
+        let mut unknown = priced("/Lotus/Unidentified", "Brave", Some(250));
+        unknown.name = format!("{UNIDENTIFIED_ITEM_PREFIX}{}", unknown.unique_name);
+        let catalog = HashMap::from([
+            (
+                "Steel Meridian".into(),
+                vec![known.clone(), unknown.clone()],
+            ),
+            ("Cephalon Suda".into(), vec![unknown]),
+            (
+                format!("{UNIDENTIFIED_SYNDICATE_PREFIX}NewSyndicate"),
+                vec![known],
+            ),
+        ]);
+
+        let stores = syndicates(&catalog, &Holdings::default());
+        assert_eq!(stores.len(), 1);
+        assert_eq!(stores[0].name, "Steel Meridian");
+        assert_eq!(stores[0].total, 1);
+        assert_eq!(stores[0].items[0].unique_name, "/Lotus/Named");
+        assert_eq!(stores[0].ranks[0].total, 1);
+    }
+
+    #[test]
     fn known_syndicates_come_first_in_their_order() {
         let offer = |unique_name: &str| SyndicateOffer {
             unique_name: unique_name.to_string(),
@@ -1190,6 +1347,8 @@ mod tests {
             ducats: None,
             result_unique: None,
             standing: None,
+            credits: None,
+            rank_number: None,
             quantity: 1,
         };
         let catalog = HashMap::from([
@@ -1293,6 +1452,8 @@ mod tests {
             ducats: None,
             result_unique: None,
             standing: None,
+            credits: None,
+            rank_number: None,
             quantity: 1,
         };
         let catalog = HashMap::from([(store.to_string(), tiers.iter().map(offer).collect())]);
@@ -1356,6 +1517,8 @@ mod tests {
             ducats: None,
             result_unique: None,
             standing: None,
+            credits: None,
+            rank_number: None,
             quantity: 1,
         };
         let catalog = HashMap::from([(
@@ -1440,6 +1603,8 @@ mod tests {
             ducats: None,
             result_unique: None,
             standing,
+            credits: None,
+            rank_number: None,
             quantity: 1,
         }
     }
@@ -1499,7 +1664,12 @@ mod tests {
                 vec![priced("/Event", "Neutral", Some(100))],
             ),
         ]);
-        with_standing(syndicates(&catalog, &Holdings::default()), standing, now)
+        with_standing(
+            syndicates(&catalog, &Holdings::default()),
+            &Holdings::default(),
+            standing,
+            now,
+        )
     }
 
     fn sample_standing(read_at: i64) -> Standing {

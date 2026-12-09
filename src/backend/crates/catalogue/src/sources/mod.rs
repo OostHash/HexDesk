@@ -6,6 +6,7 @@ pub(crate) mod ducats;
 pub(crate) mod export_plus;
 mod fetch;
 pub(crate) mod relics;
+mod shop_metadata;
 pub(crate) mod syndicates;
 pub(crate) mod vendors;
 pub(crate) mod wfcd_items;
@@ -68,6 +69,19 @@ const VENDORS_URLS: [&str; 2] = [
     "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportVendors.json",
     "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/HEAD/ExportVendors.json",
 ];
+/// Extra names used by shop listings. The key export also contains internal
+/// names, which the catalogue ignores unless the dictionary translates them.
+pub(super) const VENDOR_NAME_TABLES: &[(&str, &str, Shape, usize)] = &[
+    ("ExportFlavour", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportFlavour.json", Shape::Flavour, 2630),
+    ("ExportBoosterPacks", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportBoosterPacks.json", Shape::Resources, 38),
+    ("ExportKeys", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportKeys.json", Shape::Keys, 578),
+    ("ExportCreditBundles", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportCreditBundles.json", Shape::Resources, 26),
+    ("ExportArcanes", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportArcanes.json", Shape::Resources, 177),
+];
+const EXPORT_BUNDLES_URL: &str =
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportBundles.json";
+const EXPORT_SYNDICATES_URL: &str =
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportSyndicates.json";
 const SYNDICATES_URL: &str =
     "https://raw.githubusercontent.com/WFCD/warframe-drop-data/gh-pages/data/syndicates.json";
 /// HexDesk's own mirror, so the ducat exceptions table can be corrected
@@ -119,6 +133,8 @@ pub const EXPORT_RECIPES: &str = "ExportRecipes";
 pub const EXPORT_RESOURCES: &str = "ExportResources";
 pub const DICT_EN: &str = "dict_en";
 pub const EXPORT_VENDORS: &str = "ExportVendors";
+pub const EXPORT_BUNDLES: &str = "ExportBundles";
+pub const EXPORT_SYNDICATES: &str = "ExportSyndicates";
 pub const SYNDICATES: &str = "syndicates";
 pub const DUCAT_EXCEPTIONS: &str = "DucatExceptions";
 
@@ -212,6 +228,23 @@ pub fn sources() -> Vec<Source> {
         Shape::Vendors,
         Bounds::around(96),
     ));
+    specs.extend(
+        VENDOR_NAME_TABLES
+            .iter()
+            .map(|&(name, url, shape, count)| extra(name, &[url], shape, Bounds::around(count))),
+    );
+    specs.push(extra(
+        EXPORT_BUNDLES,
+        &[EXPORT_BUNDLES_URL],
+        Shape::Bundles,
+        Bounds::around(1164),
+    ));
+    specs.push(extra(
+        EXPORT_SYNDICATES,
+        &[EXPORT_SYNDICATES_URL],
+        Shape::ExportSyndicates,
+        Bounds::new(36, 200),
+    ));
     specs.push(extra(
         SYNDICATES,
         &[SYNDICATES_URL],
@@ -249,6 +282,13 @@ mod tests {
         urls.extend(RESOURCES_URLS.iter().map(|url| url.to_string()));
         urls.extend(DICT_EN_URLS.iter().map(|url| url.to_string()));
         urls.extend(VENDORS_URLS.iter().map(|url| url.to_string()));
+        urls.extend(
+            VENDOR_NAME_TABLES
+                .iter()
+                .map(|&(_, url, _, _)| url.to_string()),
+        );
+        urls.push(EXPORT_BUNDLES_URL.to_string());
+        urls.push(EXPORT_SYNDICATES_URL.to_string());
         urls.push(SYNDICATES_URL.to_string());
         urls.push(DUCAT_EXCEPTIONS_URL.to_string());
         urls.push(wiki::VOID_MODULE_URL.to_string());

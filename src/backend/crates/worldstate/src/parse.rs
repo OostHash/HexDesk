@@ -35,6 +35,17 @@ fn ms_to_iso(ms: i64) -> String {
     )
 }
 
+/// The Nightwave affiliation whose Cred shop is available in this world state.
+pub fn active_nightwave_tag(raw: &serde_json::Value, now_ms: i64) -> Option<&str> {
+    let season = &raw["SeasonInfo"];
+    let start = ws_ms(&season["Activation"]);
+    let end = ws_ms(&season["Expiry"]);
+    (start > 0 && (start..end).contains(&now_ms))
+        .then(|| season["AffiliationTag"].as_str())
+        .flatten()
+        .filter(|tag| !tag.is_empty())
+}
+
 /// Extract milliseconds from a MongoDB Extended JSON date: {"$date":{"$numberLong":"..."}}
 fn ws_ms(v: &serde_json::Value) -> i64 {
     v.get("$date")
@@ -759,4 +770,30 @@ pub fn parse(
         "spFissures": sp_fissures,
         "voidStorms": void_storms,
     })
+}
+
+#[cfg(test)]
+mod nightwave_tests {
+    use super::active_nightwave_tag;
+    use serde_json::json;
+
+    #[test]
+    fn an_affiliation_is_current_only_inside_its_world_state_window() {
+        let raw = json!({ "SeasonInfo": {
+            "Activation": { "$date": { "$numberLong": "1000" } },
+            "Expiry": { "$date": { "$numberLong": "2000" } },
+            "AffiliationTag": "RadioLegionIntermission16Syndicate",
+            "Season": 18
+        }});
+        assert_eq!(active_nightwave_tag(&raw, 999), None);
+        assert_eq!(
+            active_nightwave_tag(&raw, 1000),
+            Some("RadioLegionIntermission16Syndicate")
+        );
+        assert_eq!(active_nightwave_tag(&raw, 2000), None);
+        assert_eq!(
+            active_nightwave_tag(&json!({ "SeasonInfo": { "Season": 18 } }), 1000),
+            None
+        );
+    }
 }

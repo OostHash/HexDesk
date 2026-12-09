@@ -35,16 +35,19 @@ pub(crate) fn get_vendor_stores(state: State<AppState>) -> Vec<VendorStore> {
         raw.as_deref()
             .and_then(|raw| hexdesk_worldstate::schedule(raw, trader))
     };
+    let now = jiff::Timestamp::now().as_millisecond();
     hexdesk_data::vendor_stores(
         &state.catalogue.current(),
         &holdings,
         &player.standing,
-        jiff::Timestamp::now().as_millisecond(),
+        now,
         rotating_stock(
             &state.worldstate.traders(),
             schedule,
             &state.worldstate.names(),
         ),
+        raw.as_deref()
+            .and_then(|raw| hexdesk_worldstate::active_nightwave_tag(raw, now)),
     )
 }
 
@@ -61,25 +64,32 @@ fn rotating_stock(
     ]
     .into_iter()
     .filter_map(|(trader, id, name)| {
-        let remembered = memory.get(trader)?;
-        let now = schedule(trader).unwrap_or_else(|| TraderSchedule {
-            activation_ms: remembered.activation_ms,
-            expiry_ms: remembered.expiry_ms,
-            node: remembered.node.clone(),
-        });
+        let remembered = memory.get(trader);
+        let now = schedule(trader).or_else(|| {
+            remembered.map(|visit| TraderSchedule {
+                activation_ms: visit.activation_ms,
+                expiry_ms: visit.expiry_ms,
+                node: visit.node.clone(),
+            })
+        })?;
         Some(RotatingStock {
             id: id.to_string(),
             name: name.to_string(),
             visit: VendorVisit {
                 activation_ms: now.activation_ms,
                 expiry_ms: now.expiry_ms,
-                location: names.node_name(&now.node),
-                offers_seen: remembered.seen,
-                offers_current: remembered.activation_ms == now.activation_ms,
+                location: if trader == Trader::Varzia && now.node == "TradeHUB1" {
+                    "Maroo's Bazaar (Mars)".to_string()
+                } else {
+                    names.node_name(&now.node)
+                },
+                offers_seen: remembered.map(|visit| visit.seen),
+                offers_current: remembered
+                    .is_some_and(|visit| visit.activation_ms == now.activation_ms),
             },
             offers: remembered
-                .offers
-                .iter()
+                .into_iter()
+                .flat_map(|visit| &visit.offers)
                 .map(|offer| RotatingOffer {
                     unique_name: offer.unique_name.clone(),
                     prices: offer
@@ -126,16 +136,38 @@ mod tests {
             expiry_ms: 6_000,
             node: "EarthHUB".into(),
         };
-        let stock = rotating_stock(&memory(), |_| Some(next.clone()), &Names::default());
+        let stock = rotating_stock(
+            &memory(),
+            |trader| (trader == Trader::Baro).then(|| next.clone()),
+            &Names::default(),
+        );
         assert_eq!(stock.len(), 1, "Varzia has nothing remembered");
         let visit = &stock[0].visit;
         assert_eq!((visit.activation_ms, visit.expiry_ms), (5_000, 6_000));
         assert!(!visit.offers_current, "the offers are from the last visit");
-        assert_eq!(visit.offers_seen, 7);
+        assert_eq!(visit.offers_seen, Some(7));
         assert_eq!(
             stock[0].offers[0].prices,
             [(hexdesk_worldstate::DUCATS.to_string(), 300)]
         );
+    }
+
+    #[test]
+    fn varzias_location_is_available_before_her_stock_is_known() {
+        let schedule = TraderSchedule {
+            activation_ms: 5_000,
+            expiry_ms: 6_000,
+            node: "TradeHUB1".into(),
+        };
+        let shops = rotating_stock(
+            &TraderMemory::default(),
+            |trader| (trader == Trader::Varzia).then(|| schedule.clone()),
+            &Names::default(),
+        );
+        let varzia = &shops[0];
+        assert_eq!(varzia.visit.location, "Maroo's Bazaar (Mars)");
+        assert_eq!(varzia.visit.offers_seen, None);
+        assert!(varzia.offers.is_empty());
     }
 
     #[test]

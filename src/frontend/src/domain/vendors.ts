@@ -4,7 +4,7 @@
  * (`src/backend/crates/data/src/vendors.rs`). Pure functions.
  */
 
-import { decodeStoreFilters, type ItemStatus, type StoreStanding } from "./completionist.ts";
+import { decodeStoreFilters, type ItemStatus, type ShopAvailability, type StoreStanding } from "./completionist.ts";
 import { decodeFields, isBool, isString, isStringOrNull, oneOf, type PresetCodec, type PresetSettings } from "./filterPresets.ts";
 import type { CardRow } from "./items.ts";
 
@@ -51,7 +51,7 @@ export type VendorVisit = {
   expiry_ms: number;
   location: string;
   /** When the offers were first seen, in seconds since the Unix epoch. */
-  offers_seen: number;
+  offers_seen: number | null;
   /** Whether the offers are those of the visit above. */
   offers_current: boolean;
 };
@@ -60,6 +60,10 @@ export type VendorStore = {
   id: string;
   name: string;
   group: string;
+  npc?: string | null;
+  location?: string | null;
+  availability?: ShopAvailability;
+  stock_unverified?: boolean;
   items: VendorItem[];
   complete: number;
   total: number;
@@ -71,8 +75,45 @@ export type VendorStore = {
   standing: StoreStanding | null;
 };
 
+/**
+ * The hubs in sidebar order, each under the planet or region the star chart
+ * lists it on. A store's `group` is its hub; groups without a planet, such as
+ * Relays or Events, are top-level groups of their own.
+ */
+const VENDOR_HUBS: readonly (readonly [hub: string, planet: string])[] = [
+  ["Fortuna", "Venus"],
+  ["Cetus", "Earth"],
+  ["Iron Wake", "Earth"],
+  ["Drifter's Camp", "Earth"],
+  ["Yuvan Peak", "Earth"],
+  ["Maroo's Bazaar", "Mars"],
+  ["Necralisk", "Deimos"],
+  ["Sanctum Anatomica", "Deimos"],
+  ["La Cathédrale", "Deimos"],
+  ["Pontis Tower", "Uranus"],
+  ["Chrysalith", "Zariman"],
+  ["Duviri", "Duviri"],
+  ["Höllvania Central Mall", "Höllvania"],
+];
+
 /** The sidebar groups in order; a group the backend adds later comes last. */
-export const VENDOR_GROUPS: readonly string[] = ["Hubs", "Cetus", "Fortuna", "Necralisk", "Chrysalith", "Drifter's Camp", "Rotating"];
+export const VENDOR_GROUPS: readonly string[] = [
+  "Venus",
+  "Earth",
+  "Mars",
+  "Deimos",
+  "Uranus",
+  "Zariman",
+  "Duviri",
+  "Höllvania",
+  "Relays",
+  "Menus",
+  "Rotating",
+  "Events",
+];
+
+/** The sidebar group of a store: its hub's planet, else its own group. */
+export const vendorPlanet = (store: Pick<VendorStore, "group">): string => VENDOR_HUBS.find(([hub]) => hub === store.group)?.[1] ?? store.group;
 
 /** A selected sidebar group shares the same filter field as a selected vendor. */
 const GROUP_SELECTION_PREFIX = "group:";
@@ -80,15 +121,21 @@ export const vendorGroupSelection = (group: string) => `${GROUP_SELECTION_PREFIX
 export const vendorSelectionGroup = (selection: string | null): string | null =>
   selection?.startsWith(GROUP_SELECTION_PREFIX) ? selection.slice(GROUP_SELECTION_PREFIX.length) : null;
 
-/** The stores in sidebar order: group by group, the backend's order within each. */
+/** The stores in sidebar order: planet by planet, hub by hub, the backend's order within each. */
 export function orderVendors(stores: readonly VendorStore[]): VendorStore[] {
-  const rank = (group: string) => {
-    const i = VENDOR_GROUPS.indexOf(group);
-    return i === -1 ? VENDOR_GROUPS.length : i;
+  const rank = (list: readonly string[], value: string) => {
+    const i = list.indexOf(value);
+    return i === -1 ? list.length : i;
   };
+  const hubs = VENDOR_HUBS.map(([hub]) => hub);
   return stores
     .map((store, i) => ({ store, i }))
-    .sort((a, b) => rank(a.store.group) - rank(b.store.group) || a.i - b.i)
+    .sort(
+      (a, b) =>
+        rank(VENDOR_GROUPS, vendorPlanet(a.store)) - rank(VENDOR_GROUPS, vendorPlanet(b.store)) ||
+        rank(hubs, a.store.group) - rank(hubs, b.store.group) ||
+        a.i - b.i,
+    )
     .map(({ store }) => store);
 }
 
@@ -178,7 +225,9 @@ const amount = (cost: Pick<VendorCost, "min" | "max">) =>
 export function priceRows(item: Pick<VendorItem, "prices" | "random_price" | "quantity">): CardRow[] {
   const per = item.quantity > 1 ? ` for ${String(item.quantity)}` : "";
   if (item.prices.length === 0) return item.random_price ? [{ label: "Price", value: `Varies${per}` }] : [];
-  return item.prices.map((cost) => ({ label: cost.name ?? "Price", value: `${amount(cost)}${per}` }));
+  const prices = item.prices.map((cost) => ({ label: cost.name ?? "Unidentified currency", value: `${amount(cost)}${per}` }));
+  if (item.random_price) prices.push({ label: "Additional cost", value: "Varies" });
+  return prices;
 }
 
 /** "Wed 12 Mar, 14:00" in the user's time zone. */
@@ -186,11 +235,18 @@ const when = (ms: number) =>
   new Date(ms).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** The line above a rotating trader's cards: where and until when it is, or when it comes back, and whose offers these are. */
-export function visitSummary(visit: VendorVisit, nowMs: number): string {
+export function visitSummary(visit: VendorVisit, nowMs: number, permanent = false): string {
   const here = visit.activation_ms <= nowMs && nowMs < visit.expiry_ms;
-  const where = here ? `At ${visit.location} until ${when(visit.expiry_ms)}` : `Next at ${visit.location} on ${when(visit.activation_ms)}`;
-  const offers = visit.offers_current && here ? "these are the current offers" : `offers from the visit seen ${when(visit.offers_seen * 1000)}`;
-  return `${where} · ${offers}`;
+  const where = permanent
+    ? here
+      ? `Current selection until ${when(visit.expiry_ms)}`
+      : `Selection window ${when(visit.activation_ms)}–${when(visit.expiry_ms)}`
+    : here
+      ? `At ${visit.location} until ${when(visit.expiry_ms)}`
+      : `Next at ${visit.location} on ${when(visit.activation_ms)}`;
+  if (visit.offers_seen === null) return `${where} · offers unverified`;
+  if (here && visit.offers_current) return `${where} · these are the current offers`;
+  return `${where} · offers from the visit seen ${when(visit.offers_seen * 1_000)}`;
 }
 
 /**

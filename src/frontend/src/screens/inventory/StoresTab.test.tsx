@@ -81,6 +81,14 @@ describe("StoresTab", () => {
     await expect.element(nav.getByRole("button", { name: /^Tenno Lab/ })).not.toBeInTheDocument();
   });
 
+  it("shows the Cavia standing merchant and location", async () => {
+    const screen = await renderTab();
+    const nav = screen.getByRole("navigation", { name: "Syndicates" });
+    await userEvent.click(nav.getByRole("button", { name: /^Open World / }));
+    await userEvent.click(nav.getByRole("button", { name: /^Cavia/ }));
+    await expect.element(screen.getByText("Bird 3 · Sanctum Anatomica, Deimos · Permanent shop")).toBeVisible();
+  });
+
   it("shows Inventory cards with the store's rank, standing and status, without headings", async () => {
     const screen = await renderTab();
     const justice = card("Scattered Justice");
