@@ -14,8 +14,9 @@ use tauri::State;
 
 use crate::app::state::AppState;
 
-/// The catalogue list, with the blueprints the player owns that the catalogue
-/// only knows by path.
+/// The catalogue list, with the items the player owns that the catalogue
+/// does not know yet: named from the Public Export when it has them, and
+/// blueprints otherwise named from their path.
 pub(crate) fn listed_items(state: &AppState) -> Vec<CatalogItem> {
     let catalogue = state.catalogue.current();
     let owned_paths: Vec<String> = state
@@ -27,6 +28,40 @@ pub(crate) fn listed_items(state: &AppState) -> Vec<CatalogItem> {
         .cloned()
         .collect();
     let mut list = catalogue.list.clone();
+    if let Some(names) = crate::runtime::export_names::items() {
+        // Mods, arcanes and unique items such as Warframes and weapons are
+        // held apart from the stackable items.
+        let inventory = &state.inventory;
+        let mut every_owned = owned_paths.clone();
+        every_owned.extend(
+            inventory
+                .mods
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .keys()
+                .cloned(),
+        );
+        every_owned.extend(
+            inventory
+                .unique
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .keys()
+                .cloned(),
+        );
+        list.extend(hexdesk_catalogue::owned_named_items(
+            &list,
+            &every_owned,
+            &catalogue.corrections,
+            |path| {
+                names.get(path).map(|item| hexdesk_catalogue::NamedItem {
+                    name: &item.name,
+                    table: item.table.key(),
+                    product_category: item.product_category.as_deref().unwrap_or(""),
+                })
+            },
+        ));
+    }
     list.extend(hexdesk_catalogue::owned_blueprints(&list, &owned_paths));
     list
 }

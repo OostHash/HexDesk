@@ -166,7 +166,7 @@ fn is_texture_path(path: &str) -> bool {
 
 /// A `uniqueName` as the game writes it: `/Lotus/` and path segments of
 /// letters, digits and `_`.
-fn is_unique_name(name: &str) -> bool {
+pub(crate) fn is_unique_name(name: &str) -> bool {
     name.strip_prefix("/Lotus/").is_some_and(|rest| {
         name.len() <= 512
             && rest.split('/').all(|segment| {

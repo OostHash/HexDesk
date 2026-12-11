@@ -127,12 +127,23 @@ fn read_json(path: &Path) -> Value {
         .unwrap_or(Value::Null)
 }
 
-/// The names stored in `cache_dir`; empty for a file that is missing.
+/// The names stored in `cache_dir`; empty for a file that is missing. Nodes
+/// the node file lacks are named from the export's node names.
 fn stored_names(cache_dir: &Path) -> Names {
-    Names::new(
+    let mut names = Names::new(
         &read_json(&cache_dir.join(LANGUAGES.body)),
         &read_json(&cache_dir.join(SOL_NODES.body)),
-    )
+    );
+    if let Some(nodes) = super::export_names::nodes() {
+        names.fill_missing_nodes(nodes.iter());
+    }
+    names
+}
+
+/// Publishes the stored names again, after the export's node names changed.
+pub(crate) fn republish_names(state: &AppState) {
+    let dir = crate::app::paths::cache_dir();
+    state.worldstate.publish_names(stored_names(&dir));
 }
 
 fn set_status(state: &AppState, name: &str, source: Source, warning: Option<String>) {

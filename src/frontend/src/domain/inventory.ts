@@ -26,6 +26,7 @@ export const CATEGORIES: ReadonlyArray<{ id: string; label: string }> = [
   { id: "Miscellaneous", label: "Miscellaneous" },
   { id: "Sigils", label: "Sigils" },
   { id: "Glyphs", label: "Glyphs" },
+  { id: "Honoria", label: "Honoria" },
   { id: "Skins", label: "Skins" },
   { id: "Railjack", label: "Railjack" },
 ];

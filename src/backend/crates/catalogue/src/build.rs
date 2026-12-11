@@ -8,7 +8,7 @@ use crate::names::NameResolver;
 use crate::recipes::{build_recipe_node, recipe_tree_names, tree_node_name, RecipeCtx};
 use crate::sources::ducats::{ducat_value_from_rarities, load_ducat_exceptions};
 use crate::sources::export_plus::{
-    parse_blueprint_results, parse_export_recipes, parse_icon_db, parse_name_db,
+    parse_blueprint_results, parse_export_recipes, parse_honoria, parse_icon_db, parse_name_db,
 };
 use crate::sources::relics::{
     add_missing_relic_rewards, merge_relic_drops, parse_relic_drops, parse_relic_item_names,
@@ -832,6 +832,32 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
                     }
                 }
             }
+        }
+    }
+
+    // Honoria are no WFCD item; the export's flavour table lists them all.
+    let known: HashSet<String> = items.iter().map(|i| i.unique_name.clone()).collect();
+    for &table in vendor_name_tables {
+        for (path, name) in parse_honoria(Some(table), dict_json) {
+            if known.contains(&path) {
+                continue;
+            }
+            items.push(WfcdItem {
+                name,
+                unique_name: path,
+                category: "Honoria".to_string(),
+                item_type: "Honoria".to_string(),
+                product_category: String::new(),
+                image_name: None,
+                vaulted: None,
+                ducats: None,
+                mastery_req: None,
+                omega_attenuation: None,
+                fusion_limit: None,
+                max_level_cap: None,
+                tradable: Some(false),
+                masterable: Some(false),
+            });
         }
     }
 

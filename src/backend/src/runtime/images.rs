@@ -1,5 +1,6 @@
 //! Item icons: the Public Export's image manifest, its stored copy and daily
-//! refresh, and where the image server finds an item's icon.
+//! refresh, and where the image server finds an item's icon. The same
+//! refresh keeps the export's name tables in [`export_names`] current.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -7,12 +8,13 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use hexdesk_data::Source as CacheSource;
 use hexdesk_diag::{info, warn};
-use hexdesk_export::{parse_index, parse_manifest, ContentHash, Manifest, MANIFEST};
+use hexdesk_export::{parse_index, parse_manifest, ContentHash, Index, Manifest, MANIFEST};
 use hexdesk_image::schema::{self, Source};
 use tauri::{AppHandle, Manager};
 
 use crate::app::clock;
 use crate::app::state::AppState;
+use crate::runtime::export_names;
 
 /// The folder in the cache directory that holds the icons the app has shown.
 pub(crate) const CACHE_DIR: &str = "icons";
@@ -103,11 +105,14 @@ fn get(request: &hexdesk_net::Request) -> Result<Vec<u8>, String> {
 }
 
 /// Daily: reads the export index and, when it names another manifest than
-/// the published one, fetches, checks, stores and publishes that one. When
-/// anything fails the published manifest stays.
+/// the published one, fetches, checks, stores and publishes that one. The
+/// same index brings the export's name tables up to date. When anything
+/// fails the published manifest and names stay.
 pub(crate) fn refresh(app: &AppHandle, _force: bool) -> Result<(), String> {
     let state = app.state::<AppState>();
-    let result = fetch_if_changed();
+    let index = fetch_index();
+    refresh_names(&state, index.as_ref());
+    let result = index.and_then(|index| update_manifest(&index));
     let report = |source, message| {
         state
             .cache
@@ -130,12 +135,48 @@ pub(crate) fn refresh(app: &AppHandle, _force: bool) -> Result<(), String> {
     }
 }
 
-fn fetch_if_changed() -> Result<(), String> {
+fn fetch_index() -> Result<Index, String> {
     let packed = get(&hexdesk_export::api::index())?;
-    let index = parse_index(&packed).map_err(|e| {
+    parse_index(&packed).map_err(|e| {
         warn!(catalogue, source = STATUS, reason = %e, bytes = packed.len(), "Source body rejected");
         e.to_string()
-    })?;
+    })
+}
+
+/// Brings the export's name tables in line with `index` and reports their
+/// status. New node names reach the worldstate at once; new item names are
+/// read by each command that shows them.
+fn refresh_names(state: &AppState, index: Result<&Index, &String>) {
+    let names = export_names::STATUS;
+    let result = index.map_err(String::clone).and_then(|index| {
+        let (nodes_changed, result) =
+            export_names::update(index, &crate::app::paths::cache_dir(), &get);
+        if nodes_changed {
+            super::worldstate::republish_names(state);
+        }
+        result
+    });
+    match result {
+        Ok(()) => state
+            .cache
+            .report(names, CacheSource::Refreshed, None, clock::now_unix()),
+        Err(e) => {
+            let source = if export_names::has_any() {
+                CacheSource::Stale
+            } else {
+                CacheSource::Fallback
+            };
+            state.cache.report(
+                names,
+                source,
+                Some(format!("{names}: the refresh failed: {e}")),
+                clock::now_unix(),
+            );
+        }
+    }
+}
+
+fn update_manifest(index: &Index) -> Result<(), String> {
     let file = index
         .file(MANIFEST)
         .expect("parse_index requires the manifest");

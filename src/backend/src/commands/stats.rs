@@ -19,12 +19,32 @@ pub(crate) fn get_change_log(
         .filter(|(_, correction)| correction.category.as_deref() == Some("Ignored"))
         .map(|(path, _)| path.as_str())
         .collect();
+    let catalogue = state.catalogue.current();
+    let known: std::collections::HashSet<&str> = catalogue
+        .items
+        .iter()
+        .map(|item| item.unique_name.as_str())
+        .collect();
+    let export_names = crate::runtime::export_names::items();
     database
         .quantity_changes(limit)
         .map(|changes| {
             changes
                 .into_iter()
                 .filter(|change| !ignored_paths.contains(change.unique_name.as_str()))
+                .map(|mut change| {
+                    // The logged name is what the scan knew then. An item the
+                    // catalogue does not know yet takes the export's name,
+                    // also in entries logged before the export had it.
+                    let export_name = export_names
+                        .as_deref()
+                        .filter(|_| !known.contains(change.unique_name.as_str()))
+                        .and_then(|names| names.get(&change.unique_name));
+                    if let Some(item) = export_name {
+                        change.item_name = item.name.clone();
+                    }
+                    change
+                })
                 .collect()
         })
         .map_err(|e| e.to_string())

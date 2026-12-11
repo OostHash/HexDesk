@@ -118,6 +118,7 @@ pub fn fix_category(
         // Cosmetics — Sigils and Glyphs get their own tabs
         "Sigil" => return "Sigils".to_string(),
         "Glyph" => return "Glyphs".to_string(),
+        "Honoria" => return "Honoria".to_string(),
 
         "Skin" | "Emotes" | "Color Palette" | "Fur Color" | "Fur Pattern" | "Themes"
         | "Theme Background" | "Theme Sound" | "Ship Decoration" | "Syandana" | "Pet Collar"

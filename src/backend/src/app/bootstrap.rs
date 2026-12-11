@@ -34,6 +34,7 @@ pub(super) fn state() -> AppState {
     hexdesk_capture::set_model_dir(cache_dir.join("ocr_models"));
     runtime::rivens::load_stored(&cache_dir);
     runtime::images::load_stored(&cache_dir);
+    runtime::export_names::load_stored(&cache_dir);
     let cache = hexdesk_data::CacheStatuses::new();
     for (source, file) in [
         ("catalogue", runtime::catalogue::STORED_FILE),
@@ -46,6 +47,10 @@ pub(super) fn state() -> AppState {
         if let Some(stored_at) = stored_at(&cache_dir.join(file)) {
             cache.mark_cached(source, stored_at);
         }
+    }
+    let resources = runtime::export_names::item_file(hexdesk_export::ItemTable::Resources);
+    if let Some(stored_at) = stored_at(&cache_dir.join(resources)) {
+        cache.mark_cached(runtime::export_names::STATUS, stored_at);
     }
 
     let db_path = data_dir.join("data.db");

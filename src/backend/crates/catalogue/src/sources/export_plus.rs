@@ -110,3 +110,98 @@ pub(crate) fn parse_export_recipes(
     }
     map
 }
+
+/// The Honoria a name table lists, by path, with the name the game shows in
+/// its Honoria list: the title text and "Honoria", such as "Chosen of
+/// Margulis Honoria". Many Honoria share the plain name "Honoria"; their
+/// title text is only in `titleTag`. A Honoria without a usable title text
+/// keeps its plain name.
+pub(crate) fn parse_honoria(
+    table: Option<&serde_json::Value>,
+    dict: Option<&serde_json::Value>,
+) -> Vec<(String, String)> {
+    let (Some(table), Some(dict)) = (
+        table.and_then(|v| v.as_object()),
+        dict.and_then(|v| v.as_object()),
+    ) else {
+        return Vec::new();
+    };
+    let text = |key: Option<&serde_json::Value>| {
+        key.and_then(|k| k.as_str())
+            .and_then(|k| dict.get(k))
+            .and_then(|v| v.as_str())
+    };
+    table
+        .iter()
+        .filter(|(path, _)| path.contains("/Types/Items/Titles/"))
+        .filter_map(|(path, entry)| {
+            let title = text(entry.get("titleTag")).and_then(title_text);
+            let name = match title {
+                Some(title) => format!("{title} Honoria"),
+                None => strip_tags(text(entry.get("name"))?).to_string(),
+            };
+            (!name.is_empty()).then(|| (path.clone(), name))
+        })
+        .collect()
+}
+
+/// The title of a title tag such as
+/// `|NAME||BREAK||TITLE_START|Chosen of Margulis|TITLE_END|`.
+fn title_text(tag: &str) -> Option<&str> {
+    let start = tag.find("|TITLE_START|")? + "|TITLE_START|".len();
+    let end = start + tag[start..].find("|TITLE_END|")?;
+    let title = tag[start..end].trim();
+    (!title.is_empty() && !title.contains('|')).then_some(title)
+}
+
+#[cfg(test)]
+mod honoria_tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn honoria_are_named_after_their_title() {
+        let table = json!({
+            "/Lotus/Types/Items/Titles/OldPeaceTitle": {
+                "name": "/Lotus/Language/Titles/GenericTitle_MarketTitle",
+                "titleTag": "/Lotus/Language/Titles/OldPeace"
+            },
+            "/Lotus/Types/Items/Titles/ArbitersOfHexisTitle": {
+                "name": "/Lotus/Language/Titles/TitleArbitersOfHexis_Desc",
+                "titleTag": "/Lotus/Language/Titles/TitleArbitersOfHexis"
+            },
+            "/Lotus/Types/Items/Titles/NoTag": {
+                "name": "/Lotus/Language/Titles/GenericTitle_MarketTitle"
+            },
+            "/Lotus/Types/Items/Emotes/SomeEmote": {
+                "name": "/Lotus/Language/Emotes/Some"
+            }
+        });
+        let dict = json!({
+            "/Lotus/Language/Titles/GenericTitle_MarketTitle": "Honoria",
+            "/Lotus/Language/Titles/TitleArbitersOfHexis_Desc": "Seeker of Truth Honoria",
+            "/Lotus/Language/Titles/OldPeace": "|NAME||BREAK||TITLE_START|Chosen of Margulis|TITLE_END|",
+            "/Lotus/Language/Titles/TitleArbitersOfHexis": "|TITLE_START|Seeker of Truth|TITLE_END||BREAK||NAME|",
+            "/Lotus/Language/Emotes/Some": "Some Emote"
+        });
+        let mut honoria = parse_honoria(Some(&table), Some(&dict));
+        honoria.sort();
+        assert_eq!(
+            honoria,
+            vec![
+                (
+                    "/Lotus/Types/Items/Titles/ArbitersOfHexisTitle".to_string(),
+                    "Seeker of Truth Honoria".to_string()
+                ),
+                (
+                    "/Lotus/Types/Items/Titles/NoTag".to_string(),
+                    "Honoria".to_string()
+                ),
+                (
+                    "/Lotus/Types/Items/Titles/OldPeaceTitle".to_string(),
+                    "Chosen of Margulis Honoria".to_string()
+                ),
+            ]
+        );
+    }
+}

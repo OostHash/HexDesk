@@ -325,6 +325,117 @@ pub fn owned_blueprints(list: &[CatalogItem], owned_paths: &[String]) -> Vec<Cat
         .collect()
 }
 
+/// An item named by the Public Export's item tables, for
+/// [`owned_named_items`].
+#[derive(Debug, Clone, Copy)]
+pub struct NamedItem<'a> {
+    /// The English name.
+    pub name: &'a str,
+    /// The export table that lists it, such as `ExportUpgrades`.
+    pub table: &'a str,
+    /// The inventory slot, such as `LongGuns`; empty when the table gives
+    /// none.
+    pub product_category: &'a str,
+}
+
+/// Relic refinements as a relic's unique name ends with them, and the name
+/// each refinement is listed under.
+const RELIC_REFINEMENT_NAMES: [(&str, &str); 4] = [
+    ("Bronze", "Intact"),
+    ("Silver", "Exceptional"),
+    ("Gold", "Flawless"),
+    ("Platinum", "Radiant"),
+];
+
+/// The display name and the category of an item the export names. The
+/// table decides the kind of item, so the category rules see it the way
+/// they see a catalogue item of that kind.
+fn named_item_entry(path: &str, item: &NamedItem<'_>) -> (String, String) {
+    let mut name = item.name.to_string();
+    let mut item_type = "";
+    let mut product_category = item.product_category;
+    let mut source_category = "";
+    match item.table {
+        "ExportResources" if path.contains("/Resources/") => item_type = "Resource",
+        "ExportResources" if path.contains("/ShipDecos/") => item_type = "Ship Decoration",
+        // Syndicate medallions, which the catalogue files as resources.
+        "ExportResources" if path.contains("Medallion") => item_type = "Medallion",
+        "ExportUpgrades" => source_category = "Mods",
+        "ExportRelicArcane" if path.contains("/Projections/") => {
+            item_type = "Relic";
+            // The export names every refinement "Axi S22 Relic"; the
+            // catalogue lists each refinement by its own name.
+            if let Some((_, label)) = RELIC_REFINEMENT_NAMES
+                .iter()
+                .find(|(suffix, _)| path.ends_with(suffix))
+            {
+                let base = name.strip_suffix(" Relic").unwrap_or(&name);
+                name = format!("{base} {label}");
+            }
+        }
+        "ExportRelicArcane" => source_category = "Arcanes",
+        "ExportCustoms" => item_type = "Skin",
+        "ExportFlavour" if path.contains("/Titles/") => item_type = "Honoria",
+        "ExportFlavour" if path.contains("/AvatarImages/") => item_type = "Glyph",
+        "ExportFlavour" if path.contains("/Emotes/") => item_type = "Emotes",
+        "ExportFlavour" if path.contains("/Skins/") || path.contains("/SuitCustomizations/") => {
+            item_type = "Skin"
+        }
+        "ExportWeapons" | "ExportWarframes" | "ExportSentinels" => match product_category {
+            "Pistols" => {
+                item_type = "Pistol";
+                product_category = "";
+            }
+            // Weapons a Warframe's ability summons, such as an exalted
+            // weapon, are not inventory items.
+            "SpecialItems" => item_type = "Exalted Weapon",
+            _ => {}
+        },
+        _ => {}
+    }
+    let category = fix_category(&name, item_type, product_category, source_category, path);
+    (name, category)
+}
+
+/// Items the player owns that `list` does not know but `named` names, such
+/// as the items of a game update the catalogue sources do not have yet.
+/// Each is filed by the kind of item its export table lists; paths the
+/// corrections ignore are left out.
+pub fn owned_named_items<'a>(
+    list: &[CatalogItem],
+    owned_paths: &[String],
+    corrections: &HashMap<String, CorrectionEntry>,
+    named: impl Fn(&str) -> Option<NamedItem<'a>>,
+) -> Vec<CatalogItem> {
+    let covered: HashSet<&str> = list.iter().map(|i| i.unique_name.as_str()).collect();
+    let mut seen: HashSet<&str> = HashSet::new();
+    owned_paths
+        .iter()
+        .filter(|path| !covered.contains(path.as_str()) && seen.insert(path.as_str()))
+        .filter(|path| {
+            corrections
+                .get(path.as_str())
+                .is_none_or(|c| c.category.as_deref() != Some("Ignored"))
+        })
+        .filter_map(|path| {
+            let (name, category) = named_item_entry(path, &named(path)?);
+            (category != "Excluded").then(|| CatalogItem {
+                unique_name: path.clone(),
+                name,
+                category,
+                image_name: None,
+                vaulted: None,
+                ducats: None,
+                mastery_req: None,
+                max_level_cap: None,
+                masterable: None,
+                tradeable_wfm: None,
+                source_type: None,
+            })
+        })
+        .collect()
+}
+
 /// All Primary, Secondary, Melee and Operator Weapons, for the Weapons
 /// completionist tracker. Includes non-craftable weapons (Coda, Prisms, etc.).
 pub fn weapon_list(
@@ -588,5 +699,144 @@ mod tests {
         assert_eq!(added.len(), 1);
         assert_eq!(added[0].name, "Garuda Systems Blueprint");
         assert_eq!(added[0].category, "Blueprints");
+    }
+
+    #[test]
+    fn owned_items_the_list_lacks_take_a_given_name() {
+        let ace = "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxDogTagAce";
+        let ignored = "/Lotus/Types/Gameplay/TauFornax/Resources/Ignored";
+        let list = [listed("/Lotus/Types/Items/Known")];
+        let owned = [
+            "/Lotus/Types/Items/Known".to_string(),
+            ace.to_string(),
+            ace.to_string(),
+            ignored.to_string(),
+            "/Lotus/Types/Items/Unnamed".to_string(),
+        ];
+        let corrections = HashMap::from([(
+            ignored.to_string(),
+            CorrectionEntry {
+                path: ignored.to_string(),
+                name: None,
+                category: Some("Ignored".into()),
+                tradeable_wfm: None,
+                is_stackable: None,
+            },
+        )]);
+        let names = HashMap::from([
+            (ace, "Fornax Alliance Ace Card"),
+            (ignored, "Ignored Item"),
+            ("/Lotus/Types/Items/Known", "Other Name"),
+        ]);
+
+        let added = owned_named_items(&list, &owned, &corrections, |path| {
+            names.get(path).map(|name| resource(name))
+        });
+
+        assert_eq!(added.len(), 1);
+        assert_eq!(added[0].unique_name, ace);
+        assert_eq!(added[0].name, "Fornax Alliance Ace Card");
+        assert_eq!(added[0].category, "Resources");
+    }
+
+    fn resource(name: &str) -> NamedItem<'_> {
+        NamedItem {
+            name,
+            table: "ExportResources",
+            product_category: "",
+        }
+    }
+
+    /// The name and category an owned item of `table` is listed with.
+    fn filed(path: &str, name: &str, table: &str, slot: &str) -> Option<(String, String)> {
+        let owned = [path.to_string()];
+        let item = NamedItem {
+            name,
+            table,
+            product_category: slot,
+        };
+        owned_named_items(&[], &owned, &HashMap::new(), |_| Some(item))
+            .pop()
+            .map(|added| (added.name, added.category))
+    }
+
+    #[test]
+    fn each_export_table_files_its_items_by_kind() {
+        let entry = |name: &str, category: &str| Some((name.to_string(), category.to_string()));
+        let mod_path = "/Lotus/Upgrades/Mods/Warframe/AvatarHealthRegenMaxMod";
+        assert_eq!(
+            filed(mod_path, "Regenerating Vitality", "ExportUpgrades", ""),
+            entry("Regenerating Vitality", "Mods")
+        );
+        let arcane = "/Lotus/Upgrades/CosmeticEnhancers/Offensive/DamageOGWhileInvisIncreaseCrit";
+        assert_eq!(
+            filed(arcane, "Primary Darkshot", "ExportRelicArcane", ""),
+            entry("Primary Darkshot", "Arcanes")
+        );
+        let relic = "/Lotus/Types/Game/Projections/T4VoidProjectionScindoPrimeASilver";
+        assert_eq!(
+            filed(relic, "Axi S22 Relic", "ExportRelicArcane", ""),
+            entry("Axi S22 Exceptional", "Relics")
+        );
+        assert_eq!(
+            filed(
+                "/Lotus/Powersuits/Brysko/Brysko",
+                "Brysko",
+                "ExportWarframes",
+                "Suits"
+            ),
+            entry("Brysko", "Warframes")
+        );
+        let shotgun = "/Lotus/Weapons/Sentients/SentBryskoShotgun/SentBryskoShotgunPlayer";
+        assert_eq!(
+            filed(shotgun, "Vondar", "ExportWeapons", "LongGuns"),
+            entry("Vondar", "Primary")
+        );
+        let pistol = "/Lotus/Weapons/Tenno/Pistols/NewPistol/NewPistol";
+        assert_eq!(
+            filed(pistol, "New Pistol", "ExportWeapons", "Pistols"),
+            entry("New Pistol", "Secondary")
+        );
+        let hound = "/Lotus/Powersuits/Brysko/Hound/BryskoHoundSuit";
+        assert_eq!(
+            filed(hound, "Laika", "ExportSentinels", "KubrowPets"),
+            entry("Laika", "Companions")
+        );
+        let helmet = "/Lotus/Upgrades/Skins/Brysko/BryskoHelmet";
+        assert_eq!(
+            filed(helmet, "Brysko Helmet", "ExportCustoms", ""),
+            entry("Brysko Helmet", "Skins")
+        );
+        let glyph = "/Lotus/Types/StoreItems/AvatarImages/AvatarImageBrysko";
+        assert_eq!(
+            filed(glyph, "Brysko Glyph", "ExportFlavour", ""),
+            entry("Brysko Glyph", "Glyphs")
+        );
+        let emote = "/Lotus/Types/Items/Emotes/LegendaryBryskoEmote";
+        assert_eq!(
+            filed(emote, "Brysko Chimera Emote", "ExportFlavour", ""),
+            entry("Brysko Chimera Emote", "Skins")
+        );
+        let medallion = "/Lotus/Types/Gameplay/TauHighMoon/Pickups/HMSyndicateMedallionA";
+        assert_eq!(
+            filed(medallion, "Coleoptera Lashalus", "ExportResources", ""),
+            entry("Coleoptera Lashalus", "Resources")
+        );
+        let blueprint = "/Lotus/Types/Recipes/WarframeRecipes/Brysko/BryskoChassisBlueprint";
+        assert_eq!(
+            filed(blueprint, "Brysko Chassis Blueprint", "ExportRecipes", ""),
+            entry("Brysko Chassis Blueprint", "Blueprints")
+        );
+        let title = "/Lotus/Types/Items/Titles/CompleteTauQuestTitle";
+        assert_eq!(
+            filed(title, "Hey Kiddo Honoria", "ExportFlavour", ""),
+            entry("Hey Kiddo Honoria", "Honoria")
+        );
+        // Weapons an ability summons are not inventory items.
+        let revolver = "/Lotus/Powersuits/Brysko/BryskoRevolver";
+        assert_eq!(
+            filed(revolver, "Corecracker", "ExportWeapons", "SpecialItems"),
+            None
+        );
     }
 }
