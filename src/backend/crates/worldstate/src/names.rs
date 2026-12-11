@@ -22,6 +22,9 @@ pub struct Node {
 pub struct Names {
     languages: HashMap<String, String>,
     nodes: HashMap<String, Node>,
+    /// Nodes the node file lacks, named from another source. Kept apart so
+    /// they never make a missing node file look complete.
+    filled: HashMap<String, Node>,
 }
 
 impl Names {
@@ -30,6 +33,7 @@ impl Names {
         Names {
             languages: parse_languages(languages),
             nodes: parse_nodes(sol_nodes),
+            filled: HashMap::new(),
         }
     }
 
@@ -47,14 +51,31 @@ impl Names {
         }
     }
 
+    /// Adds the nodes `names` names that the node file lacks, such as the
+    /// nodes of a new update before the file has them. Their faction and
+    /// mission type stay unknown; a node the file has keeps its own name.
+    pub fn fill_missing_nodes<'a>(&mut self, names: impl IntoIterator<Item = (&'a str, &'a str)>) {
+        for (id, name) in names {
+            if !self.nodes.contains_key(id) {
+                self.filled.insert(
+                    id.to_string(),
+                    Node {
+                        name: name.to_string(),
+                        ..Node::default()
+                    },
+                );
+            }
+        }
+    }
+
     pub fn node(&self, id: &str) -> Option<&Node> {
-        self.nodes.get(id)
+        self.nodes.get(id).or_else(|| self.filled.get(id))
     }
 
     /// The name of a node. Relays and Railjack nodes that the file lacks are
     /// named from their id.
     pub fn node_name(&self, id: &str) -> String {
-        if let Some(node) = self.nodes.get(id) {
+        if let Some(node) = self.node(id) {
             return node.name.clone();
         }
         if let Some(stripped) = id.strip_suffix("HUB") {
@@ -67,15 +88,11 @@ impl Names {
     }
 
     pub fn node_enemy(&self, id: &str) -> String {
-        self.nodes
-            .get(id)
-            .map(|n| n.enemy.clone())
-            .unwrap_or_default()
+        self.node(id).map(|n| n.enemy.clone()).unwrap_or_default()
     }
 
     pub fn node_mission_type(&self, id: &str) -> String {
-        self.nodes
-            .get(id)
+        self.node(id)
             .map(|n| n.mission_type.clone())
             .unwrap_or_default()
     }

@@ -29,7 +29,10 @@ mod types;
 
 pub use build::{build, Bodies};
 pub use corrections::{merge_corrections, CorrectionEntry};
-pub use list::{build_list, craftable_list, owned_blueprints, weapon_list, CatalogItem};
+pub use list::{
+    build_list, craftable_list, owned_blueprints, owned_named_items, weapon_list, CatalogItem,
+    NamedItem,
+};
 pub use relic_list::{drop_rate, relic_list, Relic, Reward};
 pub use rules::{fix_category, patch_items};
 pub use sets::{prime_sets, PrimeSet};

@@ -125,6 +125,11 @@ mod tests {
         assert_eq!(manifest.hash.to_string(), "00_y10Y6QId+-io-dCB3GMEmg");
         assert_eq!(index.files().len(), 16);
         assert!(index.file("ExportWeapons_en.json").is_some());
+        for table in crate::ItemTable::ALL {
+            assert!(index.file(&table.file_name()).is_some(), "{table:?}");
+        }
+        assert!(index.file(&crate::ItemTable::Recipes.file_name()).is_some());
+        assert!(index.file(crate::REGIONS).is_some());
     }
 
     #[test]

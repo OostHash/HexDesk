@@ -214,7 +214,12 @@ pub(crate) fn start(app: &tauri::AppHandle, state: &AppState) -> Result<(), Stri
 
     let catalog = {
         let catalogue = state.catalogue.current();
-        scan_catalog(&catalogue.items, &state.catalogue.corrections)
+        let export_names = crate::runtime::export_names::items();
+        scan_catalog(
+            &catalogue.items,
+            &state.catalogue.corrections,
+            export_names.as_deref(),
+        )
     };
 
     let flag = state.inventory.active.clone();
@@ -242,10 +247,13 @@ pub(crate) fn start(app: &tauri::AppHandle, state: &AppState) -> Result<(), Stri
     Ok(())
 }
 
-/// The [`ScanCatalog`] of `wfcd_items` with the user's `corrections`.
+/// The [`ScanCatalog`] of `wfcd_items` with the user's `corrections`. Items
+/// neither names are named from `export_names`, so changes to items of a new
+/// update are logged with their game name.
 pub(crate) fn scan_catalog(
     wfcd_items: &[hexdesk_catalogue::WfcdItem],
     corrections: &HashMap<String, CorrectionEntry>,
+    export_names: Option<&hexdesk_export::ItemNames>,
 ) -> ScanCatalog {
     let mut crafting_names: HashMap<String, String> = wfcd_items
         .iter()
@@ -331,6 +339,13 @@ pub(crate) fn scan_catalog(
         }
         if let Some(category) = &correction.category {
             path_to_category.insert(path.clone(), category.clone());
+        }
+    }
+    for (path, item) in export_names.into_iter().flat_map(|names| names.iter()) {
+        if !ignored_paths.contains(path) {
+            path_to_name
+                .entry(path.to_string())
+                .or_insert_with(|| item.name.clone());
         }
     }
     alias_excluded.extend(ignored_paths.iter().cloned());
@@ -451,5 +466,72 @@ pub(crate) fn scan_start(
         current_consumed_suits,
         current_socketed_shards,
         current_forma_counts,
+    }
+}
+
+#[cfg(test)]
+mod scan_catalog_tests {
+    use super::*;
+
+    /// A whole export item name table with `extra` entries besides the filler.
+    fn export_names(extra: &[(&str, &str)]) -> hexdesk_export::ItemNames {
+        let table = hexdesk_export::ItemTable::Resources;
+        let mut entries: Vec<String> = (0..table.min_items())
+            .map(|i| format!(r#"{{"uniqueName":"/Lotus/Filler/Item{i}","name":"Filler {i}"}}"#))
+            .collect();
+        for (path, name) in extra {
+            entries.push(format!(r#"{{"uniqueName":"{path}","name":"{name}"}}"#));
+        }
+        let json = format!(r#"{{"ExportResources":[{}]}}"#, entries.join(","));
+        let hash = hexdesk_export::ContentHash::of(json.as_bytes());
+        hexdesk_export::parse_item_names(table, json.as_bytes(), &hash)
+            .unwrap()
+            .0
+    }
+
+    fn item(path: &str, name: &str) -> hexdesk_catalogue::WfcdItem {
+        serde_json::from_value(serde_json::json!({
+            "name": name, "unique_name": path, "category": "Resources",
+            "item_type": "Resource", "product_category": "", "image_name": null,
+            "vaulted": null, "ducats": null, "mastery_req": null,
+            "omega_attenuation": null, "fusion_limit": null, "max_level_cap": null,
+            "tradable": null, "masterable": null
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn items_of_a_new_update_are_named_from_the_export() {
+        let new = "/Lotus/Types/Gameplay/TauFornax/Resources/TauFornaxDogTagAce";
+        let known = "/Lotus/Types/Items/MiscItems/Known";
+        let ignored = "/Lotus/Types/Items/MiscItems/Ignored";
+        let corrections = HashMap::from([(
+            ignored.to_string(),
+            CorrectionEntry {
+                path: ignored.to_string(),
+                name: None,
+                category: Some("Ignored".into()),
+                tradeable_wfm: None,
+                is_stackable: None,
+            },
+        )]);
+        let names = export_names(&[
+            (new, "Fornax Alliance Ace Card"),
+            (known, "Export Spelling"),
+            (ignored, "Ignored Item"),
+        ]);
+
+        let catalog = scan_catalog(&[item(known, "Known Item")], &corrections, Some(&names));
+
+        assert_eq!(
+            catalog.path_to_name.get(new).map(String::as_str),
+            Some("Fornax Alliance Ace Card")
+        );
+        // The catalogue's name wins, and ignored paths stay unnamed.
+        assert_eq!(
+            catalog.path_to_name.get(known).map(String::as_str),
+            Some("Known Item")
+        );
+        assert!(!catalog.path_to_name.contains_key(ignored));
     }
 }

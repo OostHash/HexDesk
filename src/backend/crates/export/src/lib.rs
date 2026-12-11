@@ -11,6 +11,8 @@
 //! - [`api`]: the requests and the source policies.
 //! - [`parse_index`]: the index and the files it names.
 //! - [`parse_manifest`]: the image manifest, checked against the index.
+//! - [`parse_item_names`] and [`parse_node_names`]: the English item and
+//!   solar node names, checked against the index.
 //! - [`ContentHash`]: the MD5 behind each file name.
 //!
 //! See <https://warframe.fandom.com/wiki/Public_Export>.
@@ -20,8 +22,13 @@ mod error;
 mod hash;
 mod index;
 mod manifest;
+mod names;
 
 pub use error::ExportError;
 pub use hash::ContentHash;
 pub use index::{parse_index, ExportFile, Index, MANIFEST};
 pub use manifest::{parse_manifest, Manifest, Texture, MIN_TEXTURES};
+pub use names::{
+    parse_blueprint_results, parse_item_names, parse_node_names, BlueprintResults, ExportItem,
+    ItemNames, ItemTable, NodeNames, MIN_NODES, REGIONS,
+};

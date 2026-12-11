@@ -7,6 +7,23 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- Inventory has a Honoria category next to Sigils and Glyphs. Each Honoria
+  is listed under its title, such as "Chosen of Margulis Honoria", and shows
+  whether you own it.
+
+### Fixed
+
+- Items from Warframe: Tau that you own show in Inventory with their game
+  names and in the right category. This covers resources such as the Fornax
+  Alliance cards and the High Moon medallions, the new mods, arcanes, relics
+  and glyphs, and Brysko with his blueprints, weapons, skins and emotes. The
+  inventory change log also shows these names instead of internal codes,
+  including in entries logged before the update.
+- Void Fissures on Fornax and Perita show the mission and planet, such as
+  "Survival (Fornax)", instead of a node code.
+
 ## [2.0.1] - 2026-12-08
 
 ### Changed

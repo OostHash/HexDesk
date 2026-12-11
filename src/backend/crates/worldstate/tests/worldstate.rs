@@ -102,3 +102,30 @@ fn news_keeps_official_announcements() {
     assert!(!news.is_empty());
     assert!(news.iter().all(|n| n["link"].is_string()));
 }
+
+#[test]
+fn a_node_the_node_file_lacks_takes_a_filled_in_name() {
+    let mut names = Names::new(
+        &json!({}),
+        &json!({ "SolNode1": { "value": "Galatea (Neptune)", "enemy": "Corpus", "type": "Capture" } }),
+    );
+    names.fill_missing_nodes([
+        ("TauNode124", "Survival (Fornax)"),
+        ("SolNode1", "Another Name (Neptune)"),
+    ]);
+
+    assert_eq!(names.node_name("TauNode124"), "Survival (Fornax)");
+    assert_eq!(names.node_enemy("TauNode124"), "");
+    // A node the file names keeps its name and faction.
+    assert_eq!(names.node_name("SolNode1"), "Galatea (Neptune)");
+    assert_eq!(names.node_enemy("SolNode1"), "Corpus");
+
+    // Filled-in nodes do not stand in for a missing node file.
+    let mut without_file = Names::new(
+        &json!({ "/Lotus/Language/A": { "value": "A" } }),
+        &json!({}),
+    );
+    without_file.fill_missing_nodes([("TauNode124", "Survival (Fornax)")]);
+    assert!(without_file.is_incomplete());
+    assert_eq!(without_file.node_name("TauNode124"), "Survival (Fornax)");
+}
