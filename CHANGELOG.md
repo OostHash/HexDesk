@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-11
+
 ### Added
 
 - Inventory has a Honoria category next to Sigils and Glyphs. Each Honoria
