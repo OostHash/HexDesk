@@ -7,6 +7,36 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-13
+
+### Added
+
+- Credits can be shown as Höllars or Bits, the names Höllvania and Fornax use
+  for the same balance. Choose the name in the Credits window in Inventory or
+  in Settings → Appearance. The name and icon change throughout the app,
+  including shop prices, crafting costs and the inventory change log, and a
+  search finds them under any of the names.
+- Inventory, Foundry, Relics and Rivens say why your inventory is empty or no
+  longer changes: the memory scanner is off, or HexDesk waits for your first
+  mission or relay visit. Settings → General and the welcome screen explain it
+  too, and the changelog says when the scanner is off.
+- Click HexDesk at the top of the navigation or at the bottom of Settings for
+  its version, updates, the community links and the welcome screen.
+
+### Changed
+
+- Appearance has its own tab in Settings instead of a group under General.
+- Settings → General starts with the memory scanner and screen reading. The
+  update check and the welcome screen moved to the HexDesk page.
+- The red dot for an available update is on the HexDesk logo instead of on
+  Settings. Click the logo to install the update.
+- `NOTICE` and the README now say that HexDesk as a whole is derived from
+  FrameForge 4.5.0, instead of only its backend.
+
+### Fixed
+
+- Credits show their own icon instead of that of an old Nightwave currency.
+
 ## [2.0.2] - 2026-12-11
 
 ### Added
