@@ -15,6 +15,7 @@ import { WelcomeScreen } from "../screens/settings/welcome/WelcomeScreen";
 import { AppLifecycle } from "./AppLifecycle";
 import { ChangeLogDock } from "./ChangeLogDock";
 import { Header } from "./Header";
+import { InventoryNotice } from "./InventoryNotice";
 import { MainNav, type NavScreen } from "./MainNav";
 import { ModularDock } from "./ModularDock";
 import { NAV_ICONS } from "../patterns/navIcons";
@@ -24,14 +25,18 @@ import { ScreenBoundary } from "./ScreenBoundary";
 import { TradeWatcher } from "./TradeWatcher";
 import { WindowTitleBar } from "./WindowTitleBar";
 
-type ScreenDef = NavScreen & { Screen: ComponentType };
+type ScreenDef = NavScreen & {
+  Screen: ComponentType;
+  /** The screen shows what the player owns, so it says when that is missing or old. */
+  usesInventory?: boolean;
+};
 
 /** The screens of the main window, in sidebar order. */
 const SCREENS: readonly ScreenDef[] = [
-  { id: "inventory", label: "Inventory", icon: NAV_ICONS.inventory, Screen: InventoryScreen },
-  { id: "foundry", label: "Foundry", icon: NAV_ICONS.foundry, Screen: FoundryScreen },
-  { id: "relics", label: "Relics", icon: NAV_ICONS.relics, Screen: RelicsScreen },
-  { id: "rivens", label: "Rivens", icon: NAV_ICONS.rivens, Screen: RivensScreen },
+  { id: "inventory", label: "Inventory", icon: NAV_ICONS.inventory, Screen: InventoryScreen, usesInventory: true },
+  { id: "foundry", label: "Foundry", icon: NAV_ICONS.foundry, Screen: FoundryScreen, usesInventory: true },
+  { id: "relics", label: "Relics", icon: NAV_ICONS.relics, Screen: RelicsScreen, usesInventory: true },
+  { id: "rivens", label: "Rivens", icon: NAV_ICONS.rivens, Screen: RivensScreen, usesInventory: true },
   { id: "timers", label: "Timers", icon: NAV_ICONS.timers, Screen: TimersScreen },
   { id: "market", label: "Market", icon: NAV_ICONS.market, Screen: MarketScreen },
 ];
@@ -52,6 +57,9 @@ export function AppShell() {
   const openSettings = (tab?: SettingsTab) => {
     if (tab) setSettingsTab(tab);
     setScreen("settings");
+  };
+  const openScannerSettings = () => {
+    openSettings("general");
   };
   // Until settings load it is unknown whether this is a fresh install; showing
   // the app first would flash it before the welcome screen.
@@ -80,19 +88,17 @@ export function AppShell() {
           onOpenSettings={() => {
             openSettings();
           }}
+          onOpenAbout={() => {
+            openSettings("about");
+          }}
         />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Header
-            onOpenScreen={setScreen}
-            onOpenSettings={() => {
-              // The memory scanner switch lives in General.
-              openSettings("general");
-            }}
-          />
+          <Header onOpenScreen={setScreen} onOpenSettings={openScannerSettings} />
           <div className="flex min-h-0 flex-1">
             <div className="flex min-w-0 flex-1 flex-col">
               <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
                 <h1 className="sr-only">{onSettings ? "Settings" : current?.label}</h1>
+                {!onSettings && current?.usesInventory && <InventoryNotice onOpenSettings={openScannerSettings} />}
                 {/* A screen keeps room for its toolbar and some of its list; in a lower window the panel scrolls as a whole. */}
                 <div className="flex min-h-112 flex-1 flex-col">
                   {onSettings ? (

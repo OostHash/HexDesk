@@ -54,7 +54,7 @@ border, so it does not rely on the fill alone.
 
 ## Accent presets
 
-The player picks the accent in Settings → General → Appearance. Presets live
+The player picks the accent in Settings → Appearance. Presets live
 in `accentPresets` in `tokens.ts`, one value per theme; amber is the default
 and is the theme's own `accent`. The generated CSS swaps only `--hex-accent`,
 only on normal contrast, so high contrast keeps its own accent and status

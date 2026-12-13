@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../theme/index.css";
+import { currentMockSettings, resetMockSettings } from "../../dev/fixtures/settings";
 import { installMocks } from "../../dev/installMocks";
 import { ItemWindowHost } from "../../dev/hosts";
 import { closeItemInfo, openItemInfo } from "../../state/itemInfo";
@@ -162,6 +163,25 @@ describe("Item window", () => {
     await userEvent.click(window.getByRole("button", { name: "Rank 5 ×1" }));
     await userEvent.click(window.getByRole("tab", { name: "Market" }));
     await expect.element(window.getByRole("spinbutton", { name: "Showing rank" })).toHaveValue(5);
+  });
+
+  it("shows Credits under the chosen name and saves the choice", async () => {
+    resetMockSettings();
+    await renderWindow();
+    openItemInfo({ uniqueName: "/_currency/Credits", name: "Credits", category: "Miscellaneous" });
+    const choice = dialog("Credits").getByRole("combobox", { name: "Show as" });
+    await expect.element(choice).toHaveValue("credits");
+    await choice.selectOptions("Bits");
+    await expect.element(dialog("Bits").getByRole("combobox", { name: "Show as" })).toHaveValue("bits");
+    await expect.poll(() => currentMockSettings().creditsStyle).toBe("bits");
+    resetMockSettings();
+  });
+
+  it("offers no other name for other items", async () => {
+    await renderWindow();
+    openItemInfo(serration);
+    await expect.element(dialog("Serration").getByRole("button", { name: "Wiki" })).toBeVisible();
+    await expect.element(page.getByRole("combobox", { name: "Show as" })).not.toBeInTheDocument();
   });
 
   it("opens on the tab used last", async () => {

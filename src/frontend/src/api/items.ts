@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { InventoryCounts, ItemSummary, ModGroupCounts } from "../domain/inventory";
 import type { CardMeta } from "../domain/items";
+import { useNameCredits } from "./credits";
 import { invoke } from "./invoke";
 
 /**
@@ -36,12 +37,14 @@ export function useItemView(uniqueName: string | null) {
 
 /** Every item with what the player owns of it and its market slug. */
 export function useItemSummaries() {
-  return useQuery({ queryKey: itemKeys.summaries, queryFn: () => invoke("get_item_summaries"), staleTime: Infinity });
+  const select = useNameCredits();
+  return useQuery({ queryKey: itemKeys.summaries, queryFn: () => invoke("get_item_summaries"), select, staleTime: Infinity });
 }
 
 /** The Items tab's list: the summaries with only the first of an unowned display name. */
 export function useListedItems() {
-  return useQuery({ queryKey: itemKeys.listed, queryFn: () => invoke("get_listed_items"), staleTime: Infinity });
+  const select = useNameCredits();
+  return useQuery({ queryKey: itemKeys.listed, queryFn: () => invoke("get_listed_items"), select, staleTime: Infinity });
 }
 
 /** Owned and total items per category, and the ranks owned mods have, for the Items and Mods tabs. */

@@ -42,5 +42,14 @@ export async function openExternal(link: string): Promise<void> {
 /** The HexDesk Discord invite. `src/frontend/src/assets/welcome/discord-qr.svg` encodes it; regenerate that image when it changes. */
 export const DISCORD_INVITE_URL = "https://discord.gg/GTCrhPMPQY";
 
+/** The HexDesk repository. */
+export const SOURCE_URL = "https://github.com/OostHash/HexDesk";
+
+/** The licence HexDesk is released under. */
+export const LICENSE_URL = `${SOURCE_URL}/blob/master/LICENSE`;
+
+/** Everyone whose data and tools HexDesk uses, in README.md. */
+export const CREDITS_URL = `${SOURCE_URL}#credits-and-data-sources`;
+
 /** GitHub's issue chooser for HexDesk, for bug reports. */
 export const BUG_REPORT_URL = "https://github.com/OostHash/HexDesk/issues/new/choose";

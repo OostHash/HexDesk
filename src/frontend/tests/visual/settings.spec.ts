@@ -109,6 +109,7 @@ test("filters, by keyboard", async ({ page }) => {
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
   await expect(tab(page, "Filters")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(tab(page, "Filters")).toHaveAttribute("aria-current", "page");
@@ -118,8 +119,9 @@ test("filters, by keyboard", async ({ page }) => {
   await expect(page).toHaveScreenshot("settings-filters.png");
 });
 
-test("general: appearance", async ({ page }) => {
+test("appearance", async ({ page }) => {
   await open(page);
+  await tab(page, "Appearance").click();
   // Segmented radios: the input is visually hidden, its label is the target.
   await page.getByText("24h", { exact: true }).click();
   await expect(page.getByRole("radio", { name: "24h" })).toBeChecked();

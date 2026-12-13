@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cacheAge, cacheDetails, cacheDue, cacheHealth, cacheLabel, stateTone, type CacheStatus } from "../../src/domain/cache";
 import { closeActionFrom, minimizeActionFrom } from "../../src/domain/settings";
-import { memoryStatus, wfmStatus, wfmStatusBlocked } from "../../src/domain/status";
+import { inventoryNotice, lastScanText, memoryStatus, wfmStatus, wfmStatusBlocked } from "../../src/domain/status";
 
 const cache = (state: CacheStatus["state"], warning: string | null = null): CacheStatus => ({
   state,
@@ -129,5 +129,24 @@ describe("close and minimize actions", () => {
     expect(minimizeActionFrom(undefined)).toBe("taskbar");
     expect(minimizeActionFrom("tray")).toBe("tray");
     expect(minimizeActionFrom(true)).toBe("taskbar");
+  });
+});
+
+describe("inventory notice", () => {
+  const notice = (enabled: boolean, hasInventory: boolean, gameRunning = false) => inventoryNotice({ enabled, hasInventory, gameRunning });
+
+  it("says why there is no inventory, or no new one", () => {
+    expect(notice(false, false)).toBe("off-empty");
+    expect(notice(false, true)).toBe("off-stale");
+    expect(notice(true, false)).toBe("waiting");
+    expect(notice(true, false, true)).toBe("waiting-in-game");
+    expect(notice(true, true)).toBeNull();
+  });
+
+  it("shows no scan time while the scanner is off or nothing was read", () => {
+    expect(lastScanText(null, "14:05")).toBe("last scan 14:05");
+    expect(lastScanText(null, null)).toBe("last scan not yet");
+    expect(lastScanText("waiting", "14:05")).toBe("last scan not yet");
+    expect(lastScanText("off-stale", "14:05")).toBe("memory scanner off");
   });
 });

@@ -1,6 +1,7 @@
 import { CircleCheckBig, Database, RefreshCw } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl, useSyndicateStores } from "../../api/catalog";
+import { useCreditsStyle } from "../../api/credits";
 import { useCrafting } from "../../api/inventory";
 import { summariesOf, useCardMeta, useItemSummaries } from "../../api/items";
 import { prioritisePrice, useLivePrices, useQueuePrices } from "../../api/market";
@@ -282,6 +283,7 @@ function StoreNav({
 /** Syndicates or Labs in Inventory: one store at a time, with what you have of it. */
 export function StoresTab({ tab }: { tab: StoreTab }) {
   const stores = useSyndicateStores();
+  const { name: creditsName } = useCreditsStyle();
   const summaries = useItemSummaries();
   const cardMeta = useCardMeta();
   const { prices } = useLivePrices();
@@ -420,7 +422,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
           storeName={storeName}
         />
       ),
-      rows: limitRows([...standingRows(item), ...details]),
+      rows: limitRows([...standingRows(item, creditsName), ...details]),
     };
   };
 

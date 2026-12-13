@@ -49,7 +49,7 @@ function StepHeading({ title, children }: { title: string; children: ReactNode }
 function AppearanceStep() {
   return (
     <div className="flex flex-col gap-6">
-      <StepHeading title="Make it yours">How HexDesk looks and how it reads the game. Both can be changed later in Settings → General.</StepHeading>
+      <StepHeading title="Make it yours">How HexDesk looks and how it reads the game. Both can be changed later in Settings.</StepHeading>
       <SettingsGroup title="Appearance">
         <ThemeRow />
         <AccentRow />
@@ -83,6 +83,10 @@ function MemoryScannerStep() {
       <p className="text-sm text-muted">
         The memory scanner only reads; it never changes the game. Without it, Inventory, quantity tracking and mod ranks stay empty, while the
         overlays, market tools and timers work as usual.
+      </p>
+      <p className="text-sm text-muted">
+        The first time, your inventory does not appear at once: start Warframe, then complete a mission or visit a relay. After that HexDesk keeps it
+        up to date while you play.
       </p>
       <p className="flex items-start gap-2 rounded-lg border border-warning/50 bg-surface-raised p-3 text-xs text-muted">
         <Icon icon={ShieldAlert} size="sm" className="mt-0.5 shrink-0 text-warning" />

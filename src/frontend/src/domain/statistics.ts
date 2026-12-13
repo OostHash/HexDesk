@@ -2,6 +2,8 @@
  * Statistics: trade report and tracked item quantities.
  */
 
+import { CREDITS, matchesCredits } from "./credits.ts";
+
 export type Trade = {
   id: number;
   timestamp: string;
@@ -112,7 +114,7 @@ export function trackCandidates<T extends { unique_name: string; name: string }>
   if (!q) return [];
   const rank = (n: string) => (n === q ? 0 : n.startsWith(q) ? 1 : 2);
   return catalog
-    .filter((c) => !tracked.has(c.unique_name) && c.name.toLowerCase().includes(q))
+    .filter((c) => !tracked.has(c.unique_name) && (c.name.toLowerCase().includes(q) || (c.unique_name === CREDITS && matchesCredits(q))))
     .sort((a, b) => rank(a.name.toLowerCase()) - rank(b.name.toLowerCase()) || a.name.localeCompare(b.name))
     .slice(0, 20);
 }

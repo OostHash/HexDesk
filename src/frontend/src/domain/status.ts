@@ -27,6 +27,48 @@ export function memoryStatus({ enabled, monitoring, gameRunning, checking }: Mem
   return { state: "offline", detail: checking ? "Checking…" : "No Game", hint: "Click to check for Warframe again", canPoke: !checking };
 }
 
+/** Why the inventory screens have nothing new to show. */
+export type InventoryNoticeKind = "off-empty" | "off-stale" | "waiting" | "waiting-in-game";
+
+/**
+ * The scanner finds the inventory in the game's memory only after a mission or
+ * a relay visit, so the first one needs either of those.
+ */
+export function inventoryNotice(input: { enabled: boolean; hasInventory: boolean; gameRunning: boolean }): InventoryNoticeKind | null {
+  if (!input.enabled) return input.hasInventory ? "off-stale" : "off-empty";
+  if (input.hasInventory) return null;
+  return input.gameRunning ? "waiting-in-game" : "waiting";
+}
+
+export const INVENTORY_NOTICE: Readonly<Record<InventoryNoticeKind, { title: string; text: string; scannerOff: boolean }>> = {
+  "off-empty": {
+    title: "The memory scanner is off, so HexDesk cannot see your inventory.",
+    text: "Turn it on in Settings, start Warframe, and complete a mission or visit a relay. Your inventory appears after that.",
+    scannerOff: true,
+  },
+  "off-stale": {
+    title: "The memory scanner is off, so your inventory is not updated.",
+    text: "You see what HexDesk read last. New items, mastery and mod ranks are missing until you turn the scanner on again.",
+    scannerOff: true,
+  },
+  waiting: {
+    title: "Your inventory has not been read yet.",
+    text: "Start Warframe, then complete a mission or visit a relay. Your inventory appears after that.",
+    scannerOff: false,
+  },
+  "waiting-in-game": {
+    title: "Warframe is running, but your inventory has not been read yet.",
+    text: "Complete a mission or visit a relay. Your inventory appears after that.",
+    scannerOff: false,
+  },
+};
+
+/** What the changelog says about the last scan: its time, or why there is none. */
+export function lastScanText(notice: InventoryNoticeKind | null, time: string | null): string {
+  if (notice !== null && INVENTORY_NOTICE[notice].scannerOff) return "memory scanner off";
+  return `last scan ${notice !== null || time === null ? "not yet" : time}`;
+}
+
 /** The session as the WFM chip reads it; null when logged out. */
 export type WfmChipInput = { connection: WfmConnection; status: WfmStatus } | null;
 

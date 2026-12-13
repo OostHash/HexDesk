@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import "../theme/index.css";
@@ -15,12 +15,19 @@ const SCREENS: NavScreen[] = [
   { id: "market", label: "Market", icon: NAV_ICONS.market },
 ];
 
-function renderNav(update: string | null = null, settingsOpen = false) {
+function renderNav(update: string | null = null, settingsOpen = false, onOpenAbout: () => void = () => undefined) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(appKeys.update, update);
   return render(
     <QueryClientProvider client={client}>
-      <MainNav screens={SCREENS} current="inventory" onSelect={() => undefined} settingsOpen={settingsOpen} onOpenSettings={() => undefined} />
+      <MainNav
+        screens={SCREENS}
+        current="inventory"
+        onSelect={() => undefined}
+        settingsOpen={settingsOpen}
+        onOpenSettings={() => undefined}
+        onOpenAbout={onOpenAbout}
+      />
     </QueryClientProvider>,
   );
 }
@@ -41,6 +48,13 @@ afterEach(async () => {
 });
 
 describe("MainNav", () => {
+  it("opens the HexDesk page from the logo", async () => {
+    const onOpenAbout = vi.fn();
+    const screen = await renderNav(null, false, onOpenAbout);
+    await userEvent.click(screen.getByRole("button", { name: "About HexDesk" }));
+    expect(onOpenAbout).toHaveBeenCalledOnce();
+  });
+
   it("starts collapsed to icons on a wide window", async () => {
     const screen = await renderNav();
     await expect.element(screen.getByRole("button", { name: "Expand navigation" })).toBeVisible();
@@ -65,6 +79,8 @@ describe("MainNav", () => {
 
   it("names a collapsed item in a tooltip on keyboard focus", async () => {
     const screen = await renderNav();
+    // The logo comes first.
+    await userEvent.tab();
     await userEvent.tab();
     const item = screen.getByRole("button", { name: "Inventory" });
     await expect.element(item).toHaveFocus();
@@ -76,6 +92,8 @@ describe("MainNav", () => {
   it("hides the tooltip when the label is shown", async () => {
     localStorage.setItem(NAV_COLLAPSED_KEY, "expanded");
     const screen = await renderNav();
+    // The logo comes first.
+    await userEvent.tab();
     await userEvent.tab();
     await expect.element(screen.getByRole("button", { name: "Inventory" })).toHaveFocus();
     await expect.element(tooltip(screen)).not.toBeVisible();
@@ -123,14 +141,15 @@ describe("MainNav support items", () => {
 });
 
 describe("MainNav update", () => {
-  it("marks Settings while an update waits, and names why", async () => {
+  it("marks the logo, not Settings, while an update waits, and names why", async () => {
     const screen = await renderNav("2.4.0");
-    await expect.element(screen.getByRole("button", { name: "Settings, update available" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "About HexDesk, update available" })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
   });
 
-  it("leaves Settings plain without an update", async () => {
+  it("leaves the logo plain without an update", async () => {
     const screen = await renderNav();
-    await expect.element(screen.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "About HexDesk", exact: true })).toBeVisible();
   });
 });
 

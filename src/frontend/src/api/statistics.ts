@@ -1,6 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { clockFormatFrom, periodDays, type ClockFormat, type Period, type Timeframe, type TopItem, type TopProgress } from "../domain/statistics";
+import { useCallback, useState } from "react";
+import {
+  clockFormatFrom,
+  periodDays,
+  type ClockFormat,
+  type Period,
+  type Timeframe,
+  type TopItem,
+  type TopProgress,
+  type TrackedItem,
+} from "../domain/statistics";
+import { CREDITS } from "../domain/credits";
+import { useCreditsStyle } from "./credits";
 import { useEvent } from "./events";
 import { invoke } from "./invoke";
 import { useSettings } from "./settings";
@@ -43,8 +54,14 @@ export function useClock(): { clock: ClockFormat; locale: string } {
   return { clock: clockFormatFrom(settings?.clockFormat), locale: locale || "en-US" };
 }
 
+/** The items you follow. They keep the name they were added under, except Credits, which get the chosen name. */
 export function useTrackedItems() {
-  return useQuery({ queryKey: statsKeys.tracked, queryFn: () => invoke("get_tracked_items") });
+  const { name } = useCreditsStyle();
+  const select = useCallback(
+    (items: TrackedItem[]) => items.map((item) => (item.unique_name === CREDITS ? { ...item, display_name: name } : item)),
+    [name],
+  );
+  return useQuery({ queryKey: statsKeys.tracked, queryFn: () => invoke("get_tracked_items"), select });
 }
 
 /** A tracked item's quantities over a timeframe, with their figures. */

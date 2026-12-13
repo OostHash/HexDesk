@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import type { LivePrice, MarketEntry, MarketMap, PriceMap, SetCounts, SetValue } from "../domain/market";
 import type { CommandArgs } from "./commands";
 import type { EventMap } from "./events";
+import { useNameCredits } from "./credits";
 import { invoke } from "./invoke";
 import { relicKeys } from "./relics";
 
@@ -20,7 +21,8 @@ export const marketKeys = {
 
 /** The full catalogue as a list (same cache entry as Relics and Inventory). */
 export function useCatalogList() {
-  return useQuery({ queryKey: relicKeys.catalog, queryFn: () => invoke("get_all_items"), staleTime: Infinity });
+  const select = useNameCredits();
+  return useQuery({ queryKey: relicKeys.catalog, queryFn: () => invoke("get_all_items"), select, staleTime: Infinity });
 }
 
 /** Every prime item with its relic parts and what the player owns of them (refreshed on catalogue and inventory events). */

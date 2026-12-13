@@ -5,6 +5,7 @@
  */
 
 import { decodeStoreFilters, type ItemStatus, type ShopAvailability, type StoreStanding } from "./completionist.ts";
+import { CREDITS, matchesCredits } from "./credits.ts";
 import { decodeFields, isBool, isString, isStringOrNull, oneOf, type PresetCodec, type PresetSettings } from "./filterPresets.ts";
 import type { CardRow } from "./items.ts";
 
@@ -195,7 +196,7 @@ export function filterVendorItems(store: Pick<VendorStore, "items">, filters: Om
         !q ||
         item.name.toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
-        item.prices.some((p) => p.name?.toLowerCase().includes(q)),
+        item.prices.some((p) => p.name?.toLowerCase().includes(q) || (p.currency === CREDITS && matchesCredits(q))),
     )
     .sort((a, b) => (a.rank_number ?? -1) - (b.rank_number ?? -1) || a.name.localeCompare(b.name));
 }
@@ -221,11 +222,14 @@ export function sortVendorOffers<T extends { item: VendorItem }>(
 const amount = (cost: Pick<VendorCost, "min" | "max">) =>
   cost.min === cost.max ? cost.min.toLocaleString("en-US") : `${cost.min.toLocaleString("en-US")}–${cost.max.toLocaleString("en-US")}`;
 
-/** The price rows of a card: one per currency, "for 5" on a bundle; "Varies" for a random price. */
-export function priceRows(item: Pick<VendorItem, "prices" | "random_price" | "quantity">): CardRow[] {
+/** The price rows of a card: one per currency, "for 5" on a bundle; "Varies" for a random price. `creditsName` is the name Credits are shown under. */
+export function priceRows(item: Pick<VendorItem, "prices" | "random_price" | "quantity">, creditsName: string): CardRow[] {
   const per = item.quantity > 1 ? ` for ${String(item.quantity)}` : "";
   if (item.prices.length === 0) return item.random_price ? [{ label: "Price", value: `Varies${per}` }] : [];
-  const prices = item.prices.map((cost) => ({ label: cost.name ?? "Unidentified currency", value: `${amount(cost)}${per}` }));
+  const prices = item.prices.map((cost) => ({
+    label: cost.currency === CREDITS ? creditsName : (cost.name ?? "Unidentified currency"),
+    value: `${amount(cost)}${per}`,
+  }));
   if (item.random_price) prices.push({ label: "Additional cost", value: "Varies" });
   return prices;
 }

@@ -241,12 +241,15 @@ export const SYNDICATE_META: Readonly<Record<string, SyndicateMeta>> = {
 
 export const syndicateGroup = (name: string): SyndicateGroup => SYNDICATE_META[name]?.group ?? "other";
 
-/** The price row of a store card: "25,000", or "2,500 for 5" for a bundle; none without a standing price. */
-export function standingRows(item: Pick<SyndicateItem, "standing" | "credits" | "quantity">): CardRow[] {
+/**
+ * The price rows of a store card: "25,000", or "2,500 for 5" for a bundle; none without a price. `creditsName` is
+ * the name Credits are shown under.
+ */
+export function standingRows(item: Pick<SyndicateItem, "standing" | "credits" | "quantity">, creditsName: string): CardRow[] {
   const bundle = item.quantity > 1 ? ` for ${String(item.quantity)}` : "";
   const rows: CardRow[] = [];
   if (item.standing !== null) rows.push({ label: "Standing", value: item.standing.toLocaleString("en-US") + bundle });
-  if (item.credits != null) rows.push({ label: "Credits", value: item.credits.toLocaleString("en-US") + bundle });
+  if (item.credits != null) rows.push({ label: creditsName, value: item.credits.toLocaleString("en-US") + bundle });
   return rows;
 }
 
