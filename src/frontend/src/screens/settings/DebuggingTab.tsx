@@ -27,7 +27,7 @@ function SimulateUpdateRow() {
   return (
     <SettingRow
       label="Simulate update"
-      description="Pretend version 9.9.9 is available: Settings gets its red dot and General offers to install. Installing still runs the real check, so nothing is installed."
+      description="Pretend version 9.9.9 is available: the HexDesk logo gets a red dot and its page offers to install. Installing still runs the real check, so nothing is installed."
     >
       {pending ? (
         <Button

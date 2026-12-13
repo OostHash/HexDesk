@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
  */
 
 const SCREENS = ["Timers", "Foundry", "Relics", "Inventory", "Market", "Rivens"];
-const SETTINGS_CATEGORIES = ["General", "Overlays", "Market", "Filters", "Data", "Debugging", "Console"];
+const SETTINGS_CATEGORIES = ["General", "Appearance", "Overlays", "Market", "Filters", "Data", "Debugging", "Console"];
 
 /** Form fields without id and name, described for the failure message. */
 const anonymousFields = (page: Page) =>

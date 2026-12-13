@@ -2,6 +2,7 @@ import { SHOP_AVAILABILITY_LABEL } from "../../domain/completionist";
 import { CircleCheckBig, Database, RefreshCw, RotateCw, Wallet } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl, useVendorStores } from "../../api/catalog";
+import { useCreditsStyle } from "../../api/credits";
 import { useCrafting } from "../../api/inventory";
 import { summariesOf, useCardMeta, useItemSummaries } from "../../api/items";
 import { prioritisePrice, useLivePrices, useQueuePrices } from "../../api/market";
@@ -260,6 +261,7 @@ function VisitLine({ visit, permanent }: { visit: VendorVisit; permanent: boolea
 /** Vendors in Inventory: one vendor at a time, with what you have of what it sells. */
 export function VendorsTab() {
   const stores = useVendorStores();
+  const { name: creditsName } = useCreditsStyle();
   const summaries = useItemSummaries();
   const cardMeta = useCardMeta();
   const { prices } = useLivePrices();
@@ -353,7 +355,7 @@ export function VendorsTab() {
         toggleFavorite(subject);
       },
       badges: <VendorBadges item={item} vendor={vendor} />,
-      rows: limitRows([...priceRows(item), ...details]),
+      rows: limitRows([...priceRows(item, creditsName), ...details]),
     };
   };
 

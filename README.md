@@ -129,7 +129,7 @@ available. Thank you to everyone below, and to the players who report bugs,
 test builds and suggest improvements.
 
 - **[FrameForge](https://github.com/WyrmStudios/FrameForge)** by Sikewyrm —
-  the upstream project HexDesk's backend is derived from.
+  the project HexDesk is derived from.
 - **[WFCD](https://github.com/WFCD)** — the Warframe Community Developers keep
   [warframe-items](https://github.com/WFCD/warframe-items),
   [warframe-drop-data](https://github.com/WFCD/warframe-drop-data) and
@@ -160,9 +160,9 @@ test builds and suggest improvements.
 
 ## License
 
-HexDesk is licensed under [GPLv3](LICENSE). The frontend was written for
-HexDesk; the backend is derived from FrameForge 4.5.0. See [NOTICE](NOTICE)
-for the copyright and authorship details.
+HexDesk is licensed under [GPLv3](LICENSE). It is derived from FrameForge
+4.5.0, with a rewritten frontend. See [NOTICE](NOTICE) for the copyright and
+authorship details.
 
 HexDesk is not affiliated with Digital Extremes Ltd. Warframe is a trademark
 of Digital Extremes Ltd.

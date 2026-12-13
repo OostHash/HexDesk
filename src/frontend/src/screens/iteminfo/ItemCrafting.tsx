@@ -1,5 +1,6 @@
 import { CircleCheck, Gamepad2, Hammer, Swords, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useCreditsStyle } from "../../api/credits";
 import { useFoundryBuilding, useFoundryTracking } from "../../api/foundry";
 import { defaultExpanded, recipeTree, type Need, type Recipe, type RecipeTreeNode } from "../../domain/foundry";
 import { craftingOf, formatDuration, type ComponentView, type FoundryView } from "../../domain/items";
@@ -118,6 +119,7 @@ function CraftingStatus({ id, ready }: { id: string; ready: boolean }) {
 export function ItemCrafting({ foundry, ctx }: { foundry: FoundryView | null; ctx: SectionContext }) {
   const { target, details, components } = ctx;
   const { name, uniqueName } = target;
+  const { name: creditsName } = useCreditsStyle();
   const crafting = craftingOf(details);
   const recipe = foundry?.kind === "recipe" ? foundry.recipe : null;
   return (
@@ -142,7 +144,7 @@ export function ItemCrafting({ foundry, ctx }: { foundry: FoundryView | null; ct
           {crafting && (
             <FactList
               rows={[
-                ["Credits", crafting.build_price === null ? null : fmt(crafting.build_price)],
+                [creditsName, crafting.build_price === null ? null : fmt(crafting.build_price)],
                 ["Build time", crafting.build_time === null ? null : formatDuration(crafting.build_time)],
                 ["Makes", crafting.build_quantity === null ? null : fmt(crafting.build_quantity)],
               ]}

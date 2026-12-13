@@ -14,6 +14,9 @@ type Props = {
 /** False hides item images (the screen's Images setting); the item name stays. */
 export const ItemImagesContext = createContext(true);
 
+/** Replaces an icon URL with the one to show, such as the Credits icon the user chose. */
+export const IconSwapContext = createContext<(source: string) => string>((source) => source);
+
 const SIZE = { sm: "size-6 text-xs", md: "size-8 text-sm", lg: "size-16 text-xl", xl: "size-28 text-4xl" } as const;
 
 /**
@@ -23,10 +26,11 @@ const SIZE = { sm: "size-6 text-xs", md: "size-8 text-sm", lg: "size-16 text-xl"
 export function ItemImage({ sources, name, size = "md", className }: Props) {
   const [index, setIndex] = useState(0);
   const show = useContext(ItemImagesContext);
+  const swap = useContext(IconSwapContext);
   const ink = useIconInk();
   if (!show) return null;
   const source = sources[index];
-  const src = source === undefined ? undefined : withInk(source, ink);
+  const src = source === undefined ? undefined : withInk(swap(source), ink);
   if (src === undefined) {
     return (
       <span

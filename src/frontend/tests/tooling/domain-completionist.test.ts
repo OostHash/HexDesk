@@ -143,11 +143,18 @@ describe("syndicate tones", () => {
 
 describe("standingRows", () => {
   it("gives the standing price, per bundle when one purchase gives more", () => {
-    expect(standingRows(item({ standing: 25000 }))).toEqual([{ label: "Standing", value: "25,000" }]);
-    expect(standingRows(item({ standing: 2500, quantity: 5 }))).toEqual([{ label: "Standing", value: "2,500 for 5" }]);
+    expect(standingRows(item({ standing: 25000 }), "Credits")).toEqual([{ label: "Standing", value: "25,000" }]);
+    expect(standingRows(item({ standing: 2500, quantity: 5 }), "Credits")).toEqual([{ label: "Standing", value: "2,500 for 5" }]);
+  });
+
+  it("labels a credit price with the name chosen for Credits", () => {
+    expect(standingRows(item({ standing: 100, credits: 5000 }), "Bits")).toEqual([
+      { label: "Standing", value: "100" },
+      { label: "Bits", value: "5,000" },
+    ]);
   });
 
   it("leaves the row out without a price", () => {
-    expect(standingRows(item({}))).toEqual([]);
+    expect(standingRows(item({}), "Credits")).toEqual([]);
   });
 });

@@ -1,8 +1,10 @@
 import { BookOpen } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { imageSources, useImageBaseUrl } from "../api/catalog";
+import { useCreditsStyle } from "../api/credits";
 import { openExternal } from "../api/links";
 import { prioritisePrice, useCatalogList, useMarketItems } from "../api/market";
+import { CREDITS } from "../domain/credits";
 import { craftingOf } from "../domain/items";
 import type { MarketTarget } from "../domain/market";
 import { wikiUrl } from "../domain/wiki";
@@ -14,6 +16,7 @@ import { Badge, Skeleton } from "../primitives/display";
 import { Tab, TabList, TabPanel, Tabs } from "../primitives/navigation";
 import { Modal } from "../primitives/overlay";
 import { SetPartStrip, setTarget, useSetData } from "../screens/inventory/SetParts";
+import { CreditsSelect } from "../screens/iteminfo/CreditsSelect";
 import { FoundryTrackingControl, ItemCrafting } from "../screens/iteminfo/ItemCrafting";
 import { ItemInfoTab, useItemInfo, type ItemInfoData } from "../screens/iteminfo/ItemInfo";
 import { MarketPanel } from "../screens/market/MarketPanel";
@@ -159,6 +162,7 @@ function Header({
         </div>
       </div>
       <div className="flex items-center gap-2">
+        {info?.ctx.target.uniqueName === CREDITS && <CreditsSelect />}
         <TableScaleStepper value={tableScale} onChange={onTableScaleChange} />
         {info?.foundry && <FoundryTrackingControl id={info.ctx.target.uniqueName} name={info.ctx.target.set ?? name} />}
         <Button size="sm" variant="ghost" leadingIcon={BookOpen} onClick={() => void openExternal(info?.wikiUrl ?? wikiUrl(name))}>
@@ -205,7 +209,10 @@ const NO_SECTIONS: readonly InfoSection[] = [];
  */
 export function ItemWindowHost({ extraSections = NO_SECTIONS }: { extraSections?: readonly InfoSection[] | undefined }) {
   const request = useItemWindow();
-  const { item, market } = useResolved(request);
+  const { item: resolved, market } = useResolved(request);
+  const { name: creditsName } = useCreditsStyle();
+  // A request keeps the name it was opened with; the choice can change while the window is open.
+  const item = resolved?.uniqueName === CREDITS ? { ...resolved, name: creditsName } : resolved;
   const baseUrl = useImageBaseUrl();
   const name = item?.name ?? market?.name ?? "";
   const image = imageSources(item?.uniqueName, baseUrl);

@@ -1,3 +1,4 @@
+import { CREDITS, CREDITS_NAMES } from "./credits.ts";
 import type { PresetCodec } from "./filterPresets.ts";
 import { matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
 import type { CatalogItem } from "./relics.ts";
@@ -213,6 +214,7 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
     if (f.category !== "all" && item.category !== f.category) continue;
     const search = matchSearch(f.search, [
       { label: "Name", values: [item.name], primary: true },
+      { label: "Also called", values: item.unique_name === CREDITS ? CREDITS_NAMES : [] },
       { label: "Category", values: [item.category] },
       { label: "Syndicate", values: item.syndicates },
       { label: "Relic", values: item.relics },

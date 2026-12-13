@@ -108,18 +108,20 @@ it("lists the categories in a navigator and shows the chosen one beside it", asy
 
 it("checks for updates on demand and says when HexDesk is up to date", async () => {
   const { client } = setup();
-  await mount(client);
-  await page.getByRole("button", { name: "Check now" }).click();
-  await expect.element(page.getByRole("group", { name: "Check for updates" }).getByRole("status")).toHaveTextContent("HexDesk is up to date.");
-  await expect.element(page.getByRole("button", { name: "General", exact: true })).toBeVisible();
+  await mount(client, "about");
+  await page.getByRole("button", { name: "Check for updates" }).click();
+  await expect.element(page.getByRole("status")).toHaveTextContent("HexDesk is up to date.");
+  await expect.element(page.getByRole("button", { name: "About HexDesk", exact: true })).toBeVisible();
 });
 
-it("offers to install a found update and marks General until then", async () => {
+it("offers to install a found update and marks the HexDesk block until then", async () => {
   const { client, calls } = setup({ update: "2.4.0" });
-  await mount(client);
-  await page.getByRole("button", { name: "Check now" }).click();
-  await expect.element(page.getByRole("group", { name: "Check for updates" }).getByRole("status")).toHaveTextContent("Version 2.4.0 is available.");
-  await expect.element(page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "General, update available" })).toBeVisible();
+  await mount(client, "about");
+  await page.getByRole("button", { name: "Check for updates" }).click();
+  await expect.element(page.getByRole("status")).toHaveTextContent("Version 2.4.0 is available.");
+  await expect
+    .element(page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "About HexDesk, update available" }))
+    .toBeVisible();
   await page.getByRole("button", { name: "Install and restart" }).click();
   await vi.waitFor(() => {
     expect(calls.map((c) => c.cmd)).toContain("install_update");
@@ -134,6 +136,22 @@ it("turns the memory scanner on in the settings file", async () => {
   await toggle.click();
   await expect.element(toggle).toBeChecked();
   expect(saved().memoryScannerEnabled).toBe(true);
+});
+
+it("opens the HexDesk page from the block below the categories", async () => {
+  const { client, calls } = setup();
+  await mount(client);
+  const block = page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "About HexDesk" });
+  await block.click();
+  await expect.element(block).toHaveAttribute("aria-current", "page");
+  await expect.element(page.getByRole("heading", { name: "About HexDesk", level: 2 })).toBeInTheDocument();
+  await expect.element(page.getByText("derived from FrameForge", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Credits and data sources" }).click();
+  await vi.waitFor(() => {
+    expect(calls.find((c) => c.cmd === "plugin:opener|open_url")?.args).toMatchObject({
+      url: "https://github.com/OostHash/HexDesk#credits-and-data-sources",
+    });
+  });
 });
 
 it("downloads the OCR models when the player allows them", async () => {
@@ -208,6 +226,7 @@ it("stores testing choices and can start the welcome flow again", async () => {
 
   await page.getByRole("switch", { name: "Help test HexDesk" }).click();
   await page.getByRole("combobox", { name: "Ask for feedback" }).selectOptions("every-3-flows");
+  await page.getByRole("button", { name: "About HexDesk" }).click();
   await page.getByRole("button", { name: "Show welcome screen again" }).click();
 
   await vi.waitFor(() => {
@@ -316,7 +335,7 @@ it("picks a custom accent colour with the keyboard, the picker and as hex", asyn
   // A preset value from the dark theme: readable there, too light for the light theme.
   const color = customAccentStart("rose");
   const { client } = setup();
-  await mount(client);
+  await mount(client, "appearance");
   const accents = page.getByRole("group", { name: "Accent colour" });
   await accents.getByRole("radio", { name: "Steel blue" }).click();
   // Arrow keys move from the last preset to Custom, like any radio group.
@@ -351,7 +370,7 @@ it("picks a custom accent colour with the keyboard, the picker and as hex", asyn
 
 it("stores the colour-blind palette and density as preferences", async () => {
   const { client } = setup();
-  await mount(client);
+  await mount(client, "appearance");
   await page.getByRole("switch", { name: "Colour-blind palette" }).click();
   expect(localStorage.getItem("ff-colorblind")).toBe("true");
   expect(document.documentElement.dataset.cvd).toBe("on");
@@ -368,13 +387,25 @@ it("stores the colour-blind palette and density as preferences", async () => {
 
 it("stores the accent colour and marks the chosen swatch", async () => {
   const { client } = setup();
-  await mount(client);
+  await mount(client, "appearance");
   const swatches = page.getByRole("group", { name: "Accent colour" });
   await expect.element(swatches.getByRole("radio", { name: "Amber" })).toBeChecked();
   await swatches.getByRole("radio", { name: "Teal" }).click();
   expect(localStorage.getItem("hex-accent")).toBe("teal");
   expect(document.documentElement.dataset.accent).toBe("teal");
   await expect.element(swatches.getByRole("radio", { name: "Teal" })).toBeChecked();
+});
+
+it("saves the name Credits are shown under", async () => {
+  const { client, saved } = setup();
+  await mount(client, "appearance");
+  const choice = page.getByRole("combobox", { name: "Show Credits as" });
+  await expect.element(choice).toHaveValue("credits");
+  await choice.selectOptions("Höllars");
+  await vi.waitFor(() => {
+    expect(saved()).toMatchObject({ creditsStyle: "hollars" });
+  });
+  await expect.element(choice).toHaveValue("hollars");
 });
 
 it("clears the inventory cache only after confirming", async () => {

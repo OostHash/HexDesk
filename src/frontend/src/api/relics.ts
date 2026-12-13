@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { CatalogItem, DropRates, RelicValue } from "../domain/relics";
+import { useNameCredits } from "./credits";
 import { invoke } from "./invoke";
 
 /**
@@ -36,7 +37,8 @@ const NO_RELIC_COUNTS = { owned: 0, total: 0 };
 
 /** The catalogue by uniqueName (changelog rows). */
 export function useCatalogByUniqueName(): ReadonlyMap<string, CatalogItem> {
-  const { data } = useQuery({ queryKey: relicKeys.catalog, queryFn: () => invoke("get_all_items"), staleTime: Infinity });
+  const select = useNameCredits();
+  const { data } = useQuery({ queryKey: relicKeys.catalog, queryFn: () => invoke("get_all_items"), select, staleTime: Infinity });
   return useMemo(() => new Map((data ?? []).map((item) => [item.unique_name, item])), [data]);
 }
 

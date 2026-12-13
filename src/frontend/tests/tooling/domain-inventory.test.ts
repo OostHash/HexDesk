@@ -73,6 +73,13 @@ const f = (o: Partial<InventoryFilters>): InventoryFilters => ({ ...DEFAULT_INVE
 const names = (o: Partial<InventoryFilters>, c = ctx()) => visibleItems(f(o), c).rows.map((r) => r.item.name);
 
 describe("visibleItems", () => {
+  it("finds Credits under any of their names and says why", () => {
+    const credits = summary({ unique_name: "/_currency/Credits", name: "Bits", category: "Miscellaneous", owned: 5 });
+    const found = (search: string) => visibleItems(f({ search }), ctx({ items: [...items, credits] })).rows.map((r) => [r.item.name, r.reason]);
+    expect(found("bits")).toEqual([["Bits", null]]);
+    expect(found("credits")).toEqual([["Bits", "Also called: Credits"]]);
+    expect(found("hollars")).toEqual([["Bits", "Also called: Hollars"]]);
+  });
   it("lists owned items first by quantity", () => {
     expect(names({})).toEqual(["Ferrite", "Ash Prime Systems", "Braton", "Serration"]);
   });

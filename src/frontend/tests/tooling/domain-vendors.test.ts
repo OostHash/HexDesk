@@ -64,16 +64,17 @@ describe("vendors", () => {
   it("shows each part of a price, a range, a bundle and a random price", () => {
     const essence = { currency: "/Essence", name: "Steel Essence", min: 15, max: 15, held: null };
     const credits = { currency: "/_currency/Credits", name: "Credits", min: 110_000, max: 110_000, held: null };
-    expect(priceRows(item({ prices: [essence, credits] }))).toEqual([
+    expect(priceRows(item({ prices: [essence, credits] }), "Credits")).toEqual([
       { label: "Steel Essence", value: "15" },
       { label: "Credits", value: "110,000" },
     ]);
-    expect(priceRows(item({ quantity: 20, prices: [{ currency: "/p", name: "Platinum", min: 5, max: 10, held: null }] }))).toEqual([
+    expect(priceRows(item({ prices: [essence, credits] }), "Höllars").map((row) => row.label)).toEqual(["Steel Essence", "Höllars"]);
+    expect(priceRows(item({ quantity: 20, prices: [{ currency: "/p", name: "Platinum", min: 5, max: 10, held: null }] }), "Credits")).toEqual([
       { label: "Platinum", value: "5–10 for 20" },
     ]);
-    expect(priceRows(item({ random_price: true }))).toEqual([{ label: "Price", value: "Varies" }]);
-    expect(priceRows(item({}))).toEqual([]);
-    expect(priceRows(item({ prices: [{ ...essence, name: null }] }))).toEqual([{ label: "Unidentified currency", value: "15" }]);
+    expect(priceRows(item({ random_price: true }), "Credits")).toEqual([{ label: "Price", value: "Varies" }]);
+    expect(priceRows(item({}), "Credits")).toEqual([]);
+    expect(priceRows(item({ prices: [{ ...essence, name: null }] }), "Credits")).toEqual([{ label: "Unidentified currency", value: "15" }]);
   });
 
   it("filters on missing, affordable and a search over name, category and currency, sorted by name", () => {
@@ -89,6 +90,8 @@ describe("vendors", () => {
     expect(names({ category: "Resources" })).toEqual(["Kuva"]);
     expect(names({ search: "essence" })).toEqual(["Adapter"]);
     expect(names({ search: "resour" })).toEqual(["Kuva"]);
+    items.push(item({ name: "Sands", prices: [{ currency: "/_currency/Credits", name: "Credits", min: 1, max: 1, held: null }] }));
+    for (const search of ["credits", "höllars", "bits"]) expect(names({ search }), search).toEqual(["Sands"]);
   });
 
   it("lists offers without a rank first, then by the rank they need", () => {

@@ -1,3 +1,4 @@
+import { CREDITS, matchesCredits } from "./credits";
 import type { ClockFormat } from "./statistics";
 import type { ChangeEntry } from "./inventory";
 
@@ -59,7 +60,7 @@ export function filterChanges(
   if (!q) return changes;
   return changes.filter((c) => {
     const { name, category } = describeChange(c, lookup(c.unique_name));
-    return name.toLocaleLowerCase().includes(q) || category.toLocaleLowerCase().includes(q);
+    return name.toLocaleLowerCase().includes(q) || category.toLocaleLowerCase().includes(q) || (c.unique_name === CREDITS && matchesCredits(q));
   });
 }
 

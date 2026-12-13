@@ -8,7 +8,8 @@
 //!    is checked against the MD5 the manifest names.
 //! 2. WFCD's copy on the item-image CDN, by the catalogue's `imageName`.
 //!
-//! Platinum is in neither, so HexDesk ships its icons itself ([`bundled`]).
+//! Platinum and Credits are in neither, so HexDesk ships their icons itself
+//! ([`bundled`]).
 //!
 //! A source whose image is blank (see [`crate::is_blank`]) counts as
 //! missing, so the next one is tried; when none has an image the app shows
@@ -19,19 +20,15 @@ use hexdesk_export::{Manifest, Texture};
 use crate::source::{is_plain_name, url};
 
 /// Items HexDesk shows that are no item in the export, with the export icon
-/// they use. The game shows Endo and Credits with these.
-const ALIASES: &[(&str, &str)] = &[
-    (
-        "/_currency/Endo",
-        "/Lotus/Interface/Icons/StoreIcons/Currency/EndoIconRenderLarge.png",
-    ),
-    (
-        "/_currency/Credits",
-        "/Lotus/Interface/Icons/StoreIcons/Currency/GenericCreditIcon.png",
-    ),
-];
+/// they use. The game shows Endo with this one.
+const ALIASES: &[(&str, &str)] = &[(
+    "/_currency/Endo",
+    "/Lotus/Interface/Icons/StoreIcons/Currency/EndoIconRenderLarge.png",
+)];
 
-/// Icons HexDesk ships, for items no source has an icon for.
+/// Icons HexDesk ships, for items no source has an icon for. Hollars and Bits
+/// are no items of their own: the game shows Credits that way in Höllvania and
+/// on Fornax, and the frontend asks for the icon of the name the user chose.
 const BUNDLED: &[(&str, &[u8])] = &[
     (
         "/_currency/Platinum",
@@ -41,6 +38,15 @@ const BUNDLED: &[(&str, &[u8])] = &[
         "/_currency/PlatinumGift",
         include_bytes!("../assets/platinum-gift.webp"),
     ),
+    (
+        "/_currency/Credits",
+        include_bytes!("../assets/credits.webp"),
+    ),
+    (
+        "/_currency/Hollars",
+        include_bytes!("../assets/hollars.webp"),
+    ),
+    ("/_currency/Bits", include_bytes!("../assets/bits.webp")),
 ];
 
 /// The icon HexDesk ships for `unique_name`, if it ships one. It is used
@@ -178,7 +184,7 @@ mod tests {
     }
 
     #[test]
-    fn endo_and_credits_use_the_icons_the_game_shows_for_them() {
+    fn endo_uses_the_icon_the_game_shows_for_it() {
         let manifest = manifest(&[(
             "/Lotus/Upgrades/Mods/FusionBundles/CommonFusionBundle",
             "/Lotus/Interface/Icons/StoreIcons/Currency/EndoIconRenderLarge.png",
@@ -192,15 +198,23 @@ mod tests {
             "/Lotus/Interface/Icons/StoreIcons/Currency/EndoIconRenderLarge.png"
         );
         // Not in this manifest, and its image name is no plain WFCD name.
-        assert!(sources("/_currency/Credits", Some("/credits.webp"), Some(&manifest)).is_empty());
+        let bare = self::manifest(&[]);
+        assert!(sources("/_currency/Endo", Some("/endo.webp"), Some(&bare)).is_empty());
     }
 
     #[test]
-    fn platinum_icons_are_bundled_whole_images() {
-        for name in ["/_currency/Platinum", "/_currency/PlatinumGift"] {
+    fn platinum_and_credits_icons_are_bundled_whole_images() {
+        for name in [
+            "/_currency/Platinum",
+            "/_currency/PlatinumGift",
+            "/_currency/Credits",
+            "/_currency/Hollars",
+            "/_currency/Bits",
+        ] {
             let bytes = bundled(name).unwrap();
             assert_eq!(crate::check(bytes), Ok("image/webp"), "{name}");
             assert_eq!(crate::is_blank(bytes), Ok(false), "{name}");
+            assert_eq!(crate::is_glyph(bytes), Ok(false), "{name}");
         }
         assert!(bundled("/_currency/Endo").is_none());
     }

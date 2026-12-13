@@ -7,6 +7,7 @@ import { onEvent } from "../api/events";
 import { useSettings } from "../api/settings";
 import { imageSources, useImageBaseUrl } from "../api/catalog";
 import { useChangeLog } from "../api/inventory";
+import { useInventorySource } from "../api/inventorySource";
 import { openExternal } from "../api/links";
 import { useCatalogByUniqueName } from "../api/relics";
 import { useClock } from "../api/statistics";
@@ -24,8 +25,10 @@ import {
   startsBatch,
   type LogItem,
 } from "../domain/changelog";
+import { wikiNameOf } from "../domain/credits";
 import type { ChangeEntry } from "../domain/inventory";
 import type { ClockFormat } from "../domain/statistics";
+import { lastScanText } from "../domain/status";
 import { wikiUrl } from "../domain/wiki";
 import { ItemImage } from "../patterns/ItemImage";
 import { WikiMenu } from "../patterns/WikiMenu";
@@ -120,7 +123,7 @@ export function ChangeRow({ change, ctx, feed = false }: { change: ChangeEntry; 
       {!feed && (
         <WikiMenu
           name={name}
-          url={wikiUrl(name)}
+          url={wikiUrl(wikiNameOf(change.unique_name, name))}
           open={menuOpen}
           onOpenChange={setMenuOpen}
           onOpen={(url) => void openExternal(url).catch(() => undefined)}
@@ -211,6 +214,7 @@ export function ChangeLogDock({ onOpenInventory }: Props) {
   const { popout, loaded, setPopout } = useChangelogPopout();
   const { data: settings } = useSettings();
   const { scannedAt } = useGameState();
+  const source = useInventorySource();
   const windowHeight = useWindowHeight();
   const listId = useId();
 
@@ -373,7 +377,7 @@ export function ChangeLogDock({ onOpenInventory }: Props) {
             ·
           </span>
           <span className="font-normal tracking-normal normal-case">
-            last scan {scannedAt === null ? "not yet" : formatClockTime(scannedAt, clock, locale)}
+            {lastScanText(source, scannedAt === null ? null : formatClockTime(scannedAt, clock, locale))}
           </span>
         </button>
         <div className="pointer-events-none relative ms-auto w-[min(680px,calc(100%-250px))] min-w-0 font-normal tracking-normal text-text normal-case max-[480px]:hidden">

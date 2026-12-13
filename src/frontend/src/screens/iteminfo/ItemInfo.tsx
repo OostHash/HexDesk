@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useItemView } from "../../api/items";
+import { wikiNameOf } from "../../domain/credits";
 import { isRanked, isTradable, maxRankOf, startRank, type FoundryView, type ItemDetails } from "../../domain/items";
 import { wikiUrl } from "../../domain/wiki";
 import { cn } from "../../primitives/cn";
@@ -91,7 +92,7 @@ export function useItemInfo(target: ItemInfoTarget, extraSections: readonly Info
     // entry. The catalogue details belong to the item the set builds, which
     // itself is normally not tradable and must not hide the set order book.
     tradable: target.set !== undefined || isTradable(details),
-    wikiUrl: details?.wiki_url ?? wikiUrl(target.set ?? target.name),
+    wikiUrl: details?.wiki_url ?? wikiUrl(target.set ?? wikiNameOf(target.uniqueName, target.name)),
     byTab: {
       market: of("market", ctx),
       info: of("info", infoCtx),

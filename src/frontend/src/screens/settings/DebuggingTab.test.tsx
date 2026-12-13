@@ -127,9 +127,11 @@ it("simulates an available update and clears it again", async () => {
   const { client } = setup();
   await mount(client);
   await row("Simulate update").getByRole("button", { name: "Simulate" }).click();
-  await expect.element(page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "General, update available" })).toBeVisible();
+  await expect
+    .element(page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "About HexDesk, update available" }))
+    .toBeVisible();
   await row("Simulate update").getByRole("button", { name: "Clear" }).click();
-  await expect.element(page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "General", exact: true })).toBeVisible();
+  await expect.element(page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "About HexDesk", exact: true })).toBeVisible();
 });
 
 it("lists owned items whose icon is missing", async () => {

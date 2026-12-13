@@ -40,6 +40,7 @@ test("density changes control heights, not text", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const categories = page.getByRole("navigation", { name: "Settings" });
+  await categories.getByRole("button", { name: "Appearance" }).click();
   const general = categories.getByRole("button", { name: "Overlays" });
   const before = await general.evaluate((el) => ({ h: el.getBoundingClientRect().height, font: getComputedStyle(el).fontSize }));
   await page.getByRole("main").getByText("Comfortable", { exact: true }).click();
@@ -56,7 +57,8 @@ test.describe("forced colors", () => {
     await open(page);
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     const categories = page.getByRole("navigation", { name: "Settings" });
-    const selectedTab = categories.getByRole("button", { name: "General" });
+    const selectedTab = categories.getByRole("button", { name: "Appearance" });
+    await selectedTab.click();
     const otherTab = categories.getByRole("button", { name: "Overlays" });
     const bg = (el: SVGElement | HTMLElement) => getComputedStyle(el).backgroundColor;
     expect(await selectedTab.evaluate(bg)).not.toBe(await otherTab.evaluate(bg));

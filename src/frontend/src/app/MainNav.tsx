@@ -35,15 +35,12 @@ type ItemProps = Omit<ComponentProps<typeof SidebarItem>, "label" | "icon" | "ar
   icon: LucideIcon;
   kind: keyof typeof ITEM_KIND;
   collapsed: boolean;
-  /** Something waiting here (an update): a red dot, and the reason in the name and tooltip. */
-  alert?: string;
 };
 
 /** A navigation entry that names itself in a tooltip whenever its label is hidden. */
-function NavItem({ label, icon, kind, collapsed, alert, ...rest }: ItemProps) {
-  const name = alert ? `${label}, ${alert}` : label;
+function NavItem({ label, icon, kind, collapsed, ...rest }: ItemProps) {
   return (
-    <Tooltip content={name} placement="right" delay={150} className={collapsed ? "" : "md:hidden"}>
+    <Tooltip content={label} placement="right" delay={150} className={collapsed ? "" : "md:hidden"}>
       {(trigger) => (
         <SidebarItem
           {...rest}
@@ -51,8 +48,7 @@ function NavItem({ label, icon, kind, collapsed, alert, ...rest }: ItemProps) {
           label={label}
           icon={icon}
           iconSize={ITEM_KIND[kind].iconSize}
-          dot={alert !== undefined}
-          aria-label={name}
+          aria-label={label}
           className={cn(collapsed ? ICON_ONLY_ITEM : RESPONSIVE_ITEM, ITEM_KIND[kind].className)}
         />
       )}
@@ -66,6 +62,8 @@ type Props = {
   onSelect: (id: string) => void;
   settingsOpen: boolean;
   onOpenSettings: () => void;
+  /** Opens the HexDesk page of Settings: version, updates and credits. */
+  onOpenAbout: () => void;
 };
 
 /**
@@ -108,9 +106,10 @@ function useNavMinHeight() {
 }
 
 /** The main window's sidebar: screens, then support and settings at the bottom. */
-export function MainNav({ screens, current, onSelect, settingsOpen, onOpenSettings }: Props) {
+export function MainNav({ screens, current, onSelect, settingsOpen, onOpenSettings, onOpenAbout }: Props) {
   const [collapsed, setCollapsed] = useNavCollapsed();
   const update = usePendingUpdate();
+  const aboutLabel = update ? "About HexDesk, update available" : "About HexDesk";
   const toggleLabel = collapsed ? "Expand navigation" : "Collapse navigation";
   const nav = useNavMinHeight();
   return (
@@ -120,10 +119,23 @@ export function MainNav({ screens, current, onSelect, settingsOpen, onOpenSettin
       data-collapsed={collapsed || undefined}
       className={cn("flex w-20 shrink-0 flex-col gap-4 border-e border-border bg-nav p-2", !collapsed && "md:w-64")}
     >
-      <div className={cn("flex items-center justify-center gap-2.5 pt-1 text-xl font-semibold", !collapsed && "md:justify-start md:px-2")}>
-        <HexDeskMark className="size-12 text-accent" />
+      <button
+        type="button"
+        aria-label={aboutLabel}
+        title={aboutLabel}
+        className={cn(
+          "flex items-center justify-center gap-2.5 rounded-md pt-1 text-xl font-semibold hover:bg-hover",
+          !collapsed && "md:justify-start md:px-2",
+        )}
+        onClick={onOpenAbout}
+      >
+        {/* A div, not a span: the label beside it is the span that hides when collapsed. */}
+        <div className="relative shrink-0">
+          <HexDeskMark className="size-12 text-accent" />
+          {update && <div aria-hidden="true" className="absolute end-0 top-0 size-3 rounded-full bg-danger ring-2 ring-nav" />}
+        </div>
         <span className={cn("hidden", !collapsed && "md:inline")}>HexDesk</span>
-      </div>
+      </button>
       {/* Only the screens scroll in a short window, so Report a bug and Settings stay reachable. */}
       <ul className="scrollbar-thin flex min-h-0 flex-col gap-0.5 overflow-y-auto">
         {screens.map((s) => (
@@ -197,7 +209,6 @@ export function MainNav({ screens, current, onSelect, settingsOpen, onOpenSettin
             icon={FOOTER_ICONS.settings}
             kind="secondary"
             collapsed={collapsed}
-            {...(update ? { alert: "update available" } : {})}
             onClick={onOpenSettings}
           />
         </li>

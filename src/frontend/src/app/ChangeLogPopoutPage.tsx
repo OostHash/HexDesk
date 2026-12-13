@@ -1,11 +1,13 @@
 import { useEffect } from "react";
 import { onWindowMovedOrResized, useGameState } from "../api/app";
 import { saveChangelogGeometry } from "../api/changelogPopout";
+import { useInventorySource } from "../api/inventorySource";
 import { isTauri } from "../api/env";
 import { emitWith } from "../api/events";
 import { useChangeLog } from "../api/inventory";
 import { formatClockTime } from "../domain/changelog";
 import type { ChangeEntry } from "../domain/inventory";
+import { lastScanText } from "../domain/status";
 import { Button } from "../primitives/actions";
 import { ChangeLogList, useRowContext } from "./ChangeLogDock";
 
@@ -21,6 +23,7 @@ const openInventory = (payload: { item?: string; category?: string }) => {
 export function ChangeLogPopoutPage() {
   const changes = useChangeLog().data ?? EMPTY;
   const { scannedAt } = useGameState();
+  const source = useInventorySource();
   const ctx = useRowContext(
     (item) => {
       openInventory({ item });
@@ -56,7 +59,9 @@ export function ChangeLogPopoutPage() {
       <h1 className="sr-only">Changelog</h1>
       <div className="flex min-h-control-md shrink-0 items-center gap-3 border-b border-border px-3">
         <span className="text-xs font-semibold tracking-wide text-muted uppercase">Changelog</span>
-        <span className="text-xs text-muted">last scan {scannedAt === null ? "not yet" : formatClockTime(scannedAt, ctx.clock, ctx.locale)}</span>
+        <span className="text-xs text-muted">
+          {lastScanText(source, scannedAt === null ? null : formatClockTime(scannedAt, ctx.clock, ctx.locale))}
+        </span>
         <Button
           size="sm"
           variant="ghost"

@@ -143,8 +143,8 @@ export async function checkForUpdate(queryClient: QueryClient): Promise<void> {
 export const simulateUpdate = (queryClient: QueryClient, version: string | null) => queryClient.setQueryData(appKeys.update, version);
 
 /**
- * A check started by the user (Settings → General). Unlike the check at
- * start it reports failures; a found update also marks Settings.
+ * A check started by the user (Settings → HexDesk). Unlike the check at
+ * start it reports failures; a found update also marks the HexDesk logo.
  */
 export function useCheckForUpdate() {
   const queryClient = useQueryClient();
