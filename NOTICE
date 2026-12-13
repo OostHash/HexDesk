@@ -15,15 +15,14 @@ this program (see LICENSE). If not, see <https://www.gnu.org/licenses/>.
 Authorship
 ----------
 
-src/frontend/
-    Written for HexDesk.
-    Copyright (C) 2026  OostHash
-
-src/backend/
-    Derived from FrameForge 4.5.0 <https://github.com/WyrmStudios/FrameForge>
-    and modified for HexDesk.
+HexDesk is derived from FrameForge 4.5.0
+<https://github.com/WyrmStudios/FrameForge> and has been modified since
+2026-11-15.
     Copyright (C) 2026  Sikewyrm
     Modifications Copyright (C) 2026  OostHash
+
+The frontend (src/frontend/) was rewritten for HexDesk. The backend
+(src/backend/) is based on FrameForge's and modified.
 
 FrameForge was released under the GNU General Public License version 3 or
 later. Its copyright notice is kept here as section 4 and section 5 of that
