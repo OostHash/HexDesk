@@ -30,8 +30,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   update check and the welcome screen moved to the HexDesk page.
 - The red dot for an available update is on the HexDesk logo instead of on
   Settings. Click the logo to install the update.
-- `NOTICE` and the README now say that HexDesk as a whole is derived from
-  FrameForge 4.5.0, instead of only its backend.
 
 ### Fixed
 
