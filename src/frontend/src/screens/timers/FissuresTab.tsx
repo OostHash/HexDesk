@@ -85,6 +85,7 @@ export function FissuresTab(props: Props) {
             onUse(open.key);
             onSelect(null);
           }}
+          relics={relics.get(open.tier)}
           watches={watches}
           watched={watched.has(open.key)}
           onAddWatch={(watch) => void addWatch(watch)}

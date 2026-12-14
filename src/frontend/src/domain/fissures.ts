@@ -1,3 +1,4 @@
+import type { Refinement } from "./relics.ts";
 import { untilExpiry } from "./time.ts";
 import type { FissureVariant, WorldState, WsFissure, WsStorm } from "./worldstate.types.ts";
 
@@ -139,7 +140,24 @@ export function tierTone(tier: string): "tier-lith" | "tier-meso" | "tier-neo" |
 }
 
 /** The relics the player can open in the fissures of one tier (get_fissure_relics). */
-export type FissureRelics = { tier: string; owned: number };
+export type FissureRelics = {
+  tier: string;
+  /** Every copy and refinement counted. */
+  owned: number;
+  /** The ones worth most, the best first; relics without a price are left out. */
+  best: BestRelic[];
+};
+
+/** A relic the player owns, in one refinement. */
+export type BestRelic = {
+  /** The Intact relic's unique name. */
+  unique_name: string;
+  name: string;
+  refinement: Refinement;
+  owned: number;
+  /** Expected platinum of one run alone. */
+  value: number;
+};
 
 /** An active fissure a watch matches (get_watched_fissures). */
 export type WatchedFissure = {

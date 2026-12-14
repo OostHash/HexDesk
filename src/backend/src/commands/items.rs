@@ -371,9 +371,12 @@ pub(crate) fn get_relic_counts(state: State<AppState>) -> hexdesk_data::RelicCou
 pub(crate) fn get_fissure_relics(
     state: State<AppState>,
 ) -> Option<Vec<hexdesk_data::FissureRelics>> {
+    let catalogue = state.catalogue.current();
     let holdings = holdings(&state);
-    let views = hexdesk_data::relic_views(&state.catalogue.current(), &holdings);
-    hexdesk_data::fissure_relics(&views, &holdings)
+    let views = hexdesk_data::relic_views(&catalogue, &holdings);
+    let prices = state.market.item_prices(&catalogue);
+    let values = hexdesk_data::relic_values(&catalogue.relics(), &prices);
+    hexdesk_data::fissure_relics(&views, &values, &holdings)
 }
 
 /// What running every relic is worth at the current market prices, by the

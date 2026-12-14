@@ -334,6 +334,9 @@ describe("TimersScreen", () => {
     await openTab("Fissures");
     await expect.element(screen.getByText("Ukko (Void)")).toBeVisible();
     await expect.element(screen.getByText(/relics?$/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Capture" }));
+    await expect.element(screen.getByRole("button", { name: "Notify me next time" })).toBeVisible();
+    await expect.element(screen.getByText("Your best relics")).not.toBeInTheDocument();
   });
 
   it("opens the details of a fissure and goes back, with the focus on the button that was used", async () => {
@@ -348,6 +351,23 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByRole("button", { name: "All fissures" })).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect.element(screen.getByRole("button", { name: "Extermination" })).toHaveFocus();
+  });
+
+  it("lists the best relics for a fissure, the one worth most first", async () => {
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    await userEvent.click(screen.getByRole("button", { name: "Void Cascade" }));
+    const best = screen.getByRole("list", { name: "Your best relics" }).getByRole("listitem");
+    await expect.element(best.first()).toBeVisible();
+    expect(best.elements().length).toBeLessThanOrEqual(5);
+    const values = best.elements().map((row) => Number.parseFloat(/([\d.]+)p$/.exec(row.textContent)?.[1] ?? ""));
+    expect(values).toEqual([...values].sort((a, b) => b - a));
+    expect(values[0]).toBeGreaterThan(0);
+    expect(best.first().element().textContent).toMatch(/\d+ owned/);
+
+    await userEvent.click(screen.getByRole("button", { name: "All fissures" }));
+    await userEvent.click(screen.getByRole("button", { name: "Disruption" }));
+    await expect.element(screen.getByText("You have no relics for this fissure.")).toBeVisible();
   });
 
   it("saves and removes a watch for the next fissure like this one", async () => {

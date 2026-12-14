@@ -7,7 +7,7 @@ use hexdesk_catalogue::{drop_rate, Relic};
 use serde::Serialize;
 
 /// Refinements in the game's order, as the frontend names them.
-const REFINEMENTS: [&str; 4] = ["intact", "exceptional", "flawless", "radiant"];
+pub(crate) const REFINEMENTS: [&str; 4] = ["intact", "exceptional", "flawless", "radiant"];
 
 /// A value per refinement.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -28,7 +28,7 @@ impl Refined {
         }
     }
 
-    fn as_array(&self) -> [f64; 4] {
+    pub(crate) fn as_array(&self) -> [f64; 4] {
         [self.intact, self.exceptional, self.flawless, self.radiant]
     }
 }

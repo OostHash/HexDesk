@@ -23,8 +23,8 @@ export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>
     ["rivens", "weapons"],
     ["rivens", "analysis"],
   ],
-  // The item lists carry each item's price.
-  "bulk-prices-updated": [["prices"], marketKeys.prices, itemKeys.listed, itemKeys.summaries],
+  // The item lists carry each item's price, and the best relics are ranked by it.
+  "bulk-prices-updated": [["prices"], marketKeys.prices, itemKeys.listed, itemKeys.summaries, relicKeys.fissures],
   "trades-updated": [["trades"]],
   "settings-updated": [["settings"], marketKeys.setValues, recentKeys.all, ["worldstate", "watched"]],
   "riven-roll-saved": [["rivens", "saved"]],

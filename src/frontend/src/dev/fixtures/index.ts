@@ -574,14 +574,28 @@ function mockRecentChanges(): Record<string, RecentChange> {
   return Object.fromEntries(Object.entries(out).map(([id, s]) => [id, { delta: s.whole ?? s.ranks, last_changed: s.last }]));
 }
 
-/** The mock relics per fissure tier, as the backend counts them (`hexdesk-data`). */
+/** The mock relics per fissure tier, as the backend counts and ranks them (`hexdesk-data`). */
 function mockFissureRelics(): FissureRelics[] {
   const accepts = (tier: string, relic: string) => tier === relic || (tier === "Omnia" && relic !== "Requiem");
   const views = relicViews();
-  return FISSURE_TIERS.map((tier) => ({
-    tier,
-    owned: views.filter((view) => accepts(tier, view.tier)).reduce((sum, view) => sum + view.owned.total, 0),
-  }));
+  const values = mockRelicValues();
+  return FISSURE_TIERS.map((tier) => {
+    const relics = views.filter((view) => accepts(tier, view.tier));
+    const best = relics
+      .flatMap((view) =>
+        REFINEMENTS.map((refinement) => ({
+          unique_name: view.uniqueName,
+          name: view.fullName,
+          refinement,
+          owned: view.owned[refinement],
+          value: values[view.uniqueName]?.plat.squads[0].ev[refinement] ?? 0,
+        })),
+      )
+      .filter((relic) => relic.owned > 0 && relic.value > 0)
+      .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name))
+      .slice(0, 5);
+    return { tier, owned: relics.reduce((sum, view) => sum + view.owned.total, 0), best };
+  });
 }
 
 /**
