@@ -136,8 +136,10 @@ test builds and suggest improvements.
   [warframe-worldstate-data](https://github.com/WFCD/warframe-worldstate-data),
   which provide the item catalogue, drop tables, names and node data.
 - **[warframe-public-export-plus](https://github.com/calamity-inc/warframe-public-export-plus)**
-  by Calamity Inc — recipes, resources, the name table and vendor data from
-  Digital Extremes' Public Export.
+  by Calamity Inc — recipes, resources, the name table, vendor data,
+  challenges and reward tables from Digital Extremes' Public Export.
+- **[browse.wf](https://browse.wf)** by Calamity Inc — the current bounties of
+  the Zariman, Cavia and the Hex.
 - **[warframe.market](https://warframe.market)** by 42bytes — the item
   catalogue, orders, prices, player status and the API and WebSocket
   [documentation](https://docs.warframe.market).

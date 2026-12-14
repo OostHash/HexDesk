@@ -98,11 +98,34 @@ describe("TimersScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "All locations" }));
     await userEvent.click(screen.getByRole("button", { name: "Cambion Drift", exact: true }));
     await expect.element(bounty("Arcana Isolation Vault").getByText("10 Mother Tokens in 4 stages")).toBeVisible();
+  });
 
-    // The worldstate does not list the bounties of the Zariman.
-    await userEvent.click(screen.getByRole("button", { name: "All locations" }));
+  it("lists the mission bounties with their task, mission and ally", async () => {
+    const screen = await renderScreen();
+    const card = (name: string) => screen.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await expect.element(card("Zariman").getByText("Corpus")).toBeVisible();
+    await expect.element(card("Zariman").getByText("2 bounties")).toBeVisible();
+
     await userEvent.click(screen.getByRole("button", { name: "Zariman", exact: true }));
-    await expect.element(screen.getByText("Zariman Bounties")).toBeVisible();
+    const bounty = (name: string) => screen.getByRole("region", { name: "Bounties" }).getByRole("listitem").filter({ hasText: name });
+    for (const text of ["Kill 200 Enemies", "Everview Arc (Zariman) · Void Flood", "Level 90–95"]) {
+      await expect.element(bounty("Repel the Corpus").getByText(text)).toBeVisible();
+    }
+    // One with unknown names does not hide the others.
+    await expect.element(bounty("Zariman New Thing").getByText("SolNode999")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "All locations" }));
+    await userEvent.click(screen.getByRole("button", { name: "Hex", exact: true }));
+    await expect.element(bounty("From On High").getByText("With Arthur")).toBeVisible();
+  });
+
+  it("keeps the reset time, without a count, when the bounty cycle is not known", async () => {
+    const screen = await renderScreen();
+    const card = screen.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Cavia", exact: true }) });
+    await expect.element(card.getByText("Bounties", { exact: true })).toBeVisible();
+    await expect.element(card.getByText(/^1h \d+m \d+s$/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Cavia", exact: true }));
+    await expect.element(screen.getByText("Cavia Bounties")).toBeVisible();
     await expect.element(screen.getByRole("region", { name: "Bounties" })).not.toBeInTheDocument();
   });
 

@@ -19,6 +19,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   card of a location shows its rotation, or that the bounties differ. Select a
   bounty for its rewards per stage with their chance, and a reward for its item
   window.
+- The current bounties of the Zariman, Cavia and the Hex in the details of the
+  location, with their levels, mission, task and the ally who comes along. The
+  card of the Zariman shows the faction of the cycle.
 - Bounty rewards you miss are marked: mods and arcanes you have no copy of, and
   blueprints and parts of items you neither own nor have mastered.
 - Cambion Drift shows Fass or Vome and when it changes, in Timers and in the

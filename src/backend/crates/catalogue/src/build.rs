@@ -6,6 +6,7 @@ use tracing::{info, warn};
 
 use crate::names::NameResolver;
 use crate::recipes::{build_recipe_node, recipe_tree_names, tree_node_name, RecipeCtx};
+use crate::sources::challenges::parse_bounty_challenges;
 use crate::sources::ducats::{ducat_value_from_rarities, load_ducat_exceptions};
 use crate::sources::export_plus::{
     parse_blueprint_results, parse_export_recipes, parse_honoria, parse_icon_db, parse_name_db,
@@ -40,6 +41,7 @@ pub struct Bodies<'a> {
     pub bundles: Option<&'a serde_json::Value>,
     pub nightwave: Option<&'a serde_json::Value>,
     pub rewards: Option<&'a serde_json::Value>,
+    pub challenges: Option<&'a serde_json::Value>,
     pub vendor_name_tables: &'a [&'a serde_json::Value],
 }
 
@@ -67,6 +69,7 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         bundles,
         nightwave,
         rewards,
+        challenges,
         vendor_name_tables,
     } = bodies;
     let mut items: Vec<WfcdItem> = Vec::new();
@@ -912,5 +915,6 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         weapon_dispositions,
         nightwave_challenges: parse_challenges(nightwave, dict_json),
         bounty_tables,
+        bounty_challenges: parse_bounty_challenges(challenges, dict_json),
     })
 }

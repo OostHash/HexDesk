@@ -115,6 +115,7 @@ fn build_catalogue() -> Catalogue {
             bundles: None,
             nightwave: None,
             rewards: None,
+            challenges: None,
             vendor_name_tables: &[],
         },
         wiki_reward_names(),
@@ -205,7 +206,7 @@ fn worldstate() {
         .collect();
     assert_snapshot(
         "worldstate",
-        &hexdesk_worldstate::parse(&raw, now_ms, &lookups, &names, &HashMap::new()),
+        &hexdesk_worldstate::parse(&raw, now_ms, &lookups, &names, &HashMap::new(), None),
     );
     assert_snapshot(
         "worldstate-news",

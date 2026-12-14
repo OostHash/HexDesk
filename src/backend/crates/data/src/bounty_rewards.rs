@@ -255,6 +255,7 @@ mod tests {
             weapon_dispositions: HashMap::new(),
             nightwave_challenges: HashMap::new(),
             bounty_tables: HashMap::from([(TABLE.to_string(), parts)]),
+            bounty_challenges: HashMap::new(),
         };
         Catalogue::from_parts(result, Default::default(), HashMap::new())
     }

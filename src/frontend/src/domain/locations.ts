@@ -36,7 +36,7 @@ export function cycleDetail(id: TimerId, ws: WorldState): string {
   }
 }
 
-/** "5 bounties", or "Bounties" when the worldstate does not list them. */
+/** "5 bounties", or "Bounties" when they are not known. */
 export function bountyLabel(id: BountyTimerId, ws: WorldState): string {
   const count = ws.bounties?.[BOUNTY_KEYS[id]]?.jobCount ?? 0;
   if (count === 0) return "Bounties";

@@ -360,6 +360,7 @@ fn fetch_checked(
         bundles: bodies.get(super::EXPORT_BUNDLES),
         nightwave: bodies.get(super::EXPORT_NIGHTWAVE),
         rewards: bodies.get(super::EXPORT_REWARDS),
+        challenges: bodies.get(super::EXPORT_CHALLENGES),
         vendor_name_tables: &vendor_name_tables,
     })?;
     if let Err(e) = limits.check(&result, bodies.contains_key(EXPORT_RECIPES)) {
@@ -376,6 +377,7 @@ fn fetch_checked(
         dispositions = result.weapon_dispositions.len(),
         nightwave_challenges = result.nightwave_challenges.len(),
         bounty_tables = result.bounty_tables.len(),
+        bounty_challenges = result.bounty_challenges.len(),
         "catalogue rebuilt"
     );
 

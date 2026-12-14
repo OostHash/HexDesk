@@ -87,14 +87,17 @@ function BountyCard({ job, currency, stages }: CardProps) {
         ) : (
           <span className="text-sm font-semibold">{job.name}</span>
         )}
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1 empty:hidden">
           {rotation && <Badge tone="accent">{rotation}</Badge>}
           {job.steelPath && <Badge tone="info">Steel Path</Badge>}
           {job.narmer && <Badge tone="warning">Narmer</Badge>}
           {job.vault && <Badge>Vault</Badge>}
+          {job.ally && <Badge tone="info">With {job.ally}</Badge>}
           {missing > 0 && <Badge tone="success">{missingLabel(missing)}</Badge>}
         </div>
+        {job.task && <p className="text-xs">{job.task}</p>}
         <div className="flex flex-col text-xs text-muted">
+          {job.mission && <span>{job.mission}</span>}
           <span>{[level, job.masteryReq ? `Mastery Rank ${String(job.masteryReq)}` : null].filter(Boolean).join(" · ")}</span>
           {pay && <span className="tabular-nums">{pay}</span>}
         </div>

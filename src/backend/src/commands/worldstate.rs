@@ -8,7 +8,7 @@ use tauri::State;
 
 use crate::app::clock;
 use crate::app::state::AppState;
-use crate::runtime::worldstate::{parse_worldstate, parsed_worldstate};
+use crate::runtime::worldstate::{cycle_names, parse_worldstate, parsed_worldstate};
 
 /// The worldstate as it stands now, with the news. Fails until the first
 /// worldstate was fetched.
@@ -21,8 +21,9 @@ pub(crate) async fn fetch_worldstate(state: State<'_, AppState>) -> Result<Value
     let names = state.worldstate.names();
     let news = state.worldstate.news();
     let catalogue = state.catalogue.current();
+    let cycle = state.worldstate.cycle();
     tokio::task::spawn_blocking(move || {
-        let mut result = parse_worldstate(&raw, &names, &catalogue);
+        let mut result = parse_worldstate(&raw, &names, &catalogue, cycle.as_deref());
         if let Some(obj) = result.as_object_mut() {
             let news = news.map_or_else(|| Value::Array(Vec::new()), |n| n.as_ref().clone());
             obj.insert("news".to_string(), news);
@@ -47,7 +48,9 @@ pub(crate) fn get_bounty_rewards(
     let catalogue = state.catalogue.current();
     let holdings = crate::commands::items::holdings(&state);
     let rewards = hexdesk_data::BountyRewards::new(&catalogue, &holdings);
-    hexdesk_worldstate::current_bounties(&raw, clock::now_millis(), &names)
+    let cycle = state.worldstate.cycle();
+    let cycle = cycle.as_deref().map(|cycle| cycle_names(cycle, &catalogue));
+    hexdesk_worldstate::current_bounties(&raw, clock::now_millis(), &names, cycle)
         .into_iter()
         .filter_map(|bounty| {
             let stages = rewards.stages(&bounty.table, bounty.pay.len())?;

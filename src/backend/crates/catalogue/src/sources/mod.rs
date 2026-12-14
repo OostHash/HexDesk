@@ -1,6 +1,7 @@
 //! The upstream files the catalogue is built from, and one parser module per
 //! source.
 
+pub(crate) mod challenges;
 mod check;
 pub(crate) mod ducats;
 pub(crate) mod export_plus;
@@ -87,6 +88,9 @@ const EXPORT_SYNDICATES_URL: &str =
 /// The Nightwave challenges the worldstate refers to by path.
 const EXPORT_NIGHTWAVE_URL: &str =
     "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportNightwave.json";
+/// The challenges the bounty cycle refers to by path.
+const EXPORT_CHALLENGES_URL: &str =
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportChallenges.json";
 /// The reward tables of every mission, with the chance of each reward.
 const EXPORT_REWARDS_URL: &str =
     "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportRewards.json";
@@ -129,6 +133,13 @@ pub fn source_policies() -> Vec<hexdesk_model::SourcePolicy> {
             Some("/calamity-inc/warframe-public-export-plus/master/ExportNightwave.json"),
             2 * MIB,
         ),
+        // About 0.25 MB.
+        SourcePolicy::new(
+            "Public Export Plus challenges",
+            RAW,
+            Some("/calamity-inc/warframe-public-export-plus/master/ExportChallenges.json"),
+            2 * MIB,
+        ),
         // About 2.4 MB.
         SourcePolicy::new(
             "Public Export Plus rewards",
@@ -158,6 +169,7 @@ pub const EXPORT_VENDORS: &str = "ExportVendors";
 pub const EXPORT_BUNDLES: &str = "ExportBundles";
 pub const EXPORT_SYNDICATES: &str = "ExportSyndicates";
 pub const EXPORT_NIGHTWAVE: &str = "ExportNightwave";
+pub const EXPORT_CHALLENGES: &str = "ExportChallenges";
 pub const EXPORT_REWARDS: &str = "ExportRewards";
 pub const SYNDICATES: &str = "syndicates";
 pub const DUCAT_EXCEPTIONS: &str = "DucatExceptions";
@@ -276,6 +288,12 @@ pub fn sources() -> Vec<Source> {
         Bounds::around(226),
     ));
     specs.push(extra(
+        EXPORT_CHALLENGES,
+        &[EXPORT_CHALLENGES_URL],
+        Shape::Challenges,
+        Bounds::around(631),
+    ));
+    specs.push(extra(
         EXPORT_REWARDS,
         &[EXPORT_REWARDS_URL],
         Shape::Rewards,
@@ -326,6 +344,7 @@ mod tests {
         urls.push(EXPORT_BUNDLES_URL.to_string());
         urls.push(EXPORT_SYNDICATES_URL.to_string());
         urls.push(EXPORT_NIGHTWAVE_URL.to_string());
+        urls.push(EXPORT_CHALLENGES_URL.to_string());
         urls.push(EXPORT_REWARDS_URL.to_string());
         urls.push(SYNDICATES_URL.to_string());
         urls.push(DUCAT_EXCEPTIONS_URL.to_string());
