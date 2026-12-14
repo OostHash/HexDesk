@@ -46,7 +46,7 @@ describe("TimersScreen", () => {
       for (const title of sections[tab]) {
         await expect.element(screen.getByRole("heading", { name: title, exact: true })).toBeVisible();
       }
-      expect(screen.getByRole("heading").elements()).toHaveLength(sections[tab].length);
+      expect(screen.getByRole("heading", { level: 2 }).elements()).toHaveLength(sections[tab].length);
     }
   });
 
@@ -264,32 +264,214 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByRole("button", { name: "Operation: Belly of the Beast" })).not.toBeInTheDocument();
   });
 
-  it("switches fissure modes with tabs and marks watched fissures", async () => {
+  it("shows the fissures per relic tier, with the watched ones marked", async () => {
     const screen = await renderScreen();
     await openTab("Fissures");
-    const fissures = screen.getByRole("region", { name: "Void Fissures" });
-    await expect.element(fissures.getByText("Watched")).toBeVisible();
-    await userEvent.click(fissures.getByRole("tab", { name: /Steel Path/ }));
-    await expect.element(fissures.getByText("Gabii (Ceres)")).toBeVisible();
+    for (const tier of ["Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"]) {
+      await expect.element(screen.getByRole("region", { name: new RegExp(`^${tier}`) })).toBeVisible();
+    }
+    const lith = screen.getByRole("region", { name: /^Lith/ });
+    const missions = lith.getByRole("listitem");
+    await expect.element(missions.first().getByText("Capture")).toBeVisible();
+    await expect.element(missions.first().getByText("Watched")).toBeVisible();
+    await expect.element(missions.last().getByText("Storm", { exact: true })).toBeVisible();
   });
 
-  it("adds and removes a fissure watch", async () => {
+  it("filters the fissures, says when a watched one is hidden and keeps the filter in another tab", async () => {
     const screen = await renderScreen();
     await openTab("Fissures");
-    await userEvent.click(screen.getByRole("button", { name: /Watches/ }));
-    await userEvent.click(screen.getByRole("group", { name: "Tier" }).getByText("Axi", { exact: true }));
+    const mode = screen.getByRole("group", { name: "Fissure mode" });
+    await userEvent.click(mode.getByText("Steel Path 1"));
+    await expect.element(screen.getByText("Gabii (Ceres)")).toBeVisible();
+    await expect.element(screen.getByText("Ukko (Void)")).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("region", { name: /^Lith/ }).getByText("None")).toBeVisible();
+    await expect.element(screen.getByText("1 watched fissure is hidden")).toBeVisible();
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Mission type" }), "Survival");
+    await expect.element(screen.getByText("No active fissures for this filter.")).toBeVisible();
+
+    await openTab("World");
+    await openTab("Fissures");
+    await expect.element(screen.getByRole("combobox", { name: "Mission type" })).toHaveValue("Survival");
+    await userEvent.click(screen.getByRole("button", { name: "Show all" }));
+    await expect.element(screen.getByText("Ukko (Void)")).toBeVisible();
+    await expect.element(screen.getByText(/is hidden/)).not.toBeInTheDocument();
+  });
+
+  it("shows how many relics open in each tier, with the accepted tiers together for Omnia", async () => {
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    const owned = async (tier: string) => {
+      const label = screen.getByRole("region", { name: new RegExp(`^${tier}`) }).getByText(/^\d+ relics?$/);
+      await expect.element(label).toBeVisible();
+      return Number.parseInt(label.element().textContent, 10);
+    };
+    const accepted = [await owned("Lith"), await owned("Meso"), await owned("Neo"), await owned("Axi")];
+    const total = accepted.reduce((sum, count) => sum + count, 0);
+    expect(total).toBeGreaterThan(0);
+    expect(await owned("Omnia")).toBe(total);
+  });
+
+  it("leaves the relics out without inventory data", async () => {
+    mockWindows("main");
+    mockIPC(
+      (cmd) => {
+        if (cmd === "fetch_worldstate") {
+          const fissure = { id: "f", node: "Ukko (Void)", missionType: "Capture", enemy: "Corrupted", tier: "Lith", tierNum: 1, active: true };
+          return { fissures: [{ ...fissure, expiry: new Date(Date.now() + 600_000).toISOString() }] };
+        }
+        if (cmd === "get_watched_fissures") return [];
+        return cmd === "load_settings" ? "{}" : null;
+      },
+      { shouldMockEvents: true },
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const screen = await render(
+      <QueryClientProvider client={client}>
+        <TimersScreen />
+      </QueryClientProvider>,
+    );
+    await openTab("Fissures");
+    await expect.element(screen.getByText("Ukko (Void)")).toBeVisible();
+    await expect.element(screen.getByText(/relics?$/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Capture" }));
+    await expect.element(screen.getByRole("button", { name: "Notify me next time" })).toBeVisible();
+    await expect.element(screen.getByText("Your best relics")).not.toBeInTheDocument();
+  });
+
+  it("opens the details of a fissure and goes back, with the focus on the button that was used", async () => {
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    await userEvent.click(screen.getByRole("button", { name: "Extermination" }));
+    const details = screen.getByRole("region", { name: "Neo Extermination" });
+    for (const text of ["Gabii (Ceres)", "Corrupted", "Steel Path"]) {
+      await expect.element(details.getByText(text, { exact: true })).toBeVisible();
+    }
+    await expect.element(details.getByText(/^\d+m \d+s$/)).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "All fissures" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(screen.getByRole("button", { name: "Extermination" })).toHaveFocus();
+  });
+
+  it("lists the best relics for a fissure, the one worth most first", async () => {
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    await userEvent.click(screen.getByRole("button", { name: "Void Cascade" }));
+    const best = screen.getByRole("list", { name: "Your best relics" }).getByRole("listitem");
+    await expect.element(best.first()).toBeVisible();
+    expect(best.elements().length).toBeLessThanOrEqual(5);
+    const values = best.elements().map((row) => Number.parseFloat(/([\d.]+)p$/.exec(row.textContent)?.[1] ?? ""));
+    expect(values).toEqual([...values].sort((a, b) => b - a));
+    expect(values[0]).toBeGreaterThan(0);
+    expect(best.first().element().textContent).toMatch(/\d+ owned/);
+
+    await userEvent.click(screen.getByRole("button", { name: "All fissures" }));
+    await userEvent.click(screen.getByRole("button", { name: "Disruption" }));
+    await expect.element(screen.getByText("You have no relics for this fissure.")).toBeVisible();
+  });
+
+  it("saves and removes a watch for the next fissure like this one", async () => {
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    await userEvent.click(screen.getByRole("button", { name: "Void Cascade" }));
+    await expect.element(screen.getByText("Watches Omnia · Void Cascade · Normal")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Notify me next time" }));
+    await expect.element(screen.getByText("Watching Omnia · Void Cascade · Normal")).toBeVisible();
+    expect(savedSettings().fissureWatches).toEqual([
+      expect.objectContaining({ tier: "Lith" }),
+      { id: expect.any(String) as string, tier: "Omnia", missionType: "Void Cascade", variant: "normal" },
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: "Stop watching" }));
+    await expect.element(screen.getByRole("button", { name: "Notify me next time" })).toBeVisible();
+    expect(savedSettings().fissureWatches).toHaveLength(1);
+  });
+
+  it("says that a saved watch does not notify while notifications are off", async () => {
+    sessionStorage.setItem(
+      "ff-mock-settings",
+      JSON.stringify({ fissureNotifications: false, fissureWatches: [{ id: "w", tier: "Axi", missionType: "Survival", variant: "normal" }] }),
+    );
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    await userEvent.click(screen.getByRole("button", { name: "Survival" }));
+    await expect.element(screen.getByText("Notifications are off")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Turn on" })).toBeVisible();
+  });
+
+  it("saves several tiers, missions and modes as one watch, and removes it as one", async () => {
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    const watches = screen.getByRole("list", { name: "Saved watches" });
+    await expect.element(watches.getByText("Lith · Capture")).toBeVisible();
+
     await userEvent.click(screen.getByRole("button", { name: "Add watch" }));
-    await expect.element(screen.getByRole("button", { name: "Remove watch Axi" })).toBeVisible();
-    expect((savedSettings().fissureWatches as unknown[]).length).toBe(2);
+    const form = screen.getByRole("form", { name: "New watch" });
+    for (const choice of ["Neo", "Axi", "Steel Path", "Survival", "Defense"]) {
+      await userEvent.click(form.getByRole("button", { name: choice, exact: true }));
+    }
+    await userEvent.click(form.getByRole("button", { name: "Save watch" }));
+    await expect.element(form).not.toBeInTheDocument();
+    await expect.element(watches.getByText("Neo, Axi · Defense, Survival · Steel Path")).toBeVisible();
+    expect(savedSettings().fissureWatches).toHaveLength(5);
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove watch Neo, Axi · Defense, Survival · Steel Path" }));
+    await expect.element(watches.getByText(/^Neo, Axi/)).not.toBeInTheDocument();
+    expect(savedSettings().fissureWatches).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Remove watch Lith · Capture" }));
-    await expect.element(screen.getByRole("button", { name: "Remove watch Lith · Capture" })).not.toBeInTheDocument();
+    await expect.element(screen.getByText(/^No watches yet/)).toBeVisible();
+  });
+
+  it("closes the watch form in every way, with the focus back on its button", async () => {
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    const add = screen.getByRole("button", { name: "Add watch" });
+    const form = screen.getByRole("form", { name: "New watch" });
+    for (const name of ["Close the form", "Cancel"]) {
+      await userEvent.click(add);
+      await expect.element(form.getByRole("button", { name: "Lith", exact: true })).toHaveFocus();
+      await userEvent.click(form.getByRole("button", { name }));
+      await expect.element(form).not.toBeInTheDocument();
+      await expect.element(add).toHaveFocus();
+    }
+    await userEvent.click(add);
+    await expect.element(form).toBeVisible();
+    await userEvent.click(add);
+    await expect.element(form).not.toBeInTheDocument();
+  });
+
+  it("does not save a watch for everything or one that exists", async () => {
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    await userEvent.click(screen.getByRole("button", { name: "Add watch" }));
+    const form = screen.getByRole("form", { name: "New watch" });
+    const save = form.getByRole("button", { name: "Save watch" });
+    await expect.element(save).toBeDisabled();
+    await expect.element(form.getByText("Choose at least one tier, mission or mode.")).toBeVisible();
+
+    await userEvent.click(form.getByRole("button", { name: "Lith", exact: true }));
+    await expect.element(save).toBeEnabled();
+    await userEvent.click(form.getByRole("button", { name: "Capture", exact: true }));
+    await expect.element(form.getByText("You already have this watch.")).toBeVisible();
+
+    // Storms have their own missions, so Capture is dropped.
+    await userEvent.click(form.getByRole("button", { name: "Storm", exact: true }));
+    await expect.element(form.getByRole("button", { name: "Capture", exact: true })).not.toBeInTheDocument();
+    await expect.element(save).toBeEnabled();
+  });
+
+  it("keeps a saved watch for everything and says what it does", async () => {
+    sessionStorage.setItem("ff-mock-settings", JSON.stringify({ fissureWatches: [{ id: "w", tier: "Any", missionType: "Any", variant: "any" }] }));
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    await expect.element(screen.getByRole("button", { name: "Remove watch Every fissure" })).toBeVisible();
+    await expect.element(screen.getByText(/^The watch for every fissure notifies you/)).toBeVisible();
   });
 
   it("shows an empty state in every tab", async () => {
     const screen = await renderScreen("?scenario=empty");
     await expect.element(screen.getByText("No world cycles right now.")).toBeVisible();
     await openTab("Fissures");
-    await expect.element(screen.getByText("No active normal fissures.")).toBeVisible();
+    await expect.element(screen.getByText("No active fissures.")).toBeVisible();
     await openTab("Daily & Weekly");
     await expect.element(screen.getByText("No daily or weekly activities right now.")).toBeVisible();
     await openTab("Events");

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MISSION_TYPES_BY_VARIANT, sortByTier } from "../../src/domain/fissures.ts";
 import { formatDuration, sharesExpiry } from "../../src/domain/time.ts";
 import { getTimerInfo, normalizeFavorites, normalizeTimerId } from "../../src/domain/timers.ts";
-import type { WsFissure } from "../../src/domain/worldstate.types.ts";
 
 describe("formatDuration", () => {
   it.each([
@@ -46,26 +44,5 @@ describe("timer ids", () => {
     expect(getTimerInfo("weekly-reset", ws)).toEqual({ state: "Monday", expiry: "2026-11-16T00:00:00.000Z" });
     expect(getTimerInfo("duviri-spiral", {})).toBeNull();
     expect(getTimerInfo("sortie", {})).toBeNull();
-  });
-});
-
-const fissure = (tier: string, missionType = "Capture"): WsFissure => ({
-  id: tier,
-  expiry: "",
-  node: "",
-  missionType,
-  enemy: "",
-  tier,
-  tierNum: ["Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"].indexOf(tier) + 1,
-  isStorm: false,
-  isHard: false,
-  active: true,
-});
-
-describe("fissure lists", () => {
-  it("sorts by tier and keeps storm mission types separate", () => {
-    expect(sortByTier([fissure("Axi"), fissure("Lith")]).map((f) => f.tier)).toEqual(["Lith", "Axi"]);
-    expect(MISSION_TYPES_BY_VARIANT.storm).toContain("Skirmish");
-    expect(MISSION_TYPES_BY_VARIANT.normal).not.toContain("Skirmish");
   });
 });

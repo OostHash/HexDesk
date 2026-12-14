@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import type { FissureRelics } from "../domain/fissures";
 import type { CatalogItem, DropRates, RelicValue } from "../domain/relics";
 import { useNameCredits } from "./credits";
 import { invoke } from "./invoke";
@@ -11,6 +12,7 @@ import { invoke } from "./invoke";
 export const relicKeys = {
   drops: ["items", "relics"] as const,
   counts: ["items", "relic-counts"] as const,
+  fissures: ["items", "fissure-relics"] as const,
   catalog: ["catalog", "items"] as const,
   /** Under ["prices"], so bulk price events refresh it. */
   values: ["prices", "relic-values"] as const,
@@ -31,6 +33,12 @@ export function useDropData() {
 /** How many relics there are and how many the player owns. */
 export function useRelicCounts(): { owned: number; total: number } {
   return useQuery({ queryKey: relicKeys.counts, queryFn: () => invoke("get_relic_counts"), staleTime: Infinity }).data ?? NO_RELIC_COUNTS;
+}
+
+/** The player's relics by fissure tier; empty without inventory data. */
+export function useFissureRelics(): ReadonlyMap<string, FissureRelics> {
+  const { data } = useQuery({ queryKey: relicKeys.fissures, queryFn: () => invoke("get_fissure_relics"), staleTime: Infinity });
+  return useMemo(() => new Map((data ?? []).map((relics) => [relics.tier, relics])), [data]);
 }
 
 const NO_RELIC_COUNTS = { owned: 0, total: 0 };

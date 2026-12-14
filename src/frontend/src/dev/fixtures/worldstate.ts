@@ -182,6 +182,7 @@ export const worldstate: Fixture<WorldState> = {
       fissure("f2", "Meso", 2, "Defense", "Stöfler (Lua)", 51),
       fissure("f3", "Axi", 4, "Survival", "Mot (Void)", 4),
       fissure("f4", "Requiem", 5, "Disruption", "Olympus (Mars)", 70),
+      fissure("f5", "Omnia", 6, "Void Cascade", "Tuvul Commons (Zariman)", 48),
     ],
     spFissures: [fissure("sp1", "Neo", 3, "Extermination", "Gabii (Ceres)", 33, true)],
     voidStorms: [
