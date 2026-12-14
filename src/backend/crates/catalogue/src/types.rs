@@ -203,10 +203,10 @@ pub struct FetchResult {
     /// challenge path → its name, task and standing, from ExportNightwave.
     #[serde(default)]
     pub nightwave_challenges: HashMap<String, hexdesk_model::NightwaveChallenge>,
-    /// bounty reward table path → the rewards of each of its parts, from
-    /// ExportRewards.
+    /// reward table path → the rewards of each of its parts, for the bounties
+    /// and The Circuit, from ExportRewards.
     #[serde(default)]
-    pub bounty_tables: HashMap<String, Vec<Vec<TableReward>>>,
+    pub reward_tables: HashMap<String, Vec<Vec<TableReward>>>,
     /// challenge path → its name and task, for the Zariman, Cavia and Hex
     /// bounties, from ExportChallenges.
     #[serde(default)]

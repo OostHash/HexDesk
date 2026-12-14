@@ -377,7 +377,7 @@ fn fetch_checked(
         vendors = result.vendors.len(),
         dispositions = result.weapon_dispositions.len(),
         nightwave_challenges = result.nightwave_challenges.len(),
-        bounty_tables = result.bounty_tables.len(),
+        reward_tables = result.reward_tables.len(),
         bounty_challenges = result.bounty_challenges.len(),
         "catalogue rebuilt"
     );

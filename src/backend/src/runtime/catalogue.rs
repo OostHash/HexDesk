@@ -293,8 +293,8 @@ fn apply_catalogue(
     if result.nightwave_challenges.is_empty() {
         result.nightwave_challenges = previous.nightwave_challenges.clone();
     }
-    if result.bounty_tables.is_empty() {
-        result.bounty_tables = previous.bounty_tables.clone();
+    if result.reward_tables.is_empty() {
+        result.reward_tables = previous.reward_tables.clone();
     }
     if result.bounty_challenges.is_empty() {
         result.bounty_challenges = previous.bounty_challenges.clone();
@@ -365,7 +365,7 @@ fn load_catalogue(path: &Path, corrections: HashMap<String, CorrectionEntry>) ->
                 vendors: Vec::new(),
                 weapon_dispositions: HashMap::new(),
                 nightwave_challenges: HashMap::new(),
-                bounty_tables: HashMap::new(),
+                reward_tables: HashMap::new(),
                 bounty_challenges: HashMap::new(),
             };
             Catalogue::from_parts(result, hexdesk_items::Index::default(), corrections)

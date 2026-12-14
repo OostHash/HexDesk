@@ -722,7 +722,7 @@ mod tests {
                 }],
                 weapon_dispositions: HashMap::new(),
                 nightwave_challenges: HashMap::new(),
-                bounty_tables: HashMap::new(),
+                reward_tables: HashMap::new(),
                 bounty_challenges: HashMap::new(),
             },
             Default::default(),

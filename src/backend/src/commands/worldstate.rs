@@ -59,6 +59,23 @@ pub(crate) fn get_bounty_rewards(
         .collect()
 }
 
+/// Both tracks of The Circuit with the choices of this week. Empty until the
+/// first worldstate was fetched, or when it names no current week.
+#[tauri::command]
+pub(crate) fn get_circuit(state: State<'_, AppState>) -> Vec<hexdesk_data::CircuitTrack> {
+    let week = state
+        .worldstate
+        .raw()
+        .and_then(|raw| hexdesk_worldstate::circuit_week(&raw, clock::now_millis()));
+    let Some(week) = week else {
+        return Vec::new();
+    };
+    let catalogue = state.catalogue.current();
+    let holdings = crate::commands::items::holdings(&state);
+    let rewards = hexdesk_data::BountyRewards::new(&catalogue, &holdings);
+    hexdesk_data::circuit_tracks(&rewards, &week.normal, &week.steel_path)
+}
+
 /// The active fissures the saved watches match, Lith first. Empty until the
 /// first worldstate was fetched.
 #[tauri::command]

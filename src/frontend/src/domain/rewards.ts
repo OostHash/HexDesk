@@ -1,20 +1,20 @@
 import type { WsReward } from "./worldstate.types.ts";
 
-/** One reward of a bounty stage (get_bounty_rewards). */
-export type BountyReward = {
+/** One reward of a bounty stage (get_bounty_rewards) or of a tier of The Circuit (get_circuit). */
+export type Reward = {
   unique_name: string;
   name: string;
   /** Null when the catalogue does not list the item. */
   category: string | null;
   count: number;
-  /** 0 to 1. */
-  chance: number;
+  /** 0 to 1; null when it depends on the player's choice. */
+  chance: number | null;
   /** The player does not have it and still needs it. Never set without inventory data. */
   missing: boolean;
 };
 
 /** What one or more stages of a bounty can give, such as "Stages 2 and 3". */
-export type BountyStage = { name: string; rewards: BountyReward[] };
+export type BountyStage = { name: string; rewards: Reward[] };
 
 /** How many different rewards of these bounties the player misses. */
 export const countMissing = (bounties: ReadonlyArray<readonly BountyStage[] | undefined>): number =>
@@ -39,3 +39,18 @@ export const rewardText = (rewards: readonly WsReward[]): string =>
 /** "Level 10–15", or null when a level is missing. */
 export const levelText = (min: number | null, max: number | null): string | null =>
   min === null || max === null ? null : min === max ? `Level ${String(min)}` : `Level ${String(min)}–${String(max)}`;
+
+/** One tier of a track of The Circuit. */
+export type CircuitTier = {
+  tier: number;
+  label: string;
+  /** The progress it takes in all, or on top of the tier before for the one that repeats. */
+  progress: number;
+  /** Whether the tier comes back for as long as the player goes on. */
+  repeats: boolean;
+  /** What it can give; empty when that is not known. */
+  rewards: Reward[];
+};
+
+/** One track of The Circuit with the choices of this week (get_circuit). */
+export type CircuitTrack = { id: "normal" | "steel-path"; choices: Reward[]; tiers: CircuitTier[] };

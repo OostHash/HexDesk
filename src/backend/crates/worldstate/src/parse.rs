@@ -280,6 +280,39 @@ fn challenge_path_name(path: &str) -> String {
     path_display_name(name)
 }
 
+/// What The Circuit offers in one week, by the internal names of the game.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CircuitWeek {
+    pub expiry_ms: i64,
+    /// The warframes of the Normal track: "Frost".
+    pub normal: Vec<String>,
+    /// The weapons of the Steel Path track: "DualToxocyst".
+    pub steel_path: Vec<String>,
+}
+
+/// What The Circuit offers in the week of `now_ms`.
+pub fn circuit_week(raw: &serde_json::Value, now_ms: i64) -> Option<CircuitWeek> {
+    let week = raw["EndlessXpSchedule"]
+        .as_array()?
+        .iter()
+        .find(|week| is_current(week, now_ms))?;
+    let choices = |category: &str| -> Vec<String> {
+        week["CategoryChoices"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|c| c["Category"].as_str() == Some(category))
+            .flat_map(|c| c["Choices"].as_array().into_iter().flatten())
+            .filter_map(|choice| choice.as_str().map(str::to_string))
+            .collect()
+    };
+    Some(CircuitWeek {
+        expiry_ms: ws_ms(&week["Expiry"]),
+        normal: choices("EXC_NORMAL"),
+        steel_path: choices("EXC_HARD"),
+    })
+}
+
 /// What a mission, invasion or event gives besides credits: the items with
 /// an amount and those without one.
 fn reward_items(
@@ -727,40 +760,15 @@ pub fn parse(
         .unwrap_or(Value::Null);
 
     // ── The Circuit (Duviri weekly) ───────────────────────────────────────
-    let circuit = raw["EndlessXpSchedule"]
-        .as_array()
-        .and_then(|a| a.first())
-        .map(|s| {
-            let expiry_ms = ws_ms(&s["Expiry"]);
-            let choices = s["CategoryChoices"].as_array();
-            let normal: Vec<String> = choices
-                .iter()
-                .flat_map(|a| a.iter())
-                .find(|c| c["Category"].as_str() == Some("EXC_NORMAL"))
-                .and_then(|c| c["Choices"].as_array())
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|v| v.as_str())
-                        .map(path_display_name)
-                        .collect()
-                })
-                .unwrap_or_default();
-            let hard: Vec<String> = choices
-                .iter()
-                .flat_map(|a| a.iter())
-                .find(|c| c["Category"].as_str() == Some("EXC_HARD"))
-                .and_then(|c| c["Choices"].as_array())
-                .map(|a| {
-                    a.iter()
-                        .filter_map(|v| v.as_str())
-                        .map(path_display_name)
-                        .collect()
-                })
-                .unwrap_or_default();
+    let circuit = circuit_week(raw, now_ms)
+        .map(|week| {
+            let named = |keys: &[String]| -> Vec<String> {
+                keys.iter().map(|key| path_display_name(key)).collect()
+            };
             json!({
-                "expiry": ms_to_iso(expiry_ms),
-                "normalFrames": normal,
-                "hardWeapons": hard,
+                "expiry": ms_to_iso(week.expiry_ms),
+                "normalFrames": named(&week.normal),
+                "hardWeapons": named(&week.steel_path),
             })
         })
         .unwrap_or(Value::Null);

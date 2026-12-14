@@ -65,8 +65,9 @@ pub struct Catalogue {
     pub weapon_dispositions: HashMap<String, f32>,
     /// challenge path → its name, task and standing.
     pub nightwave_challenges: HashMap<String, NightwaveChallenge>,
-    /// bounty reward table path → the rewards of each of its parts.
-    pub bounty_tables: HashMap<String, Vec<Vec<TableReward>>>,
+    /// reward table path → the rewards of each of its parts, for the bounties
+    /// and The Circuit.
+    pub reward_tables: HashMap<String, Vec<Vec<TableReward>>>,
     /// challenge path → its name and task, for the mission bounties.
     pub bounty_challenges: HashMap<String, BountyChallenge>,
     /// Details of the items of [`DETAIL_CATEGORIES`].
@@ -110,7 +111,7 @@ impl Catalogue {
             vendors: result.vendors,
             weapon_dispositions: result.weapon_dispositions,
             nightwave_challenges: result.nightwave_challenges,
-            bounty_tables: result.bounty_tables,
+            reward_tables: result.reward_tables,
             bounty_challenges: result.bounty_challenges,
             details,
             corrections,
@@ -133,7 +134,7 @@ impl Catalogue {
             vendors: self.vendors.clone(),
             weapon_dispositions: self.weapon_dispositions.clone(),
             nightwave_challenges: self.nightwave_challenges.clone(),
-            bounty_tables: self.bounty_tables.clone(),
+            reward_tables: self.reward_tables.clone(),
             bounty_challenges: self.bounty_challenges.clone(),
         }
     }

@@ -1,4 +1,5 @@
-//! Public Export Plus `ExportRewards.json`: what the bounties give.
+//! Public Export Plus `ExportRewards.json`: what the bounties and The Circuit
+//! give.
 
 use std::collections::HashMap;
 
@@ -8,15 +9,33 @@ use serde_json::Value;
 use super::vendors::VendorNames;
 use crate::types::TableReward;
 
-/// The folders of the bounty tables. The export has the tables of every
-/// mission; only these are kept.
-const BOUNTY_FOLDERS: [&str; 6] = [
+/// The folders of the tables of the bounties and of The Circuit. The export has
+/// the tables of every mission; only these are kept.
+const KEPT_FOLDERS: [&str; 7] = [
     "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/",
     "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/",
     "/Lotus/Types/Game/MissionDecks/DeimosMissionRewards/",
     "/Lotus/Types/Game/MissionDecks/ZarimanJobMissionRewards/",
     "/Lotus/Types/Game/MissionDecks/EntratiLabJobMissionReward/",
     "/Lotus/Types/Game/MissionDecks/1999MissionRewards/",
+    "/Lotus/Types/Game/MissionDecks/DuviriEndlessCircuitRewards/",
+];
+
+/// Mods the tables give that no name table lists, or only as the flawed
+/// version. The names are those of the official drop tables.
+const UNLISTED_MODS: [(&str, &str); 3] = [
+    (
+        "/Lotus/Upgrades/Mods/Warframe/AvatarPowerToHealthOnDeathMod",
+        "Quick Thinking",
+    ),
+    (
+        "/Lotus/Upgrades/Mods/Warframe/AvatarSlideBoostMod",
+        "Maglev",
+    ),
+    (
+        "/Lotus/Weapons/Tenno/Melee/MeleeTrees/StaffCmbOneMeleeTree",
+        "Clashing Forest",
+    ),
 ];
 
 /// Where credit rewards are: `…/1500Credits` gives 1,500 credits.
@@ -52,7 +71,7 @@ pub(crate) fn currency_bundles<'a>(
 }
 
 /// Reward table path → the rewards of each of its parts, with their names.
-pub(crate) fn parse_bounty_tables(
+pub(crate) fn parse_reward_tables(
     json: Option<&Value>,
     names: &VendorNames<'_>,
     bundles: &CurrencyBundles<'_>,
@@ -62,7 +81,7 @@ pub(crate) fn parse_bounty_tables(
     };
     tables
         .iter()
-        .filter(|(path, _)| BOUNTY_FOLDERS.iter().any(|f| path.starts_with(f)))
+        .filter(|(path, _)| KEPT_FOLDERS.iter().any(|f| path.starts_with(f)))
         .filter_map(|(path, parts)| {
             let parts = parts
                 .as_array()?
@@ -102,10 +121,15 @@ fn table_reward(
             chance,
         });
     }
+    let listed = names.items.get(path).map(|item| item.category.clone());
+    let unlisted = UNLISTED_MODS.iter().find(|(mod_path, _)| *mod_path == path);
     Some(TableReward {
         unique_name: path.to_string(),
-        name: names.name(path).unwrap_or_else(|| spelled(path)),
-        category: names.items.get(path).map(|item| item.category.clone()),
+        name: names
+            .name(path)
+            .or_else(|| unlisted.map(|(_, name)| name.to_string()))
+            .unwrap_or_else(|| spelled(path)),
+        category: listed.or_else(|| unlisted.map(|_| "Mods".to_string())),
         count,
         chance,
     })
@@ -140,8 +164,8 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn bounty_tables_have_named_rewards_with_their_chance() {
-        let table = format!("{}TierATableBRewards", BOUNTY_FOLDERS[0]);
+    fn reward_tables_have_named_rewards_with_their_chance() {
+        let table = format!("{}TierATableBRewards", KEPT_FOLDERS[0]);
         let reward = |path: &str, count: u32| json!({ "type": path, "itemCount": count, "probability": 0.2 });
         let export = json!({
             table.clone(): [
@@ -153,6 +177,7 @@ mod tests {
                 [
                     reward("/Lotus/StoreItems/Types/PickUps/Credits/1500Credits", 2),
                     reward("/Lotus/StoreItems/Types/Recipes/WarframeRecipes/GarudaSystemsBlueprint", 1),
+                    reward("/Lotus/StoreItems/Upgrades/Mods/Warframe/AvatarSlideBoostMod", 1),
                     { "type": "/Lotus/StoreItems/Types/NoChance", "itemCount": 1, "rarity": "RARE" },
                 ],
             ],
@@ -178,7 +203,7 @@ mod tests {
         });
         let bundles = currency_bundles(&[&bundle, &fusion_core], Some(&credit_bundles));
         assert_eq!(bundles.len(), 2);
-        let tables = parse_bounty_tables(Some(&export), &names, &bundles);
+        let tables = parse_reward_tables(Some(&export), &names, &bundles);
         assert_eq!(tables.len(), 1);
         let found: Vec<Vec<_>> = tables[&table]
             .iter()
@@ -198,10 +223,11 @@ mod tests {
                 ],
                 vec![
                     ("Credits", 3000, Some("Miscellaneous")),
-                    ("Garuda Systems Blueprint", 1, None)
+                    ("Garuda Systems Blueprint", 1, None),
+                    ("Maglev", 1, Some("Mods")),
                 ],
             ]
         );
-        assert!(parse_bounty_tables(None, &names, &bundles).is_empty());
+        assert!(parse_reward_tables(None, &names, &bundles).is_empty());
     }
 }

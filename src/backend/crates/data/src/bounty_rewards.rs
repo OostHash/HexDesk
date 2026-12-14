@@ -50,9 +50,9 @@ pub struct BountyReward {
 
 /// The reward tables of the bounties, joined with what the player owns.
 pub struct BountyRewards<'a> {
-    catalogue: &'a Catalogue,
+    pub(crate) catalogue: &'a Catalogue,
     holdings: &'a Holdings,
-    items: HashMap<&'a str, &'a WfcdItem>,
+    pub(crate) items: HashMap<&'a str, &'a WfcdItem>,
     /// A blueprint or part → the weapon, warframe or other item with mastery
     /// it is for.
     equipment: HashMap<&'a str, &'a str>,
@@ -96,7 +96,7 @@ impl<'a> BountyRewards<'a> {
     /// `stages` stages, 0 when that is not known. `None` when the table is
     /// not known.
     pub fn stages(&self, table: &str, stages: usize) -> Option<Vec<BountyStage>> {
-        let parts = self.catalogue.bounty_tables.get(table)?;
+        let parts = self.catalogue.reward_tables.get(table)?;
         let rewards = parts
             .iter()
             .enumerate()
@@ -115,7 +115,9 @@ impl<'a> BountyRewards<'a> {
         Some(rewards)
     }
 
-    fn reward(&self, reward: &TableReward) -> BountyReward {
+    /// `reward` with its name and category from the catalogue, and whether the
+    /// player misses it.
+    pub(crate) fn reward(&self, reward: &TableReward) -> BountyReward {
         let mut reward = reward.clone();
         if let Some(item) = self.items.get(reward.unique_name.as_str()) {
             reward.name = item.name.clone();
@@ -152,8 +154,15 @@ impl<'a> BountyRewards<'a> {
                 .get(path)
                 .is_some_and(|item| item.masterable == Some(true))
         };
+        let is_part = |path: &str| {
+            self.items
+                .get(path)
+                .is_none_or(|item| item.category == "Parts")
+        };
         let goal = match built {
             Some(built) if is_equipment(built) => Some(built.as_str()),
+            // A resource such as Forma is a component of weapons too.
+            Some(built) if !is_part(built) => None,
             Some(built) => self.equipment.get(built.as_str()).copied(),
             None => self.equipment.get(path).copied(),
         };
@@ -166,7 +175,7 @@ impl<'a> BountyRewards<'a> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use hexdesk_catalogue::{FetchResult, RecipeComponent};
 
     use super::*;
@@ -183,7 +192,7 @@ mod tests {
         }
     }
 
-    fn item(path: &str, category: &str, masterable: Option<bool>) -> WfcdItem {
+    pub(crate) fn item(path: &str, category: &str, masterable: Option<bool>) -> WfcdItem {
         WfcdItem {
             name: path.trim_start_matches('/').to_string(),
             unique_name: path.to_string(),
@@ -202,7 +211,7 @@ mod tests {
         }
     }
 
-    fn component(path: &str) -> RecipeComponent {
+    pub(crate) fn component(path: &str) -> RecipeComponent {
         RecipeComponent {
             unique_name: path.to_string(),
             name: path.to_string(),
@@ -212,51 +221,65 @@ mod tests {
         }
     }
 
-    /// A catalogue with Gara, a weapon with a part, an ephemera, and one
-    /// table with these parts.
-    fn catalogue(parts: Vec<Vec<TableReward>>) -> Catalogue {
-        let result = FetchResult {
-            items: vec![
-                item("/Gara", "Warframes", Some(true)),
-                item("/GaraChassisBlueprint", "Blueprints", None),
-                item("/Furax", "Melee", Some(true)),
-                item("/FuraxBlueprint", "Blueprints", None),
-                item("/FuraxGauntlet", "Parts", None),
-                item("/Ephemera", "Skins", None),
-                item("/LensBlueprint", "Blueprints", None),
-                item("/Oxium", "Resources", None),
-                item("/Redirection", "Mods", None),
-            ],
-            recipes: HashMap::from([
-                (
-                    "/Gara".to_string(),
-                    vec![component("/GaraChassis"), component("/Oxium")],
-                ),
-                ("/Furax".to_string(), vec![component("/FuraxGauntlet")]),
-                (
-                    "/Ephemera".to_string(),
-                    vec![component("/GaraChassis"), component("/Lens")],
-                ),
-            ]),
+    /// A build result with only these items.
+    pub(crate) fn result(items: Vec<WfcdItem>) -> FetchResult {
+        FetchResult {
+            items,
+            recipes: HashMap::new(),
             relic_drops: HashMap::new(),
             relic_rewards: HashMap::new(),
             blueprint_names: HashMap::new(),
-            blueprint_results: [
-                ("/GaraChassisBlueprint", "/GaraChassis"),
-                ("/UnlistedChassisBlueprint", "/GaraChassis"),
-                ("/FuraxBlueprint", "/Furax"),
-                ("/LensBlueprint", "/Lens"),
-            ]
-            .map(|(a, b)| (a.to_string(), b.to_string()))
-            .into(),
+            blueprint_results: HashMap::new(),
             wiki_reward_names: Default::default(),
             syndicate_catalog: HashMap::new(),
             vendors: Vec::new(),
             weapon_dispositions: HashMap::new(),
             nightwave_challenges: HashMap::new(),
-            bounty_tables: HashMap::from([(TABLE.to_string(), parts)]),
+            reward_tables: HashMap::new(),
             bounty_challenges: HashMap::new(),
-        };
+        }
+    }
+
+    /// A catalogue with Gara, a weapon with a part, an ephemera, and one
+    /// table with these parts.
+    fn catalogue(parts: Vec<Vec<TableReward>>) -> Catalogue {
+        let mut result = result(vec![
+            item("/Gara", "Warframes", Some(true)),
+            item("/GaraChassisBlueprint", "Blueprints", None),
+            item("/Furax", "Melee", Some(true)),
+            item("/FuraxBlueprint", "Blueprints", None),
+            item("/FuraxGauntlet", "Parts", None),
+            item("/Ephemera", "Skins", None),
+            item("/LensBlueprint", "Blueprints", None),
+            item("/Oxium", "Resources", None),
+            item("/Forma", "Resources", None),
+            item("/FormaBlueprint", "Blueprints", None),
+            item("/Redirection", "Mods", None),
+        ]);
+        result.recipes = HashMap::from([
+            (
+                "/Gara".to_string(),
+                vec![component("/GaraChassis"), component("/Oxium")],
+            ),
+            (
+                "/Furax".to_string(),
+                vec![component("/FuraxGauntlet"), component("/Forma")],
+            ),
+            (
+                "/Ephemera".to_string(),
+                vec![component("/GaraChassis"), component("/Lens")],
+            ),
+        ]);
+        result.blueprint_results = [
+            ("/GaraChassisBlueprint", "/GaraChassis"),
+            ("/UnlistedChassisBlueprint", "/GaraChassis"),
+            ("/FuraxBlueprint", "/Furax"),
+            ("/LensBlueprint", "/Lens"),
+            ("/FormaBlueprint", "/Forma"),
+        ]
+        .map(|(a, b)| (a.to_string(), b.to_string()))
+        .into();
+        result.reward_tables = HashMap::from([(TABLE.to_string(), parts)]);
         Catalogue::from_parts(result, Default::default(), HashMap::new())
     }
 
@@ -334,6 +357,7 @@ mod tests {
             "/FuraxBlueprint",
             "/FuraxGauntlet",
             "/LensBlueprint",
+            "/FormaBlueprint",
             "/Oxium",
             "/Unknown",
         ];

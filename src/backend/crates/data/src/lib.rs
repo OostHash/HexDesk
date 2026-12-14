@@ -17,6 +17,8 @@
 //!   owned of each reward, and [`RelicValue`]: what running it is worth.
 //! - [`BountyRewards`]: what each stage of a bounty can give and which of it
 //!   the player misses.
+//! - [`CircuitTrack`]: what the tiers of The Circuit give and the progress
+//!   they take.
 //! - [`FissureRelics`]: the relics the player can open per fissure tier.
 //! - [`Store`]: the syndicate stores and dojo research labs with what is
 //!   owned of each offer.
@@ -31,6 +33,7 @@
 //!   failures.
 
 mod bounty_rewards;
+mod circuit;
 mod crafting;
 mod fissure_relics;
 mod foundry;
@@ -48,6 +51,7 @@ mod vendors;
 mod view;
 
 pub use bounty_rewards::{BountyReward, BountyRewards, BountyStage};
+pub use circuit::{circuit_tracks, CircuitReward, CircuitTier, CircuitTrack};
 pub use crafting::{
     recipe, set_counts, set_group, set_summaries, Recipe, RecipeNode, Relics, SetCounts, SetPart,
     SetSummary,
