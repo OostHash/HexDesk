@@ -168,7 +168,7 @@ export interface WsBountyJob {
   rotation: BountyRotation | null;
   steelPath: boolean;
   narmer: boolean;
-  /** An Isolation Vault of Cambion Drift. */
+  /** An Arcana Isolation Vault of Cambion Drift. */
   vault: boolean;
 }
 /** The bounties of a location. Zariman, Cavia and Hex have no jobs: the worldstate does not list theirs. */

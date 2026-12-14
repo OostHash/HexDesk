@@ -303,6 +303,7 @@ mod tests {
                 vendors: Vec::new(),
                 weapon_dispositions: HashMap::new(),
                 nightwave_challenges: HashMap::new(),
+                bounty_tables: HashMap::new(),
             },
             Default::default(),
             HashMap::new(),

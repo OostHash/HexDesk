@@ -114,6 +114,7 @@ fn build_catalogue() -> Catalogue {
             vendors: None,
             bundles: None,
             nightwave: None,
+            rewards: None,
             vendor_name_tables: &[],
         },
         wiki_reward_names(),

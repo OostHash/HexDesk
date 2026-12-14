@@ -130,6 +130,7 @@ pub(crate) fn run() {
             commands::stores::get_vendor_stores,
             commands::worldstate::fetch_worldstate,
             commands::worldstate::get_watched_fissures,
+            commands::worldstate::get_bounty_rewards,
             commands::windows::get_warframe_window_rect,
             commands::overlays::get_pending_relic_rewards,
             commands::diagnostics::log_relic_fe,

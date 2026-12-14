@@ -1,9 +1,12 @@
 //! The worldstate commands: the state as it stands now and the fissures the
 //! player watches.
 
+use std::collections::HashMap;
+
 use serde_json::Value;
 use tauri::State;
 
+use crate::app::clock;
 use crate::app::state::AppState;
 use crate::runtime::worldstate::{parse_worldstate, parsed_worldstate};
 
@@ -28,6 +31,30 @@ pub(crate) async fn fetch_worldstate(state: State<'_, AppState>) -> Result<Value
     })
     .await
     .map_err(|e| format!("task error: {e}"))
+}
+
+/// The rewards per stage of every open-world bounty, by the bounty's id. A
+/// bounty without a known reward table is left out.
+#[tauri::command]
+pub(crate) fn get_bounty_rewards(
+    state: State<'_, AppState>,
+) -> HashMap<String, Vec<hexdesk_data::BountyStage>> {
+    let Some(raw) = state.worldstate.raw() else {
+        return HashMap::new();
+    };
+    let names = state.worldstate.names();
+    let catalogue = state.catalogue.current();
+    hexdesk_worldstate::current_bounties(&raw, clock::now_millis(), &names)
+        .into_iter()
+        .filter_map(|bounty| {
+            let stages = hexdesk_data::bounty_rewards(
+                &catalogue.bounty_tables,
+                &bounty.table,
+                bounty.pay.len(),
+            )?;
+            Some((bounty.id, stages))
+        })
+        .collect()
 }
 
 /// The active fissures the saved watches match, Lith first. Empty until the

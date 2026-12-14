@@ -11,7 +11,9 @@ use crate::build::{build, Bodies};
 use crate::corrections::CorrectionEntry;
 use crate::list::{acquired_foundry_weapon, build_list, craftable_list, weapon_list, CatalogItem};
 use crate::rules::patch_items;
-use crate::types::{FetchResult, RecipeComponent, RelicReward, SyndicateOffer, Vendor, WfcdItem};
+use crate::types::{
+    FetchResult, RecipeComponent, RelicReward, SyndicateOffer, TableReward, Vendor, WfcdItem,
+};
 
 /// The WFCD category files the details index is built from: mods, arcanes,
 /// gear, and the other items the item window shows.
@@ -63,6 +65,8 @@ pub struct Catalogue {
     pub weapon_dispositions: HashMap<String, f32>,
     /// challenge path → its name, task and standing.
     pub nightwave_challenges: HashMap<String, NightwaveChallenge>,
+    /// bounty reward table path → the rewards of each of its parts.
+    pub bounty_tables: HashMap<String, Vec<Vec<TableReward>>>,
     /// Details of the items of [`DETAIL_CATEGORIES`].
     pub details: Index,
     /// The corrections the lists were built with.
@@ -104,6 +108,7 @@ impl Catalogue {
             vendors: result.vendors,
             weapon_dispositions: result.weapon_dispositions,
             nightwave_challenges: result.nightwave_challenges,
+            bounty_tables: result.bounty_tables,
             details,
             corrections,
         }
@@ -125,6 +130,7 @@ impl Catalogue {
             vendors: self.vendors.clone(),
             weapon_dispositions: self.weapon_dispositions.clone(),
             nightwave_challenges: self.nightwave_challenges.clone(),
+            bounty_tables: self.bounty_tables.clone(),
         }
     }
 

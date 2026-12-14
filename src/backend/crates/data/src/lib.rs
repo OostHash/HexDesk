@@ -15,6 +15,7 @@
 //!   still needs.
 //! - [`RelicView`]: every relic with the refinements owned and what is
 //!   owned of each reward, and [`RelicValue`]: what running it is worth.
+//! - [`BountyStage`]: what each stage of a bounty can give.
 //! - [`FissureRelics`]: the relics the player can open per fissure tier.
 //! - [`Store`]: the syndicate stores and dojo research labs with what is
 //!   owned of each offer.
@@ -28,6 +29,7 @@
 //! - [`Schedule`]: when each [`Task`] is refreshed, with backoff after
 //!   failures.
 
+mod bounty_rewards;
 mod crafting;
 mod fissure_relics;
 mod foundry;
@@ -44,6 +46,7 @@ mod value;
 mod vendors;
 mod view;
 
+pub use bounty_rewards::{bounty_rewards, BountyStage};
 pub use crafting::{
     recipe, set_counts, set_group, set_summaries, Recipe, RecipeNode, Relics, SetCounts, SetPart,
     SetSummary,

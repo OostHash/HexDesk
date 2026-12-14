@@ -7,6 +7,7 @@ import { onEvent, type EventName } from "../../api/events";
 import { applyInventoryUpdate, quantitiesKeys, recentKeys } from "../../api/inventory";
 import { itemKeys } from "../../api/items";
 import { applyPriceUpdate, marketKeys, settlePrices } from "../../api/market";
+import { worldstateKeys } from "../../api/worldstate";
 import { relicKeys } from "../../api/relics";
 import { setOcrModelProgress } from "../../api/settings";
 
@@ -18,7 +19,7 @@ export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>
   "catalogue-updated": [["catalog"], ["inventory"], ["items"], marketKeys.setValues, relicKeys.values],
   "inventory-update": [["items"], marketKeys.setValues],
   "inventory-reward": [["items"], marketKeys.setValues],
-  "worldstate-updated": [["worldstate"], catalogKeys.vendors],
+  "worldstate-updated": [["worldstate"], catalogKeys.vendors, worldstateKeys.bountyRewards],
   "riven-db-updated": [
     ["rivens", "weapons"],
     ["rivens", "analysis"],

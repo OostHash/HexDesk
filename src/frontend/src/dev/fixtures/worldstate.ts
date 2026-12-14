@@ -1,4 +1,5 @@
 import type { BountyRotation, WorldState, WsBounty, WsBountyJob, WsChallenge } from "../../domain/worldstate.types";
+import type { BountyReward, BountyStage } from "../../domain/rewards";
 import type { Fixture } from "./scenario";
 
 const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
@@ -78,7 +79,10 @@ export const worldstate: Fixture<WorldState> = {
       vallis: bounties(null, [bounty("Archaeology", [20, 40], null, [650, 650, 650, 960], { masteryReq: 2 })]),
       cambion: bounties(
         "mixed",
-        [bounty("Core Samples", [5, 15], "A", [4, 4, 4]), bounty("Isolation Vault", [30, 40], "C", [2, 2, 2, 4], { masteryReq: 5, vault: true })],
+        [
+          bounty("Core Samples", [5, 15], "A", [4, 4, 4]),
+          bounty("Arcana Isolation Vault", [30, 40], "C", [2, 2, 2, 4], { masteryReq: 5, vault: true }),
+        ],
         "Mother Tokens",
       ),
       zariman: bounties(null, []),
@@ -236,5 +240,32 @@ export const worldstate: Fixture<WorldState> = {
       },
     ],
   }),
+  empty: () => ({}),
+};
+
+const reward = (unique_name: string, name: string, category: string | null, count: number, chance: number): BountyReward => ({
+  unique_name,
+  name,
+  category,
+  count,
+  chance,
+});
+
+/** Rewards for two bounties; the others have no known reward table. */
+export const bountyRewards: Fixture<Record<string, BountyStage[]>> = {
+  default: () => {
+    const oxium = reward("/Resources/Oxium", "Oxium", "Resources", 100, 0.2);
+    const credits = reward("/_currency/Credits", "Credits", "Miscellaneous", 1500, 0.2);
+    const chassis = reward("/Blueprints/GaraChassis", "Gara Chassis Blueprint", "Blueprints", 1, 0.0752);
+    const unlisted = reward("/Blueprints/GarudaSystems", "Garuda Systems Blueprint", null, 1, 0.3056);
+    return {
+      "Sabotage Bounty": [
+        { name: "Stage 1", rewards: [oxium, credits] },
+        { name: "Stage 2, Stage 3 of 4, and Stage 3 of 5", rewards: [{ ...oxium, chance: 0.1549 }, { ...credits, chance: 0.1549 }, chassis] },
+        { name: "Final Stage", rewards: [{ ...chassis, chance: 0.3056 }, unlisted] },
+      ],
+      "Core Samples": [{ name: "Stage 1", rewards: [oxium] }],
+    };
+  },
   empty: () => ({}),
 };

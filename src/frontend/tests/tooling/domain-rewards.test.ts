@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { levelText, rewardText } from "../../src/domain/rewards.ts";
+import { chanceText, levelText, rewardText } from "../../src/domain/rewards.ts";
 
 describe("rewards", () => {
   it("shows an amount only above one", () => {
@@ -10,6 +10,12 @@ describe("rewards", () => {
         { name: "Forma", count: 1 },
       ]),
     ).toBe("3 Fieldron, Forma");
+  });
+
+  it("shows a chance with at most two decimals", () => {
+    expect(chanceText(0.2)).toBe("20%");
+    expect(chanceText(0.1549)).toBe("15.49%");
+    expect(chanceText(0.005)).toBe("0.5%");
   });
 
   it("shows a level range only when both levels are known", () => {

@@ -14,19 +14,23 @@ const STEEL_PATH_LEVEL: i64 = 100;
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Bounty {
-    /// Unique among the bounties of a location and cycle.
+    /// Unique among all bounties. It changes with the reward table, so it never
+    /// stands for other rewards.
     pub id: String,
     pub name: String,
     pub min_level: Option<i64>,
     pub max_level: Option<i64>,
     pub mastery_req: Option<i64>,
+    /// The path of its reward table; empty when the worldstate names none.
+    #[serde(skip)]
+    pub table: String,
     /// What each stage pays, in the currency of the location.
     pub pay: Vec<i64>,
     /// The reward rotation; absent when the reward table does not name it.
     pub rotation: Option<char>,
     pub steel_path: bool,
     pub narmer: bool,
-    /// An Isolation Vault of Cambion Drift.
+    /// An Arcana Isolation Vault of Cambion Drift.
     pub vault: bool,
 }
 
@@ -39,7 +43,7 @@ fn rotation(table: &str) -> Option<char> {
     (matches!(letter, 'A'..='C') && !group.is_empty()).then_some(letter)
 }
 
-fn bounty(index: usize, job: &Value, names: &Names) -> Bounty {
+fn bounty(location: &str, index: usize, job: &Value, names: &Names) -> Bounty {
     let path = job["jobType"].as_str().unwrap_or("");
     let table = job["rewards"].as_str().unwrap_or("");
     let vault = job["isVault"].as_bool().unwrap_or(false);
@@ -47,13 +51,13 @@ fn bounty(index: usize, job: &Value, names: &Names) -> Bounty {
     let name = match names.known_text(path) {
         // The names file adds the kind, which is shown on its own.
         Some(name) => name.trim_end_matches(" (Narmer)").to_string(),
-        None if vault => "Isolation Vault".to_string(),
+        None if vault => "Arcana Isolation Vault".to_string(),
         None if path.is_empty() => "Bounty".to_string(),
         None => path_display_name(path),
     };
     let min_level = job["minEnemyLevel"].as_i64();
     Bounty {
-        id: format!("{index}:{path}"),
+        id: format!("{location}:{index}:{path}:{table}"),
         name,
         min_level,
         max_level: job["maxEnemyLevel"].as_i64(),
@@ -65,6 +69,7 @@ fn bounty(index: usize, job: &Value, names: &Names) -> Bounty {
             .filter_map(Value::as_i64)
             .collect(),
         rotation: rotation(table),
+        table: table.to_string(),
         steel_path: min_level.is_some_and(|level| level >= STEEL_PATH_LEVEL),
         narmer,
         vault,
@@ -85,11 +90,17 @@ fn shared_rotation(bounties: &[Bounty]) -> Option<String> {
         .then(|| first.to_string())
 }
 
-/// The bounties per location: when they reset, how many there are, their
-/// rotation and the bounties themselves. Zariman, Cavia and Hex have a reset
-/// time only; the worldstate does not list theirs.
-pub(crate) fn parse_bounties(raw: &Value, now_ms: i64, names: &Names) -> Map<String, Value> {
-    let mut locations = Map::new();
+/// The bounties of one location in the current cycle.
+struct Location<'a> {
+    label: &'static str,
+    /// What its stages pay in.
+    currency: &'static str,
+    entry: &'a Value,
+    bounties: Vec<Bounty>,
+}
+
+fn locations<'a>(raw: &'a Value, now_ms: i64, names: &Names) -> Vec<Location<'a>> {
+    let mut found: Vec<Location> = Vec::new();
     for entry in raw["SyndicateMissions"].as_array().into_iter().flatten() {
         let (label, currency) = match entry["Tag"].as_str().unwrap_or("") {
             "CetusSyndicate" => ("cetus", "standing"),
@@ -102,28 +113,61 @@ pub(crate) fn parse_bounties(raw: &Value, now_ms: i64, names: &Names) -> Map<Str
         };
         // The next cycle is listed before it begins. It is used only when
         // there is no current one, near the change between the two.
-        if locations.contains_key(label) && !is_current(entry, now_ms) {
+        let known = found.iter().position(|l| l.label == label);
+        if known.is_some() && !is_current(entry, now_ms) {
             continue;
         }
-        let bounties: Vec<Bounty> = entry["Jobs"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .enumerate()
-            .map(|(index, job)| bounty(index, job, names))
-            .collect();
-        locations.insert(
-            label.to_string(),
-            serde_json::json!({
+        let location = Location {
+            label,
+            currency,
+            entry,
+            bounties: entry["Jobs"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .enumerate()
+                .map(|(index, job)| bounty(label, index, job, names))
+                .collect(),
+        };
+        match known {
+            Some(index) => found[index] = location,
+            None => found.push(location),
+        }
+    }
+    found
+}
+
+/// The bounties per location: when they reset, how many there are, their
+/// rotation and the bounties themselves. Zariman, Cavia and Hex have a reset
+/// time only; the worldstate does not list theirs.
+pub(crate) fn parse_bounties(raw: &Value, now_ms: i64, names: &Names) -> Map<String, Value> {
+    locations(raw, now_ms, names)
+        .into_iter()
+        .map(|location| {
+            let Location {
+                label,
+                currency,
+                entry,
+                bounties,
+            } = location;
+            let value = serde_json::json!({
                 "expiry": ms_to_iso(ws_ms(&entry["Expiry"])),
                 "jobCount": bounties.len(),
                 "currency": currency,
                 "rotation": shared_rotation(&bounties),
                 "jobs": bounties,
-            }),
-        );
-    }
-    locations
+            });
+            (label.to_string(), value)
+        })
+        .collect()
+}
+
+/// Every bounty the worldstate lists in the current cycle.
+pub fn current_bounties(raw: &Value, now_ms: i64, names: &Names) -> Vec<Bounty> {
+    locations(raw, now_ms, names)
+        .into_iter()
+        .flat_map(|location| location.bounties)
+        .collect()
 }
 
 #[cfg(test)]
@@ -224,7 +268,7 @@ mod tests {
         assert_eq!(
             jobs[0],
             json!({
-                "id": "0:/Lotus/Types/Gameplay/Eidolon/Jobs/AttritionBountyCap",
+                "id": format!("cetus:0:/Lotus/Types/Gameplay/Eidolon/Jobs/AttritionBountyCap:{CETUS}TierBTableARewards"),
                 "name": "Capture Their Leader",
                 "minLevel": 10, "maxLevel": 30, "masteryReq": 1,
                 "pay": [590, 590, 590], "rotation": "A",
@@ -248,7 +292,7 @@ mod tests {
                 ("Capture Their Leader", false, false, false),
                 ("Bring Them Home", false, true, false),
                 ("New Bounty", true, false, false),
-                ("Isolation Vault", false, false, true),
+                ("Arcana Isolation Vault", false, false, true),
             ]
         );
     }
