@@ -48,11 +48,17 @@ export const MISSION_TYPES_BY_VARIANT: Readonly<Record<FissureWatch["variant"], 
 
 const variantLabel = (variant: FissureWatch["variant"]) => WATCH_VARIANTS.find((v) => v.value === variant)?.label ?? variant;
 
-/** "Lith · Capture · Normal", without the parts that match anything. */
+/** Whether a watch matches every fissure. One that was saved keeps working, but a new one cannot be made. */
+export const matchesEverything = (watch: Omit<FissureWatch, "id">): boolean =>
+  watch.tier === "Any" && watch.missionType === "Any" && watch.variant === "any";
+
+/** "Lith · Capture · Normal", without the mission and mode that match anything. */
 export const describeWatch = (watch: Omit<FissureWatch, "id">): string =>
-  [watch.tier, watch.missionType === "Any" ? null : watch.missionType, watch.variant === "any" ? null : variantLabel(watch.variant)]
-    .filter(Boolean)
-    .join(" · ");
+  matchesEverything(watch)
+    ? "Every fissure"
+    : [watch.tier, watch.missionType === "Any" ? null : watch.missionType, watch.variant === "any" ? null : variantLabel(watch.variant)]
+        .filter(Boolean)
+        .join(" · ");
 
 /** The saved watch for the same tier, mission and mode. */
 export const sameWatch = (watches: readonly FissureWatch[], watch: Omit<FissureWatch, "id">): FissureWatch | undefined =>

@@ -1,16 +1,16 @@
-import { EyeOff, ListFilter, Sparkles } from "lucide-react";
-import { useId, useState } from "react";
+import { EyeOff, Sparkles } from "lucide-react";
+import { useState } from "react";
 import { ensureNotificationPermission } from "../../api/notifications";
 import { useWatchedFissures } from "../../api/worldstate";
 import { boardFissures, fissureKey, matchesFissureFilter, NO_FISSURE_FILTER, type FissureFilter, type FissureWatch } from "../../domain/fissures";
 import type { WorldState } from "../../domain/worldstate.types";
 import { ScreenSection } from "../../patterns/ScreenSection";
 import { Button } from "../../primitives/actions";
-import { Alert, Badge, EmptyState, Icon } from "../../primitives/display";
-import { RadioGroup, Select } from "../../primitives/forms";
+import { Alert, EmptyState, Icon } from "../../primitives/display";
+import { RadioGroup, Select, Switch } from "../../primitives/forms";
 import { FissureBoard } from "./components/FissureBoard";
 import { FissureDetails } from "./components/FissureDetails";
-import { WatchPanel } from "./components/WatchPanel";
+import { WatchBar } from "./components/WatchBar";
 import { useDetailsFocus } from "./useDetailsFocus";
 
 type Props = {
@@ -36,13 +36,11 @@ const MODES = [
   ["storm", "Storms"],
 ] as const satisfies ReadonlyArray<readonly [FissureFilter["mode"], string]>;
 
-/** Fissures: the active void fissures per relic tier, filters, and the watch editor. */
+/** Fissures: the active void fissures per relic tier, with filters and the saved watches. */
 export function FissuresTab(props: Props) {
   const { ws, now, filter, onFilterChange, selected, onSelect, watches, notificationsEnabled, onAddWatch, onRemoveWatch, onNotificationsChange } =
     props;
-  const [panelOpen, setPanelOpen] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
-  const panelId = useId();
   const { listRef, backRef, onUse } = useDetailsFocus(selected);
 
   const fissures = boardFissures(ws, now);
@@ -101,33 +99,13 @@ export function FissuresTab(props: Props) {
     <ScreenSection
       title="Void Fissures"
       actions={
-        <Button
-          size="sm"
-          variant={panelOpen ? "secondary" : "ghost"}
-          leadingIcon={ListFilter}
-          aria-expanded={panelOpen}
-          aria-controls={panelId}
-          onClick={() => {
-            setPanelOpen(!panelOpen);
-          }}
-        >
-          Watches
-          {watches.length > 0 && <Badge tone="accent">{watches.length}</Badge>}
-        </Button>
+        <Switch checked={notificationsEnabled} onCheckedChange={(enabled) => void changeNotifications(enabled)} className="text-xs">
+          Notify me of watched fissures
+        </Switch>
       }
     >
-      {panelOpen && (
-        <div id={panelId} className="mb-3 flex flex-col gap-3">
-          <WatchPanel
-            watches={watches}
-            notificationsEnabled={notificationsEnabled}
-            onRemove={onRemoveWatch}
-            onAdd={addWatch}
-            onNotificationsChange={changeNotifications}
-          />
-          {blocked}
-        </div>
-      )}
+      {blocked && <div className="mb-4">{blocked}</div>}
+      <WatchBar watches={watches} onAdd={(watch) => void addWatch(watch)} onRemove={onRemoveWatch} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <RadioGroup
           legend="Fissure mode"

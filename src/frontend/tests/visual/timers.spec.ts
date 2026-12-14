@@ -63,13 +63,13 @@ test("news list", async ({ page }) => {
   await expect(page).toHaveScreenshot("timers-news.png");
 });
 
-test("fissures with the watch panel", async ({ page }) => {
+test("fissures with the watch form", async ({ page }) => {
   await open(page);
   await openTab(page, "Fissures");
-  await page.getByRole("button", { name: /Watches/ }).click();
-  await expect(page.getByRole("group", { name: "Mode" })).toBeVisible();
+  await page.getByRole("button", { name: "Add watch" }).click();
+  await expect(page.getByRole("combobox", { name: "Mode" })).toBeVisible();
   await axe(page);
-  await expect(page.getByRole("region", { name: "Void Fissures" })).toHaveScreenshot("timers-watch-panel.png");
+  await expect(page.getByRole("region", { name: "Void Fissures" })).toHaveScreenshot("timers-fissures.png");
 });
 
 test("narrow window", async ({ page }) => {

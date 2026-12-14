@@ -52,6 +52,9 @@ describe("fissures", () => {
     expect(describeWatch(watch)).toBe("Lith · Capture · Steel Path");
     expect(describeWatch({ tier: "Axi", missionType: "Any", variant: "any" })).toBe("Axi");
 
+    expect(describeWatch({ tier: "Any", missionType: "Any", variant: "any" })).toBe("Every fissure");
+    expect(describeWatch({ tier: "Any", missionType: "Any", variant: "hard" })).toBe("Any · Steel Path");
+
     const wider = { id: "1", ...watch, variant: "any" as const };
     expect(sameWatch([wider], watch)).toBeUndefined();
     expect(sameWatch([wider, { id: "2", ...watch }], watch)?.id).toBe("2");

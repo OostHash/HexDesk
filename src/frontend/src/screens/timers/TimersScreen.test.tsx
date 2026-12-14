@@ -340,16 +340,49 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByRole("button", { name: "Turn on" })).toBeVisible();
   });
 
-  it("adds and removes a fissure watch", async () => {
+  it("lists the watches above the board, and adds and removes one", async () => {
     const screen = await renderScreen();
     await openTab("Fissures");
-    await userEvent.click(screen.getByRole("button", { name: /Watches/ }));
-    await userEvent.click(screen.getByRole("group", { name: "Tier" }).getByText("Axi", { exact: true }));
+    const watches = screen.getByRole("list", { name: "Saved watches" });
+    await expect.element(watches.getByText("Lith · Capture")).toBeVisible();
+
     await userEvent.click(screen.getByRole("button", { name: "Add watch" }));
-    await expect.element(screen.getByRole("button", { name: "Remove watch Axi" })).toBeVisible();
-    expect((savedSettings().fissureWatches as unknown[]).length).toBe(2);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Tier" }), "Axi");
+    await userEvent.click(screen.getByRole("button", { name: "Save watch" }));
+    await expect.element(watches.getByText("Axi")).toBeVisible();
+    expect(savedSettings().fissureWatches).toHaveLength(2);
+
     await userEvent.click(screen.getByRole("button", { name: "Remove watch Lith · Capture" }));
-    await expect.element(screen.getByRole("button", { name: "Remove watch Lith · Capture" })).not.toBeInTheDocument();
+    await expect.element(watches.getByText("Lith · Capture")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Remove watch Axi" }));
+    await expect.element(screen.getByText(/^No watches yet/)).toBeVisible();
+  });
+
+  it("does not save a watch for everything or one that exists", async () => {
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    await userEvent.click(screen.getByRole("button", { name: "Add watch" }));
+    const save = screen.getByRole("button", { name: "Save watch" });
+    await expect.element(save).toBeDisabled();
+    await expect.element(screen.getByText("Choose a tier, mission or mode.")).toBeVisible();
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Tier" }), "Lith");
+    await expect.element(save).toBeEnabled();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Mission", exact: true }), "Capture");
+    await expect.element(screen.getByText("You already have this watch.")).toBeVisible();
+    await expect.element(save).toBeDisabled();
+
+    // Storms have their own missions, so Capture is dropped.
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Mode" }), "Storm");
+    await expect.element(screen.getByRole("combobox", { name: "Mission", exact: true })).toHaveValue("Any");
+  });
+
+  it("keeps a saved watch for everything and says what it does", async () => {
+    sessionStorage.setItem("ff-mock-settings", JSON.stringify({ fissureWatches: [{ id: "w", tier: "Any", missionType: "Any", variant: "any" }] }));
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    await expect.element(screen.getByRole("button", { name: "Remove watch Every fissure" })).toBeVisible();
+    await expect.element(screen.getByText(/^The watch for every fissure notifies you/)).toBeVisible();
   });
 
   it("shows an empty state in every tab", async () => {
