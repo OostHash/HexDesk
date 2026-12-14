@@ -75,6 +75,36 @@ describe("TimersScreen", () => {
     expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "bounty-cavia"]);
   });
 
+  it("shows the rotation of a location only when it is known", async () => {
+    const screen = await renderScreen();
+    const card = (name: string) => screen.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await expect.element(card("Cetus").getByText("Rotation B")).toBeVisible();
+    await expect.element(card("Cambion Drift").getByText("Mixed rotations")).toBeVisible();
+    await expect.element(card("Orb Vallis").getByText("1 bounty")).toBeVisible();
+    await expect.element(card("Orb Vallis").getByText(/rotation/i)).not.toBeInTheDocument();
+  });
+
+  it("lists the bounties of a location with their levels, rotation and pay", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("button", { name: "Cetus", exact: true }));
+    const bounty = (name: string) => screen.getByRole("region", { name: "Bounties" }).getByRole("listitem").filter({ hasText: name });
+    for (const text of ["Level 20–40 · Mastery Rank 2", "2,900 standing in 4 stages", "Rotation B"]) {
+      await expect.element(bounty("Assassinate the Commander").getByText(text)).toBeVisible();
+    }
+    await expect.element(bounty("Find the Hidden Artifact").getByText("Steel Path")).toBeVisible();
+    await expect.element(bounty("Bring Them Home").getByText("Narmer")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "All locations" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cambion Drift", exact: true }));
+    await expect.element(bounty("Isolation Vault").getByText("10 Mother Tokens in 4 stages")).toBeVisible();
+
+    // The worldstate does not list the bounties of the Zariman.
+    await userEvent.click(screen.getByRole("button", { name: "All locations" }));
+    await userEvent.click(screen.getByRole("button", { name: "Zariman", exact: true }));
+    await expect.element(screen.getByText("Zariman Bounties")).toBeVisible();
+    await expect.element(screen.getByRole("region", { name: "Bounties" })).not.toBeInTheDocument();
+  });
+
   it("opens the details of a location and goes back, with the focus on the button that was used", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("button", { name: "Orb Vallis", exact: true }));

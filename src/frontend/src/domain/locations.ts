@@ -1,5 +1,5 @@
 import { BOUNTY_KEYS, getTimerInfo, type BountyTimerId, type TimerId } from "./timers.ts";
-import type { WorldState } from "./worldstate.types.ts";
+import type { WorldState, WsBounty } from "./worldstate.types.ts";
 
 /** A place with a cycle, bounties or both. Each of the two is a timer of its own, so each can be pinned. */
 export type WorldLocation = { id: string; name: string; cycle?: TimerId; bounties?: BountyTimerId };
@@ -41,4 +41,17 @@ export function bountyLabel(id: BountyTimerId, ws: WorldState): string {
   const count = ws.bounties?.[BOUNTY_KEYS[id]]?.jobCount ?? 0;
   if (count === 0) return "Bounties";
   return count === 1 ? "1 bounty" : `${String(count)} bounties`;
+}
+
+/** "Rotation B" or "Mixed rotations"; null when it is not known. */
+export function rotationLabel(rotation: WsBounty["rotation"]): string | null {
+  if (rotation === null) return null;
+  return rotation === "mixed" ? "Mixed rotations" : `Rotation ${rotation}`;
+}
+
+/** "1,200 standing in 3 stages"; null when the worldstate does not say. */
+export function payLabel(pay: readonly number[], currency: string): string | null {
+  if (pay.length === 0) return null;
+  const total = pay.reduce((sum, stage) => sum + stage, 0).toLocaleString("en-US");
+  return `${total} ${currency} in ${pay.length === 1 ? "1 stage" : `${String(pay.length)} stages`}`;
 }

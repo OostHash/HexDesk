@@ -154,9 +154,32 @@ export interface WsDuviri {
   next: string;
   expiry: string;
 }
+export type BountyRotation = "A" | "B" | "C";
+/** One bounty of an open world. */
+export interface WsBountyJob {
+  id: string;
+  name: string;
+  minLevel: number | null;
+  maxLevel: number | null;
+  masteryReq: number | null;
+  /** What each stage pays, in the currency of the location. */
+  pay: number[];
+  /** Null when the reward table does not name it. */
+  rotation: BountyRotation | null;
+  steelPath: boolean;
+  narmer: boolean;
+  /** An Isolation Vault of Cambion Drift. */
+  vault: boolean;
+}
+/** The bounties of a location. Zariman, Cavia and Hex have no jobs: the worldstate does not list theirs. */
 export interface WsBounty {
   expiry: string;
   jobCount: number;
+  /** "standing" or "Mother Tokens". */
+  currency: string;
+  /** "mixed" when the bounties differ; null when it is not known. */
+  rotation: BountyRotation | "mixed" | null;
+  jobs: WsBountyJob[];
 }
 export interface WsEvent {
   expiry: string;

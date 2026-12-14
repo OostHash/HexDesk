@@ -18,6 +18,7 @@
 //!   answer may replace the last valid one.
 
 pub mod api;
+mod bounties;
 mod check;
 mod clock;
 mod names;

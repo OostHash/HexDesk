@@ -1,4 +1,4 @@
-import type { WorldState, WsChallenge } from "../../domain/worldstate.types";
+import type { BountyRotation, WorldState, WsBounty, WsBountyJob, WsChallenge } from "../../domain/worldstate.types";
 import type { Fixture } from "./scenario";
 
 const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
@@ -20,6 +20,34 @@ const fissure = (id: string, tier: string, tierNum: number, missionType: string,
 const WEEKLY_RESET = 3 * 24 * 60;
 const DAILY_RESET = 300;
 
+const bounty = (
+  name: string,
+  [minLevel, maxLevel]: [number, number],
+  rotation: BountyRotation | null,
+  pay: number[],
+  extra: Partial<WsBountyJob> = {},
+): WsBountyJob => ({
+  id: name,
+  name,
+  minLevel,
+  maxLevel,
+  masteryReq: 0,
+  pay,
+  rotation,
+  steelPath: false,
+  narmer: false,
+  vault: false,
+  ...extra,
+});
+
+const bounties = (rotation: WsBounty["rotation"], jobs: WsBountyJob[], currency = "standing"): WsBounty => ({
+  expiry: inMinutes(80),
+  jobCount: jobs.length,
+  currency,
+  rotation,
+  jobs,
+});
+
 const challenge = (kind: WsChallenge["kind"], name: string, task: string | null, standing: number | null, minutes: number): WsChallenge => ({
   id: `/Challenges/${name}`,
   kind,
@@ -40,12 +68,22 @@ export const worldstate: Fixture<WorldState> = {
     dailyReset: { expiry: inMinutes(DAILY_RESET) },
     weeklyReset: { expiry: inMinutes(WEEKLY_RESET) },
     bounties: {
-      cetus: { expiry: inMinutes(80), jobCount: 5 },
-      vallis: { expiry: inMinutes(80), jobCount: 5 },
-      cambion: { expiry: inMinutes(80), jobCount: 5 },
-      zariman: { expiry: inMinutes(80), jobCount: 0 },
-      "entrati-lab": { expiry: inMinutes(80), jobCount: 0 },
-      hex: { expiry: inMinutes(80), jobCount: 0 },
+      cetus: bounties("B", [
+        bounty("Sabotage Bounty", [5, 15], "B", [400, 400, 400]),
+        bounty("Capture Their Leader", [10, 30], "B", [590, 590, 590], { masteryReq: 1 }),
+        bounty("Assassinate the Commander", [20, 40], "B", [650, 650, 650, 950], { masteryReq: 2 }),
+        bounty("Find the Hidden Artifact", [100, 100], "B", [840, 840, 840, 840, 1660], { masteryReq: 10, steelPath: true }),
+        bounty("Bring Them Home", [50, 70], "B", [770, 770, 770, 770, 1510], { narmer: true }),
+      ]),
+      vallis: bounties(null, [bounty("Archaeology", [20, 40], null, [650, 650, 650, 960], { masteryReq: 2 })]),
+      cambion: bounties(
+        "mixed",
+        [bounty("Core Samples", [5, 15], "A", [4, 4, 4]), bounty("Isolation Vault", [30, 40], "C", [2, 2, 2, 4], { masteryReq: 5, vault: true })],
+        "Mother Tokens",
+      ),
+      zariman: bounties(null, []),
+      "entrati-lab": bounties(null, []),
+      hex: bounties(null, []),
     },
     sortie: {
       expiry: inMinutes(600),

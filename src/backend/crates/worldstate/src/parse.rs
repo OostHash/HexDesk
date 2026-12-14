@@ -14,7 +14,7 @@ pub fn is_worldstate(raw: &serde_json::Value) -> bool {
 }
 
 /// Convert a Unix millisecond timestamp to an ISO-8601 string without external crates.
-fn ms_to_iso(ms: i64) -> String {
+pub(crate) fn ms_to_iso(ms: i64) -> String {
     let millis = ms.rem_euclid(1000);
     let total_secs = ms / 1000;
     let s_in_day = total_secs.rem_euclid(86400) as u32;
@@ -51,7 +51,7 @@ pub fn active_nightwave_tag(raw: &serde_json::Value, now_ms: i64) -> Option<&str
 }
 
 /// Extract milliseconds from a MongoDB Extended JSON date: {"$date":{"$numberLong":"..."}}
-fn ws_ms(v: &serde_json::Value) -> i64 {
+pub(crate) fn ws_ms(v: &serde_json::Value) -> i64 {
     v.get("$date")
         .and_then(|d| d.get("$numberLong"))
         .and_then(|n| n.as_str())
@@ -229,7 +229,7 @@ fn day_phase(start: i64, end: i64, now_ms: i64) -> (bool, i64) {
 
 /// Whether `entry` has begun and not ended. Entries of a next cycle can be
 /// listed before they begin.
-fn is_current(entry: &serde_json::Value, now_ms: i64) -> bool {
+pub(crate) fn is_current(entry: &serde_json::Value, now_ms: i64) -> bool {
     (ws_ms(&entry["Activation"])..ws_ms(&entry["Expiry"])).contains(&now_ms)
 }
 
@@ -552,39 +552,7 @@ pub fn parse(
         .unwrap_or_default();
 
     // ── Bounties (all open worlds) ────────────────────────────────────────
-    let mut bounties = serde_json::Map::new();
-    for m in raw["SyndicateMissions"]
-        .as_array()
-        .iter()
-        .flat_map(|a| a.iter())
-    {
-        let tag = m["Tag"].as_str().unwrap_or("");
-        let expiry_ms = ws_ms(&m["Expiry"]);
-        let activation_ms = ws_ms(&m["Activation"]);
-        let job_count = m["Jobs"].as_array().map(|j| j.len()).unwrap_or(0);
-        let label = match tag {
-            "CetusSyndicate" => "cetus",
-            "SolarisSyndicate" => "vallis",
-            "EntratiSyndicate" => "cambion",
-            "ZarimanSyndicate" => "zariman",
-            "HexSyndicate" => "hex",
-            "EntratiLabSyndicate" => "entrati-lab",
-            _ => continue,
-        };
-        // DE pre-loads the next cycle entry. Prefer the currently-active entry; only
-        // insert a future entry if nothing is set yet (fallback near a boundary).
-        let is_active = activation_ms <= now_ms && now_ms < expiry_ms;
-        if bounties.contains_key(label) && !is_active {
-            continue;
-        }
-        bounties.insert(
-            label.to_string(),
-            json!({
-                "expiry": ms_to_iso(expiry_ms),
-                "jobCount": job_count,
-            }),
-        );
-    }
+    let bounties = crate::bounties::parse_bounties(raw, now_ms, names);
 
     // ── Zariman cycle (same expiry as bounties) ───────────────────────────
     let zariman = bounties

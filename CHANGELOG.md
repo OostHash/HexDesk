@@ -14,6 +14,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Nightwave challenges in Timers → Daily & Weekly, with their task, standing and
   the time left.
 - The three missions of Deep Archimedea.
+- The bounties of Cetus, Orb Vallis and Cambion Drift in the details of the
+  location, with their levels, reward rotation and standing or Mother Tokens. The
+  card of a location shows its rotation, or that the bounties differ.
 - Cambion Drift shows Fass or Vome and when it changes, in Timers and in the
   modular window.
 - Select a void fissure for its details. `Notify me next time` saves a watch for
