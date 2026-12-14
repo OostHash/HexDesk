@@ -61,10 +61,12 @@ export function TimersScreen({ active = true }: Props) {
   const disclosure: Disclosure = (key) => ({
     expanded: expanded.has(key),
     onExpandedChange: (open) => {
-      const next = new Set(expanded);
-      if (open) next.add(key);
-      else next.delete(key);
-      setExpanded(next);
+      setExpanded((current) => {
+        const next = new Set(current);
+        if (open) next.add(key);
+        else next.delete(key);
+        return next;
+      });
     },
   });
 

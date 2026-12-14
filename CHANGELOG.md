@@ -11,6 +11,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - The reset time of the Cavia bounties in Timers → World. It can be pinned like
   the others.
+- Alerts in Timers → Events show their location, enemy levels and credits.
+- Events and Darvo's deal open to show more: what an event is about, where it is
+  and its rewards, and the regular price and stock of the deal.
 
 ### Changed
 
@@ -27,6 +30,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Fixed
 
 - The Zariman and Hex bounties no longer show `0 jobs`.
+- Events, Darvo's deal and the rewards of alerts and invasions show their name in
+  the game, such as Fieldron instead of Energy Component.
+- Alerts that give a blueprint show that reward.
+- Invasion rewards show their amount.
 
 ## [2.0.3] - 2026-12-13
 

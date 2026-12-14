@@ -1,20 +1,41 @@
 import { CalendarDays } from "lucide-react";
+import { Fragment } from "react";
 import { useQuantities } from "../../api/inventory";
+import { rewardText } from "../../domain/rewards";
 import { formatDuration, untilExpiry } from "../../domain/time";
 import { ScreenSection } from "../../patterns/ScreenSection";
 import { TileGrid } from "../../patterns/TileGrid";
-import { Badge, Card, EmptyState } from "../../primitives/display";
+import { Card, EmptyState } from "../../primitives/display";
+import { AlertTile } from "./components/AlertTile";
 import { Manifest } from "./components/Manifest";
 import { ExpandableTile, TimerTile } from "./components/TimerTile";
 import { stateTone } from "./stateTones";
 import type { Disclosure, TimersTabProps } from "./tabs.types";
+
+/** Labelled details of a tile. A fact without a value is left out. */
+function Facts({ facts }: { facts: ReadonlyArray<readonly [label: string, value: string | null]> }) {
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+      {facts.map(
+        ([label, value]) =>
+          value && (
+            <Fragment key={label}>
+              <dt className="text-muted">{label}</dt>
+              <dd>{value}</dd>
+            </Fragment>
+          ),
+      )}
+    </dl>
+  );
+}
 
 /** Events: traders, deals, events, alerts and invasions. */
 export function EventsTab({ ws, now, pin, disclosure }: TimersTabProps & { disclosure: Disclosure }) {
   const { data: quantities = {} } = useQuantities();
   const countdown = (expiry: string) => formatDuration(untilExpiry(expiry, now));
   const trader = ws.voidTrader;
-  const hasEvents = [trader, ws.darvo, ws.primeResurgence?.active, ws.events?.length].some(Boolean);
+  const darvo = ws.darvo;
+  const hasEvents = [trader, darvo, ws.primeResurgence?.active, ws.events?.length].some(Boolean);
   if (!hasEvents && !ws.alerts?.length && !ws.invasions?.length) {
     return <EmptyState icon={CalendarDays} title="No events right now." />;
   }
@@ -50,17 +71,43 @@ export function EventsTab({ ws, now, pin, disclosure }: TimersTabProps & { discl
                 <Manifest label="Prime Resurgence offers" items={ws.primeResurgence.manifest} quantities={quantities} currency="aya" />
               </ExpandableTile>
             )}
-            {ws.events?.map((event) => (
-              <TimerTile key={event.label} name={event.label} state="Event" tone={stateTone("Event")} countdown={countdown(event.expiry)} />
-            ))}
-            {ws.darvo && (
-              <TimerTile
-                name={`Darvo: ${ws.darvo.item}`}
-                state={`-${String(ws.darvo.discount)}%`}
+            {ws.events?.map((event) => {
+              const tile = { name: event.label, state: "Event", tone: stateTone("Event"), countdown: countdown(event.expiry) };
+              if (!event.description && !event.node && event.rewards.length === 0) return <TimerTile key={event.label} {...tile} />;
+              return (
+                <ExpandableTile
+                  key={event.label}
+                  {...tile}
+                  {...(event.node ? { collapsedDetail: event.node } : {})}
+                  {...disclosure(`event:${event.label}`)}
+                >
+                  {event.description && <p className="pb-2 text-sm">{event.description}</p>}
+                  <Facts
+                    facts={[
+                      ["Location", event.node],
+                      ["Rewards", rewardText(event.rewards)],
+                    ]}
+                  />
+                </ExpandableTile>
+              );
+            })}
+            {darvo && (
+              <ExpandableTile
+                name={`Darvo: ${darvo.item}`}
+                state={`-${String(darvo.discount)}%`}
                 tone={{ tone: "accent" }}
-                countdown={countdown(ws.darvo.expiry)}
-                detail={`${String(ws.darvo.salePrice)} platinum`}
-              />
+                countdown={countdown(darvo.expiry)}
+                collapsedDetail={`${String(darvo.salePrice)} platinum`}
+                {...disclosure("darvo")}
+              >
+                <Facts
+                  facts={[
+                    ["Price", `${String(darvo.salePrice)} platinum`],
+                    ["Regular price", `${String(darvo.originalPrice)} platinum`],
+                    ["Left", `${String(Math.max(0, darvo.amountTotal - darvo.amountSold))} of ${String(darvo.amountTotal)}`],
+                  ]}
+                />
+              </ExpandableTile>
             )}
           </TileGrid>
         </ScreenSection>
@@ -70,18 +117,7 @@ export function EventsTab({ ws, now, pin, disclosure }: TimersTabProps & { discl
         <ScreenSection title={`Alerts (${String(ws.alerts.length)})`}>
           <TileGrid>
             {ws.alerts.map((alert) => (
-              <li key={alert.id}>
-                <Card padding="sm" className="h-full">
-                  <div className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{alert.missionType}</span>
-                    <span className="shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">{countdown(alert.expiry)}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge>{alert.faction}</Badge>
-                    {alert.rewardItem && <span className="min-w-0 truncate text-xs">{alert.rewardItem}</span>}
-                  </div>
-                </Card>
-              </li>
+              <AlertTile key={alert.id} alert={alert} countdown={countdown(alert.expiry)} />
             ))}
           </TileGrid>
         </ScreenSection>
@@ -102,9 +138,9 @@ export function EventsTab({ ws, now, pin, disclosure }: TimersTabProps & { discl
                   />
                   <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-xs">
                     <dt>{inv.attacker}</dt>
-                    <dd className="truncate text-end text-muted">{inv.attReward || "—"}</dd>
+                    <dd className="truncate text-end text-muted">{rewardText(inv.attRewards) || "—"}</dd>
                     <dt>{inv.defender}</dt>
-                    <dd className="truncate text-end text-muted">{inv.defReward || "—"}</dd>
+                    <dd className="truncate text-end text-muted">{rewardText(inv.defRewards) || "—"}</dd>
                   </dl>
                 </Card>
               </li>

@@ -91,13 +91,20 @@ export interface WsStorm {
 }
 export type MatchedFissure = { f: WsFissure | WsStorm; variant: FissureVariant };
 export type SeenFissures = Map<string, Set<string>>;
+export interface WsReward {
+  name: string;
+  count: number;
+}
 export interface WsAlert {
   id: string;
   expiry: string;
   missionType: string;
   faction: string;
   node: string;
-  rewardItem?: string;
+  /** The enemy levels; null when the worldstate does not give them. */
+  minLevel: number | null;
+  maxLevel: number | null;
+  rewards: WsReward[];
   rewardCredits: number;
 }
 export interface WsInvasion {
@@ -105,8 +112,8 @@ export interface WsInvasion {
   node: string;
   attacker: string;
   defender: string;
-  attReward: string;
-  defReward: string;
+  attRewards: WsReward[];
+  defRewards: WsReward[];
   pct: number;
 }
 export interface WsDarvo {
@@ -139,6 +146,10 @@ export interface WsBounty {
 export interface WsEvent {
   expiry: string;
   label: string;
+  /** Null when the text or the node is not known. */
+  description: string | null;
+  node: string | null;
+  rewards: WsReward[];
 }
 export interface WsNews {
   message: string;

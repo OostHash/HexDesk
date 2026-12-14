@@ -36,6 +36,18 @@ fn names_come_from_the_files() {
 }
 
 #[test]
+fn texts_are_found_whatever_the_case_of_their_path() {
+    let names = Names::new(
+        &json!({ "/lotus/language/g1quests/heatfissureseventname": { "value": "Thermia Fractures" } }),
+        &json!({}),
+    );
+    let path = "/Lotus/Language/G1Quests/HeatFissuresEventName";
+    assert_eq!(names.text(path), "Thermia Fractures");
+    assert_eq!(names.known_text(path), Some("Thermia Fractures"));
+    assert_eq!(names.known_text("/Lotus/Language/Other"), None);
+}
+
+#[test]
 fn unknown_names_stay_readable() {
     let names = Names::default();
     assert!(names.is_incomplete());
@@ -94,6 +106,106 @@ fn clock_timers_come_with_every_worldstate() {
     );
     assert_eq!(parsed["dailyReset"]["expiry"], "2026-11-12T00:00:00.000Z");
     assert_eq!(parsed["weeklyReset"]["expiry"], "2026-11-16T00:00:00.000Z");
+}
+
+/// A date as the worldstate writes it.
+fn date(ms: i64) -> Value {
+    json!({ "$date": { "$numberLong": ms.to_string() } })
+}
+
+#[test]
+fn alerts_have_their_location_levels_and_every_reward() {
+    let alert = |info: Value| json!({ "Expiry": date(2000), "MissionInfo": info });
+    let raw = json!({ "Time": 1, "Alerts": [
+        alert(json!({
+            "location": "SolNode1", "missionType": "MT_DEFENSE", "faction": "FC_GRINEER",
+            "minEnemyLevel": 10, "maxEnemyLevel": 15,
+            "missionReward": {
+                "credits": 10000,
+                "countedItems": [{ "ItemType": "/Lotus/Types/Items/Research/EnergyComponent", "ItemCount": 3 }],
+                "items": ["/Lotus/StoreItems/Types/Recipes/ExampleBlueprint"],
+            },
+        })),
+        alert(json!({ "location": "SolNode999" })),
+    ] });
+    let catalog = HashMap::from([
+        (
+            "/Lotus/Types/Items/Research/EnergyComponent".to_string(),
+            "Fieldron".to_string(),
+        ),
+        (
+            "/Lotus/Types/Recipes/ExampleBlueprint".to_string(),
+            "Example".to_string(),
+        ),
+    ]);
+    let parsed = parse(&raw, 1000, &names(), &catalog);
+
+    let full = &parsed["alerts"][0];
+    assert_eq!(full["node"], "Galatea (Neptune)");
+    assert_eq!(
+        (&full["minLevel"], &full["maxLevel"]),
+        (&json!(10), &json!(15))
+    );
+    assert_eq!(full["rewardCredits"], 10000);
+    assert_eq!(
+        full["rewards"],
+        json!([{ "name": "Fieldron", "count": 3 }, { "name": "Example", "count": 1 }])
+    );
+
+    // An alert without the rest of its details is still listed.
+    let bare = &parsed["alerts"][1];
+    assert_eq!(bare["node"], "SolNode999");
+    assert_eq!(bare["minLevel"], Value::Null);
+    assert_eq!(bare["rewards"], json!([]));
+    assert_eq!(bare["rewardCredits"], 0);
+}
+
+#[test]
+fn invasions_have_the_rewards_of_both_sides() {
+    let raw = json!({ "Time": 1, "Invasions": [{
+        "Node": "SolNode1", "Faction": "FC_INFESTATION", "DefenderFaction": "FC_CORPUS",
+        "AttackerReward": [],
+        "DefenderReward": { "countedItems": [
+            { "ItemType": "/Lotus/Types/Items/Research/EnergyComponent", "ItemCount": 3 }
+        ] },
+    }] });
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new());
+    assert_eq!(parsed["invasions"][0]["attRewards"], json!([]));
+    assert_eq!(
+        parsed["invasions"][0]["defRewards"],
+        json!([{ "name": "Energy Component", "count": 3 }])
+    );
+}
+
+#[test]
+fn events_have_details_only_when_they_are_known() {
+    let raw = json!({ "Time": 1, "Goals": [
+        {
+            "Expiry": date(2000), "Node": "SolNode1",
+            "Desc": "/Lotus/Language/Events/Example", "ToolTip": "/Lotus/Language/Events/Example",
+            "InterimRewards": [{ "items": ["/Lotus/StoreItems/Types/FirstItem"] }],
+            "Reward": { "items": ["/Lotus/StoreItems/Types/LastItem"] },
+        },
+        {
+            "Expiry": date(2000), "Node": "SolNode999",
+            "Desc": "/Lotus/Language/Events/OtherEvent", "ToolTip": "/Lotus/Language/Events/OtherEventDesc",
+        },
+    ] });
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new());
+
+    let known = &parsed["events"][0];
+    assert_eq!(known["description"], "Example Event");
+    assert_eq!(known["node"], "Galatea (Neptune)");
+    assert_eq!(
+        known["rewards"],
+        json!([{ "name": "First", "count": 1 }, { "name": "Last", "count": 1 }])
+    );
+
+    let unknown = &parsed["events"][1];
+    assert_eq!(unknown["label"], "Other Event");
+    assert_eq!(unknown["description"], Value::Null);
+    assert_eq!(unknown["node"], Value::Null);
+    assert_eq!(unknown["rewards"], json!([]));
 }
 
 #[test]

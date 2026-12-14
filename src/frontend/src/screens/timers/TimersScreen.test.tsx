@@ -212,6 +212,29 @@ describe("TimersScreen", () => {
     await expect.element(list.getByRole("listitem").filter({ hasText: "Primed Continuity" }).getByText("Owned")).toBeVisible();
   });
 
+  it("shows the location, levels and rewards of an alert", async () => {
+    const screen = await renderScreen();
+    await openTab("Events");
+    const alerts = screen.getByRole("region", { name: "Alerts (1)" });
+    for (const text of ["Kappa (Sedna)", "Level 20–30", "Orokin Catalyst Blueprint", "10,000 Credits"]) {
+      await expect.element(alerts.getByText(text, { exact: true })).toBeVisible();
+    }
+    await expect.element(screen.getByRole("region", { name: "Invasions (2)" }).getByText("3 Fieldron")).toBeVisible();
+  });
+
+  it("opens the details of an event and of Darvo's deal, only when there are any", async () => {
+    const screen = await renderScreen();
+    await openTab("Events");
+    await userEvent.click(screen.getByRole("button", { name: "Thermia Fractures", exact: true }));
+    await expect.element(screen.getByText("Seal fractures across the Orb Vallis")).toBeVisible();
+    await expect.element(screen.getByText("Opticor Vandal")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Darvo: Hikou Prime" }));
+    await expect.element(screen.getByText("149 of 200")).toBeVisible();
+
+    await expect.element(screen.getByText("Operation: Belly of the Beast")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Operation: Belly of the Beast" })).not.toBeInTheDocument();
+  });
+
   it("switches fissure modes with tabs and marks watched fissures", async () => {
     const screen = await renderScreen();
     await openTab("Fissures");

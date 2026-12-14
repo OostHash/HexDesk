@@ -208,6 +208,24 @@ fn item_display_name(path: &str, catalog: &std::collections::HashMap<String, Str
     path_display_name(path)
 }
 
+/// What a mission, invasion or event gives besides credits: the items with
+/// an amount and those without one.
+fn reward_items(
+    reward: &serde_json::Value,
+    catalog: &std::collections::HashMap<String, String>,
+) -> Vec<serde_json::Value> {
+    let entry = |path: &str, count: i64| serde_json::json!({ "name": item_display_name(path, catalog), "count": count });
+    let counted = reward["countedItems"].as_array().into_iter().flatten();
+    let single = reward["items"].as_array().into_iter().flatten();
+    counted
+        .filter_map(|item| {
+            let count = item["ItemCount"].as_i64().unwrap_or(1).max(1);
+            Some(entry(item["ItemType"].as_str()?, count))
+        })
+        .chain(single.filter_map(|path| Some(entry(path.as_str()?, 1))))
+        .collect()
+}
+
 /// The worldstate DE published, as it stands at `now_ms`. Nodes and texts
 /// are named from `names`, items from `catalog` (unique name to name).
 pub fn parse(
@@ -511,26 +529,18 @@ pub fn parse(
             let expiry_ms = ws_ms(&a["Expiry"]);
             if expiry_ms <= now_ms { return None; }
             let mi = &a["MissionInfo"];
-            let reward = mi["missionReward"].as_object();
-            let reward_item = reward
-                .and_then(|r| r.get("countedItems"))
-                .and_then(|ci| ci.as_array())
-                .and_then(|arr| arr.first())
-                .and_then(|item| item["ItemType"].as_str())
-                .map(path_display_name);
-            let reward_credits = reward
-                .and_then(|r| r.get("credits"))
-                .and_then(|c| c.as_i64())
-                .unwrap_or(0);
+            let reward = &mi["missionReward"];
             let id = a["_id"]["$oid"].as_str().unwrap_or("").to_string();
             Some(json!({
                 "id": id,
                 "expiry": ms_to_iso(expiry_ms),
                 "missionType": ws_mission_type(mi["missionType"].as_str().unwrap_or("")),
                 "faction": ws_faction(mi["faction"].as_str().unwrap_or("")),
-                "node": mi["location"].as_str().unwrap_or(""),
-                "rewardItem": reward_item,
-                "rewardCredits": reward_credits,
+                "node": names.node_name(mi["location"].as_str().unwrap_or("")),
+                "minLevel": mi["minEnemyLevel"].as_i64(),
+                "maxLevel": mi["maxEnemyLevel"].as_i64(),
+                "rewards": reward_items(reward, catalog),
+                "rewardCredits": reward["credits"].as_i64().unwrap_or(0),
             }))
         }).collect()
             })
@@ -552,22 +562,11 @@ pub fn parse(
                     let count = inv["Count"].as_i64().unwrap_or(0);
                     let goal = inv["Goal"].as_i64().unwrap_or(1);
                     let pct = (count.abs() as f64 / goal.abs().max(1) as f64 * 100.0) as i64;
-                    let att_reward = inv["AttackerReward"]["countedItems"]
-                        .as_array()
-                        .and_then(|a| a.first())
-                        .and_then(|i| i["ItemType"].as_str())
-                        .map(path_display_name)
-                        .unwrap_or_default();
-                    let def_reward = inv["DefenderReward"]["countedItems"]
-                        .as_array()
-                        .and_then(|a| a.first())
-                        .and_then(|i| i["ItemType"].as_str())
-                        .map(path_display_name)
-                        .unwrap_or_default();
                     Some(json!({
                         "id": id, "node": node,
                         "attacker": attacker, "defender": defender,
-                        "attReward": att_reward, "defReward": def_reward,
+                        "attRewards": reward_items(&inv["AttackerReward"], catalog),
+                        "defRewards": reward_items(&inv["DefenderReward"], catalog),
                         "pct": pct,
                     }))
                 })
@@ -670,7 +669,7 @@ pub fn parse(
             let item_path = d["StoreItem"].as_str().unwrap_or("");
             json!({
                 "expiry": ms_to_iso(expiry_ms),
-                "item": path_display_name(item_path),
+                "item": item_display_name(item_path, catalog),
                 "discount": d["Discount"].as_i64().unwrap_or(0),
                 "originalPrice": d["OriginalPrice"].as_i64().unwrap_or(0),
                 "salePrice": d["SalePrice"].as_i64().unwrap_or(0),
@@ -745,7 +744,24 @@ pub fn parse(
                     if label.is_empty() {
                         return None;
                     }
-                    Some(json!({ "expiry": ms_to_iso(expiry_ms), "label": label }))
+                    let description = g["ToolTip"]
+                        .as_str()
+                        .and_then(|path| names.known_text(path));
+                    let node = g["Node"]
+                        .as_str()
+                        .and_then(|id| names.node(id))
+                        .map(|n| n.name.as_str());
+                    let rewards: Vec<Value> = g["InterimRewards"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .chain(std::iter::once(&g["Reward"]))
+                        .flat_map(|reward| reward_items(reward, catalog))
+                        .collect();
+                    Some(json!({
+                        "expiry": ms_to_iso(expiry_ms), "label": label,
+                        "description": description, "node": node, "rewards": rewards,
+                    }))
                 })
                 .collect()
         })
