@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use hexdesk_model::NightwaveChallenge;
-use hexdesk_worldstate::{is_worldstate, parse, parse_news, Names};
+use hexdesk_worldstate::{circuit_week, is_worldstate, parse, parse_news, CircuitWeek, Names};
 use serde_json::{json, Value};
 
 fn fixture(name: &str) -> Value {
@@ -338,6 +338,31 @@ fn cambion_drift_follows_the_day_and_night_of_cetus() {
     assert_eq!(at(100), (json!(false), json!("vome"), morning.clone()));
     assert_eq!(at(149), (json!(false), json!("vome"), morning));
     assert_eq!(at(150).1, "fass");
+}
+
+#[test]
+fn the_circuit_offers_the_choices_of_the_current_week() {
+    let week = |start: i64, end: i64, frame: &str| {
+        json!({
+            "Activation": date(start), "Expiry": date(end),
+            "CategoryChoices": [
+                { "Category": "EXC_NORMAL", "Choices": [frame, 5] },
+                { "Category": "EXC_HARD", "Choices": ["DualToxocyst"] },
+            ],
+        })
+    };
+    let raw = json!({ "Time": 1, "EndlessXpSchedule": [week(0, 1000, "Ash"), week(1000, 2000, "Frost")] });
+    assert_eq!(
+        circuit_week(&raw, 1000),
+        Some(CircuitWeek {
+            expiry_ms: 2000,
+            normal: vec!["Frost".to_string()],
+            steel_path: vec!["DualToxocyst".to_string()],
+        })
+    );
+    assert_eq!(circuit_week(&raw, 2000), None);
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new(), None);
+    assert_eq!(parsed["circuit"]["hardWeapons"], json!(["Dual Toxocyst"]));
 }
 
 #[test]

@@ -29,8 +29,9 @@ pub use bounds::{
     END_MARKERS, END_MARKER_MAX_LEN, START_MARKER,
 };
 pub use inventory::{
-    xp_to_rank, ArchonShard, BlobInventory, BlobPendingRecipe, BlobRivenEntry, BlobRivenStat,
-    BlobStackableEntry, BlobStanding, BlobUniqueEntry, LeftOutStanding, ModCount, RivenState,
+    xp_to_rank, ArchonShard, BlobCircuitTier, BlobCircuitTrack, BlobInventory, BlobPendingRecipe,
+    BlobRivenEntry, BlobRivenStat, BlobStackableEntry, BlobStanding, BlobUniqueEntry, LeftOutEntry,
+    ModCount, RivenState,
 };
 pub use parse::{read_blob, BlobReject};
 pub use region_source::{RecordedRegions, RegionSource};

@@ -8,6 +8,7 @@
 //! - [`parse`]: the worldstate in the shape the frontend reads.
 //! - [`duviri_cycle`], [`duviri_upcoming`], [`next_daily_reset`] and [`next_weekly_reset`]: the
 //!   timers that follow the clock.
+//! - [`circuit_week`]: what The Circuit offers this week.
 //! - [`TraderMemory`]: what Baro Ki'Teer and Varzia sell, remembered between
 //!   visits.
 //! - [`current_bounties`]: the bounties with their reward tables.
@@ -37,7 +38,7 @@ pub use clock::{duviri_cycle, duviri_upcoming, next_daily_reset, next_weekly_res
 pub use cycle::BountyCycle;
 pub use names::{Names, Node};
 pub use news::{is_news, parse_news};
-pub use parse::{active_nightwave_tag, is_worldstate, parse};
+pub use parse::{active_nightwave_tag, circuit_week, is_worldstate, parse, CircuitWeek};
 pub use traders::{
     schedule, Trader, TraderMemory, TraderOffer, TraderPrice, TraderSchedule, TraderVisit, AYA,
     CREDITS, DUCATS, REGAL_AYA,

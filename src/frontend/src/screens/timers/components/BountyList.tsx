@@ -2,36 +2,12 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { useBountyRewards } from "../../../api/worldstate";
 import { payLabel, rotationLabel } from "../../../domain/locations";
-import { chanceText, countMissing, levelText, missingLabel, type BountyReward, type BountyStage } from "../../../domain/rewards";
+import { countMissing, levelText, missingLabel, type BountyStage } from "../../../domain/rewards";
 import type { WsBounty, WsBountyJob } from "../../../domain/worldstate.types";
 import { TileGrid } from "../../../patterns/TileGrid";
 import { cn } from "../../../primitives/cn";
 import { Badge, Card, Icon } from "../../../primitives/display";
-import { openItemInfo } from "../../../state/itemInfo";
-
-function Reward({ reward }: { reward: BountyReward }) {
-  const { unique_name: uniqueName, name, category, count, chance, missing } = reward;
-  const label = count > 1 ? `${count.toLocaleString("en-US")} ${name}` : name;
-  return (
-    <li className="flex items-baseline gap-2 border-b border-border/60 py-1 text-sm last:border-b-0">
-      {category === null ? (
-        <span className="min-w-0">{label}</span>
-      ) : (
-        <button
-          type="button"
-          onClick={() => {
-            openItemInfo({ uniqueName, name, category });
-          }}
-          className="min-w-0 rounded-sm text-start hover:text-accent"
-        >
-          {label}
-        </button>
-      )}
-      {missing && <Badge tone="success">Missing</Badge>}
-      <span className="ms-auto shrink-0 text-xs text-muted tabular-nums">{chanceText(chance)}</span>
-    </li>
-  );
-}
+import { RewardList } from "./RewardList";
 
 function Stage({ stage }: { stage: BountyStage }) {
   const id = useId();
@@ -40,11 +16,7 @@ function Stage({ stage }: { stage: BountyStage }) {
       <h4 id={id} className="text-xs font-semibold text-muted">
         {stage.name}
       </h4>
-      <ul aria-labelledby={id}>
-        {stage.rewards.map((reward) => (
-          <Reward key={`${reward.unique_name}-${String(reward.count)}`} reward={reward} />
-        ))}
-      </ul>
+      <RewardList labelledBy={id} rewards={stage.rewards} />
     </section>
   );
 }

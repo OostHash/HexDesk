@@ -150,6 +150,22 @@ mod tests {
         assert!(!reason.contains("abc"), "{reason}");
     }
 
+    /// A track of The Circuit as the game writes it.
+    fn circuit_entry() -> serde_json::Value {
+        serde_json::json!({
+            "Category": "EXC_NORMAL",
+            "Choices": ["Frost"],
+            "Earn": 250,
+            "Claim": 0,
+            "BonusAvailable": {"$date": {"$numberLong": "1700000000000"}},
+            "Expiry": {"$date": {"$numberLong": "1700000000002"}},
+            "PendingRewards": [
+                {"RequiredTotalXp": 190, "Rewards": [{"StoreItem": "/Lotus/StoreItems/Types/Items/MiscItems/Forma", "ItemCount": 3, "Probability": 0.06}]},
+                {"RequiredTotalXp": 400, "Rewards": [{"StoreItem": "/Lotus/StoreItems/Types/Recipes/WarframeRecipes/FrostHelmetBlueprint", "ItemCount": 1}]}
+            ]
+        })
+    }
+
     /// The body of a blob with every section the parser reads.
     fn full_account_json() -> serde_json::Value {
         serde_json::json!({
@@ -227,6 +243,7 @@ mod tests {
                 {"Tag": "RedVeilSyndicate", "Standing": -12_000, "Title": -1},
                 {"Tag": "VentKidsSyndicate", "Standing": 200}
             ],
+            "EndlessXP": [circuit_entry()],
             "DailyAffiliation": 20_000,
             "DailyAffiliationCetus": 18_500
         })
@@ -327,6 +344,16 @@ mod tests {
                 {"tag": "VentKidsSyndicate", "standing": 200, "rank": 0}
             ],
             "daily_standing": {"DailyAffiliation": 20_000, "DailyAffiliationCetus": 18_500},
+            "circuit": [{
+                "steel_path": false,
+                "choices": ["Frost"],
+                "earned": 250,
+                "expiry_ms": 1_700_000_000_002_i64,
+                "tiers": [
+                    {"progress": 190, "rewards": [["/Lotus/StoreItems/Types/Items/MiscItems/Forma", 3]]},
+                    {"progress": 400, "rewards": [["/Lotus/StoreItems/Types/Recipes/WarframeRecipes/FrostHelmetBlueprint", 1]]}
+                ]
+            }],
             "rivens": [
                 {
                     "item_id": "",
@@ -606,6 +633,100 @@ mod tests {
                 entries: Vec::new(),
                 left_out: Vec::new()
             })
+        );
+    }
+
+    fn circuit_read(section: serde_json::Value) -> SectionState {
+        let mut body = full_account_json();
+        body["EndlessXP"] = section;
+        state(&read_blob(&blob_from(&body)).unwrap(), "EndlessXP").clone()
+    }
+
+    #[test]
+    fn an_invalid_circuit_track_is_left_out_with_its_reason() {
+        let with = |field: &str, value: serde_json::Value| {
+            let mut entry = circuit_entry();
+            entry[field] = value;
+            entry
+        };
+        let without = |field: &str| {
+            let mut entry = circuit_entry();
+            entry.as_object_mut().unwrap().remove(field);
+            entry
+        };
+        let tier = |tier: serde_json::Value| with("PendingRewards", serde_json::json!([tier]));
+        let read = circuit_read(serde_json::json!([
+            circuit_entry(),
+            with("Category", "EXC_OTHER".into()),
+            without("Choices"),
+            with("Choices", serde_json::json!([])),
+            with("Choices", serde_json::json!(["Not a name!"])),
+            with("Earn", (-1).into()),
+            with("Earn", 4_000_000_000_u64.into()),
+            without("Expiry"),
+            with("PendingRewards", "none".into()),
+            tier(serde_json::json!({"RequiredTotalXp": 190})),
+            tier(
+                serde_json::json!({"RequiredTotalXp": 190, "Rewards": [{"StoreItem": "Forma", "ItemCount": 1}]})
+            ),
+            tier(
+                serde_json::json!({"RequiredTotalXp": 190, "Rewards": [{"StoreItem": "/Lotus/Forma", "ItemCount": 0}]})
+            ),
+            tier(serde_json::json!({"Rewards": []})),
+            "EXC_NORMAL",
+            with("Category", "EXC_HARD".into())
+        ]));
+        let SectionState::Read(SectionContent::Circuit { tracks, left_out }) = read else {
+            panic!("EndlessXP was not read: {read:?}");
+        };
+        let kept: Vec<bool> = tracks.iter().map(|t| t.steel_path).collect();
+        assert_eq!(kept, [false, true]);
+        let reasons: Vec<(usize, &str)> = left_out
+            .iter()
+            .map(|l| (l.index, l.reason.as_str()))
+            .collect();
+        assert_eq!(
+            reasons,
+            [
+                (1, "Category is not a known track"),
+                (2, "no valid Choices"),
+                (3, "no valid Choices"),
+                (4, "no valid Choices"),
+                (5, "Earn is not a valid number"),
+                (6, "Earn is not a valid number"),
+                (7, "no valid Expiry"),
+                (8, "no valid PendingRewards"),
+                (9, "no valid PendingRewards"),
+                (10, "no valid PendingRewards"),
+                (11, "no valid PendingRewards"),
+                (12, "no valid PendingRewards"),
+                (13, "Category is not a known track"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_circuit_track_without_progress_or_rewards_is_read() {
+        let mut entry = circuit_entry();
+        let fields = entry.as_object_mut().unwrap();
+        fields.remove("Earn");
+        fields.remove("PendingRewards");
+        let read = circuit_read(serde_json::json!([entry]));
+        let SectionState::Read(SectionContent::Circuit { tracks, left_out }) = read else {
+            panic!("EndlessXP was not read: {read:?}");
+        };
+        assert!(left_out.is_empty());
+        assert_eq!(tracks[0].earned, 0);
+        assert!(tracks[0].tiers.is_empty());
+    }
+
+    #[test]
+    fn a_circuit_section_with_another_shape_is_unreadable() {
+        assert_eq!(
+            circuit_read(circuit_entry()),
+            SectionState::Unreadable {
+                expected: "an array"
+            }
         );
     }
 

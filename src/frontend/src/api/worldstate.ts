@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import type { WatchedFissure } from "../domain/fissures";
-import type { BountyStage } from "../domain/rewards";
+import type { BountyStage, CircuitTrack } from "../domain/rewards";
 import { useNameCredits } from "./credits";
 import { invoke } from "./invoke";
 
@@ -10,6 +10,7 @@ export const worldstateKeys = {
   watched: ["worldstate", "watched"] as const,
   /** Under ["items"], so catalogue events refresh it; worldstate events do too. */
   bountyRewards: ["items", "bounty-rewards"] as const,
+  circuit: ["items", "circuit"] as const,
 };
 
 /**
@@ -51,4 +52,16 @@ export function useBountyRewards(): Readonly<Record<string, BountyStage[]>> {
   return (
     useQuery({ queryKey: worldstateKeys.bountyRewards, queryFn: () => invoke("get_bounty_rewards"), select, staleTime: Infinity }).data ?? NO_REWARDS
   );
+}
+
+const NO_TRACKS: CircuitTrack[] = [];
+
+/** Both tracks of The Circuit with the choices of this week. */
+export function useCircuit(): CircuitTrack[] {
+  const named = useNameCredits();
+  const select = useCallback(
+    (tracks: CircuitTrack[]) => tracks.map((track) => ({ ...track, tiers: track.tiers.map((tier) => ({ ...tier, rewards: named(tier.rewards) })) })),
+    [named],
+  );
+  return useQuery({ queryKey: worldstateKeys.circuit, queryFn: () => invoke("get_circuit"), select, staleTime: Infinity }).data ?? NO_TRACKS;
 }

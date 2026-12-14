@@ -195,9 +195,59 @@ describe("TimersScreen", () => {
     await expect.element(moods.first().getByText(/^\d{2}:\d{2}$/)).toBeVisible();
 
     const circuit = screen.getByRole("region", { name: "The Circuit" });
-    await expect.element(circuit.getByText("Excalibur · Trinity · Ember")).toBeVisible();
     await userEvent.click(circuit.getByRole("button", { name: "Pin The Circuit to the modular window" }));
     expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "circuit"]);
+  });
+
+  it("lists the tiers of The Circuit with their progress, rewards and what is missing", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));
+    const normal = screen.getByRole("region", { name: "Normal", exact: true });
+    await expect.element(normal.getByText("Trinity · Missing")).toBeVisible();
+    await expect.element(normal.getByText("Excalibur", { exact: true })).toBeVisible();
+
+    const tiers = normal.getByRole("list", { name: "Normal tiers" });
+    await expect.element(tiers.getByText("1,950")).toBeVisible();
+    await expect.element(tiers.getByText("+900")).toBeVisible();
+    // Nothing says which augment mod it is, so there is nothing to open.
+    await expect.element(tiers.getByText("Augment mod")).toBeVisible();
+    await expect.element(tiers.getByRole("button", { name: /Augment mod/ })).not.toBeInTheDocument();
+
+    await userEvent.click(tiers.getByRole("button", { name: /^Tier 1 Random reward/ }));
+    const random = screen.getByRole("list", { name: /^Tier 1 Random reward/ }).getByRole("listitem");
+    await expect.element(random.filter({ hasText: "Arcane Ice" }).getByText("0.67%")).toBeVisible();
+    await expect.element(random.filter({ hasText: "Arcane Ice" }).getByText("Missing")).toBeVisible();
+
+    await userEvent.click(tiers.getByRole("button", { name: /^Tier 2 Neuroptics/ }));
+    const parts = screen.getByRole("list", { name: /^Tier 2 Neuroptics/ });
+    await expect.element(parts.getByText("Trinity Neuroptics Blueprint")).toBeVisible();
+    await expect.element(parts.getByText(/%$/)).not.toBeInTheDocument();
+    // Without a choice for this week there is no progress.
+    await expect.element(normal.getByRole("progressbar")).not.toBeInTheDocument();
+    await expect.element(normal.getByText("Reached")).not.toBeInTheDocument();
+  });
+
+  it("shows what the player gets in The Circuit and how far they are", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));
+    const track = screen.getByRole("region", { name: "Steel Path", exact: true });
+    await expect.element(track.getByText("Braton · Chosen")).toBeVisible();
+    await expect.element(track.getByText("Lato", { exact: true })).toBeVisible();
+    await expect.element(track.getByRole("progressbar", { name: "Steel Path progress" })).toHaveAttribute("value", "1200");
+    await expect.element(track.getByText("1,200 / 1,335 to tier 4")).toBeVisible();
+
+    const tiers = track.getByRole("list", { name: "Steel Path tiers" }).getByRole("listitem");
+    const reached = tiers.filter({ hasText: "Reached" });
+    expect(reached.elements()).toHaveLength(2);
+    await expect.element(reached.filter({ hasText: "Arcane Intention" }).getByText("Missing")).toBeVisible();
+    await expect.element(tiers.filter({ hasText: "400 Endo" }).getByText("1,335")).toBeVisible();
+    // The tier that repeats still lists what is possible.
+    await expect.element(tiers.filter({ hasText: "+1,400" }).getByRole("button", { name: /^Tier 11\+ Random reward/ })).toBeVisible();
+
+    const shown = renderHook(() => useItemWindow());
+    await userEvent.click(tiers.getByRole("button", { name: "Arcane Intention" }));
+    expect((await shown).result.current?.item?.uniqueName).toBe("/Arcanes/Intention");
+    closeItemWindow();
   });
 
   it("keeps the details open in another tab and leaves the focus on the tab bar", async () => {
