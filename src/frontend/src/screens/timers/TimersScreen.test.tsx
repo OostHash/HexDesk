@@ -38,7 +38,7 @@ describe("TimersScreen", () => {
     const sections = {
       World: ["World Cycles", "Bounties"],
       Fissures: ["Void Fissures"],
-      "Daily & Weekly": ["Daily & Weekly"],
+      "Daily & Weekly": ["Today", "This week"],
       Events: ["Events", "Alerts (1)", "Invasions (2)"],
     } as const;
     for (const tab of Object.keys(sections) as (keyof typeof sections)[]) {
@@ -57,10 +57,45 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByRole("heading", { name: "Void Fissures" })).toBeVisible();
   });
 
-  it("shows Nightwave with the activities that follow a reset", async () => {
+  it("groups the activities under the reset they follow", async () => {
     const screen = await renderScreen();
     await openTab("Daily & Weekly");
-    await expect.element(screen.getByRole("button", { name: "Pin Nightwave to the modular window" })).toBeVisible();
+    const today = screen.getByRole("region", { name: "Today" });
+    const week = screen.getByRole("region", { name: "This week" });
+    await expect.element(today.getByRole("button", { name: "Sortie", exact: true })).toBeVisible();
+    for (const name of ["Archon Hunt", "The Circuit", "Deep Archimedea", "Kahl / Break Narmer", "Nightwave"]) {
+      await expect.element(week.getByText(name, { exact: true })).toBeVisible();
+    }
+  });
+
+  it("shows a countdown on a weekly tile only when it differs from the heading", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    const week = screen.getByRole("region", { name: "This week" });
+    const countdown = (name: string) =>
+      week
+        .getByRole("listitem")
+        .filter({ hasText: name })
+        .getByText(/^\d+d \d+h \d+m$/);
+    await expect.element(countdown("Nightwave")).toBeVisible();
+    await expect.element(countdown("Archon Hunt")).not.toBeInTheDocument();
+    await expect.element(countdown("Deep Archimedea")).not.toBeInTheDocument();
+  });
+
+  it("shows the local time of each reset, with the weekday for the weekly one", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    await expect.element(screen.getByRole("region", { name: "Today" }).getByText(/^Resets \d{2}:\d{2}$/)).toBeVisible();
+    await expect.element(screen.getByRole("region", { name: "This week" }).getByText(/^Resets \w{3} \d{2}:\d{2}$/)).toBeVisible();
+  });
+
+  it("pins the resets from their heading", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    await userEvent.click(screen.getByRole("button", { name: "Pin Daily Reset to the modular window" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pin Weekly Reset to the modular window" }));
+    await expect.element(screen.getByRole("button", { name: "Unpin Weekly Reset" })).toHaveAttribute("aria-pressed", "true");
+    expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "daily-reset", "weekly-reset"]);
   });
 
   it("shows hostile news as text and does not open its link", async () => {

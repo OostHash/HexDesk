@@ -16,6 +16,9 @@ const fissure = (id: string, tier: string, tierNum: number, missionType: string,
   active: true,
 });
 
+/** The weekly activities all end with the weekly reset. */
+const WEEKLY_RESET = 3 * 24 * 60;
+
 /** Every Timers section filled, so all branches of the screen render. */
 export const worldstate: Fixture<WorldState> = {
   default: () => ({
@@ -25,7 +28,7 @@ export const worldstate: Fixture<WorldState> = {
     zariman: { expiry: inMinutes(95), active: true },
     duviri: { mood: "Sorrow", next: "Fear", expiry: inMinutes(64) },
     dailyReset: { expiry: inMinutes(300) },
-    weeklyReset: { expiry: inMinutes(3 * 24 * 60) },
+    weeklyReset: { expiry: inMinutes(WEEKLY_RESET) },
     bounties: {
       cetus: { expiry: inMinutes(80), jobCount: 5 },
       vallis: { expiry: inMinutes(80), jobCount: 5 },
@@ -45,7 +48,7 @@ export const worldstate: Fixture<WorldState> = {
       ],
     },
     archonHunt: {
-      expiry: inMinutes(5000),
+      expiry: inMinutes(WEEKLY_RESET),
       boss: "Archon Amar",
       faction: "Narmer",
       active: true,
@@ -55,9 +58,9 @@ export const worldstate: Fixture<WorldState> = {
         { type: "Assassination", node: "Oro (Earth)" },
       ],
     },
-    circuit: { expiry: inMinutes(4000), normalFrames: ["Excalibur", "Trinity", "Ember"], hardWeapons: ["Braton", "Lato", "Skana"] },
-    kahl: { expiry: inMinutes(4000) },
-    deepArchimedea: { expiry: inMinutes(4000) },
+    circuit: { expiry: inMinutes(WEEKLY_RESET), normalFrames: ["Excalibur", "Trinity", "Ember"], hardWeapons: ["Braton", "Lato", "Skana"] },
+    kahl: { expiry: inMinutes(WEEKLY_RESET) },
+    deepArchimedea: { expiry: inMinutes(WEEKLY_RESET) },
     voidTrader: {
       expiry: inMinutes(2000),
       activation: inMinutes(-500),
