@@ -14,7 +14,7 @@ import { Tab, TabList, TabPanel, Tabs } from "../../../primitives/navigation";
 import { WatchPanel } from "./WatchPanel";
 
 type Props = {
-  ws: WorldState | undefined;
+  ws: WorldState;
   now: number;
   watches: readonly FissureWatch[];
   notificationsEnabled: boolean;
@@ -63,9 +63,9 @@ export function FissuresSection({ ws, now, watches, notificationsEnabled, onAddW
 
   const watched = new Set(useWatchedFissures().map((f) => `${f.variant}:${f.id}`));
   const lists: Record<FissureVariant, ReadonlyArray<WsFissure | WsStorm>> = {
-    normal: sortByTier(ws?.fissures ?? []),
-    hard: sortByTier(ws?.spFissures ?? []),
-    storm: sortByTier(ws?.voidStorms ?? []),
+    normal: sortByTier(ws.fissures ?? []),
+    hard: sortByTier(ws.spFissures ?? []),
+    storm: sortByTier(ws.voidStorms ?? []),
   };
 
   const askPermission = async () => {

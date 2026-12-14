@@ -18,6 +18,8 @@ async function renderScreen(search = "") {
   );
 }
 
+const openTab = (name: "World" | "Fissures" | "Daily & Weekly" | "Events") => userEvent.click(page.getByRole("tab", { name, exact: true }));
+
 const savedSettings = () => JSON.parse(sessionStorage.getItem("ff-mock-settings") ?? "{}") as Record<string, unknown>;
 
 describe("TimersScreen", () => {
@@ -28,21 +30,37 @@ describe("TimersScreen", () => {
     clearMocks();
   });
 
-  it("shows every section from the worldstate", async () => {
+  it("opens on World and shows each section in its own tab", async () => {
     const screen = await renderScreen();
-    for (const title of [
-      "World Cycles",
-      "Bounties",
-      "Daily & Weekly",
-      "Events",
-      "News & Promotions",
-      "Alerts (1)",
-      "Invasions (2)",
-      "Void Fissures",
-    ]) {
-      await expect.element(screen.getByRole("heading", { name: title, exact: true })).toBeVisible();
-    }
+    await expect.element(screen.getByRole("tab", { name: "World", exact: true })).toHaveAttribute("aria-selected", "true");
     await expect.element(screen.getByText("Cetus", { exact: true })).toBeVisible();
+
+    const sections = {
+      World: ["World Cycles", "Bounties"],
+      Fissures: ["Void Fissures"],
+      "Daily & Weekly": ["Daily & Weekly"],
+      Events: ["Events", "News & Promotions", "Alerts (1)", "Invasions (2)"],
+    } as const;
+    for (const tab of Object.keys(sections) as (keyof typeof sections)[]) {
+      await openTab(tab);
+      for (const title of sections[tab]) {
+        await expect.element(screen.getByRole("heading", { name: title, exact: true })).toBeVisible();
+      }
+      expect(screen.getByRole("heading").elements()).toHaveLength(sections[tab].length);
+    }
+  });
+
+  it("moves between the tabs with the arrow keys", async () => {
+    const screen = await renderScreen();
+    await openTab("World");
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.element(screen.getByRole("heading", { name: "Void Fissures" })).toBeVisible();
+  });
+
+  it("shows Nightwave with the activities that follow a reset", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    await expect.element(screen.getByRole("button", { name: "Pin Nightwave to the modular window" })).toBeVisible();
   });
 
   it("shows hostile news as text and does not open its link", async () => {
@@ -65,6 +83,7 @@ describe("TimersScreen", () => {
         <TimersScreen />
       </QueryClientProvider>,
     );
+    await openTab("Events");
     await expect.element(screen.getByText(message, { exact: true })).toBeVisible();
     expect(screen.container.querySelector("img[src='x']")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Open", exact: true }));
@@ -86,15 +105,21 @@ describe("TimersScreen", () => {
 
   it("expands the sortie with a real disclosure button", async () => {
     const screen = await renderScreen();
+    await openTab("Daily & Weekly");
     const toggle = screen.getByRole("button", { name: "Sortie", exact: true });
     await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(toggle);
     await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
     await expect.element(screen.getByRole("list", { name: "Sortie missions" })).toBeVisible();
+
+    await openTab("World");
+    await openTab("Daily & Weekly");
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
   });
 
   it("marks owned items in Baro's inventory", async () => {
     const screen = await renderScreen();
+    await openTab("Events");
     await userEvent.click(screen.getByRole("button", { name: "Baro Ki'Teer", exact: true }));
     const list = screen.getByRole("list", { name: "Baro Ki'Teer inventory" });
     await expect.element(list.getByRole("listitem").filter({ hasText: "Primed Continuity" }).getByText("Owned")).toBeVisible();
@@ -102,6 +127,7 @@ describe("TimersScreen", () => {
 
   it("switches fissure modes with tabs and marks watched fissures", async () => {
     const screen = await renderScreen();
+    await openTab("Fissures");
     const fissures = screen.getByRole("region", { name: "Void Fissures" });
     await expect.element(fissures.getByText("Watched")).toBeVisible();
     await userEvent.click(fissures.getByRole("tab", { name: /Steel Path/ }));
@@ -110,6 +136,7 @@ describe("TimersScreen", () => {
 
   it("adds and removes a fissure watch", async () => {
     const screen = await renderScreen();
+    await openTab("Fissures");
     await userEvent.click(screen.getByRole("button", { name: /Watches/ }));
     await userEvent.click(screen.getByRole("group", { name: "Tier" }).getByText("Axi", { exact: true }));
     await userEvent.click(screen.getByRole("button", { name: "Add watch" }));
@@ -119,14 +146,24 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByRole("button", { name: "Remove watch Lith · Capture" })).not.toBeInTheDocument();
   });
 
-  it("shows an empty fissure state", async () => {
+  it("shows an empty state in every tab", async () => {
     const screen = await renderScreen("?scenario=empty");
+    await expect.element(screen.getByText("No world cycles right now.")).toBeVisible();
+    await openTab("Fissures");
     await expect.element(screen.getByText("No active normal fissures.")).toBeVisible();
+    await openTab("Daily & Weekly");
+    await expect.element(screen.getByText("No daily or weekly activities right now.")).toBeVisible();
+    await openTab("Events");
+    await expect.element(screen.getByText("No events right now.")).toBeVisible();
   });
 
-  it("shows an error with a retry action", async () => {
+  it("shows an error with a retry action in every tab", async () => {
     const screen = await renderScreen("?scenario=error");
-    await expect.element(page.getByRole("alert").getByText("Could not load the worldstate")).toBeVisible();
-    await expect.element(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+    for (const tab of ["World", "Fissures", "Daily & Weekly", "Events"] as const) {
+      await openTab(tab);
+      await expect.element(page.getByRole("alert").getByText("Could not load the worldstate")).toBeVisible();
+      await expect.element(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+    }
+    await expect.element(screen.getByText("No events right now.")).not.toBeInTheDocument();
   });
 });

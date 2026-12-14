@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Changed
+
+- Timers is split into tabs: World, Fissures, Daily & Weekly and Events.
+  Nightwave moved to Daily & Weekly.
+
 ## [2.0.3] - 2026-12-13
 
 ### Added

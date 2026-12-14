@@ -5,7 +5,7 @@ import { cn } from "../../../primitives/cn";
 import { Badge, Card, Icon } from "../../../primitives/display";
 import type { StateTone } from "../stateTones";
 
-type PinProps = { pinned: boolean; onTogglePin: () => void; name: string };
+export type PinProps = { pinned: boolean; onTogglePin: () => void; name: string };
 
 function PinButton({ pinned, onTogglePin, name }: PinProps) {
   return (

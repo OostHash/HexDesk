@@ -17,6 +17,8 @@ async function open(page: Page, query = "", viewport = { width: 1280, height: 90
   await page.getByRole("button", { name: "Timers", exact: true }).click();
 }
 
+const openTab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true }).click();
+
 async function axe(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   expect(results.violations).toEqual([]);
@@ -24,21 +26,33 @@ async function axe(page: Page) {
 
 test("default", async ({ page }) => {
   await open(page);
-  await expect(page.getByRole("heading", { name: "Void Fissures" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "World Cycles" })).toBeVisible();
   await axe(page);
   await expect(page).toHaveScreenshot("timers-default.png");
 });
 
-test("expanded tiles and watch panel", async ({ page }) => {
+test("daily and weekly with an expanded tile", async ({ page }) => {
   await open(page);
+  await openTab(page, "Daily & Weekly");
   await page.getByRole("button", { name: "Sortie", exact: true }).click();
+  await axe(page);
+  await expect(page).toHaveScreenshot("timers-daily-weekly.png");
+});
+
+test("events with an expanded tile", async ({ page }) => {
+  await open(page);
+  await openTab(page, "Events");
   await page.getByRole("button", { name: "Baro Ki'Teer", exact: true }).click();
+  await axe(page);
+  await expect(page).toHaveScreenshot("timers-events.png");
+});
+
+test("fissures with the watch panel", async ({ page }) => {
+  await open(page);
+  await openTab(page, "Fissures");
   await page.getByRole("button", { name: /Watches/ }).click();
   await expect(page.getByRole("group", { name: "Mode" })).toBeVisible();
   await axe(page);
-  await page.getByRole("heading", { name: "Daily & Weekly" }).scrollIntoViewIfNeeded();
-  await expect(page).toHaveScreenshot("timers-expanded.png");
-  await page.getByRole("group", { name: "Mode" }).scrollIntoViewIfNeeded();
   await expect(page.getByRole("region", { name: "Void Fissures" })).toHaveScreenshot("timers-watch-panel.png");
 });
 
@@ -54,7 +68,7 @@ for (const scenario of ["loading", "empty", "error"] as const) {
     await open(page, `?scenario=${scenario}`);
     const ready = {
       loading: page.getByText("Loading worldstate…"),
-      empty: page.getByText("No active normal fissures."),
+      empty: page.getByText("No world cycles right now."),
       error: page.getByText("Could not load the worldstate"),
     }[scenario];
     await expect(ready).toBeAttached();
