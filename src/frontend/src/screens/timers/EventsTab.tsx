@@ -1,5 +1,4 @@
 import { CalendarDays } from "lucide-react";
-import { Fragment } from "react";
 import { useQuantities } from "../../api/inventory";
 import { rewardText } from "../../domain/rewards";
 import { formatDuration, untilExpiry } from "../../domain/time";
@@ -7,27 +6,11 @@ import { ScreenSection } from "../../patterns/ScreenSection";
 import { TileGrid } from "../../patterns/TileGrid";
 import { Card, EmptyState } from "../../primitives/display";
 import { AlertTile } from "./components/AlertTile";
+import { Facts } from "./components/Facts";
 import { Manifest } from "./components/Manifest";
 import { ExpandableTile, TimerTile } from "./components/TimerTile";
 import { stateTone } from "./stateTones";
 import type { Disclosure, TimersTabProps } from "./tabs.types";
-
-/** Labelled details of a tile. A fact without a value is left out. */
-function Facts({ facts }: { facts: ReadonlyArray<readonly [label: string, value: string | null]> }) {
-  return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-      {facts.map(
-        ([label, value]) =>
-          value && (
-            <Fragment key={label}>
-              <dt className="text-muted">{label}</dt>
-              <dd>{value}</dd>
-            </Fragment>
-          ),
-      )}
-    </dl>
-  );
-}
 
 /** Events: traders, deals, events, alerts and invasions. */
 export function EventsTab({ ws, now, pin, disclosure }: TimersTabProps & { disclosure: Disclosure }) {

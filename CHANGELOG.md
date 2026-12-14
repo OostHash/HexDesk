@@ -16,6 +16,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The three missions of Deep Archimedea.
 - Cambion Drift shows Fass or Vome and when it changes, in Timers and in the
   modular window.
+- Select a void fissure for its details. `Notify me next time` saves a watch for
+  its tier, mission and mode.
 - Alerts in Timers → Events show their location, enemy levels and credits.
 - Events and Darvo's deal open to show more: what an event is about, where it is
   and its rewards, and the regular price and stock of the deal.
@@ -32,6 +34,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Void fissures are shown per relic tier, all modes together, with the one that
   ends first at the top. Filter them by mode and mission type. A filter that
   hides a watched fissure says so.
+- A watch for Omnia matches only Omnia fissures, not every tier but Requiem.
+  Watches for Lith to Axi still match Omnia fissures.
+- A new watch notifies you about fissures that start after you add it, not about
+  the ones that already run.
 - News is a button at the end of the Timers tabs. It shows how many items are
   new since you last opened the list.
 

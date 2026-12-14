@@ -83,23 +83,18 @@ pub fn active_fissures(worldstate: &Value) -> Vec<ActiveFissure> {
 }
 
 /// Whether a fissure matches a watch: the variant, then the tier, then the
-/// mission type. An Omnia watch matches every tier but Requiem, and an
-/// Omnia fissure matches every watched tier but Requiem.
+/// mission type. A relic of any tier but Requiem opens in an Omnia fissure, so
+/// a watch for such a tier matches it too. An Omnia watch matches only Omnia
+/// fissures.
 pub fn matches_watch(watch: &FissureWatch, fissure: &ActiveFissure) -> bool {
     if watch.variant != "any" && watch.variant != fissure.variant {
         return false;
     }
-    if watch.tier != "Any" {
-        let tier_matches = if watch.tier == "Omnia" {
-            fissure.tier != "Requiem"
-        } else if fissure.tier == "Omnia" {
-            watch.tier != "Requiem"
-        } else {
-            watch.tier == fissure.tier
-        };
-        if !tier_matches {
-            return false;
-        }
+    let tier_matches = watch.tier == "Any"
+        || watch.tier == fissure.tier
+        || (fissure.tier == "Omnia" && watch.tier != "Requiem");
+    if !tier_matches {
+        return false;
     }
     watch.mission_type == "Any" || fissure.mission_type == watch.mission_type
 }
@@ -120,30 +115,17 @@ pub fn watched_fissures(
 
 /// Which watched fissures were already seen, so each is announced once.
 ///
-/// Watches saved before HexDesk started announce nothing at first: what they
-/// match is already running. A watch added later announces what it matches
-/// right away. With notifications off nothing is announced, and every watch
-/// starts quietly again once they are back on.
+/// A watch announces nothing at its first look: what it matches is already
+/// running. That holds for the watches saved before HexDesk started, for one
+/// added later, and for all of them when notifications are turned back on.
 #[derive(Debug, Default)]
 pub struct FissureAlerts {
     /// Per watch id, the fissures it matched last time.
     seen: HashMap<String, HashSet<String>>,
-    /// Watch ids that only start counting from the next look.
-    quiet: HashSet<String>,
 }
 
 impl FissureAlerts {
-    /// Alerts for a run of HexDesk, with the watches saved when it started.
-    pub fn new(saved: &[FissureWatch]) -> FissureAlerts {
-        FissureAlerts {
-            seen: HashMap::new(),
-            quiet: saved.iter().map(|w| w.id.clone()).collect(),
-        }
-    }
-
-    /// The fissures to announce now, for the active `fissures`. A fissure
-    /// a newly added watch matches is announced even when another watch
-    /// already announced it.
+    /// The fissures to announce now, for the active `fissures`.
     pub fn update(
         &mut self,
         fissures: &[ActiveFissure],
@@ -151,7 +133,6 @@ impl FissureAlerts {
         enabled: bool,
     ) -> Vec<ActiveFissure> {
         if !enabled {
-            self.quiet.extend(watches.iter().map(|w| w.id.clone()));
             self.seen.clear();
             return Vec::new();
         }
@@ -159,15 +140,14 @@ impl FissureAlerts {
         let mut fresh: Vec<ActiveFissure> = Vec::new();
         for watch in watches {
             let previous = self.seen.get(&watch.id);
-            let announces = previous.is_some() || !self.quiet.contains(&watch.id);
             let mut matched = HashSet::new();
             for fissure in fissures
                 .iter()
                 .filter(|f| !f.id.is_empty() && matches_watch(watch, f))
             {
                 matched.insert(fissure.id.clone());
-                let new = !previous.is_some_and(|p| p.contains(&fissure.id));
-                if announces && new && !fresh.iter().any(|f| f.id == fissure.id) {
+                let new = previous.is_some_and(|p| !p.contains(&fissure.id));
+                if new && !fresh.iter().any(|f| f.id == fissure.id) {
                     fresh.push(fissure.clone());
                 }
             }
@@ -313,28 +293,37 @@ mod tests {
     }
 
     #[test]
-    fn omnia_matches_both_ways_but_never_requiem() {
-        let omnia = watch("w", "Omnia", "Any", "any");
-        assert!(matches_watch(
-            &omnia,
-            &fissure("a", "Axi", 4, "Capture", "normal")
-        ));
+    fn an_omnia_fissure_matches_the_tiers_it_accepts() {
+        let omnia_fissure = fissure("a", "Omnia", 6, "Capture", "normal");
+        for tier in ["Any", "Lith", "Meso", "Neo", "Axi", "Omnia"] {
+            let watch = watch("w", tier, "Capture", "any");
+            assert!(matches_watch(&watch, &omnia_fissure), "{tier}");
+        }
         assert!(!matches_watch(
-            &omnia,
-            &fissure("a", "Requiem", 5, "Capture", "normal")
+            &watch("w", "Requiem", "Any", "any"),
+            &omnia_fissure
         ));
+    }
+
+    #[test]
+    fn an_omnia_watch_matches_only_omnia_fissures() {
+        let omnia = watch("w", "Omnia", "Any", "any");
+        for (tier, number) in [("Lith", 1), ("Axi", 4), ("Requiem", 5)] {
+            let fissure = fissure("a", tier, number, "Capture", "normal");
+            assert!(!matches_watch(&omnia, &fissure), "{tier}");
+        }
+    }
+
+    #[test]
+    fn a_watch_matches_its_mission_and_mode() {
         let axi = watch("w", "Axi", "Capture", "hard");
         assert!(matches_watch(
             &axi,
-            &fissure("a", "Omnia", 6, "Capture", "hard")
+            &fissure("a", "Axi", 4, "Capture", "hard")
         ));
         assert!(!matches_watch(
             &axi,
-            &fissure("a", "Omnia", 6, "Capture", "normal")
-        ));
-        assert!(!matches_watch(
-            &watch("w", "Requiem", "Any", "any"),
-            &fissure("a", "Omnia", 6, "Capture", "normal")
+            &fissure("a", "Axi", 4, "Capture", "normal")
         ));
         assert!(!matches_watch(
             &axi,
@@ -357,44 +346,33 @@ mod tests {
     }
 
     #[test]
-    fn saved_watches_start_quietly_and_new_watches_announce_at_once() {
-        let saved = watch("saved", "Any", "Any", "any");
-        let mut alerts = FissureAlerts::new(std::slice::from_ref(&saved));
-        let now = [fissure("a", "Lith", 1, "Capture", "normal")];
+    fn a_watch_announces_only_what_starts_after_its_first_look() {
+        let ids = |fresh: Vec<ActiveFissure>| fresh.into_iter().map(|f| f.id).collect::<Vec<_>>();
+        let saved = watch("saved", "Lith", "Any", "any");
+        let mut alerts = FissureAlerts::default();
+        let mut now = vec![fissure("a", "Lith", 1, "Capture", "normal")];
         assert!(alerts
             .update(&now, std::slice::from_ref(&saved), true)
             .is_empty());
-        let later = [
-            fissure("a", "Lith", 1, "Capture", "normal"),
-            fissure("b", "Axi", 4, "Capture", "normal"),
-        ];
-        let fresh = alerts.update(&later, std::slice::from_ref(&saved), true);
+        now.push(fissure("b", "Lith", 1, "Survival", "normal"));
         assert_eq!(
-            fresh.iter().map(|f| f.id.as_str()).collect::<Vec<_>>(),
-            vec!["b"]
+            ids(alerts.update(&now, std::slice::from_ref(&saved), true)),
+            ["b"]
         );
-        let added = watch("added", "Axi", "Any", "any");
-        let fresh = alerts.update(&later, &[saved.clone(), added.clone()], true);
-        assert_eq!(
-            fresh.iter().map(|f| f.id.as_str()).collect::<Vec<_>>(),
-            vec!["b"]
-        );
-        assert!(alerts
-            .update(&later, &[saved.clone(), added.clone()], true)
-            .is_empty());
-        let mut fresh_start = FissureAlerts::new(std::slice::from_ref(&saved));
-        fresh_start.update(&[], std::slice::from_ref(&saved), true);
-        let fresh = fresh_start.update(&later, &[saved, added], true);
-        assert_eq!(
-            fresh.iter().map(|f| f.id.as_str()).collect::<Vec<_>>(),
-            vec!["a", "b"]
-        );
+
+        // A watch added later, for a fissure that runs already.
+        now.push(fissure("c", "Axi", 4, "Capture", "normal"));
+        let watches = [saved, watch("added", "Axi", "Any", "any")];
+        assert!(alerts.update(&now, &watches, true).is_empty());
+        now.push(fissure("d", "Axi", 4, "Capture", "normal"));
+        assert_eq!(ids(alerts.update(&now, &watches, true)), ["d"]);
+        assert!(alerts.update(&now, &watches, true).is_empty());
     }
 
     #[test]
     fn notifications_off_silences_and_restarts_quietly() {
         let w = watch("w", "Any", "Any", "any");
-        let mut alerts = FissureAlerts::new(std::slice::from_ref(&w));
+        let mut alerts = FissureAlerts::default();
         alerts.update(&[], std::slice::from_ref(&w), true);
         let one = [fissure("a", "Lith", 1, "Capture", "normal")];
         assert!(alerts

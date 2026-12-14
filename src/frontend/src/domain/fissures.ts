@@ -46,6 +46,18 @@ export const MISSION_TYPES_BY_VARIANT: Readonly<Record<FissureWatch["variant"], 
   storm: ["Any", "Skirmish", "Volatile", "Defense", "Extermination", "Sabotage", "Assassination"],
 };
 
+const variantLabel = (variant: FissureWatch["variant"]) => WATCH_VARIANTS.find((v) => v.value === variant)?.label ?? variant;
+
+/** "Lith · Capture · Normal", without the parts that match anything. */
+export const describeWatch = (watch: Omit<FissureWatch, "id">): string =>
+  [watch.tier, watch.missionType === "Any" ? null : watch.missionType, watch.variant === "any" ? null : variantLabel(watch.variant)]
+    .filter(Boolean)
+    .join(" · ");
+
+/** The saved watch for the same tier, mission and mode. */
+export const sameWatch = (watches: readonly FissureWatch[], watch: Omit<FissureWatch, "id">): FissureWatch | undefined =>
+  watches.find((w) => w.tier === watch.tier && w.missionType === watch.missionType && w.variant === watch.variant);
+
 const isWatch = (value: unknown): value is FissureWatch =>
   typeof value === "object" &&
   value !== null &&
@@ -88,6 +100,9 @@ export function boardFissures(ws: WorldState, now: number): BoardFissure[] {
     .filter((fissure) => untilExpiry(fissure.expiry, now) > 0)
     .sort((a, b) => Date.parse(a.expiry) - Date.parse(b.expiry));
 }
+
+/** The watch that finds the next fissure like this one. */
+export const watchFor = ({ tier, missionType, variant }: BoardFissure): Omit<FissureWatch, "id"> => ({ tier, missionType, variant });
 
 /** What the board shows. A null mission type shows every mission. */
 export type FissureFilter = { mode: "all" | FissureVariant; missionType: string | null };

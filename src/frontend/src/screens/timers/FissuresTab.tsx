@@ -6,17 +6,22 @@ import { boardFissures, fissureKey, matchesFissureFilter, NO_FISSURE_FILTER, typ
 import type { WorldState } from "../../domain/worldstate.types";
 import { ScreenSection } from "../../patterns/ScreenSection";
 import { Button } from "../../primitives/actions";
-import { Badge, EmptyState, Icon } from "../../primitives/display";
+import { Alert, Badge, EmptyState, Icon } from "../../primitives/display";
 import { RadioGroup, Select } from "../../primitives/forms";
 import { FissureBoard } from "./components/FissureBoard";
+import { FissureDetails } from "./components/FissureDetails";
 import { WatchPanel } from "./components/WatchPanel";
+import { useDetailsFocus } from "./useDetailsFocus";
 
 type Props = {
   ws: WorldState;
   now: number;
-  /** The screen keeps the filter, so it survives a switch to another tab. */
+  /** The screen keeps the filter and the open fissure, so they survive a switch to another tab. */
   filter: FissureFilter;
   onFilterChange: (filter: FissureFilter) => void;
+  /** The key of the fissure whose details are open; null for the board. */
+  selected: string | null;
+  onSelect: (key: string | null) => void;
   watches: readonly FissureWatch[];
   notificationsEnabled: boolean;
   onAddWatch: (watch: Omit<FissureWatch, "id">) => void;
@@ -33,10 +38,12 @@ const MODES = [
 
 /** Fissures: the active void fissures per relic tier, filters, and the watch editor. */
 export function FissuresTab(props: Props) {
-  const { ws, now, filter, onFilterChange, watches, notificationsEnabled, onAddWatch, onRemoveWatch, onNotificationsChange } = props;
+  const { ws, now, filter, onFilterChange, selected, onSelect, watches, notificationsEnabled, onAddWatch, onRemoveWatch, onNotificationsChange } =
+    props;
   const [panelOpen, setPanelOpen] = useState(false);
   const [permissionDenied, setPermissionDenied] = useState(false);
   const panelId = useId();
+  const { listRef, backRef, onUse } = useDetailsFocus(selected);
 
   const fissures = boardFissures(ws, now);
   const shown = fissures.filter((fissure) => matchesFissureFilter(fissure, filter));
@@ -50,6 +57,45 @@ export function FissuresTab(props: Props) {
     setPermissionDenied(!granted);
     return granted;
   };
+
+  const addWatch = async (watch: Omit<FissureWatch, "id">) => {
+    onAddWatch(watch);
+    // Ask now, while the user is thinking about alerts, not from the poll loop.
+    if (notificationsEnabled) await askPermission();
+  };
+  const changeNotifications = async (enabled: boolean) => {
+    // Turn the switch back off when the OS refuses, instead of promising alerts that cannot arrive.
+    onNotificationsChange(enabled && (await askPermission()));
+  };
+  const blocked = permissionDenied && (
+    <Alert tone="warning" title="Notifications are blocked">
+      Allow notifications for HexDesk in Windows settings to get fissure alerts.
+    </Alert>
+  );
+
+  const open = fissures.find((fissure) => fissure.key === selected);
+  if (open) {
+    return (
+      <>
+        <FissureDetails
+          fissure={open}
+          now={now}
+          backRef={backRef}
+          onBack={() => {
+            onUse(open.key);
+            onSelect(null);
+          }}
+          watches={watches}
+          watched={watched.has(open.key)}
+          onAddWatch={(watch) => void addWatch(watch)}
+          onRemoveWatch={onRemoveWatch}
+          notificationsEnabled={notificationsEnabled}
+          onEnableNotifications={() => void changeNotifications(true)}
+        />
+        {blocked && <div className="px-4 lg:px-6">{blocked}</div>}
+      </>
+    );
+  }
 
   return (
     <ScreenSection
@@ -71,26 +117,15 @@ export function FissuresTab(props: Props) {
       }
     >
       {panelOpen && (
-        <div id={panelId} className="mb-3">
+        <div id={panelId} className="mb-3 flex flex-col gap-3">
           <WatchPanel
             watches={watches}
             notificationsEnabled={notificationsEnabled}
-            permissionDenied={permissionDenied}
             onRemove={onRemoveWatch}
-            onAdd={async (watch) => {
-              onAddWatch(watch);
-              // Ask now, while the user is thinking about alerts, not from the poll loop.
-              if (notificationsEnabled) await askPermission();
-            }}
-            onNotificationsChange={async (enabled) => {
-              if (!enabled) {
-                onNotificationsChange(false);
-                return;
-              }
-              // Turn the switch back off when the OS refuses, instead of promising alerts that cannot arrive.
-              onNotificationsChange(await askPermission());
-            }}
+            onAdd={addWatch}
+            onNotificationsChange={changeNotifications}
           />
+          {blocked}
         </div>
       )}
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -149,7 +184,17 @@ export function FissuresTab(props: Props) {
       {shown.length === 0 ? (
         <EmptyState icon={Sparkles} title={fissures.length === 0 ? "No active fissures." : "No active fissures for this filter."} />
       ) : (
-        <FissureBoard fissures={shown} watched={watched} now={now} />
+        <div ref={listRef}>
+          <FissureBoard
+            fissures={shown}
+            watched={watched}
+            now={now}
+            onOpen={(key) => {
+              onUse(key);
+              onSelect(key);
+            }}
+          />
+        </div>
       )}
     </ScreenSection>
   );

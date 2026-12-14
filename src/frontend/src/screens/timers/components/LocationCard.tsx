@@ -33,7 +33,7 @@ export function LocationCard({ location, onOpen, ...props }: Props) {
         <h2 className="flex text-sm font-semibold">
           <button
             type="button"
-            data-location={id}
+            data-details={id}
             onClick={onOpen}
             className="flex min-w-0 flex-1 items-center gap-1 rounded-sm text-start hover:text-accent"
           >

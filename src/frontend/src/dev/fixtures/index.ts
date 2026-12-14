@@ -581,8 +581,7 @@ function mockRecentChanges(): Record<string, RecentChange> {
 function mockWatchedFissures(): WatchedFissure[] {
   const ws = worldstate.default(undefined);
   const watches = watchesFrom(currentMockSettings().fissureWatches);
-  const tierMatches = (watch: string, tier: string) =>
-    watch === "Any" || (watch === "Omnia" ? tier !== "Requiem" : tier === "Omnia" ? watch !== "Requiem" : watch === tier);
+  const tierMatches = (watch: string, tier: string) => watch === "Any" || watch === tier || (tier === "Omnia" && watch !== "Requiem");
   const lists: Array<[ReadonlyArray<WsFissure | WsStorm>, FissureVariant]> = [
     [ws.fissures ?? [], "normal"],
     [ws.spFissures ?? [], "hard"],

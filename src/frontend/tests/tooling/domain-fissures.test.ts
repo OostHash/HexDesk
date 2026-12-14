@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { boardFissures, matchesFissureFilter, MISSION_TYPES_BY_VARIANT, NO_FISSURE_FILTER } from "../../src/domain/fissures.ts";
+import {
+  boardFissures,
+  describeWatch,
+  matchesFissureFilter,
+  MISSION_TYPES_BY_VARIANT,
+  NO_FISSURE_FILTER,
+  sameWatch,
+  watchFor,
+} from "../../src/domain/fissures.ts";
 import type { WsFissure } from "../../src/domain/worldstate.types.ts";
 
 const NOW = Date.parse("2026-12-14T18:00:00Z");
@@ -34,6 +42,19 @@ describe("fissures", () => {
     expect(shown({ mode: "normal", missionType: null })).toEqual(["normal:a", "normal:b"]);
     expect(shown({ mode: "all", missionType: "Capture" })).toEqual(["normal:a", "hard:c"]);
     expect(shown({ mode: "hard", missionType: "Survival" })).toEqual([]);
+  });
+
+  it("makes a watch for the next fissure like this one", () => {
+    const [first] = boardFissures({ spFissures: [fissure("a", 10)] }, NOW);
+    if (!first) throw new Error("the fissure is on the board");
+    const watch = watchFor(first);
+    expect(watch).toEqual({ tier: "Lith", missionType: "Capture", variant: "hard" });
+    expect(describeWatch(watch)).toBe("Lith · Capture · Steel Path");
+    expect(describeWatch({ tier: "Axi", missionType: "Any", variant: "any" })).toBe("Axi");
+
+    const wider = { id: "1", ...watch, variant: "any" as const };
+    expect(sameWatch([wider], watch)).toBeUndefined();
+    expect(sameWatch([wider, { id: "2", ...watch }], watch)?.id).toBe("2");
   });
 
   it("keeps storm mission types separate", () => {

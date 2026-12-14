@@ -1,29 +1,20 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { MISSION_TYPES_BY_VARIANT, WATCH_TIERS, WATCH_VARIANTS, type FissureWatch } from "../../../domain/fissures";
+import { describeWatch, MISSION_TYPES_BY_VARIANT, WATCH_TIERS, WATCH_VARIANTS, type FissureWatch } from "../../../domain/fissures";
 import { Button } from "../../../primitives/actions";
-import { Alert, Card, Chip } from "../../../primitives/display";
+import { Card, Chip } from "../../../primitives/display";
 import { RadioGroup, Switch } from "../../../primitives/forms";
 
 type Props = {
   watches: readonly FissureWatch[];
   notificationsEnabled: boolean;
-  permissionDenied: boolean;
   onAdd: (watch: Omit<FissureWatch, "id">) => Promise<void>;
   onRemove: (id: string) => void;
   onNotificationsChange: (enabled: boolean) => Promise<void>;
 };
 
-const variantLabel = (variant: FissureWatch["variant"]) => WATCH_VARIANTS.find((v) => v.value === variant)?.label ?? variant;
-
-export function describeWatch(watch: FissureWatch): string {
-  return [watch.tier, watch.missionType === "Any" ? null : watch.missionType, watch.variant === "any" ? null : variantLabel(watch.variant)]
-    .filter(Boolean)
-    .join(" · ");
-}
-
 /** Saved watches as removable chips, a form to add one, and the OS notification switch. */
-export function WatchPanel({ watches, notificationsEnabled, permissionDenied, onAdd, onRemove, onNotificationsChange }: Props) {
+export function WatchPanel({ watches, notificationsEnabled, onAdd, onRemove, onNotificationsChange }: Props) {
   const [variant, setVariant] = useState<FissureWatch["variant"]>("any");
   const [tier, setTier] = useState<string>("Any");
   const [missionType, setMissionType] = useState("Any");
@@ -98,11 +89,6 @@ export function WatchPanel({ watches, notificationsEnabled, permissionDenied, on
           Add watch
         </Button>
       </div>
-      {permissionDenied && (
-        <Alert tone="warning" title="Notifications are blocked">
-          Allow notifications for HexDesk in Windows settings to get fissure alerts.
-        </Alert>
-      )}
     </Card>
   );
 }
