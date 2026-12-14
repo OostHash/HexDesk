@@ -29,6 +29,8 @@ pub enum Shape {
     ExportSyndicates,
     /// Public Export Plus Nightwave challenges by path.
     Nightwave,
+    /// Public Export Plus challenges by path.
+    Challenges,
     /// Public Export Plus reward tables by path.
     Rewards,
     /// Public Export Plus vendor manifests by path.
@@ -263,6 +265,15 @@ pub(crate) fn parse(shape: Shape, bounds: Bounds, body: &str) -> Result<Value, B
                     && entry["required"].as_u64().is_some_and(|n| n <= MAX_COUNT)
             })?
         }
+        // Title challenges have no text, and only some challenges count.
+        Shape::Challenges => count_entries(object(&json, "challenges by path")?, |path, entry| {
+            let is_key = |value: &Value| value.is_null() || value.as_str().is_some_and(is_path);
+            path.starts_with("/Lotus/")
+                && entry.is_object()
+                && is_key(&entry["name"])
+                && is_key(&entry["description"])
+                && is_count(&entry["requiredCount"])
+        })?,
         Shape::Rewards => count_entries(object(&json, "reward tables by path")?, |path, table| {
             is_path(path)
                 && table.as_array().is_some_and(|parts| {
@@ -343,6 +354,7 @@ mod tests {
             Shape::Dictionary,
             Shape::Syndicates,
             Shape::Nightwave,
+            Shape::Challenges,
             Shape::Rewards,
             Shape::Vendors,
             Shape::DucatExceptions,
@@ -416,6 +428,30 @@ mod tests {
             assert!(
                 matches!(refused(Shape::Vendors, &manifests(n)), BodyError::Count(_)),
                 "{n} manifests"
+            );
+        }
+    }
+
+    #[test]
+    fn challenges_can_lack_texts_but_not_have_wrong_ones() {
+        let body = |second: Value| {
+            json!({ "/Lotus/A": { "countedRewards": [] }, "/Lotus/B": second }).to_string()
+        };
+        let whole = json!({ "name": "/Lotus/Language/A", "description": "/Lotus/Language/B", "requiredCount": 5 });
+        assert!(parse(Shape::Challenges, FEW, &body(whole)).is_ok());
+        for wrong in [
+            json!([]),
+            json!({ "name": "Artist" }),
+            json!({ "description": 5 }),
+            json!({ "requiredCount": -1 }),
+            json!({ "requiredCount": "5" }),
+        ] {
+            assert!(
+                matches!(
+                    refused(Shape::Challenges, &body(wrong.clone())),
+                    BodyError::Records { .. }
+                ),
+                "{wrong}"
             );
         }
     }

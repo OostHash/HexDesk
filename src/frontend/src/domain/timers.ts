@@ -53,7 +53,7 @@ export function normalizeFavorites(ids: readonly string[]): TimerId[] {
 
 /**
  * Where the bounties of a timer are in the worldstate. Zariman, Cavia and Hex
- * have a reset time but no jobs: the worldstate does not list theirs.
+ * have only a reset time while their bounty cycle is not known.
  */
 export const BOUNTY_KEYS = {
   "bounty-cetus": "cetus",
@@ -78,7 +78,7 @@ export function getTimerInfo(id: TimerId, ws: WorldState): TimerInfo | null {
     case "cambion-cycle":
       return ws.cambion ? { state: ws.cambion.active === "fass" ? "Fass" : "Vome", expiry: ws.cambion.expiry } : null;
     case "zariman-cycle":
-      return ws.zariman ? { state: "Active", expiry: ws.zariman.expiry } : null;
+      return ws.zariman ? { state: ws.zariman.faction ?? "Active", expiry: ws.zariman.expiry } : null;
     case "duviri-spiral":
       return ws.duviri ? { state: ws.duviri.mood, expiry: ws.duviri.expiry } : null;
     case "bounty-cetus":

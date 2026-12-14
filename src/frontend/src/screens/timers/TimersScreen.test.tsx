@@ -98,11 +98,39 @@ describe("TimersScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "All locations" }));
     await userEvent.click(screen.getByRole("button", { name: "Cambion Drift", exact: true }));
     await expect.element(bounty("Arcana Isolation Vault").getByText("10 Mother Tokens in 4 stages")).toBeVisible();
+  });
 
-    // The worldstate does not list the bounties of the Zariman.
-    await userEvent.click(screen.getByRole("button", { name: "All locations" }));
+  it("lists the mission bounties with their task, mission and ally", async () => {
+    const screen = await renderScreen();
+    const card = (name: string) => screen.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await expect.element(card("Zariman").getByText("Corpus")).toBeVisible();
+    await expect.element(card("Zariman").getByText("2 bounties")).toBeVisible();
+
     await userEvent.click(screen.getByRole("button", { name: "Zariman", exact: true }));
-    await expect.element(screen.getByText("Zariman Bounties")).toBeVisible();
+    const bounty = (name: string) => screen.getByRole("region", { name: "Bounties" }).getByRole("listitem").filter({ hasText: name });
+    for (const text of ["Kill 200 Enemies", "Everview Arc (Zariman) · Void Flood", "Level 90–95"]) {
+      await expect.element(bounty("Repel the Corpus").getByText(text)).toBeVisible();
+    }
+    await expect.element(bounty("Repel the Corpus").getByText("1 missing reward")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Repel the Corpus" }));
+    const rewards = screen.getByRole("list", { name: "Rewards", exact: true });
+    await expect.element(rewards.getByText("3,000 Endo")).toBeVisible();
+    await expect.element(rewards.getByText("11.36%")).toBeVisible();
+    // One with unknown names does not hide the others.
+    await expect.element(bounty("Zariman New Thing").getByText("SolNode999")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "All locations" }));
+    await userEvent.click(screen.getByRole("button", { name: "Hex", exact: true }));
+    await expect.element(bounty("From On High").getByText("With Arthur")).toBeVisible();
+  });
+
+  it("keeps the reset time, without a count, when the bounty cycle is not known", async () => {
+    const screen = await renderScreen();
+    const card = screen.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Cavia", exact: true }) });
+    await expect.element(card.getByText("Bounties", { exact: true })).toBeVisible();
+    await expect.element(card.getByText(/^1h \d+m \d+s$/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Cavia", exact: true }));
+    await expect.element(screen.getByText("Cavia Bounties")).toBeVisible();
     await expect.element(screen.getByRole("region", { name: "Bounties" })).not.toBeInTheDocument();
   });
 
@@ -156,6 +184,20 @@ describe("TimersScreen", () => {
     await expect.element(back).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect.element(screen.getByRole("button", { name: "Orb Vallis", exact: true })).toHaveFocus();
+  });
+
+  it("shows the upcoming moods of Duviri and The Circuit of this week", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));
+    const moods = screen.getByRole("list", { name: "Upcoming moods" }).getByRole("listitem");
+    await expect.element(moods.first()).toBeVisible();
+    expect(moods.elements().map((row) => /^(Joy|Anger|Envy|Sorrow|Fear)/.exec(row.textContent)?.[0])).toEqual(["Fear", "Joy", "Anger", "Envy"]);
+    await expect.element(moods.first().getByText(/^\d{2}:\d{2}$/)).toBeVisible();
+
+    const circuit = screen.getByRole("region", { name: "The Circuit" });
+    await expect.element(circuit.getByText("Excalibur · Trinity · Ember")).toBeVisible();
+    await userEvent.click(circuit.getByRole("button", { name: "Pin The Circuit to the modular window" }));
+    expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "circuit"]);
   });
 
   it("keeps the details open in another tab and leaves the focus on the tab bar", async () => {

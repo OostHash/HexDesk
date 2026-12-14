@@ -19,6 +19,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   card of a location shows its rotation, or that the bounties differ. Select a
   bounty for its rewards per stage with their chance, and a reward for its item
   window.
+- The current bounties of the Zariman, Cavia and the Hex in the details of the
+  location, with their levels, mission, task, rewards and the ally who comes
+  along. The card of the Zariman shows the faction of the cycle.
+- The details of Duviri show when the next moods begin and what The Circuit
+  offers this week.
 - Bounty rewards you miss are marked: mods and arcanes you have no copy of, and
   blueprints and parts of items you neither own nor have mastered.
 - Cambion Drift shows Fass or Vome and when it changes, in Timers and in the
@@ -61,6 +66,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Events, Darvo's deal and the rewards of alerts and invasions show their name in
   the game, such as Fieldron instead of Energy Component.
 - Alerts that give a blueprint show that reward.
+- Weapons in The Circuit have spaces in their name, such as Dual Toxocyst.
+- Duviri shows the right mood. HexDesk counted a sixth mood that the game does not
+  have.
 - Deep Archimedea takes its reset time from its own entry instead of that of
   another activity.
 - Invasion rewards show their amount.

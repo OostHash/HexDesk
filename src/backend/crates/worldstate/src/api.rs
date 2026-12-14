@@ -23,6 +23,13 @@ pub fn source_policies() -> Vec<SourcePolicy> {
             Some("/ISteamNews/"),
             MIB,
         ),
+        // About 2 KB.
+        SourcePolicy::new(
+            "browse.wf bounty cycle",
+            "oracle.browse.wf",
+            Some("/bounty-cycle"),
+            64 * 1024,
+        ),
     ]
 }
 
@@ -52,6 +59,11 @@ pub fn news() -> Request {
     )
 }
 
+/// The current bounties of the Zariman, Cavia and the Hex, from browse.wf.
+pub fn bounty_cycle() -> Request {
+    Request::get("https://oracle.browse.wf/bounty-cycle")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -59,7 +71,13 @@ mod tests {
     #[test]
     fn every_worldstate_url_has_a_source_policy() {
         let policies = source_policies();
-        for request in [worldstate(), languages(), sol_nodes(), news()] {
+        for request in [
+            worldstate(),
+            languages(),
+            sol_nodes(),
+            news(),
+            bounty_cycle(),
+        ] {
             assert!(
                 policies.iter().any(|p| p.covers(&request.url)),
                 "{}",

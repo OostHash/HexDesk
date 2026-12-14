@@ -18,6 +18,7 @@ const DAY: u64 = 24 * HOUR;
 pub enum Task {
     Worldstate,
     WorldstateNames,
+    BountyCycle,
     News,
     BulkPrices,
     Catalogue,
@@ -29,9 +30,10 @@ pub enum Task {
 
 impl Task {
     /// Every task, in the order they start.
-    pub const ALL: [Task; 9] = [
+    pub const ALL: [Task; 10] = [
         Task::Worldstate,
         Task::WorldstateNames,
+        Task::BountyCycle,
         Task::News,
         Task::BulkPrices,
         Task::Catalogue,
@@ -47,6 +49,7 @@ impl Task {
         match self {
             Task::Worldstate => "worldstate",
             Task::WorldstateNames => "worldstate-names",
+            Task::BountyCycle => "bounty-cycle",
             Task::News => "news",
             Task::BulkPrices => "bulk-prices",
             Task::Catalogue => "catalogue",
@@ -63,6 +66,9 @@ impl Task {
             // Just under the 60s frontend poll, so a window's own tick is
             // served from the cache this fills rather than from the network.
             Task::Worldstate => 55,
+            // Only looks whether the cycle has ended; a request is made once
+            // per cycle of 150 minutes.
+            Task::BountyCycle => 60,
             Task::News => 30 * 60,
             Task::BulkPrices => HOUR,
             Task::MarketTop => 3 * HOUR,

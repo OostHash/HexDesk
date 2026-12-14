@@ -5,6 +5,7 @@ use std::collections::HashMap;
 
 use hexdesk_model::NightwaveChallenge;
 
+use crate::bounties::CycleNames;
 use crate::Names;
 
 /// True when `raw` is a worldstate: an object with the time it was made.
@@ -299,13 +300,15 @@ fn reward_items(
 
 /// The worldstate DE published, as it stands at `now_ms`. Nodes and texts
 /// are named from `names`, items from `catalog` (unique name to name) and
-/// Nightwave challenges from `challenges` (path to challenge).
+/// Nightwave challenges from `challenges` (path to challenge). The bounties of
+/// the Zariman, Cavia and the Hex come from `cycle` while it runs.
 pub fn parse(
     raw: &serde_json::Value,
     now_ms: i64,
     names: &Names,
     catalog: &std::collections::HashMap<String, String>,
     challenges: &std::collections::HashMap<String, NightwaveChallenge>,
+    cycle: Option<CycleNames<'_>>,
 ) -> serde_json::Value {
     use serde_json::{json, Value};
 
@@ -552,12 +555,16 @@ pub fn parse(
         .unwrap_or_default();
 
     // ── Bounties (all open worlds) ────────────────────────────────────────
-    let bounties = crate::bounties::parse_bounties(raw, now_ms, names);
+    let bounties = crate::bounties::parse_bounties(raw, now_ms, names, cycle);
 
     // ── Zariman cycle (same expiry as bounties) ───────────────────────────
+    let faction = cycle
+        .filter(|c| c.cycle.is_current(now_ms))
+        .and_then(|c| c.cycle.zariman_faction())
+        .map(ws_faction);
     let zariman = bounties
         .get("zariman")
-        .map(|b| json!({ "expiry": b["expiry"], "active": true }))
+        .map(|b| json!({ "expiry": b["expiry"], "active": true, "faction": faction }))
         .unwrap_or(Value::Null);
 
     // ── Alerts ────────────────────────────────────────────────────────────
@@ -726,19 +733,29 @@ pub fn parse(
         .map(|s| {
             let expiry_ms = ws_ms(&s["Expiry"]);
             let choices = s["CategoryChoices"].as_array();
-            let normal: Vec<&str> = choices
+            let normal: Vec<String> = choices
                 .iter()
                 .flat_map(|a| a.iter())
                 .find(|c| c["Category"].as_str() == Some("EXC_NORMAL"))
                 .and_then(|c| c["Choices"].as_array())
-                .map(|a| a.iter().filter_map(|v| v.as_str()).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str())
+                        .map(path_display_name)
+                        .collect()
+                })
                 .unwrap_or_default();
-            let hard: Vec<&str> = choices
+            let hard: Vec<String> = choices
                 .iter()
                 .flat_map(|a| a.iter())
                 .find(|c| c["Category"].as_str() == Some("EXC_HARD"))
                 .and_then(|c| c["Choices"].as_array())
-                .map(|a| a.iter().filter_map(|v| v.as_str()).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str())
+                        .map(path_display_name)
+                        .collect()
+                })
                 .unwrap_or_default();
             json!({
                 "expiry": ms_to_iso(expiry_ms),
@@ -820,10 +837,14 @@ pub fn parse(
         .unwrap_or_default();
 
     let duviri = crate::clock::duviri_cycle(now_ms);
+    let upcoming: Vec<Value> = crate::clock::duviri_upcoming(now_ms)
+        .into_iter()
+        .map(|(mood, start)| json!({ "mood": mood, "start": ms_to_iso(start) }))
+        .collect();
 
     json!({
         "cetus": cetus, "vallis": vallis, "cambion": cambion, "zariman": zariman,
-        "duviri": { "mood": duviri.mood, "next": duviri.next, "expiry": ms_to_iso(duviri.expiry_ms) },
+        "duviri": { "mood": duviri.mood, "next": duviri.next, "expiry": ms_to_iso(duviri.expiry_ms), "upcoming": upcoming },
         "dailyReset": { "expiry": ms_to_iso(crate::clock::next_daily_reset(now_ms)) },
         "weeklyReset": { "expiry": ms_to_iso(crate::clock::next_weekly_reset(now_ms)) },
         "bounties": bounties,

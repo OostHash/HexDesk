@@ -7,7 +7,8 @@ use std::time::Duration;
 
 use hexdesk_data::{Fetched, Source};
 use hexdesk_worldstate::{
-    check_names, check_news, check_worldstate, Names, NamesKind, TraderMemory,
+    check_names, check_news, check_worldstate, BountyCycle, CycleNames, Names, NamesKind,
+    TraderMemory,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -24,6 +25,8 @@ pub(crate) struct Worldstate {
     raw: RwLock<Option<Arc<serde_json::Value>>>,
     names: RwLock<Arc<Names>>,
     news: RwLock<Option<Arc<serde_json::Value>>>,
+    /// The bounties of the Zariman, Cavia and the Hex. It can have ended.
+    cycle: RwLock<Option<Arc<BountyCycle>>>,
     /// The last valid offers of Baro Ki'Teer and Varzia.
     traders: RwLock<Arc<TraderMemory>>,
 }
@@ -32,6 +35,10 @@ pub(crate) struct Worldstate {
 /// derived from a build, so a version change leaves it in place.
 const TRADERS_FILE: &str = "trader_offers.json";
 
+/// The last bounty cycle as it was answered, so a restart during the cycle
+/// needs no request.
+const CYCLE_FILE: &str = "bounty_cycle.json";
+
 impl Worldstate {
     /// Starts with the stored names and trader offers; the worldstate and
     /// news come with the first refresh.
@@ -39,7 +46,12 @@ impl Worldstate {
         let traders = std::fs::read(cache_dir.join(TRADERS_FILE))
             .map(|bytes| TraderMemory::from_stored(&bytes))
             .unwrap_or_default();
+        // One that has ended is refused, like an answer.
+        let cycle = std::fs::read(cache_dir.join(CYCLE_FILE))
+            .ok()
+            .and_then(|bytes| BountyCycle::from_answer(&bytes, clock::now_millis()).ok());
         Worldstate {
+            cycle: RwLock::new(cycle.map(Arc::new)),
             names: RwLock::new(Arc::new(stored_names(cache_dir))),
             traders: RwLock::new(Arc::new(traders)),
             ..Worldstate::default()
@@ -83,6 +95,15 @@ impl Worldstate {
 
     pub(crate) fn news(&self) -> Option<Arc<serde_json::Value>> {
         self.news.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// The last bounty cycle, whether or not it still runs.
+    pub(crate) fn cycle(&self) -> Option<Arc<BountyCycle>> {
+        self.cycle.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    fn publish_cycle(&self, cycle: BountyCycle) {
+        *self.cycle.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(cycle));
     }
 
     pub(crate) fn publish_raw(&self, raw: serde_json::Value) {
@@ -174,6 +195,8 @@ fn reject(source: &str, reason: &dyn std::fmt::Display, bytes: usize) {
 /// DE's worldstate is about 1 MB.
 const WORLDSTATE_TIMEOUT: Duration = Duration::from_secs(20);
 const NEWS_TIMEOUT: Duration = Duration::from_secs(10);
+/// The bounty cycle is about 2 KB.
+const CYCLE_TIMEOUT: Duration = Duration::from_secs(10);
 const NAMES_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// Fetches `url` as JSON, with its body.
@@ -251,7 +274,19 @@ pub(crate) fn parsed_worldstate(state: &AppState) -> Option<Value> {
         &raw,
         &state.worldstate.names(),
         &state.catalogue.current(),
+        state.worldstate.cycle().as_deref(),
     ))
+}
+
+/// `cycle` with the catalogue's challenge names.
+pub(crate) fn cycle_names<'a>(
+    cycle: &'a BountyCycle,
+    catalogue: &'a hexdesk_catalogue::Catalogue,
+) -> CycleNames<'a> {
+    CycleNames {
+        cycle,
+        challenges: &catalogue.bounty_challenges,
+    }
 }
 
 /// `raw` in the shape the frontend reads, with the catalogue's item and
@@ -260,6 +295,7 @@ pub(crate) fn parse_worldstate(
     raw: &Value,
     names: &Names,
     catalogue: &hexdesk_catalogue::Catalogue,
+    cycle: Option<&BountyCycle>,
 ) -> Value {
     let catalog: std::collections::HashMap<String, String> = catalogue
         .items
@@ -273,7 +309,56 @@ pub(crate) fn parse_worldstate(
         names,
         &catalog,
         &catalogue.nightwave_challenges,
+        cycle.map(|cycle| cycle_names(cycle, catalogue)),
     )
+}
+
+/// Once the bounty cycle has ended: fetches the next one, publishes it and
+/// stores it. While one runs nothing is requested, unless `force` asks for it.
+/// On a failure the cards keep their reset time from the worldstate.
+pub(crate) fn refresh_bounty_cycle(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let current = state
+        .worldstate
+        .cycle()
+        .is_some_and(|cycle| cycle.is_current(clock::now_millis()));
+    if current && !force {
+        return Ok(());
+    }
+    let options = hexdesk_net::Options {
+        timeout: Some(CYCLE_TIMEOUT),
+        ..hexdesk_net::Options::default()
+    };
+    let answer = crate::app::net::client()
+        .send_with(&hexdesk_worldstate::api::bounty_cycle(), &options)
+        .map_err(|error| error.to_string())
+        .and_then(|response| {
+            if response.is_success() {
+                Ok(response.body)
+            } else {
+                Err(format!("bounty cycle: HTTP {}", response.status))
+            }
+        });
+    let cycle = answer.and_then(|body| {
+        let cycle = BountyCycle::from_answer(&body, clock::now_millis()).map_err(|error| {
+            reject("bounty-cycle", &error, body.len());
+            error.to_string()
+        })?;
+        Ok((cycle, body))
+    });
+    let (cycle, body) = match cycle {
+        Ok(cycle) => cycle,
+        Err(error) => return failed(&state, "bounty-cycle", current, error),
+    };
+    provenance::record_live("bounty-cycle", &body);
+    let path = crate::app::paths::cache_dir().join(CYCLE_FILE);
+    if let Err(error) = hexdesk_persist::atomic_write(&path, &body) {
+        warn!(target: "hexdesk::worldstate", %error, "The bounty cycle could not be stored");
+    }
+    state.worldstate.publish_cycle(cycle);
+    set_status(&state, "bounty-cycle", Source::Refreshed, None);
+    let _ = app.emit(events::WORLDSTATE_UPDATED, ());
+    Ok(())
 }
 
 /// Every 30 minutes: fetches the Steam news and publishes it.

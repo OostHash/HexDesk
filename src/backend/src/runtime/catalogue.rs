@@ -296,6 +296,9 @@ fn apply_catalogue(
     if result.bounty_tables.is_empty() {
         result.bounty_tables = previous.bounty_tables.clone();
     }
+    if result.bounty_challenges.is_empty() {
+        result.bounty_challenges = previous.bounty_challenges.clone();
+    }
     if result.wiki_reward_names.is_empty() {
         result.wiki_reward_names = previous.wiki_reward_names.clone();
     }
@@ -363,6 +366,7 @@ fn load_catalogue(path: &Path, corrections: HashMap<String, CorrectionEntry>) ->
                 weapon_dispositions: HashMap::new(),
                 nightwave_challenges: HashMap::new(),
                 bounty_tables: HashMap::new(),
+                bounty_challenges: HashMap::new(),
             };
             Catalogue::from_parts(result, hexdesk_items::Index::default(), corrections)
         }

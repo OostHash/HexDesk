@@ -34,7 +34,7 @@ pub(crate) fn parse_challenges(
 
 /// `text` with the amount in place of `|COUNT|`, and without the other
 /// placeholders (`|NAME|`) and icon tags (`<DT_FIRE>`).
-fn fill(text: &str, count: Option<u64>) -> String {
+pub(super) fn fill(text: &str, count: Option<u64>) -> String {
     let mut out = match count {
         Some(count) => text.replace("|COUNT|", &count.to_string()),
         None => text.to_string(),

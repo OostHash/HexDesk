@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use hexdesk_items::Index;
-use hexdesk_model::{ItemIndex, NameMatch, NightwaveChallenge};
+use hexdesk_model::{BountyChallenge, ItemIndex, NameMatch, NightwaveChallenge};
 use serde_json::Value;
 
 use crate::build::{build, Bodies};
@@ -67,6 +67,8 @@ pub struct Catalogue {
     pub nightwave_challenges: HashMap<String, NightwaveChallenge>,
     /// bounty reward table path → the rewards of each of its parts.
     pub bounty_tables: HashMap<String, Vec<Vec<TableReward>>>,
+    /// challenge path → its name and task, for the mission bounties.
+    pub bounty_challenges: HashMap<String, BountyChallenge>,
     /// Details of the items of [`DETAIL_CATEGORIES`].
     pub details: Index,
     /// The corrections the lists were built with.
@@ -109,6 +111,7 @@ impl Catalogue {
             weapon_dispositions: result.weapon_dispositions,
             nightwave_challenges: result.nightwave_challenges,
             bounty_tables: result.bounty_tables,
+            bounty_challenges: result.bounty_challenges,
             details,
             corrections,
         }
@@ -131,6 +134,7 @@ impl Catalogue {
             weapon_dispositions: self.weapon_dispositions.clone(),
             nightwave_challenges: self.nightwave_challenges.clone(),
             bounty_tables: self.bounty_tables.clone(),
+            bounty_challenges: self.bounty_challenges.clone(),
         }
     }
 

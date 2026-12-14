@@ -15,6 +15,8 @@ export interface WsCambion extends WsCycle {
 }
 export interface WsZariman extends WsCycle {
   active: boolean;
+  /** The faction of the cycle; null when the bounty cycle is not known. */
+  faction: string | null;
 }
 
 export interface WsSortieVariant {
@@ -153,12 +155,20 @@ export interface WsDuviri {
   mood: string;
   next: string;
   expiry: string;
+  /** The moods after this one, until it comes back. */
+  upcoming: { mood: string; start: string }[];
 }
 export type BountyRotation = "A" | "B" | "C";
-/** One bounty of an open world. */
+/** One bounty. */
 export interface WsBountyJob {
   id: string;
   name: string;
+  /** What it asks for; null for the open worlds, where the worldstate does not say it. */
+  task: string | null;
+  /** "Everview Arc (Zariman) · Void Flood", for a bounty in a mission. */
+  mission: string | null;
+  /** The Hex member who comes along. */
+  ally: string | null;
   minLevel: number | null;
   maxLevel: number | null;
   masteryReq: number | null;
@@ -171,7 +181,7 @@ export interface WsBountyJob {
   /** An Arcana Isolation Vault of Cambion Drift. */
   vault: boolean;
 }
-/** The bounties of a location. Zariman, Cavia and Hex have no jobs: the worldstate does not list theirs. */
+/** The bounties of a location. Zariman, Cavia and Hex have no jobs while their bounty cycle is not known. */
 export interface WsBounty {
   expiry: string;
   jobCount: number;

@@ -35,7 +35,7 @@ describe("timer ids", () => {
 
   it("reads the clock timers from the backend's worldstate", () => {
     const ws = {
-      duviri: { mood: "Joy", next: "Anger", expiry: "2023-03-22T04:00:00.000Z" },
+      duviri: { mood: "Joy", next: "Anger", expiry: "2023-03-22T04:00:00.000Z", upcoming: [] },
       dailyReset: { expiry: "2026-11-12T00:00:00.000Z" },
       weeklyReset: { expiry: "2026-11-16T00:00:00.000Z" },
     };

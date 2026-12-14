@@ -79,8 +79,8 @@
     "expiry": "2026-12-07T00:00:00.000Z",
     "hardWeapons": [
       "Torid",
-      "DualToxocyst",
-      "DualIchor",
+      "Dual Toxocyst",
+      "Dual Ichor",
       "Miter",
       "Atomos"
     ],
@@ -121,8 +121,26 @@
   },
   "duviri": {
     "expiry": "2026-11-30T16:00:00.000Z",
-    "mood": "Joy",
-    "next": "Anger"
+    "mood": "Fear",
+    "next": "Joy",
+    "upcoming": [
+      {
+        "mood": "Joy",
+        "start": "2026-11-30T16:00:00.000Z"
+      },
+      {
+        "mood": "Anger",
+        "start": "2026-11-30T18:00:00.000Z"
+      },
+      {
+        "mood": "Envy",
+        "start": "2026-11-30T20:00:00.000Z"
+      },
+      {
+        "mood": "Sorrow",
+        "start": "2026-11-30T22:00:00.000Z"
+      }
+    ]
   },
   "events": [],
   "fissures": [

@@ -6,6 +6,7 @@ use tracing::{info, warn};
 
 use crate::names::NameResolver;
 use crate::recipes::{build_recipe_node, recipe_tree_names, tree_node_name, RecipeCtx};
+use crate::sources::challenges::parse_bounty_challenges;
 use crate::sources::ducats::{ducat_value_from_rarities, load_ducat_exceptions};
 use crate::sources::export_plus::{
     parse_blueprint_results, parse_export_recipes, parse_honoria, parse_icon_db, parse_name_db,
@@ -15,7 +16,7 @@ use crate::sources::relics::{
     add_missing_relic_rewards, merge_relic_drops, parse_relic_drops, parse_relic_item_names,
     parse_relics_rewards,
 };
-use crate::sources::rewards::{endo_bundles, parse_bounty_tables};
+use crate::sources::rewards::{currency_bundles, parse_bounty_tables};
 use crate::sources::syndicates::{apply_syndicate_export, parse_syndicate_store_catalog};
 use crate::sources::vendors::{parse_vendor_catalog, VendorNames};
 use crate::sources::wfcd_items::{strip_tags, wfcd_category_to_display};
@@ -40,6 +41,8 @@ pub struct Bodies<'a> {
     pub bundles: Option<&'a serde_json::Value>,
     pub nightwave: Option<&'a serde_json::Value>,
     pub rewards: Option<&'a serde_json::Value>,
+    pub challenges: Option<&'a serde_json::Value>,
+    pub credit_bundles: Option<&'a serde_json::Value>,
     pub vendor_name_tables: &'a [&'a serde_json::Value],
 }
 
@@ -67,6 +70,8 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         bundles,
         nightwave,
         rewards,
+        challenges,
+        credit_bundles,
         vendor_name_tables,
     } = bodies;
     let mut items: Vec<WfcdItem> = Vec::new();
@@ -890,7 +895,11 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         &vendor_names,
     );
     let vendors = parse_vendor_catalog(vendors_json, &vendor_names);
-    let bounty_tables = parse_bounty_tables(rewards, &vendor_names, &endo_bundles(&all_items_raw));
+    let bounty_tables = parse_bounty_tables(
+        rewards,
+        &vendor_names,
+        &currency_bundles(&all_items_raw, credit_bundles),
+    );
 
     // Riven dispositions are the omegaAttenuation values already in the item list.
     let weapon_dispositions: HashMap<String, f32> = items
@@ -912,5 +921,6 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         weapon_dispositions,
         nightwave_challenges: parse_challenges(nightwave, dict_json),
         bounty_tables,
+        bounty_challenges: parse_bounty_challenges(challenges, dict_json),
     })
 }

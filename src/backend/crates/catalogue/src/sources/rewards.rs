@@ -8,34 +8,54 @@ use serde_json::Value;
 use super::vendors::VendorNames;
 use crate::types::TableReward;
 
-/// The folders of the open-world bounty tables. The export has the tables of
-/// every mission; only these are kept.
-const BOUNTY_FOLDERS: [&str; 3] = [
+/// The folders of the bounty tables. The export has the tables of every
+/// mission; only these are kept.
+const BOUNTY_FOLDERS: [&str; 6] = [
     "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/",
     "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/",
     "/Lotus/Types/Game/MissionDecks/DeimosMissionRewards/",
+    "/Lotus/Types/Game/MissionDecks/ZarimanJobMissionRewards/",
+    "/Lotus/Types/Game/MissionDecks/EntratiLabJobMissionReward/",
+    "/Lotus/Types/Game/MissionDecks/1999MissionRewards/",
 ];
 
 /// Where credit rewards are: `…/1500Credits` gives 1,500 credits.
 const CREDIT_PICKUPS: &str = "/Lotus/Types/PickUps/Credits/";
 
-/// The Endo each bundle gives, by path. The WFCD items call it fusion points.
-pub(crate) fn endo_bundles<'a>(items: &[&'a Value]) -> HashMap<&'a str, u32> {
-    items
-        .iter()
-        .filter_map(|item| {
-            let path = item["uniqueName"].as_str()?;
-            let points = u32::try_from(item["fusionPoints"].as_u64()?).ok()?;
-            (path.contains("/FusionBundles/") && points > 0).then_some((path, points))
-        })
-        .collect()
+/// What a bundle of credits or Endo gives: the currency and the amount.
+pub(crate) type CurrencyBundles<'a> = HashMap<&'a str, (&'static str, u32)>;
+
+/// The bundles of credits, from ExportCreditBundles, and of Endo, from the
+/// WFCD items, which call the amount fusion points.
+pub(crate) fn currency_bundles<'a>(
+    items: &[&'a Value],
+    credit_bundles: Option<&'a Value>,
+) -> CurrencyBundles<'a> {
+    let amount = |value: &Value| {
+        let amount = u32::try_from(value.as_u64()?).ok()?;
+        (amount > 0).then_some(amount)
+    };
+    let endo = items.iter().filter_map(|item| {
+        let path = item["uniqueName"].as_str()?;
+        let points = amount(&item["fusionPoints"])?;
+        path.contains("/FusionBundles/")
+            .then_some((path, ("Endo", points)))
+    });
+    let credits = credit_bundles
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter_map(|(path, bundle)| {
+            Some((path.as_str(), ("Credits", amount(&bundle["credits"])?)))
+        });
+    endo.chain(credits).collect()
 }
 
 /// Reward table path → the rewards of each of its parts, with their names.
 pub(crate) fn parse_bounty_tables(
     json: Option<&Value>,
     names: &VendorNames<'_>,
-    endo: &HashMap<&str, u32>,
+    bundles: &CurrencyBundles<'_>,
 ) -> HashMap<String, Vec<Vec<TableReward>>> {
     let Some(tables) = json.and_then(Value::as_object) else {
         return HashMap::new();
@@ -50,7 +70,7 @@ pub(crate) fn parse_bounty_tables(
                 .map(|part| {
                     let rewards = part.as_array().into_iter().flatten();
                     rewards
-                        .filter_map(|r| table_reward(r, names, endo))
+                        .filter_map(|r| table_reward(r, names, bundles))
                         .collect()
                 })
                 .collect();
@@ -62,15 +82,16 @@ pub(crate) fn parse_bounty_tables(
 fn table_reward(
     reward: &Value,
     names: &VendorNames<'_>,
-    endo: &HashMap<&str, u32>,
+    bundles: &CurrencyBundles<'_>,
 ) -> Option<TableReward> {
     let path = ItemId::from_path(reward["type"].as_str()?);
     let path = path.as_str();
     let count = u32::try_from(reward["itemCount"].as_u64()?).ok()?;
     let chance = reward["probability"].as_f64()?;
-    let currency = credits(path)
-        .map(|amount| ("Credits", amount))
-        .or_else(|| endo.get(path).map(|points| ("Endo", *points)));
+    let currency = bundles
+        .get(path)
+        .copied()
+        .or_else(|| Some(("Credits", credits(path)?)));
     if let Some((name, amount)) = currency {
         return Some(TableReward {
             unique_name: format!("/_currency/{name}"),
@@ -90,7 +111,7 @@ fn table_reward(
     })
 }
 
-/// The credits a pick-up gives.
+/// The credits a pick-up gives by its name, for one the bundles lack.
 fn credits(path: &str) -> Option<u32> {
     path.strip_prefix(CREDIT_PICKUPS)?
         .strip_suffix("Credits")?
@@ -127,6 +148,7 @@ mod tests {
                 [
                     reward("/Lotus/StoreItems/Types/Items/MiscItems/OxiumAlloy", 100),
                     reward("/Lotus/StoreItems/Upgrades/Mods/FusionBundles/RareFusionBundle", 5),
+                    reward("/Lotus/StoreItems/Types/StoreItems/CreditBundles/Zariman/TableACreditsCommon", 1),
                 ],
                 [
                     reward("/Lotus/StoreItems/Types/PickUps/Credits/1500Credits", 2),
@@ -150,9 +172,13 @@ mod tests {
         };
         let bundle = json!({ "uniqueName": "/Lotus/Upgrades/Mods/FusionBundles/RareFusionBundle", "fusionPoints": 80 });
         let fusion_core = json!({ "uniqueName": "/Lotus/Upgrades/Mods/Other", "fusionPoints": 5 });
-        let endo = endo_bundles(&[&bundle, &fusion_core]);
-        assert_eq!(endo.len(), 1);
-        let tables = parse_bounty_tables(Some(&export), &names, &endo);
+        let credit_bundles = json!({
+            "/Lotus/Types/StoreItems/CreditBundles/Zariman/TableACreditsCommon": { "credits": 15000 },
+            "/Lotus/Types/StoreItems/CreditBundles/Broken": { "credits": "many" },
+        });
+        let bundles = currency_bundles(&[&bundle, &fusion_core], Some(&credit_bundles));
+        assert_eq!(bundles.len(), 2);
+        let tables = parse_bounty_tables(Some(&export), &names, &bundles);
         assert_eq!(tables.len(), 1);
         let found: Vec<Vec<_>> = tables[&table]
             .iter()
@@ -167,7 +193,8 @@ mod tests {
             [
                 vec![
                     ("Oxium", 100, Some("Resources")),
-                    ("Endo", 400, Some("Miscellaneous"))
+                    ("Endo", 400, Some("Miscellaneous")),
+                    ("Credits", 15000, Some("Miscellaneous"))
                 ],
                 vec![
                     ("Credits", 3000, Some("Miscellaneous")),
@@ -175,6 +202,6 @@ mod tests {
                 ],
             ]
         );
-        assert!(parse_bounty_tables(None, &names, &endo).is_empty());
+        assert!(parse_bounty_tables(None, &names, &bundles).is_empty());
     }
 }

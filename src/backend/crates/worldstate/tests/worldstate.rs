@@ -76,8 +76,15 @@ fn the_fixture_parses_with_names_and_without() {
     let catalog = HashMap::new();
     let full = Names::new(&fixture("languages.json"), &fixture("solNodes.json"));
 
-    let named = parse(&raw, now_ms, &full, &catalog, &HashMap::new());
-    let unnamed = parse(&raw, now_ms, &Names::default(), &catalog, &HashMap::new());
+    let named = parse(&raw, now_ms, &full, &catalog, &HashMap::new(), None);
+    let unnamed = parse(
+        &raw,
+        now_ms,
+        &Names::default(),
+        &catalog,
+        &HashMap::new(),
+        None,
+    );
 
     let fissures = named["fissures"].as_array().expect("fissures");
     assert!(!fissures.is_empty());
@@ -92,7 +99,7 @@ fn the_fixture_parses_with_names_and_without() {
 
 #[test]
 fn clock_timers_come_with_every_worldstate() {
-    // 2026-11-11T15:30:00Z, a Wednesday, in the second hour of a Joy mood.
+    // 2026-11-11T15:30:00Z, a Wednesday, in the second hour of an Anger mood.
     let now_ms = 1_794_411_000_000;
     let parsed = parse(
         &json!({ "Time": now_ms / 1000 }),
@@ -100,11 +107,20 @@ fn clock_timers_come_with_every_worldstate() {
         &names(),
         &HashMap::new(),
         &HashMap::new(),
+        None,
     );
 
     assert_eq!(
         parsed["duviri"],
-        json!({ "mood": "Joy", "next": "Anger", "expiry": "2026-11-11T16:00:00.000Z" })
+        json!({
+            "mood": "Anger", "next": "Envy", "expiry": "2026-11-11T16:00:00.000Z",
+            "upcoming": [
+                { "mood": "Envy", "start": "2026-11-11T16:00:00.000Z" },
+                { "mood": "Sorrow", "start": "2026-11-11T18:00:00.000Z" },
+                { "mood": "Fear", "start": "2026-11-11T20:00:00.000Z" },
+                { "mood": "Joy", "start": "2026-11-11T22:00:00.000Z" },
+            ],
+        })
     );
     assert_eq!(parsed["dailyReset"]["expiry"], "2026-11-12T00:00:00.000Z");
     assert_eq!(parsed["weeklyReset"]["expiry"], "2026-11-16T00:00:00.000Z");
@@ -140,7 +156,7 @@ fn alerts_have_their_location_levels_and_every_reward() {
             "Example".to_string(),
         ),
     ]);
-    let parsed = parse(&raw, 1000, &names(), &catalog, &HashMap::new());
+    let parsed = parse(&raw, 1000, &names(), &catalog, &HashMap::new(), None);
 
     let full = &parsed["alerts"][0];
     assert_eq!(full["node"], "Galatea (Neptune)");
@@ -171,7 +187,7 @@ fn invasions_have_the_rewards_of_both_sides() {
             { "ItemType": "/Lotus/Types/Items/Research/EnergyComponent", "ItemCount": 3 }
         ] },
     }] });
-    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new());
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new(), None);
     assert_eq!(parsed["invasions"][0]["attRewards"], json!([]));
     assert_eq!(
         parsed["invasions"][0]["defRewards"],
@@ -193,7 +209,7 @@ fn events_have_details_only_when_they_are_known() {
             "Desc": "/Lotus/Language/Events/OtherEvent", "ToolTip": "/Lotus/Language/Events/OtherEventDesc",
         },
     ] });
-    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new());
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new(), None);
 
     let known = &parsed["events"][0];
     assert_eq!(known["description"], "Example Event");
@@ -235,7 +251,7 @@ fn nightwave_lists_the_challenges_that_can_be_done_now() {
             standing: 1000,
         },
     )]);
-    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &known);
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &known, None);
 
     assert_eq!(
         parsed["nightwave"]["challenges"],
@@ -272,7 +288,8 @@ fn deep_archimedea_is_the_current_lab_conquest() {
             "Time": 1, "Conquests": conquests,
             "Descents": [{ "Activation": date(0), "Expiry": date(7000) }],
         });
-        parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new())["deepArchimedea"].clone()
+        parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new(), None)["deepArchimedea"]
+            .clone()
     };
     assert_eq!(
         parsed(json!([
@@ -305,6 +322,7 @@ fn cambion_drift_follows_the_day_and_night_of_cetus() {
             &names(),
             &HashMap::new(),
             &HashMap::new(),
+            None,
         );
         assert_eq!(parsed["cetus"]["expiry"], parsed["cambion"]["expiry"]);
         (

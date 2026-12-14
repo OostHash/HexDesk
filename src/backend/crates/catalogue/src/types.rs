@@ -207,4 +207,8 @@ pub struct FetchResult {
     /// ExportRewards.
     #[serde(default)]
     pub bounty_tables: HashMap<String, Vec<Vec<TableReward>>>,
+    /// challenge path → its name and task, for the Zariman, Cavia and Hex
+    /// bounties, from ExportChallenges.
+    #[serde(default)]
+    pub bounty_challenges: HashMap<String, hexdesk_model::BountyChallenge>,
 }

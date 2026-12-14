@@ -30,6 +30,9 @@ const bounty = (
 ): WsBountyJob => ({
   id: name,
   name,
+  task: null,
+  mission: null,
+  ally: null,
   minLevel,
   maxLevel,
   masteryReq: 0,
@@ -64,8 +67,13 @@ export const worldstate: Fixture<WorldState> = {
     cetus: { expiry: inMinutes(42), isDay: true },
     vallis: { expiry: inMinutes(7), isWarm: false },
     cambion: { expiry: inMinutes(42), active: "fass" },
-    zariman: { expiry: inMinutes(80), active: true },
-    duviri: { mood: "Sorrow", next: "Fear", expiry: inMinutes(64) },
+    zariman: { expiry: inMinutes(80), active: true, faction: "Corpus" },
+    duviri: {
+      mood: "Sorrow",
+      next: "Fear",
+      expiry: inMinutes(64),
+      upcoming: ["Fear", "Joy", "Anger", "Envy"].map((mood, i) => ({ mood, start: inMinutes(64 + i * 120) })),
+    },
     dailyReset: { expiry: inMinutes(DAILY_RESET) },
     weeklyReset: { expiry: inMinutes(WEEKLY_RESET) },
     bounties: {
@@ -85,9 +93,20 @@ export const worldstate: Fixture<WorldState> = {
         ],
         "Mother Tokens",
       ),
-      zariman: bounties(null, []),
+      zariman: bounties(null, [
+        bounty("Repel the Corpus", [90, 95], null, [], { task: "Kill 200 Enemies", mission: "Everview Arc (Zariman) · Void Flood" }),
+        // Newer than the names HexDesk has.
+        bounty("Zariman New Thing", [110, 115], null, [], { mission: "SolNode999" }),
+      ]),
+      // The bounty cycle is not known.
       "entrati-lab": bounties(null, []),
-      hex: bounties(null, []),
+      hex: bounties(null, [
+        bounty("From On High", [95, 100], null, [], {
+          task: "Kill 35 enemies while above them",
+          mission: "Solstice Square (Höllvania)",
+          ally: "Arthur",
+        }),
+      ]),
     },
     sortie: {
       expiry: inMinutes(600),
@@ -264,6 +283,9 @@ export const bountyRewards: Fixture<Record<string, BountyStage[]>> = {
         { name: "Stage 1", rewards: [oxium, credits] },
         { name: "Stage 2", rewards: [{ ...oxium, chance: 0.1549 }, { ...credits, chance: 0.1549 }, chassis] },
         { name: "Stage 3 (final)", rewards: [{ ...chassis, chance: 0.3056 }, unlisted] },
+      ],
+      "Repel the Corpus": [
+        { name: "Rewards", rewards: [reward("/_currency/Endo", "Endo", "Miscellaneous", 3000, 0.1136), { ...chassis, chance: 0.0974 }] },
       ],
       "Core Samples": [{ name: "Stage 1", rewards: [oxium] }],
     };
