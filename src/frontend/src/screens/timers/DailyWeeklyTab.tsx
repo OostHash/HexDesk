@@ -2,6 +2,7 @@ import { CalendarClock } from "lucide-react";
 import { formatDuration, sharesExpiry, untilExpiry } from "../../domain/time";
 import { TileGrid } from "../../patterns/TileGrid";
 import { Badge, EmptyState, domainTone } from "../../primitives/display";
+import { NightwaveCard } from "./components/NightwaveCard";
 import { ResetSection } from "./components/ResetSection";
 import { ExpandableTile } from "./components/TimerTile";
 import { WorldstateTimer } from "./components/WorldstateTimer";
@@ -14,8 +15,11 @@ export function DailyWeeklyTab({ disclosure, ...props }: TimersTabProps & { disc
   const countdown = (expiry: string) => formatDuration(untilExpiry(expiry, now));
   const weekly = ws.weeklyReset?.expiry;
   const weeklyCountdown = (expiry: string) => (sharesExpiry(expiry, weekly) ? undefined : countdown(expiry));
-  const hasToday = [ws.dailyReset, ws.sortie].some(Boolean);
-  const hasWeek = [ws.weeklyReset, ws.archonHunt, ws.circuit, ws.deepArchimedea, ws.kahl, ws.nightwave?.active].some(Boolean);
+  const nightwave = ws.nightwave?.active ? ws.nightwave : undefined;
+  const dailyChallenges = nightwave?.challenges.filter((c) => c.kind === "daily") ?? [];
+  const weeklyChallenges = nightwave?.challenges.filter((c) => c.kind !== "daily") ?? [];
+  const hasToday = [ws.dailyReset, ws.sortie, dailyChallenges.length].some(Boolean);
+  const hasWeek = [ws.weeklyReset, ws.archonHunt, ws.circuit, ws.deepArchimedea, ws.kahl, nightwave].some(Boolean);
   if (!hasToday && !hasWeek) return <EmptyState icon={CalendarClock} title="No daily or weekly activities right now." />;
 
   return (
@@ -47,6 +51,9 @@ export function DailyWeeklyTab({ disclosure, ...props }: TimersTabProps & { disc
                   ))}
                 </ul>
               </ExpandableTile>
+            )}
+            {dailyChallenges.length > 0 && (
+              <NightwaveCard label="Daily Nightwave challenges" challenges={dailyChallenges} now={now} sharedExpiry={ws.dailyReset?.expiry} />
             )}
           </TileGrid>
         </ResetSection>
@@ -90,9 +97,35 @@ export function DailyWeeklyTab({ disclosure, ...props }: TimersTabProps & { disc
                 </dl>
               </ExpandableTile>
             )}
-            <WorldstateTimer id="deep-archimedea" sharedExpiry={weekly} {...props} />
+            {ws.deepArchimedea && (
+              <ExpandableTile
+                name="Deep Archimedea"
+                state="Weekly"
+                tone={stateTone("Weekly")}
+                countdown={weeklyCountdown(ws.deepArchimedea.expiry)}
+                pin={pin("deep-archimedea")}
+                {...disclosure("deep-archimedea")}
+              >
+                <ul aria-label="Deep Archimedea missions" className="flex flex-col">
+                  {ws.deepArchimedea.missions.map((m, index) => (
+                    <li key={index} className="flex items-center gap-2 border-b border-border/60 py-1 text-sm last:border-b-0">
+                      <span>{m.type}</span>
+                      <span className="ms-auto truncate text-muted">{m.faction}</span>
+                    </li>
+                  ))}
+                </ul>
+              </ExpandableTile>
+            )}
             <WorldstateTimer id="kahl" sharedExpiry={weekly} {...props} />
-            <WorldstateTimer id="nightwave" detail="season ends" sharedExpiry={weekly} {...props} />
+            {nightwave && (
+              <NightwaveCard
+                label="Weekly Nightwave challenges"
+                challenges={weeklyChallenges}
+                now={now}
+                sharedExpiry={weekly}
+                season={{ name: `Season ${String(nightwave.season)}`, expiry: nightwave.expiry, pin: pin("nightwave") }}
+              />
+            )}
           </TileGrid>
         </ResetSection>
       )}

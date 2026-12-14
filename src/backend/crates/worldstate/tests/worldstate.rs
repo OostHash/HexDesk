@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 
+use hexdesk_model::NightwaveChallenge;
 use hexdesk_worldstate::{is_worldstate, parse, parse_news, Names};
 use serde_json::{json, Value};
 
@@ -75,8 +76,8 @@ fn the_fixture_parses_with_names_and_without() {
     let catalog = HashMap::new();
     let full = Names::new(&fixture("languages.json"), &fixture("solNodes.json"));
 
-    let named = parse(&raw, now_ms, &full, &catalog);
-    let unnamed = parse(&raw, now_ms, &Names::default(), &catalog);
+    let named = parse(&raw, now_ms, &full, &catalog, &HashMap::new());
+    let unnamed = parse(&raw, now_ms, &Names::default(), &catalog, &HashMap::new());
 
     let fissures = named["fissures"].as_array().expect("fissures");
     assert!(!fissures.is_empty());
@@ -97,6 +98,7 @@ fn clock_timers_come_with_every_worldstate() {
         &json!({ "Time": now_ms / 1000 }),
         now_ms,
         &names(),
+        &HashMap::new(),
         &HashMap::new(),
     );
 
@@ -138,7 +140,7 @@ fn alerts_have_their_location_levels_and_every_reward() {
             "Example".to_string(),
         ),
     ]);
-    let parsed = parse(&raw, 1000, &names(), &catalog);
+    let parsed = parse(&raw, 1000, &names(), &catalog, &HashMap::new());
 
     let full = &parsed["alerts"][0];
     assert_eq!(full["node"], "Galatea (Neptune)");
@@ -169,7 +171,7 @@ fn invasions_have_the_rewards_of_both_sides() {
             { "ItemType": "/Lotus/Types/Items/Research/EnergyComponent", "ItemCount": 3 }
         ] },
     }] });
-    let parsed = parse(&raw, 1000, &names(), &HashMap::new());
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new());
     assert_eq!(parsed["invasions"][0]["attRewards"], json!([]));
     assert_eq!(
         parsed["invasions"][0]["defRewards"],
@@ -191,7 +193,7 @@ fn events_have_details_only_when_they_are_known() {
             "Desc": "/Lotus/Language/Events/OtherEvent", "ToolTip": "/Lotus/Language/Events/OtherEventDesc",
         },
     ] });
-    let parsed = parse(&raw, 1000, &names(), &HashMap::new());
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new());
 
     let known = &parsed["events"][0];
     assert_eq!(known["description"], "Example Event");
@@ -206,6 +208,84 @@ fn events_have_details_only_when_they_are_known() {
     assert_eq!(unknown["description"], Value::Null);
     assert_eq!(unknown["node"], Value::Null);
     assert_eq!(unknown["rewards"], json!([]));
+}
+
+#[test]
+fn nightwave_lists_the_challenges_that_can_be_done_now() {
+    let challenge = |path: &str, daily: bool, start: i64, end: i64| {
+        let mut entry =
+            json!({ "Challenge": path, "Activation": date(start), "Expiry": date(end) });
+        if daily {
+            entry["Daily"] = json!(true);
+        }
+        entry
+    };
+    let raw = json!({ "Time": 1, "SeasonInfo": { "Expiry": date(9000), "Season": 18, "ActiveChallenges": [
+        challenge("/Seasons/Daily/SeasonDailyArtist", true, 0, 2000),
+        challenge("/Seasons/Weekly/SeasonWeeklyRifleOffense", false, 0, 3000),
+        challenge("/Seasons/WeeklyHard/SeasonWeeklyHardFastCapture", false, 0, 3000),
+        challenge("/Seasons/Daily/SeasonDailyEnded", true, 0, 1000),
+        challenge("/Seasons/Daily/SeasonDailyNotYet", true, 2000, 3000),
+    ] } });
+    let known = HashMap::from([(
+        "/Seasons/Daily/SeasonDailyArtist".to_string(),
+        NightwaveChallenge {
+            name: "Artist".into(),
+            task: "Customize a piece of Equipment's colors.".into(),
+            standing: 1000,
+        },
+    )]);
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &known);
+
+    assert_eq!(
+        parsed["nightwave"]["challenges"],
+        json!([
+            {
+                "id": "/Seasons/Daily/SeasonDailyArtist", "kind": "daily",
+                "expiry": "1970-01-01T00:00:02.000Z", "name": "Artist",
+                "task": "Customize a piece of Equipment's colors.", "standing": 1000,
+            },
+            {
+                "id": "/Seasons/Weekly/SeasonWeeklyRifleOffense", "kind": "weekly",
+                "expiry": "1970-01-01T00:00:03.000Z", "name": "Rifle Offense",
+                "task": null, "standing": null,
+            },
+            {
+                "id": "/Seasons/WeeklyHard/SeasonWeeklyHardFastCapture", "kind": "elite",
+                "expiry": "1970-01-01T00:00:03.000Z", "name": "Fast Capture",
+                "task": null, "standing": null,
+            },
+        ])
+    );
+}
+
+#[test]
+fn deep_archimedea_is_the_current_lab_conquest() {
+    let conquest = |kind: &str, start: i64, end: i64, mission: &str| {
+        json!({
+            "Type": kind, "Activation": date(start), "Expiry": date(end),
+            "Missions": [{ "faction": "FC_MITW", "missionType": mission }],
+        })
+    };
+    let parsed = |conquests: Value| {
+        let raw = json!({
+            "Time": 1, "Conquests": conquests,
+            "Descents": [{ "Activation": date(0), "Expiry": date(7000) }],
+        });
+        parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new())["deepArchimedea"].clone()
+    };
+    assert_eq!(
+        parsed(json!([
+            conquest("CT_HEX", 0, 2000, "MT_EXTERMINATION"),
+            conquest("CT_LAB", 2000, 4000, "MT_SURVIVAL"),
+            conquest("CT_LAB", 0, 2000, "MT_ALCHEMY"),
+        ])),
+        json!({
+            "expiry": "1970-01-01T00:00:02.000Z",
+            "missions": [{ "type": "Alchemy", "faction": "Murmur" }],
+        })
+    );
+    assert_eq!(parsed(json!([])), Value::Null);
 }
 
 #[test]

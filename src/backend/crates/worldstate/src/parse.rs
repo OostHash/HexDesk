@@ -1,6 +1,10 @@
 //! The worldstate in the shape the frontend reads
 //! (`src/frontend/src/domain/worldstate.types.ts`).
 
+use std::collections::HashMap;
+
+use hexdesk_model::NightwaveChallenge;
+
 use crate::Names;
 
 /// True when `raw` is a worldstate: an object with the time it was made.
@@ -208,6 +212,58 @@ fn item_display_name(path: &str, catalog: &std::collections::HashMap<String, Str
     path_display_name(path)
 }
 
+/// Whether `entry` has begun and not ended. Entries of a next cycle can be
+/// listed before they begin.
+fn is_current(entry: &serde_json::Value, now_ms: i64) -> bool {
+    (ws_ms(&entry["Activation"])..ws_ms(&entry["Expiry"])).contains(&now_ms)
+}
+
+/// The Nightwave challenges of `season` that can be done now. One that
+/// `challenges` does not know is named after its path, without task or
+/// standing.
+fn nightwave_challenges(
+    season: &serde_json::Value,
+    now_ms: i64,
+    challenges: &HashMap<String, NightwaveChallenge>,
+) -> Vec<serde_json::Value> {
+    season["ActiveChallenges"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| is_current(entry, now_ms))
+        .filter_map(|entry| {
+            let path = entry["Challenge"].as_str()?;
+            let kind = if entry["Daily"].as_bool().unwrap_or(false) {
+                "daily"
+            } else if path.contains("/WeeklyHard/") {
+                "elite"
+            } else {
+                "weekly"
+            };
+            let known = challenges.get(path);
+            Some(serde_json::json!({
+                "id": path,
+                "kind": kind,
+                "expiry": ms_to_iso(ws_ms(&entry["Expiry"])),
+                "name": known.map_or_else(|| challenge_path_name(path), |c| c.name.clone()),
+                "task": known.map(|c| c.task.as_str()),
+                "standing": known.map(|c| c.standing),
+            }))
+        })
+        .collect()
+}
+
+/// "Fast Capture" for `.../WeeklyHard/SeasonWeeklyHardFastCapture`.
+fn challenge_path_name(path: &str) -> String {
+    let last = path.rsplit('/').next().unwrap_or(path);
+    let name = ["SeasonDaily", "SeasonWeeklyHard", "SeasonWeekly"]
+        .iter()
+        .find_map(|prefix| last.strip_prefix(prefix))
+        .filter(|rest| !rest.is_empty())
+        .unwrap_or(last);
+    path_display_name(name)
+}
+
 /// What a mission, invasion or event gives besides credits: the items with
 /// an amount and those without one.
 fn reward_items(
@@ -227,12 +283,14 @@ fn reward_items(
 }
 
 /// The worldstate DE published, as it stands at `now_ms`. Nodes and texts
-/// are named from `names`, items from `catalog` (unique name to name).
+/// are named from `names`, items from `catalog` (unique name to name) and
+/// Nightwave challenges from `challenges` (path to challenge).
 pub fn parse(
     raw: &serde_json::Value,
     now_ms: i64,
     names: &Names,
     catalog: &std::collections::HashMap<String, String>,
+    challenges: &std::collections::HashMap<String, NightwaveChallenge>,
 ) -> serde_json::Value {
     use serde_json::{json, Value};
 
@@ -425,12 +483,14 @@ pub fn parse(
         .unwrap_or(Value::Null);
 
     // ── Nightwave (SeasonInfo) ────────────────────────────────────────────
-    let nightwave = raw.get("SeasonInfo")
+    let nightwave = raw
+        .get("SeasonInfo")
         .filter(|s| !s.is_null())
         .map(|s| {
             let expiry_ms = ws_ms(&s["Expiry"]);
-            let season    = s["Season"].as_i64().unwrap_or(0);
-            json!({ "expiry": ms_to_iso(expiry_ms), "season": season, "active": now_ms < expiry_ms })
+            let season = s["Season"].as_i64().unwrap_or(0);
+            json!({ "expiry": ms_to_iso(expiry_ms), "season": season, "active": now_ms < expiry_ms,
+                    "challenges": nightwave_challenges(s, now_ms, challenges) })
         })
         .unwrap_or(Value::Null);
 
@@ -721,13 +781,25 @@ pub fn parse(
         })
         .unwrap_or(Value::Null);
 
-    // ── Deep Archimedea (Descents) ────────────────────────────────────────
-    let deep_archimedea = raw["Descents"]
+    // ── Deep Archimedea (Conquests, type CT_LAB) ──────────────────────────
+    let deep_archimedea = raw["Conquests"]
         .as_array()
-        .and_then(|a| a.first())
-        .map(|d| {
-            let expiry_ms = ws_ms(&d["Expiry"]);
-            json!({ "expiry": ms_to_iso(expiry_ms) })
+        .into_iter()
+        .flatten()
+        .find(|c| c["Type"].as_str() == Some("CT_LAB") && is_current(c, now_ms))
+        .map(|c| {
+            let missions: Vec<Value> = c["Missions"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|m| {
+                    json!({
+                        "type": ws_mission_type(m["missionType"].as_str().unwrap_or("")),
+                        "faction": ws_faction(m["faction"].as_str().unwrap_or("")),
+                    })
+                })
+                .collect();
+            json!({ "expiry": ms_to_iso(ws_ms(&c["Expiry"])), "missions": missions })
         })
         .unwrap_or(Value::Null);
 

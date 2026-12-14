@@ -135,6 +135,7 @@ mod tests {
             syndicate_catalog: HashMap::new(),
             vendors: Vec::new(),
             weapon_dispositions: HashMap::new(),
+            nightwave_challenges: HashMap::new(),
             details: Default::default(),
             corrections: HashMap::new(),
         }

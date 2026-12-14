@@ -1,4 +1,4 @@
-import type { WorldState } from "../../domain/worldstate.types";
+import type { WorldState, WsChallenge } from "../../domain/worldstate.types";
 import type { Fixture } from "./scenario";
 
 const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
@@ -18,6 +18,16 @@ const fissure = (id: string, tier: string, tierNum: number, missionType: string,
 
 /** The weekly activities all end with the weekly reset. */
 const WEEKLY_RESET = 3 * 24 * 60;
+const DAILY_RESET = 300;
+
+const challenge = (kind: WsChallenge["kind"], name: string, task: string | null, standing: number | null, minutes: number): WsChallenge => ({
+  id: `/Challenges/${name}`,
+  kind,
+  expiry: inMinutes(minutes),
+  name,
+  task,
+  standing,
+});
 
 /** Every Timers section filled, so all branches of the screen render. */
 export const worldstate: Fixture<WorldState> = {
@@ -27,7 +37,7 @@ export const worldstate: Fixture<WorldState> = {
     cambion: { expiry: inMinutes(80), active: "vome" },
     zariman: { expiry: inMinutes(80), active: true },
     duviri: { mood: "Sorrow", next: "Fear", expiry: inMinutes(64) },
-    dailyReset: { expiry: inMinutes(300) },
+    dailyReset: { expiry: inMinutes(DAILY_RESET) },
     weeklyReset: { expiry: inMinutes(WEEKLY_RESET) },
     bounties: {
       cetus: { expiry: inMinutes(80), jobCount: 5 },
@@ -61,7 +71,14 @@ export const worldstate: Fixture<WorldState> = {
     },
     circuit: { expiry: inMinutes(WEEKLY_RESET), normalFrames: ["Excalibur", "Trinity", "Ember"], hardWeapons: ["Braton", "Lato", "Skana"] },
     kahl: { expiry: inMinutes(WEEKLY_RESET) },
-    deepArchimedea: { expiry: inMinutes(WEEKLY_RESET) },
+    deepArchimedea: {
+      expiry: inMinutes(WEEKLY_RESET),
+      missions: [
+        { type: "Defense", faction: "Murmur" },
+        { type: "Alchemy", faction: "Murmur" },
+        { type: "Disruption", faction: "Murmur" },
+      ],
+    },
     voidTrader: {
       expiry: inMinutes(2000),
       activation: inMinutes(-500),
@@ -83,7 +100,21 @@ export const worldstate: Fixture<WorldState> = {
         { name: "Mag Prime Relic Pack", ayaPrice: 3 },
       ],
     },
-    nightwave: { expiry: inMinutes(20_000), season: 12, active: true },
+    nightwave: {
+      expiry: inMinutes(20_000),
+      season: 12,
+      active: true,
+      challenges: [
+        challenge("daily", "Artist", "Customize a piece of Equipment's colors.", 1000, DAILY_RESET),
+        challenge("daily", "Energizing", "Pick up 20 Energy Orbs.", 1000, DAILY_RESET + 24 * 60),
+        challenge("daily", "Researcher", "Scan 15 Objects or Enemies.", 1000, DAILY_RESET + 2 * 24 * 60),
+        challenge("weekly", "Mission Complete XIX", "Complete 15 missions", 4500, WEEKLY_RESET),
+        challenge("weekly", "Rifle Offense", "Kill 150 enemies with a Primary Rifle.", 4500, WEEKLY_RESET),
+        challenge("elite", "Speedster", "Finish a Capture mission in less than 90 seconds", 7000, WEEKLY_RESET),
+        // Newer than the names HexDesk has.
+        challenge("elite", "Fast Capture", null, null, WEEKLY_RESET),
+      ],
+    },
     events: [
       {
         expiry: inMinutes(3000),

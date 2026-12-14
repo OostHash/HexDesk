@@ -254,7 +254,8 @@ pub(crate) fn parsed_worldstate(state: &AppState) -> Option<Value> {
     ))
 }
 
-/// `raw` in the shape the frontend reads, with the catalogue's item names.
+/// `raw` in the shape the frontend reads, with the catalogue's item and
+/// challenge names.
 pub(crate) fn parse_worldstate(
     raw: &Value,
     names: &Names,
@@ -266,7 +267,13 @@ pub(crate) fn parse_worldstate(
         .map(|i| (i.unique_name.clone(), i.name.clone()))
         .collect();
     let now_ms = jiff::Timestamp::now().as_millisecond();
-    hexdesk_worldstate::parse(raw, now_ms, names, &catalog)
+    hexdesk_worldstate::parse(
+        raw,
+        now_ms,
+        names,
+        &catalog,
+        &catalogue.nightwave_challenges,
+    )
 }
 
 /// Every 30 minutes: fetches the Steam news and publishes it.

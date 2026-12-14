@@ -113,9 +113,35 @@ describe("TimersScreen", () => {
         .getByRole("listitem")
         .filter({ hasText: name })
         .getByText(/^\d+d \d+h \d+m$/);
-    await expect.element(countdown("Nightwave")).toBeVisible();
+    await expect.element(week.getByText(/^13d \d+h \d+m$/)).toBeVisible();
     await expect.element(countdown("Archon Hunt")).not.toBeInTheDocument();
     await expect.element(countdown("Deep Archimedea")).not.toBeInTheDocument();
+  });
+
+  it("lists the daily and weekly Nightwave challenges with their task and standing", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    const daily = screen.getByRole("list", { name: "Daily Nightwave challenges" }).getByRole("listitem");
+    await expect.element(daily.filter({ hasText: "Energizing" }).getByText("Pick up 20 Energy Orbs.")).toBeVisible();
+    await expect.element(daily.filter({ hasText: "Energizing" }).getByText("1,000 standing")).toBeVisible();
+    // A daily challenge stays for three days, so only the oldest ends with the next reset.
+    await expect.element(daily.filter({ hasText: "Energizing" }).getByText(/^1d \d+h \d+m$/)).toBeVisible();
+    await expect.element(daily.filter({ hasText: "Artist" }).getByText(/\d+h/)).not.toBeInTheDocument();
+
+    const weekly = screen.getByRole("list", { name: "Weekly Nightwave challenges" }).getByRole("listitem");
+    expect(weekly.elements()).toHaveLength(4);
+    await expect.element(weekly.filter({ hasText: "Speedster" }).getByText("Elite")).toBeVisible();
+    await expect.element(weekly.filter({ hasText: "Fast Capture" })).toBeVisible();
+    await expect.element(weekly.filter({ hasText: "Fast Capture" }).getByText(/standing/)).not.toBeInTheDocument();
+  });
+
+  it("opens the missions of Deep Archimedea", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    await userEvent.click(screen.getByRole("button", { name: "Deep Archimedea", exact: true }));
+    const missions = screen.getByRole("list", { name: "Deep Archimedea missions" });
+    await expect.element(missions.getByText("Alchemy")).toBeVisible();
+    expect(missions.getByRole("listitem").elements()).toHaveLength(3);
   });
 
   it("shows the local time of each reset, with the weekday for the weekly one", async () => {

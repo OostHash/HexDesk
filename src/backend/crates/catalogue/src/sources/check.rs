@@ -27,6 +27,8 @@ pub enum Shape {
     Bundles,
     /// Public Export Plus syndicates by affiliation tag.
     ExportSyndicates,
+    /// Public Export Plus Nightwave challenges by path.
+    Nightwave,
     /// Public Export Plus vendor manifests by path.
     Vendors,
     /// Ducat values by item name.
@@ -65,6 +67,8 @@ impl fmt::Display for BodyError {
 const MAX_DUCATS: u64 = 1000;
 /// The most of one component a recipe can plausibly ask for or make.
 const MAX_COUNT: u64 = 10_000_000;
+/// The most standing a Nightwave challenge can plausibly give.
+const MAX_CHALLENGE_STANDING: u64 = 100_000;
 
 fn is_path(text: &str) -> bool {
     text.starts_with('/')
@@ -224,6 +228,23 @@ pub(crate) fn parse(shape: Shape, bounds: Bounds, body: &str) -> Result<Value, B
                     })
             })?
         }
+        Shape::Nightwave => {
+            let challenges = object(&json["challenges"], "Nightwave challenges by path")?;
+            let is_key = |value: &Value| {
+                value
+                    .as_str()
+                    .is_some_and(|s| s.starts_with("/Lotus/Language/"))
+            };
+            count_entries(challenges, |path, entry| {
+                path.starts_with("/Lotus/")
+                    && is_key(&entry["name"])
+                    && is_key(&entry["description"])
+                    && entry["standing"]
+                        .as_u64()
+                        .is_some_and(|n| n <= MAX_CHALLENGE_STANDING)
+                    && entry["required"].as_u64().is_some_and(|n| n <= MAX_COUNT)
+            })?
+        }
         Shape::Vendors => count_entries(object(&json, "vendor manifests by path")?, |path, v| {
             is_path(path)
                 && v["items"].as_array().is_some_and(|items| {
@@ -291,6 +312,7 @@ mod tests {
             Shape::Resources,
             Shape::Dictionary,
             Shape::Syndicates,
+            Shape::Nightwave,
             Shape::Vendors,
             Shape::DucatExceptions,
         ] {
@@ -363,6 +385,35 @@ mod tests {
             assert!(
                 matches!(refused(Shape::Vendors, &manifests(n)), BodyError::Count(_)),
                 "{n} manifests"
+            );
+        }
+    }
+
+    #[test]
+    fn nightwave_challenges_need_text_keys_and_plausible_numbers() {
+        let body = |field: &str, value: Value| {
+            let challenge = json!({
+                "name": "/Lotus/Language/A_Name", "description": "/Lotus/Language/A_Description",
+                "standing": 1000, "required": 15,
+            });
+            let mut changed = challenge.clone();
+            changed[field] = value;
+            json!({ "challenges": { "/Lotus/A": challenge, "/Lotus/B": changed } }).to_string()
+        };
+        assert!(parse(Shape::Nightwave, FEW, &body("standing", json!(7000))).is_ok());
+        for (field, value) in [
+            ("name", json!("Artist")),
+            ("description", Value::Null),
+            ("standing", json!(-1)),
+            ("standing", json!(1_000_000)),
+            ("required", json!("15")),
+        ] {
+            assert!(
+                matches!(
+                    refused(Shape::Nightwave, &body(field, value.clone())),
+                    BodyError::Records { .. }
+                ),
+                "{field}: {value}"
             );
         }
     }

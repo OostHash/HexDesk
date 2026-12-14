@@ -187,4 +187,7 @@ pub struct FetchResult {
     /// weapon unique_name → omegaAttenuation (riven disposition), from the
     /// WFCD item data.
     pub weapon_dispositions: HashMap<String, f32>,
+    /// challenge path → its name, task and standing, from ExportNightwave.
+    #[serde(default)]
+    pub nightwave_challenges: HashMap<String, hexdesk_model::NightwaveChallenge>,
 }

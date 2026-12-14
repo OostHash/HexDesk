@@ -62,10 +62,25 @@ export interface WsPrimeResurgence {
   active: boolean;
   manifest: WsManifestItem[];
 }
+export interface WsChallenge {
+  id: string;
+  /** "elite" is a weekly challenge that gives more standing. */
+  kind: "daily" | "weekly" | "elite";
+  expiry: string;
+  name: string;
+  /** Null when the challenge is newer than the names HexDesk has. */
+  task: string | null;
+  standing: number | null;
+}
+export interface WsDeepArchimedea {
+  expiry: string;
+  missions: { type: string; faction: string }[];
+}
 export interface WsNight {
   expiry: string;
   season: number;
   active: boolean;
+  challenges: WsChallenge[];
 }
 export interface WsFissure {
   id: string;
@@ -178,7 +193,7 @@ export interface WorldState {
   primeResurgence?: WsPrimeResurgence;
   circuit?: WsCircuit;
   kahl?: WsSimple;
-  deepArchimedea?: WsSimple;
+  deepArchimedea?: WsDeepArchimedea;
   events?: WsEvent[];
   news?: WsNews[];
   darvo?: WsDarvo;

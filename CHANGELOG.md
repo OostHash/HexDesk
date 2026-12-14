@@ -11,6 +11,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - The reset time of the Cavia bounties in Timers → World. It can be pinned like
   the others.
+- Nightwave challenges in Timers → Daily & Weekly, with their task, standing and
+  the time left.
+- The three missions of Deep Archimedea.
 - Alerts in Timers → Events show their location, enemy levels and credits.
 - Events and Darvo's deal open to show more: what an event is about, where it is
   and its rewards, and the regular price and stock of the deal.
@@ -33,6 +36,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Events, Darvo's deal and the rewards of alerts and invasions show their name in
   the game, such as Fieldron instead of Energy Component.
 - Alerts that give a blueprint show that reward.
+- Deep Archimedea takes its reset time from its own entry instead of that of
+  another activity.
 - Invasion rewards show their amount.
 
 ## [2.0.3] - 2026-12-13
