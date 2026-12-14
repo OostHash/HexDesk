@@ -1,6 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useWorldState } from "../../api/worldstate";
+import type { LocationId } from "../../domain/locations";
 import { TIMER_LABELS, type TimerId } from "../../domain/timers";
 import type { WorldState } from "../../domain/worldstate.types";
 import { ScreenTabBar } from "../../patterns/ScreenTabBar";
@@ -44,6 +45,7 @@ function LoadingState() {
 /** Timers: the open worlds, void fissures, what follows a reset, and events. */
 export function TimersScreen({ active = true }: Props) {
   const [tab, setTab] = useState<TimersTab>("world");
+  const [location, setLocation] = useState<LocationId | null>(null);
   const now = useNow(active);
   const worldstate = useWorldState();
   const prefs = useTimerPreferences();
@@ -102,7 +104,7 @@ export function TimersScreen({ active = true }: Props) {
         </div>
       </ScreenTabBar>
       {panel("world", (ws) => (
-        <WorldTab ws={ws} now={now} pin={pin} />
+        <WorldTab ws={ws} now={now} pin={pin} selected={location} onSelect={setLocation} />
       ))}
       {panel("fissures", (ws) => (
         <FissuresSection

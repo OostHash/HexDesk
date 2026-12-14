@@ -7,14 +7,26 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- The reset time of the Cavia bounties in Timers → World. It can be pinned like
+  the others.
+
 ### Changed
 
 - Timers is split into tabs: World, Fissures, Daily & Weekly and Events.
   Nightwave moved to Daily & Weekly.
+- World has one card per location with its cycle, its bounties and the time
+  left. Select a card to open its details. The cycle and the bounties keep
+  their own pin.
 - Daily & Weekly groups the activities under the reset they follow. Each
   heading shows the countdown and the time of the reset on your clock.
 - News is a button at the end of the Timers tabs. It shows how many items are
   new since you last opened the list.
+
+### Fixed
+
+- The Zariman and Hex bounties no longer show `0 jobs`.
 
 ## [2.0.3] - 2026-12-13
 

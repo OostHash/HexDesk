@@ -26,7 +26,7 @@ async function axe(page: Page) {
 
 test("default", async ({ page }) => {
   await open(page);
-  await expect(page.getByRole("heading", { name: "World Cycles" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cetus", exact: true })).toBeVisible();
   await axe(page);
   await expect(page).toHaveScreenshot("timers-default.png");
 });
@@ -45,6 +45,14 @@ test("events with an expanded tile", async ({ page }) => {
   await page.getByRole("button", { name: "Baro Ki'Teer", exact: true }).click();
   await axe(page);
   await expect(page).toHaveScreenshot("timers-events.png");
+});
+
+test("location details", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: "Cetus", exact: true }).click();
+  await expect(page.getByRole("button", { name: "All locations" })).toBeVisible();
+  await axe(page);
+  await expect(page).toHaveScreenshot("timers-location.png");
 });
 
 test("news list", async ({ page }) => {
@@ -66,7 +74,7 @@ test("fissures with the watch panel", async ({ page }) => {
 
 test("narrow window", async ({ page }) => {
   await open(page, "", { width: 640, height: 480 });
-  await expect(page.getByRole("heading", { name: "World Cycles" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cetus", exact: true })).toBeVisible();
   await axe(page);
   await expect(page).toHaveScreenshot("timers-narrow.png");
 });
@@ -87,7 +95,7 @@ for (const scenario of ["loading", "empty", "error"] as const) {
 
 test("the window itself never scrolls, only the screen panel", async ({ page }) => {
   await open(page, "", { width: 1280, height: 600 });
-  await expect(page.getByRole("heading", { name: "World Cycles" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cetus", exact: true })).toBeVisible();
   const scroll = await page.evaluate(() => ({ doc: document.documentElement.scrollHeight, view: window.innerHeight }));
   expect(scroll.doc).toBe(scroll.view);
   await page.mouse.move(700, 300);

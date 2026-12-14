@@ -36,7 +36,7 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByText("Cetus", { exact: true })).toBeVisible();
 
     const sections = {
-      World: ["World Cycles", "Bounties"],
+      World: ["Cetus", "Orb Vallis", "Cambion Drift", "Zariman", "Cavia", "Hex", "Duviri"],
       Fissures: ["Void Fissures"],
       "Daily & Weekly": ["Today", "This week"],
       Events: ["Events", "Alerts (1)", "Invasions (2)"],
@@ -55,6 +55,42 @@ describe("TimersScreen", () => {
     await openTab("World");
     await userEvent.keyboard("{ArrowRight}");
     await expect.element(screen.getByRole("heading", { name: "Void Fissures" })).toBeVisible();
+  });
+
+  it("shows the cycle and the bounties of a location on one card, each with a pin", async () => {
+    const screen = await renderScreen();
+    const card = (name: string) => screen.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    const cetus = card("Cetus");
+    await expect.element(cetus.getByText("until Night")).toBeVisible();
+    await expect.element(cetus.getByText("5 bounties")).toBeVisible();
+    await expect.element(cetus.getByRole("button", { name: "Unpin Cetus" })).toBeVisible();
+    await expect.element(cetus.getByRole("button", { name: "Pin Cetus Bounties to the modular window" })).toBeVisible();
+
+    // The worldstate lists no bounties for Cavia, only when they reset.
+    await expect.element(card("Cavia").getByText("Bounties", { exact: true })).toBeVisible();
+    await userEvent.click(card("Cavia").getByRole("button", { name: "Pin Cavia Bounties to the modular window" }));
+    expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "bounty-cavia"]);
+  });
+
+  it("opens the details of a location and goes back, with the focus on the button that was used", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("button", { name: "Orb Vallis", exact: true }));
+    const details = screen.getByRole("region", { name: "Orb Vallis" });
+    await expect.element(details.getByText("until Warm")).toBeVisible();
+    await expect.element(details.getByText("Vallis Bounties")).toBeVisible();
+    const back = screen.getByRole("button", { name: "All locations" });
+    await expect.element(back).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(screen.getByRole("button", { name: "Orb Vallis", exact: true })).toHaveFocus();
+  });
+
+  it("keeps the details open in another tab and leaves the focus on the tab bar", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));
+    await openTab("Fissures");
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect.element(screen.getByRole("button", { name: "All locations" })).toBeVisible();
+    await expect.element(screen.getByRole("tab", { name: "World", exact: true })).toHaveFocus();
   });
 
   it("groups the activities under the reset they follow", async () => {

@@ -1,42 +1,65 @@
 import { Globe } from "lucide-react";
-import type { TimerId } from "../../domain/timers";
-import { ScreenSection } from "../../patterns/ScreenSection";
+import { useEffect, useRef } from "react";
+import { activeLocations, type LocationId } from "../../domain/locations";
 import { TileGrid } from "../../patterns/TileGrid";
 import { EmptyState } from "../../primitives/display";
-import { WorldstateTimer } from "./components/WorldstateTimer";
+import { LocationCard } from "./components/LocationCard";
+import { LocationDetails } from "./components/LocationDetails";
 import type { TimersTabProps } from "./tabs.types";
 
-const BOUNTIES = ["bounty-cetus", "bounty-vallis", "bounty-cambion", "bounty-zariman", "bounty-hex"] as const satisfies readonly TimerId[];
+type Props = TimersTabProps & {
+  /** The location whose details are open; null for the cards. */
+  selected: LocationId | null;
+  onSelect: (id: LocationId | null) => void;
+};
 
-/** World: the cycles of the open worlds and when their bounties reset. */
-export function WorldTab(props: TimersTabProps) {
-  const { ws } = props;
-  const hasCycles = [ws.cetus, ws.vallis, ws.cambion, ws.zariman, ws.duviri].some(Boolean);
-  const hasBounties = Object.keys(ws.bounties ?? {}).length > 0;
-  if (!hasCycles && !hasBounties) return <EmptyState icon={Globe} title="No world cycles right now." />;
+/** World: a card per location with its cycle and bounties, or the details of one of them. */
+export function WorldTab({ selected, onSelect, ...props }: Props) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  // The button that was used disappears with its view. Only a click moves the
+  // focus: coming back from another tab must leave it on the tab bar.
+  const moveFocus = useRef<LocationId | null>(null);
+  useEffect(() => {
+    const from = moveFocus.current;
+    if (!from) return;
+    moveFocus.current = null;
+    if (selected) backRef.current?.focus();
+    else gridRef.current?.querySelector<HTMLButtonElement>(`[data-location="${from}"]`)?.focus();
+  }, [selected]);
 
+  const locations = activeLocations(props.ws);
+  if (locations.length === 0) return <EmptyState icon={Globe} title="No world cycles right now." />;
+
+  const open = locations.find((location) => location.id === selected);
+  if (open) {
+    return (
+      <LocationDetails
+        location={open}
+        backRef={backRef}
+        onBack={() => {
+          moveFocus.current = open.id;
+          onSelect(null);
+        }}
+        {...props}
+      />
+    );
+  }
   return (
-    <>
-      {hasCycles && (
-        <ScreenSection title="World Cycles">
-          <TileGrid>
-            <WorldstateTimer id="cetus-cycle" detail={`until ${ws.cetus?.isDay ? "Night" : "Day"}`} {...props} />
-            <WorldstateTimer id="vallis-cycle" detail={`until ${ws.vallis?.isWarm ? "Cold" : "Warm"}`} {...props} />
-            <WorldstateTimer id="cambion-cycle" detail="next cycle" kind="cambion" {...props} />
-            <WorldstateTimer id="zariman-cycle" detail="until reset" {...props} />
-            <WorldstateTimer id="duviri-spiral" detail={`until ${ws.duviri?.next ?? ""}`} {...props} />
-          </TileGrid>
-        </ScreenSection>
-      )}
-      {hasBounties && (
-        <ScreenSection title="Bounties">
-          <TileGrid>
-            {BOUNTIES.map((id) => (
-              <WorldstateTimer key={id} id={id} detail="until reset" {...props} />
-            ))}
-          </TileGrid>
-        </ScreenSection>
-      )}
-    </>
+    <div ref={gridRef} className="p-4 lg:p-6">
+      <TileGrid min="lg">
+        {locations.map((location) => (
+          <LocationCard
+            key={location.id}
+            location={location}
+            onOpen={() => {
+              moveFocus.current = location.id;
+              onSelect(location.id);
+            }}
+            {...props}
+          />
+        ))}
+      </TileGrid>
+    </div>
   );
 }

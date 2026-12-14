@@ -24,8 +24,8 @@ export const worldstate: Fixture<WorldState> = {
   default: () => ({
     cetus: { expiry: inMinutes(42), isDay: true },
     vallis: { expiry: inMinutes(7), isWarm: false },
-    cambion: { expiry: inMinutes(18), active: "vome" },
-    zariman: { expiry: inMinutes(95), active: true },
+    cambion: { expiry: inMinutes(80), active: "vome" },
+    zariman: { expiry: inMinutes(80), active: true },
     duviri: { mood: "Sorrow", next: "Fear", expiry: inMinutes(64) },
     dailyReset: { expiry: inMinutes(300) },
     weeklyReset: { expiry: inMinutes(WEEKLY_RESET) },
@@ -33,8 +33,9 @@ export const worldstate: Fixture<WorldState> = {
       cetus: { expiry: inMinutes(80), jobCount: 5 },
       vallis: { expiry: inMinutes(80), jobCount: 5 },
       cambion: { expiry: inMinutes(80), jobCount: 5 },
-      zariman: { expiry: inMinutes(80), jobCount: 5 },
-      hex: { expiry: inMinutes(80), jobCount: 7 },
+      zariman: { expiry: inMinutes(80), jobCount: 0 },
+      "entrati-lab": { expiry: inMinutes(80), jobCount: 0 },
+      hex: { expiry: inMinutes(80), jobCount: 0 },
     },
     sortie: {
       expiry: inMinutes(600),
