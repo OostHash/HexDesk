@@ -11,7 +11,7 @@ type Props = TimersTabProps & { location: WorldLocation; onBack: () => void; bac
 
 /** Details of one location, in place of the cards. */
 export function LocationDetails({ location, onBack, backRef, ...props }: Props) {
-  const { id, name, cycle, bounties } = location;
+  const { name, cycle, bounties } = location;
   return (
     <ScreenSection
       title={name}
@@ -22,7 +22,7 @@ export function LocationDetails({ location, onBack, backRef, ...props }: Props) 
       }
     >
       <TileGrid>
-        {cycle && <WorldstateTimer id={cycle} detail={cycleDetail(cycle, props.ws)} {...(id === "cambion" ? { kind: "cambion" } : {})} {...props} />}
+        {cycle && <WorldstateTimer id={cycle} detail={cycleDetail(cycle, props.ws)} {...props} />}
         {bounties && <WorldstateTimer id={bounties} detail="until reset" {...props} />}
       </TileGrid>
     </ScreenSection>

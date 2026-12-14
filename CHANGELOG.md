@@ -14,6 +14,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Nightwave challenges in Timers → Daily & Weekly, with their task, standing and
   the time left.
 - The three missions of Deep Archimedea.
+- Cambion Drift shows Fass or Vome and when it changes, in Timers and in the
+  modular window.
 - Alerts in Timers → Events show their location, enemy levels and credits.
 - Events and Darvo's deal open to show more: what an event is about, where it is
   and its rewards, and the regular price and stock of the deal.

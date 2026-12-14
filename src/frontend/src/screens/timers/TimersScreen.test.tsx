@@ -66,6 +66,9 @@ describe("TimersScreen", () => {
     await expect.element(cetus.getByRole("button", { name: "Unpin Cetus" })).toBeVisible();
     await expect.element(cetus.getByRole("button", { name: "Pin Cetus Bounties to the modular window" })).toBeVisible();
 
+    await expect.element(card("Cambion Drift").getByText("Fass", { exact: true })).toBeVisible();
+    await expect.element(card("Cambion Drift").getByText("until Vome")).toBeVisible();
+
     // The worldstate lists no bounties for Cavia, only when they reset.
     await expect.element(card("Cavia").getByText("Bounties", { exact: true })).toBeVisible();
     await userEvent.click(card("Cavia").getByRole("button", { name: "Pin Cavia Bounties to the modular window" }));

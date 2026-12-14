@@ -212,6 +212,21 @@ fn item_display_name(path: &str, catalog: &std::collections::HashMap<String, Str
     path_display_name(path)
 }
 
+/// The worldstate has one entry per cycle of 150 minutes, which begins with
+/// the day: 100 minutes, and the night is the rest.
+const DAY_PHASE_MS: i64 = 6_000_000;
+
+/// Whether it is day in the cycle that runs from `start` to `end`, and when
+/// the current phase ends.
+fn day_phase(start: i64, end: i64, now_ms: i64) -> (bool, i64) {
+    let night = start + DAY_PHASE_MS;
+    if now_ms < night {
+        (true, night)
+    } else {
+        (false, end)
+    }
+}
+
 /// Whether `entry` has begun and not ended. Entries of a next cycle can be
 /// listed before they begin.
 fn is_current(entry: &serde_json::Value, now_ms: i64) -> bool {
@@ -306,14 +321,10 @@ pub fn parse(
             let activation_ms = ws_ms(&m["Activation"]);
             match tag {
                 "CetusSyndicate" => {
-                    // The worldstate has one entry per full 150-min cycle (day+night).
-                    // Only use the currently-active entry; skip the pre-loaded next cycle.
-                    // Day = first 6000 s of the cycle, Night = remaining ~3000 s.
+                    // The next cycle is listed before it begins.
                     if activation_ms <= now_ms && now_ms < expiry_ms {
-                        let time_into_cycle = now_ms - activation_ms;
-                        let is_day = time_into_cycle < 6_000_000;
-                        let phase_expiry = if is_day { activation_ms + 6_000_000 } else { expiry_ms };
-                        cetus = json!({ "expiry": ms_to_iso(phase_expiry), "isDay": is_day });
+                        let (is_day, phase_end) = day_phase(activation_ms, expiry_ms, now_ms);
+                        cetus = json!({ "expiry": ms_to_iso(phase_end), "isDay": is_day });
                     }
                 }
                 "SolarisSyndicate" => {
@@ -337,10 +348,11 @@ pub fn parse(
                     }
                 }
                 "EntratiSyndicate"
-                    // Cambion Drift — one entry per 150-min cycle; show countdown to cycle end.
-                    // (Frontend shows generic "Active" state, no Fass/Vome distinction needed.)
+                    // Cambion Drift follows Cetus: Fass by day, Vome by night.
                     if activation_ms <= now_ms && now_ms < expiry_ms => {
-                        cambion = json!({ "expiry": ms_to_iso(expiry_ms), "active": "cycle" });
+                        let (is_day, phase_end) = day_phase(activation_ms, expiry_ms, now_ms);
+                        let active = if is_day { "fass" } else { "vome" };
+                        cambion = json!({ "expiry": ms_to_iso(phase_end), "active": active });
                     }
                 _ => {}
             }

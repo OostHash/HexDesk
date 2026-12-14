@@ -11,7 +11,7 @@ export interface WsVallis extends WsCycle {
   isWarm: boolean;
 }
 export interface WsCambion extends WsCycle {
-  active: string;
+  active: "fass" | "vome";
 }
 export interface WsZariman extends WsCycle {
   active: boolean;

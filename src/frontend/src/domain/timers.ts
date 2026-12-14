@@ -76,7 +76,7 @@ export function getTimerInfo(id: TimerId, ws: WorldState): TimerInfo | null {
     case "vallis-cycle":
       return ws.vallis ? { state: ws.vallis.isWarm ? "Warm" : "Cold", expiry: ws.vallis.expiry } : null;
     case "cambion-cycle":
-      return ws.cambion ? { state: "Active", expiry: ws.cambion.expiry } : null;
+      return ws.cambion ? { state: ws.cambion.active === "fass" ? "Fass" : "Vome", expiry: ws.cambion.expiry } : null;
     case "zariman-cycle":
       return ws.zariman ? { state: "Active", expiry: ws.zariman.expiry } : null;
     case "duviri-spiral":

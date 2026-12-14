@@ -26,7 +26,7 @@ type Props = TimersTabProps & { location: WorldLocation; onOpen: () => void };
 export function LocationCard({ location, onOpen, ...props }: Props) {
   const { id, name, cycle, bounties } = location;
   const state = cycle && getTimerInfo(cycle, props.ws)?.state;
-  const tone = stateTone(state ?? "", id === "cambion" ? "cambion" : undefined);
+  const tone = stateTone(state ?? "");
   return (
     <li>
       <Card padding="sm" className="h-full">

@@ -30,7 +30,7 @@ export function cycleDetail(id: TimerId, ws: WorldState): string {
     case "duviri-spiral":
       return ws.duviri ? `until ${ws.duviri.next}` : "";
     case "cambion-cycle":
-      return "next cycle";
+      return `until ${ws.cambion?.active === "fass" ? "Vome" : "Fass"}`;
     default:
       return "until reset";
   }

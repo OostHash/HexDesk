@@ -34,7 +34,7 @@ export const worldstate: Fixture<WorldState> = {
   default: () => ({
     cetus: { expiry: inMinutes(42), isDay: true },
     vallis: { expiry: inMinutes(7), isWarm: false },
-    cambion: { expiry: inMinutes(80), active: "vome" },
+    cambion: { expiry: inMinutes(42), active: "fass" },
     zariman: { expiry: inMinutes(80), active: true },
     duviri: { mood: "Sorrow", next: "Fear", expiry: inMinutes(64) },
     dailyReset: { expiry: inMinutes(DAILY_RESET) },

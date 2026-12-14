@@ -289,6 +289,40 @@ fn deep_archimedea_is_the_current_lab_conquest() {
 }
 
 #[test]
+fn cambion_drift_follows_the_day_and_night_of_cetus() {
+    const MINUTE: i64 = 60_000;
+    let entry = |tag: &str, start: i64| json!({ "Tag": tag, "Activation": date(start), "Expiry": date(start + 150 * MINUTE) });
+    let raw = json!({ "Time": 1, "SyndicateMissions": [
+        entry("CetusSyndicate", 0),
+        entry("EntratiSyndicate", 0),
+        entry("CetusSyndicate", 150 * MINUTE),
+        entry("EntratiSyndicate", 150 * MINUTE),
+    ] });
+    let at = |minute: i64| {
+        let parsed = parse(
+            &raw,
+            minute * MINUTE,
+            &names(),
+            &HashMap::new(),
+            &HashMap::new(),
+        );
+        assert_eq!(parsed["cetus"]["expiry"], parsed["cambion"]["expiry"]);
+        (
+            parsed["cetus"]["isDay"].clone(),
+            parsed["cambion"]["active"].clone(),
+            parsed["cambion"]["expiry"].clone(),
+        )
+    };
+    let night = json!("1970-01-01T01:40:00.000Z");
+    let morning = json!("1970-01-01T02:30:00.000Z");
+    assert_eq!(at(0), (json!(true), json!("fass"), night.clone()));
+    assert_eq!(at(99), (json!(true), json!("fass"), night));
+    assert_eq!(at(100), (json!(false), json!("vome"), morning.clone()));
+    assert_eq!(at(149), (json!(false), json!("vome"), morning));
+    assert_eq!(at(150).1, "fass");
+}
+
+#[test]
 fn news_keeps_official_announcements() {
     let news = parse_news(&fixture("steam-news.json"));
     assert!(!news.is_empty());
