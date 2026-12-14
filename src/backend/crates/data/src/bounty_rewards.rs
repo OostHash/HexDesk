@@ -8,15 +8,28 @@ use serde::Serialize;
 use crate::relics::DONE_RANK;
 use crate::Holdings;
 
-/// The parts of a bounty's reward table, named as in the official drop tables.
-const STAGES: [&str; 4] = [
-    "Stage 1",
-    "Stage 2, Stage 3 of 4, and Stage 3 of 5",
-    "Stage 4 of 5",
-    "Final Stage",
-];
-/// The part that only a bounty with five stages reaches.
-const FIVE_STAGES_ONLY: usize = 2;
+/// A bounty's reward table has four parts, shared by bounties with three, four
+/// and five stages: the first stage, the second and any third before the last,
+/// the fourth of five, and the last.
+const PARTS: usize = 4;
+
+/// Which stages of a bounty with `stages` stages give the rewards of a part,
+/// or `None` when it has no such stage. With another number of stages the
+/// parts are named by their place.
+fn stage_name(part: usize, stages: usize) -> Option<String> {
+    let name = match (part, stages) {
+        (0, _) => "Stage 1".to_string(),
+        (1, 3) => "Stage 2".to_string(),
+        (1, 4 | 5) => "Stages 2 and 3".to_string(),
+        (1, _) => "Middle stages".to_string(),
+        (2, 3 | 4) => return None,
+        (2, 5) => "Stage 4".to_string(),
+        (2, _) => "Stage 4 of 5".to_string(),
+        (_, 3..=5) => format!("Stage {stages} (final)"),
+        _ => "Final stage".to_string(),
+    };
+    Some(name)
+}
 
 /// The rewards of one part of a bounty's reward table.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -84,18 +97,19 @@ impl<'a> BountyRewards<'a> {
     /// not known.
     pub fn stages(&self, table: &str, stages: usize) -> Option<Vec<BountyStage>> {
         let parts = self.catalogue.bounty_tables.get(table)?;
-        let named = parts.len() == STAGES.len();
         let rewards = parts
             .iter()
             .enumerate()
-            .filter(|(index, _)| !named || *index != FIVE_STAGES_ONLY || stages == 0 || stages >= 5)
-            .map(|(index, rewards)| BountyStage {
-                name: if named {
-                    STAGES[index].to_string()
+            .filter_map(|(part, rewards)| {
+                let name = if parts.len() == PARTS {
+                    stage_name(part, stages)?
                 } else {
-                    format!("Stage {}", index + 1)
-                },
-                rewards: rewards.iter().map(|reward| self.reward(reward)).collect(),
+                    format!("Stage {}", part + 1)
+                };
+                Some(BountyStage {
+                    name,
+                    rewards: rewards.iter().map(|reward| self.reward(reward)).collect(),
+                })
             })
             .collect();
         Some(rewards)
@@ -257,30 +271,37 @@ mod tests {
     }
 
     #[test]
-    fn stages_are_named_as_in_the_official_drop_tables() {
-        let parts = ["a", "b", "c", "d"];
-        let all = stages(&parts, 5);
+    fn a_stage_is_named_after_the_stages_the_bounty_has() {
+        let named = |count: usize| -> Vec<String> {
+            stages(&["a", "b", "c", "d"], count)
+                .into_iter()
+                .map(|(name, reward)| format!("{name}: {reward}"))
+                .collect()
+        };
+        assert_eq!(named(3), ["Stage 1: a", "Stage 2: b", "Stage 3 (final): d"]);
         assert_eq!(
-            all,
+            named(4),
+            ["Stage 1: a", "Stages 2 and 3: b", "Stage 4 (final): d"]
+        );
+        assert_eq!(
+            named(5),
             [
-                ("Stage 1".into(), "a".into()),
-                ("Stage 2, Stage 3 of 4, and Stage 3 of 5".into(), "b".into()),
-                ("Stage 4 of 5".into(), "c".into()),
-                ("Final Stage".into(), "d".into()),
+                "Stage 1: a",
+                "Stages 2 and 3: b",
+                "Stage 4: c",
+                "Stage 5 (final): d"
             ]
         );
-        assert_eq!(stages(&parts, 0), all);
-    }
-
-    #[test]
-    fn a_shorter_bounty_has_no_fourth_of_five_stages() {
-        for count in [3, 4] {
-            let names: Vec<_> = stages(&["a", "b", "c", "d"], count)
-                .into_iter()
-                .map(|(_, reward)| reward)
-                .collect();
-            assert_eq!(names, ["a", "b", "d"], "{count} stages");
-        }
+        // The number of stages is not known.
+        assert_eq!(
+            named(0),
+            [
+                "Stage 1: a",
+                "Middle stages: b",
+                "Stage 4 of 5: c",
+                "Final stage: d"
+            ]
+        );
     }
 
     #[test]

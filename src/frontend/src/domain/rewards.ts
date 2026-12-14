@@ -13,7 +13,7 @@ export type BountyReward = {
   missing: boolean;
 };
 
-/** What one stage of a bounty can give, named as in the official drop tables. */
+/** What one or more stages of a bounty can give, such as "Stages 2 and 3". */
 export type BountyStage = { name: string; rewards: BountyReward[] };
 
 /** How many different rewards of these bounties the player misses. */

@@ -262,8 +262,8 @@ export const bountyRewards: Fixture<Record<string, BountyStage[]>> = {
     return {
       "Sabotage Bounty": [
         { name: "Stage 1", rewards: [oxium, credits] },
-        { name: "Stage 2, Stage 3 of 4, and Stage 3 of 5", rewards: [{ ...oxium, chance: 0.1549 }, { ...credits, chance: 0.1549 }, chassis] },
-        { name: "Final Stage", rewards: [{ ...chassis, chance: 0.3056 }, unlisted] },
+        { name: "Stage 2", rewards: [{ ...oxium, chance: 0.1549 }, { ...credits, chance: 0.1549 }, chassis] },
+        { name: "Stage 3 (final)", rewards: [{ ...chassis, chance: 0.3056 }, unlisted] },
       ],
       "Core Samples": [{ name: "Stage 1", rewards: [oxium] }],
     };

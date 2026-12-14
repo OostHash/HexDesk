@@ -114,13 +114,13 @@ describe("TimersScreen", () => {
     await userEvent.click(toggle);
     const stage = (name: string) => screen.getByRole("list", { name, exact: true });
     await expect.element(stage("Stage 1").getByText("100 Oxium")).toBeVisible();
-    await expect.element(stage("Stage 2, Stage 3 of 4, and Stage 3 of 5").getByText("7.52%")).toBeVisible();
+    await expect.element(stage("Stage 2").getByText("7.52%")).toBeVisible();
     // The catalogue does not list this one, so there is nothing to open.
-    await expect.element(stage("Final Stage").getByText("Garuda Systems Blueprint")).toBeVisible();
+    await expect.element(stage("Stage 3 (final)").getByText("Garuda Systems Blueprint")).toBeVisible();
     await expect.element(screen.getByRole("button", { name: "Garuda Systems Blueprint" })).not.toBeInTheDocument();
 
     const shown = renderHook(() => useItemWindow());
-    await userEvent.click(stage("Final Stage").getByRole("button", { name: "Gara Chassis Blueprint" }));
+    await userEvent.click(stage("Stage 3 (final)").getByRole("button", { name: "Gara Chassis Blueprint" }));
     expect((await shown).result.current?.item).toMatchObject({ uniqueName: "/Blueprints/GaraChassis", name: "Gara Chassis Blueprint" });
     closeItemWindow();
   });
@@ -134,7 +134,7 @@ describe("TimersScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cetus", exact: true }));
     await expect.element(screen.getByText("2 missing rewards")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Sabotage Bounty" }));
-    const reward = (name: string) => screen.getByRole("list", { name: "Final Stage" }).getByRole("listitem").filter({ hasText: name });
+    const reward = (name: string) => screen.getByRole("list", { name: "Stage 3 (final)" }).getByRole("listitem").filter({ hasText: name });
     await expect.element(reward("Gara Chassis Blueprint").getByText("Missing")).toBeVisible();
     await expect.element(screen.getByRole("list", { name: "Stage 1" }).getByText("Missing")).not.toBeInTheDocument();
   });
