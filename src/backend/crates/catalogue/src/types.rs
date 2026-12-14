@@ -146,6 +146,19 @@ pub struct VendorOffer {
     pub rank_number: Option<u32>,
 }
 
+/// One reward of a mission's reward table.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct TableReward {
+    pub unique_name: String,
+    pub name: String,
+    /// The category of the catalogue item; `None` when the catalogue does not
+    /// list it.
+    pub category: Option<String>,
+    pub count: u32,
+    /// The chance of this reward, 0 to 1.
+    pub chance: f64,
+}
+
 /// One part of a price.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct VendorPrice {
@@ -190,4 +203,8 @@ pub struct FetchResult {
     /// challenge path → its name, task and standing, from ExportNightwave.
     #[serde(default)]
     pub nightwave_challenges: HashMap<String, hexdesk_model::NightwaveChallenge>,
+    /// bounty reward table path → the rewards of each of its parts, from
+    /// ExportRewards.
+    #[serde(default)]
+    pub bounty_tables: HashMap<String, Vec<Vec<TableReward>>>,
 }

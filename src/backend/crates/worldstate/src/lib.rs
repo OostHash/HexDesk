@@ -10,6 +10,7 @@
 //!   timers that follow the clock.
 //! - [`TraderMemory`]: what Baro Ki'Teer and Varzia sell, remembered between
 //!   visits.
+//! - [`current_bounties`]: the open-world bounties with their reward tables.
 //! - [`parse_news`]: the official announcements from Steam.
 //! - [`is_news`]: whether an answer lists news.
 //! - [`FissureWatch`] and [`FissureAlerts`]: the fissures the player watches
@@ -18,6 +19,7 @@
 //!   answer may replace the last valid one.
 
 pub mod api;
+mod bounties;
 mod check;
 mod clock;
 mod names;
@@ -26,6 +28,7 @@ mod parse;
 mod traders;
 mod watch;
 
+pub use bounties::{current_bounties, Bounty};
 pub use check::{check_names, check_news, check_worldstate, AnswerError, NamesKind};
 pub use clock::{duviri_cycle, next_daily_reset, next_weekly_reset, DuviriCycle};
 pub use names::{Names, Node};

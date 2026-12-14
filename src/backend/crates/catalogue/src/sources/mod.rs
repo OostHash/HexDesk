@@ -7,6 +7,7 @@ pub(crate) mod export_plus;
 mod fetch;
 pub(crate) mod nightwave;
 pub(crate) mod relics;
+pub(crate) mod rewards;
 mod shop_metadata;
 pub(crate) mod syndicates;
 pub(crate) mod vendors;
@@ -86,6 +87,9 @@ const EXPORT_SYNDICATES_URL: &str =
 /// The Nightwave challenges the worldstate refers to by path.
 const EXPORT_NIGHTWAVE_URL: &str =
     "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportNightwave.json";
+/// The reward tables of every mission, with the chance of each reward.
+const EXPORT_REWARDS_URL: &str =
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportRewards.json";
 const SYNDICATES_URL: &str =
     "https://raw.githubusercontent.com/WFCD/warframe-drop-data/gh-pages/data/syndicates.json";
 /// HexDesk's own mirror, so the ducat exceptions table can be corrected
@@ -125,6 +129,13 @@ pub fn source_policies() -> Vec<hexdesk_model::SourcePolicy> {
             Some("/calamity-inc/warframe-public-export-plus/master/ExportNightwave.json"),
             2 * MIB,
         ),
+        // About 2.4 MB.
+        SourcePolicy::new(
+            "Public Export Plus rewards",
+            RAW,
+            Some("/calamity-inc/warframe-public-export-plus/master/ExportRewards.json"),
+            10 * MIB,
+        ),
         SourcePolicy::new(
             "HexDeskPricing ducat exceptions",
             RAW,
@@ -147,6 +158,7 @@ pub const EXPORT_VENDORS: &str = "ExportVendors";
 pub const EXPORT_BUNDLES: &str = "ExportBundles";
 pub const EXPORT_SYNDICATES: &str = "ExportSyndicates";
 pub const EXPORT_NIGHTWAVE: &str = "ExportNightwave";
+pub const EXPORT_REWARDS: &str = "ExportRewards";
 pub const SYNDICATES: &str = "syndicates";
 pub const DUCAT_EXCEPTIONS: &str = "DucatExceptions";
 
@@ -264,6 +276,12 @@ pub fn sources() -> Vec<Source> {
         Bounds::around(226),
     ));
     specs.push(extra(
+        EXPORT_REWARDS,
+        &[EXPORT_REWARDS_URL],
+        Shape::Rewards,
+        Bounds::around(1133),
+    ));
+    specs.push(extra(
         SYNDICATES,
         &[SYNDICATES_URL],
         Shape::Syndicates,
@@ -308,6 +326,7 @@ mod tests {
         urls.push(EXPORT_BUNDLES_URL.to_string());
         urls.push(EXPORT_SYNDICATES_URL.to_string());
         urls.push(EXPORT_NIGHTWAVE_URL.to_string());
+        urls.push(EXPORT_REWARDS_URL.to_string());
         urls.push(SYNDICATES_URL.to_string());
         urls.push(DUCAT_EXCEPTIONS_URL.to_string());
         urls.push(wiki::VOID_MODULE_URL.to_string());

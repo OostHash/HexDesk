@@ -29,6 +29,8 @@ pub enum Shape {
     ExportSyndicates,
     /// Public Export Plus Nightwave challenges by path.
     Nightwave,
+    /// Public Export Plus reward tables by path.
+    Rewards,
     /// Public Export Plus vendor manifests by path.
     Vendors,
     /// Ducat values by item name.
@@ -67,6 +69,9 @@ impl fmt::Display for BodyError {
 const MAX_DUCATS: u64 = 1000;
 /// The most of one component a recipe can plausibly ask for or make.
 const MAX_COUNT: u64 = 10_000_000;
+/// The most parts a reward table and rewards one part can plausibly have.
+const MAX_TABLE_PARTS: usize = 32;
+const MAX_PART_REWARDS: usize = 1_000;
 /// The most standing a Nightwave challenge can plausibly give.
 const MAX_CHALLENGE_STANDING: u64 = 100_000;
 
@@ -90,6 +95,19 @@ fn is_recipe(recipe: &Value) -> bool {
                 part["ItemType"].as_str().is_some_and(is_path) && is_count(&part["ItemCount"])
             })
         })
+}
+
+/// Whether a reward has an item, an amount, and a chance or a rarity.
+fn is_table_reward(reward: &Value) -> bool {
+    let chance = reward["probability"].as_f64();
+    reward["type"].as_str().is_some_and(is_path)
+        && reward["itemCount"]
+            .as_u64()
+            .is_some_and(|n| (1..=MAX_COUNT).contains(&n))
+        && match chance {
+            Some(chance) => (0.0..=1.0).contains(&chance),
+            None => is_text(reward, "rarity"),
+        }
 }
 
 /// Counts the valid ones of `records`, refusing a body with too many others.
@@ -245,6 +263,18 @@ pub(crate) fn parse(shape: Shape, bounds: Bounds, body: &str) -> Result<Value, B
                     && entry["required"].as_u64().is_some_and(|n| n <= MAX_COUNT)
             })?
         }
+        Shape::Rewards => count_entries(object(&json, "reward tables by path")?, |path, table| {
+            is_path(path)
+                && table.as_array().is_some_and(|parts| {
+                    (1..=MAX_TABLE_PARTS).contains(&parts.len())
+                        && parts.iter().all(|part| {
+                            part.as_array().is_some_and(|rewards| {
+                                rewards.len() <= MAX_PART_REWARDS
+                                    && rewards.iter().all(is_table_reward)
+                            })
+                        })
+                })
+        })?,
         Shape::Vendors => count_entries(object(&json, "vendor manifests by path")?, |path, v| {
             is_path(path)
                 && v["items"].as_array().is_some_and(|items| {
@@ -313,6 +343,7 @@ mod tests {
             Shape::Dictionary,
             Shape::Syndicates,
             Shape::Nightwave,
+            Shape::Rewards,
             Shape::Vendors,
             Shape::DucatExceptions,
         ] {
@@ -385,6 +416,40 @@ mod tests {
             assert!(
                 matches!(refused(Shape::Vendors, &manifests(n)), BodyError::Count(_)),
                 "{n} manifests"
+            );
+        }
+    }
+
+    #[test]
+    fn reward_tables_need_items_amounts_and_plausible_chances() {
+        let body = |second: Value| {
+            let reward = json!({ "type": "/Lotus/A", "itemCount": 1, "probability": 0.25 });
+            json!({ "/Lotus/A": [[reward]], "/Lotus/B": second }).to_string()
+        };
+        for accepted in [
+            json!([[{ "type": "/Lotus/B", "itemCount": 3, "rarity": "RARE" }], []]),
+            json!([[{ "type": "/Lotus/B", "itemCount": 3, "probability": 1.0 }]]),
+        ] {
+            assert!(
+                parse(Shape::Rewards, FEW, &body(accepted.clone())).is_ok(),
+                "{accepted}"
+            );
+        }
+        for wrong in [
+            json!([]),
+            json!({}),
+            json!([{}]),
+            json!([[{ "type": "B", "itemCount": 1, "probability": 0.5 }]]),
+            json!([[{ "type": "/Lotus/B", "itemCount": 0, "probability": 0.5 }]]),
+            json!([[{ "type": "/Lotus/B", "itemCount": 1, "probability": 1.5 }]]),
+            json!([[{ "type": "/Lotus/B", "itemCount": 1 }]]),
+        ] {
+            assert!(
+                matches!(
+                    refused(Shape::Rewards, &body(wrong.clone())),
+                    BodyError::Records { .. }
+                ),
+                "{wrong}"
             );
         }
     }

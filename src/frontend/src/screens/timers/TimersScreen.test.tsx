@@ -2,10 +2,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { render } from "vitest-browser-react";
+import { render, renderHook } from "vitest-browser-react";
 import "../../theme/index.css";
 import { resetMockSettings } from "../../dev/fixtures/settings";
 import { installMocks } from "../../dev/installMocks";
+import { closeItemWindow, useItemWindow } from "../../state/itemWindow";
 import { TimersScreen } from "./TimersScreen";
 
 async function renderScreen(search = "") {
@@ -73,6 +74,76 @@ describe("TimersScreen", () => {
     await expect.element(card("Cavia").getByText("Bounties", { exact: true })).toBeVisible();
     await userEvent.click(card("Cavia").getByRole("button", { name: "Pin Cavia Bounties to the modular window" }));
     expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "bounty-cavia"]);
+  });
+
+  it("shows the rotation of a location only when it is known", async () => {
+    const screen = await renderScreen();
+    const card = (name: string) => screen.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await expect.element(card("Cetus").getByText("Rotation B")).toBeVisible();
+    await expect.element(card("Cambion Drift").getByText("Mixed rotations")).toBeVisible();
+    await expect.element(card("Orb Vallis").getByText("1 bounty")).toBeVisible();
+    await expect.element(card("Orb Vallis").getByText(/rotation/i)).not.toBeInTheDocument();
+  });
+
+  it("lists the bounties of a location with their levels, rotation and pay", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("button", { name: "Cetus", exact: true }));
+    const bounty = (name: string) => screen.getByRole("region", { name: "Bounties" }).getByRole("listitem").filter({ hasText: name });
+    for (const text of ["Level 20–40 · Mastery Rank 2", "2,900 standing in 4 stages", "Rotation B"]) {
+      await expect.element(bounty("Assassinate the Commander").getByText(text)).toBeVisible();
+    }
+    await expect.element(bounty("Find the Hidden Artifact").getByText("Steel Path")).toBeVisible();
+    await expect.element(bounty("Bring Them Home").getByText("Narmer")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "All locations" }));
+    await userEvent.click(screen.getByRole("button", { name: "Cambion Drift", exact: true }));
+    await expect.element(bounty("Arcana Isolation Vault").getByText("10 Mother Tokens in 4 stages")).toBeVisible();
+
+    // The worldstate does not list the bounties of the Zariman.
+    await userEvent.click(screen.getByRole("button", { name: "All locations" }));
+    await userEvent.click(screen.getByRole("button", { name: "Zariman", exact: true }));
+    await expect.element(screen.getByText("Zariman Bounties")).toBeVisible();
+    await expect.element(screen.getByRole("region", { name: "Bounties" })).not.toBeInTheDocument();
+  });
+
+  it("opens the rewards of a bounty per stage, and the item window of a reward", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("button", { name: "Cetus", exact: true }));
+    const toggle = screen.getByRole("button", { name: "Sabotage Bounty" });
+    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(toggle);
+    const stage = (name: string) => screen.getByRole("list", { name, exact: true });
+    await expect.element(stage("Stage 1").getByText("100 Oxium")).toBeVisible();
+    await expect.element(stage("Stage 2").getByText("7.52%")).toBeVisible();
+    // The catalogue does not list this one, so there is nothing to open.
+    await expect.element(stage("Stage 3 (final)").getByText("Garuda Systems Blueprint")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Garuda Systems Blueprint" })).not.toBeInTheDocument();
+
+    const shown = renderHook(() => useItemWindow());
+    await userEvent.click(stage("Stage 3 (final)").getByRole("button", { name: "Gara Chassis Blueprint" }));
+    expect((await shown).result.current?.item).toMatchObject({ uniqueName: "/Blueprints/GaraChassis", name: "Gara Chassis Blueprint" });
+    closeItemWindow();
+  });
+
+  it("marks the rewards the player misses on the reward, the bounty and the location", async () => {
+    const screen = await renderScreen();
+    const card = (name: string) => screen.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await expect.element(card("Cetus").getByText("2 missing rewards")).toBeVisible();
+    await expect.element(card("Cambion Drift").getByText(/missing/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Cetus", exact: true }));
+    await expect.element(screen.getByText("2 missing rewards")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Sabotage Bounty" }));
+    const reward = (name: string) => screen.getByRole("list", { name: "Stage 3 (final)" }).getByRole("listitem").filter({ hasText: name });
+    await expect.element(reward("Gara Chassis Blueprint").getByText("Missing")).toBeVisible();
+    await expect.element(screen.getByRole("list", { name: "Stage 1" }).getByText("Missing")).not.toBeInTheDocument();
+  });
+
+  it("lists a bounty without a known reward table, without rewards", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("button", { name: "Cetus", exact: true }));
+    await expect.element(screen.getByText("Bring Them Home")).toBeVisible();
+    await expect.element(screen.getByRole("button", { name: "Bring Them Home" })).not.toBeInTheDocument();
   });
 
   it("opens the details of a location and goes back, with the focus on the button that was used", async () => {

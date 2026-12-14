@@ -10,6 +10,7 @@ import type { ItemMarket, MarketEntry, PrimeSet, SetCounts, SetValue, WfmItemInf
 import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
 import type { BackendCard, OverlayPriority, RewardPick } from "../domain/relicReward";
+import type { BountyStage } from "../domain/rewards";
 import type { FissureRelics, WatchedFissure } from "../domain/fissures";
 import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domain/statistics";
 import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
@@ -28,6 +29,8 @@ type CommandSpec = { args: InvokeArgs | undefined; result: unknown };
 export interface CommandMap {
   fetch_worldstate: { args: undefined; result: WorldState };
   /** Active fissures the saved watches match, Lith first. */
+  /** The rewards per stage of every open-world bounty, by the bounty's id; a bounty without a known table is left out. */
+  get_bounty_rewards: { args: undefined; result: Record<string, BountyStage[]> };
   get_watched_fissures: { args: undefined; result: WatchedFissure[] };
   /** Whole settings file as JSON text; "" when there is none yet. */
   load_settings: { args: undefined; result: string };

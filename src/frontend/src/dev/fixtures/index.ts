@@ -24,7 +24,7 @@ import { overlayFixtures } from "./overlays";
 import { debugFixtures } from "./debug";
 import { currentMockSettings, loadSettings, ocrModelStatus, redownloadOcrModels, removeOcrModels, saveSettings, setOcrModels } from "./settings";
 import { vendorStores } from "./vendors";
-import { worldstate } from "./worldstate";
+import { bountyRewards, worldstate } from "./worldstate";
 import { FISSURE_TIERS, watchesFrom, type FissureRelics, type WatchedFissure } from "../../domain/fissures";
 import { modInfo } from "./modInfo";
 import type { FissureVariant, WsFissure, WsStorm } from "../../domain/worldstate.types";
@@ -638,6 +638,7 @@ function mockWatchedFissures(): WatchedFissure[] {
 
 export const fixtures: Fixtures = {
   fetch_worldstate: worldstate,
+  get_bounty_rewards: bountyRewards,
   get_watched_fissures: { default: () => mockWatchedFissures(), empty: () => [] },
   load_settings: loadSettings,
   save_settings: saveSettings,
