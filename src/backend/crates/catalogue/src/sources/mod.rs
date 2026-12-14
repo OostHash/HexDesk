@@ -78,7 +78,7 @@ pub(super) const VENDOR_NAME_TABLES: &[(&str, &str, Shape, usize)] = &[
     ("ExportFlavour", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportFlavour.json", Shape::Flavour, 2630),
     ("ExportBoosterPacks", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportBoosterPacks.json", Shape::Resources, 38),
     ("ExportKeys", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportKeys.json", Shape::Keys, 578),
-    ("ExportCreditBundles", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportCreditBundles.json", Shape::Resources, 26),
+    (EXPORT_CREDIT_BUNDLES, "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportCreditBundles.json", Shape::Resources, 26),
     ("ExportArcanes", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportArcanes.json", Shape::Resources, 177),
 ];
 const EXPORT_BUNDLES_URL: &str =
@@ -169,6 +169,7 @@ pub const EXPORT_VENDORS: &str = "ExportVendors";
 pub const EXPORT_BUNDLES: &str = "ExportBundles";
 pub const EXPORT_SYNDICATES: &str = "ExportSyndicates";
 pub const EXPORT_NIGHTWAVE: &str = "ExportNightwave";
+pub const EXPORT_CREDIT_BUNDLES: &str = "ExportCreditBundles";
 pub const EXPORT_CHALLENGES: &str = "ExportChallenges";
 pub const EXPORT_REWARDS: &str = "ExportRewards";
 pub const SYNDICATES: &str = "syndicates";

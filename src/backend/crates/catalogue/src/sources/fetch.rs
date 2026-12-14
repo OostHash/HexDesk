@@ -361,6 +361,7 @@ fn fetch_checked(
         nightwave: bodies.get(super::EXPORT_NIGHTWAVE),
         rewards: bodies.get(super::EXPORT_REWARDS),
         challenges: bodies.get(super::EXPORT_CHALLENGES),
+        credit_bundles: bodies.get(super::EXPORT_CREDIT_BUNDLES),
         vendor_name_tables: &vendor_name_tables,
     })?;
     if let Err(e) = limits.check(&result, bodies.contains_key(EXPORT_RECIPES)) {

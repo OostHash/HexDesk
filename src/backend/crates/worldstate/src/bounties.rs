@@ -8,7 +8,7 @@ use hexdesk_model::BountyChallenge;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use crate::cycle::{levels, BountyCycle, CycleBounty};
+use crate::cycle::{tier_of, BountyCycle, CycleBounty};
 use crate::parse::{is_current, ms_to_iso, path_display_name, ws_ms};
 use crate::Names;
 
@@ -41,7 +41,7 @@ pub struct Bounty {
     pub min_level: Option<i64>,
     pub max_level: Option<i64>,
     pub mastery_req: Option<i64>,
-    /// The path of its reward table; empty when the worldstate names none.
+    /// The path of its reward table; empty when it is not known.
     #[serde(skip)]
     pub table: String,
     /// What each stage pays, in the currency of the location.
@@ -111,7 +111,7 @@ fn mission_bounty(
     let known = challenges.get(&entry.challenge);
     let kind = names.node_mission_type(&entry.node);
     let node = names.node_name(&entry.node);
-    let level = levels(location, index, count);
+    let tier = tier_of(location, index, count);
     Bounty {
         id: format!("{location}:{index}:{}:{}", entry.node, entry.challenge),
         name: known.map_or_else(
@@ -125,10 +125,10 @@ fn mission_bounty(
             format!("{node} · {kind}")
         }),
         ally: entry.ally_name().map(str::to_string),
-        min_level: level.map(|(min, _)| min),
-        max_level: level.map(|(_, max)| max),
+        min_level: tier.map(|t| t.min_level),
+        max_level: tier.map(|t| t.max_level),
         mastery_req: None,
-        table: String::new(),
+        table: tier.map_or_else(String::new, |t| t.table.to_string()),
         pay: Vec::new(),
         rotation: None,
         // Their levels pass 100 on the normal star chart too.
@@ -467,6 +467,10 @@ mod tests {
         assert_eq!(unknown["task"], Value::Null);
         assert_eq!(unknown["mission"], "SolNode999");
         assert_eq!(parsed["hex"]["jobs"][0]["ally"], "Amir");
+
+        let bounties = current_bounties(&mission_worldstate(reset), NOW, &names, Some(named));
+        assert!(bounties[0].table.ends_with("/TierATableRewards"));
+        assert!(bounties.iter().all(|b| !b.table.is_empty()));
     }
 
     #[test]

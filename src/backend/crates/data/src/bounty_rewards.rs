@@ -101,10 +101,10 @@ impl<'a> BountyRewards<'a> {
             .iter()
             .enumerate()
             .filter_map(|(part, rewards)| {
-                let name = if parts.len() == PARTS {
-                    stage_name(part, stages)?
-                } else {
-                    format!("Stage {}", part + 1)
+                let name = match parts.len() {
+                    PARTS => stage_name(part, stages)?,
+                    1 => "Rewards".to_string(),
+                    _ => format!("Stage {}", part + 1),
                 };
                 Some(BountyStage {
                     name,
@@ -313,6 +313,11 @@ mod tests {
                 ("Stage 1".to_string(), "a".to_string()),
                 ("Stage 2".to_string(), "b".to_string())
             ]
+        );
+        // A bounty in a mission has no stages.
+        assert_eq!(
+            stages(&["a"], 0),
+            [("Rewards".to_string(), "a".to_string())]
         );
         let catalogue = catalogue(Vec::new());
         let holdings = Holdings::default();

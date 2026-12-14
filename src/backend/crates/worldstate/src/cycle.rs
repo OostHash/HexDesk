@@ -118,31 +118,94 @@ impl BountyCycle {
     }
 }
 
-/// The enemy levels of each bounty of a location, lowest first, as the game
-/// and browse.wf order them. The cycle does not name them.
-const ZARIMAN_LEVELS: [(i64, i64); 5] = [(50, 55), (60, 65), (70, 75), (90, 95), (110, 115)];
-const CAVIA_LEVELS: [(i64, i64); 5] = [(55, 60), (65, 70), (75, 80), (95, 100), (115, 120)];
-const HEX_LEVELS: [(i64, i64); 7] = [
-    (65, 70),
-    (75, 80),
-    (85, 90),
-    (95, 100),
-    (105, 110),
-    (115, 120),
-    (125, 130),
+/// What the place of a bounty on its board says about it. The cycle lists the
+/// bounties from the lowest to the highest level, as the game and browse.wf
+/// do, and names neither the levels nor the rewards.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Tier {
+    pub(crate) min_level: i64,
+    pub(crate) max_level: i64,
+    /// The path of its reward table.
+    pub(crate) table: &'static str,
+}
+
+const fn tier(min_level: i64, max_level: i64, table: &'static str) -> Tier {
+    Tier {
+        min_level,
+        max_level,
+        table,
+    }
+}
+
+macro_rules! deck {
+    ($table:literal) => {
+        concat!("/Lotus/Types/Game/MissionDecks/", $table)
+    };
+}
+
+const ZARIMAN_TIERS: [Tier; 5] = [
+    tier(50, 55, deck!("ZarimanJobMissionRewards/TierATableRewards")),
+    tier(60, 65, deck!("ZarimanJobMissionRewards/TierBTableRewards")),
+    tier(70, 75, deck!("ZarimanJobMissionRewards/TierCTableARewards")),
+    tier(90, 95, deck!("ZarimanJobMissionRewards/TierDTableRewards")),
+    tier(
+        110,
+        115,
+        deck!("ZarimanJobMissionRewards/TierETableRewards"),
+    ),
+];
+const CAVIA_TIERS: [Tier; 5] = [
+    tier(
+        55,
+        60,
+        deck!("EntratiLabJobMissionReward/TierATableRewards"),
+    ),
+    tier(
+        65,
+        70,
+        deck!("EntratiLabJobMissionReward/TierBTableRewards"),
+    ),
+    tier(
+        75,
+        80,
+        deck!("EntratiLabJobMissionReward/TierCTableRewards"),
+    ),
+    tier(
+        95,
+        100,
+        deck!("EntratiLabJobMissionReward/TierDTableRewards"),
+    ),
+    tier(
+        115,
+        120,
+        deck!("EntratiLabJobMissionReward/TierETableRewards"),
+    ),
+];
+const HEX_TIERS: [Tier; 7] = [
+    tier(65, 70, deck!("1999MissionRewards/TierABountyRewards")),
+    tier(75, 80, deck!("1999MissionRewards/TierBBountyRewards")),
+    tier(85, 90, deck!("1999MissionRewards/TierCBountyRewards")),
+    tier(95, 100, deck!("1999MissionRewards/TierDBountyRewards")),
+    tier(105, 110, deck!("1999MissionRewards/TierEBountyRewards")),
+    tier(115, 120, deck!("1999MissionRewards/TierFBountyRewards")),
+    tier(
+        125,
+        130,
+        deck!("1999MissionRewards/InfestedLichBountyRewards"),
+    ),
 ];
 
-/// The levels of the bounty at `index` of a location with `count` bounties.
-/// `None` when the board has another size than the levels are known for.
-pub(crate) fn levels(location: &str, index: usize, count: usize) -> Option<(i64, i64)> {
-    let levels: &[(i64, i64)] = match location {
-        "zariman" => &ZARIMAN_LEVELS,
-        "entrati-lab" => &CAVIA_LEVELS,
-        "hex" => &HEX_LEVELS,
+/// The tier of the bounty at `index` of a location with `count` bounties.
+/// `None` when the board has another size than the tiers are known for.
+pub(crate) fn tier_of(location: &str, index: usize, count: usize) -> Option<Tier> {
+    let tiers: &[Tier] = match location {
+        "zariman" => &ZARIMAN_TIERS,
+        "entrati-lab" => &CAVIA_TIERS,
+        "hex" => &HEX_TIERS,
         _ => return None,
     };
-    (levels.len() == count)
-        .then(|| levels.get(index).copied())
+    (tiers.len() == count)
+        .then(|| tiers.get(index).copied())
         .flatten()
 }
 
@@ -248,11 +311,18 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn levels_are_known_only_for_a_board_of_the_expected_size() {
+    fn a_tier_is_known_only_for_a_board_of_the_expected_size() {
+        let levels = |location: &str, index: usize, count: usize| {
+            tier_of(location, index, count).map(|t| (t.min_level, t.max_level))
+        };
         assert_eq!(levels("zariman", 0, 5), Some((50, 55)));
         assert_eq!(levels("entrati-lab", 4, 5), Some((115, 120)));
         assert_eq!(levels("hex", 6, 7), Some((125, 130)));
         assert_eq!(levels("hex", 0, 6), None);
         assert_eq!(levels("cetus", 0, 5), None);
+        assert_eq!(
+            tier_of("hex", 6, 7).map(|t| t.table),
+            Some("/Lotus/Types/Game/MissionDecks/1999MissionRewards/InfestedLichBountyRewards")
+        );
     }
 }

@@ -111,6 +111,11 @@ describe("TimersScreen", () => {
     for (const text of ["Kill 200 Enemies", "Everview Arc (Zariman) · Void Flood", "Level 90–95"]) {
       await expect.element(bounty("Repel the Corpus").getByText(text)).toBeVisible();
     }
+    await expect.element(bounty("Repel the Corpus").getByText("1 missing reward")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Repel the Corpus" }));
+    const rewards = screen.getByRole("list", { name: "Rewards", exact: true });
+    await expect.element(rewards.getByText("3,000 Endo")).toBeVisible();
+    await expect.element(rewards.getByText("11.36%")).toBeVisible();
     // One with unknown names does not hide the others.
     await expect.element(bounty("Zariman New Thing").getByText("SolNode999")).toBeVisible();
 
