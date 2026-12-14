@@ -9,10 +9,25 @@ export type BountyReward = {
   count: number;
   /** 0 to 1. */
   chance: number;
+  /** The player does not have it and still needs it. Never set without inventory data. */
+  missing: boolean;
 };
 
 /** What one stage of a bounty can give, named as in the official drop tables. */
 export type BountyStage = { name: string; rewards: BountyReward[] };
+
+/** How many different rewards of these bounties the player misses. */
+export const countMissing = (bounties: ReadonlyArray<readonly BountyStage[] | undefined>): number =>
+  new Set(
+    bounties
+      .flatMap((stages) => stages ?? [])
+      .flatMap((stage) => stage.rewards)
+      .filter((reward) => reward.missing)
+      .map((reward) => reward.unique_name),
+  ).size;
+
+/** "1 missing reward", "3 missing rewards". */
+export const missingLabel = (count: number): string => (count === 1 ? "1 missing reward" : `${String(count)} missing rewards`);
 
 /** "15.49%", "20%". */
 export const chanceText = (chance: number): string => `${String(Math.round(chance * 10_000) / 100)}%`;

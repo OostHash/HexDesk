@@ -19,6 +19,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   card of a location shows its rotation, or that the bounties differ. Select a
   bounty for its rewards per stage with their chance, and a reward for its item
   window.
+- Bounty rewards you miss are marked: mods and arcanes you have no copy of, and
+  blueprints and parts of items you neither own nor have mastered.
 - Cambion Drift shows Fass or Vome and when it changes, in Timers and in the
   modular window.
 - Select a void fissure for its details. `Notify me next time` saves a watch for

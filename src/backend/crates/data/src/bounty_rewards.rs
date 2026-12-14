@@ -1,9 +1,12 @@
-//! What each stage of a bounty can give.
+//! What each stage of a bounty can give, and which of it the player misses.
 
 use std::collections::HashMap;
 
-use hexdesk_catalogue::TableReward;
+use hexdesk_catalogue::{Catalogue, TableReward, WfcdItem};
 use serde::Serialize;
+
+use crate::relics::DONE_RANK;
+use crate::Holdings;
 
 /// The parts of a bounty's reward table, named as in the official drop tables.
 const STAGES: [&str; 4] = [
@@ -19,57 +22,237 @@ const FIVE_STAGES_ONLY: usize = 2;
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct BountyStage {
     pub name: String,
-    pub rewards: Vec<TableReward>,
+    pub rewards: Vec<BountyReward>,
 }
 
-/// The rewards per stage of a bounty with the reward table `table` of `tables`
-/// and `stages` stages, 0 when that is not known. `None` when the table is not
-/// known.
-pub fn bounty_rewards(
-    tables: &HashMap<String, Vec<Vec<TableReward>>>,
-    table: &str,
-    stages: usize,
-) -> Option<Vec<BountyStage>> {
-    let parts = tables.get(table)?;
-    let named = parts.len() == STAGES.len();
-    let rewards = parts
-        .iter()
-        .enumerate()
-        .filter(|(index, _)| !named || *index != FIVE_STAGES_ONLY || stages == 0 || stages >= 5)
-        .map(|(index, rewards)| BountyStage {
-            name: if named {
-                STAGES[index].to_string()
-            } else {
-                format!("Stage {}", index + 1)
-            },
-            rewards: rewards.clone(),
-        })
-        .collect();
-    Some(rewards)
+/// One reward of a bounty.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct BountyReward {
+    #[serde(flatten)]
+    pub reward: TableReward,
+    /// The player does not have it yet and still needs it. Never set for
+    /// resources and currencies, or without inventory data.
+    pub missing: bool,
+}
+
+/// The reward tables of the bounties, joined with what the player owns.
+pub struct BountyRewards<'a> {
+    catalogue: &'a Catalogue,
+    holdings: &'a Holdings,
+    items: HashMap<&'a str, &'a WfcdItem>,
+    /// A blueprint or part → the weapon, warframe or other item with mastery
+    /// it is for.
+    equipment: HashMap<&'a str, &'a str>,
+}
+
+impl<'a> BountyRewards<'a> {
+    pub fn new(catalogue: &'a Catalogue, holdings: &'a Holdings) -> BountyRewards<'a> {
+        let items: HashMap<&str, &WfcdItem> = catalogue
+            .items
+            .iter()
+            .map(|item| (item.unique_name.as_str(), item))
+            .collect();
+        let mut built: Vec<_> = catalogue
+            .recipes
+            .iter()
+            .filter(|(item, _)| {
+                items
+                    .get(item.as_str())
+                    .is_some_and(|item| item.masterable == Some(true))
+            })
+            .collect();
+        // Sorted, so a part of two items always gets the same one.
+        built.sort_by(|a, b| a.0.cmp(b.0));
+        let mut equipment = HashMap::new();
+        for (item, components) in built {
+            for component in components {
+                equipment
+                    .entry(component.unique_name.as_str())
+                    .or_insert(item.as_str());
+            }
+        }
+        BountyRewards {
+            catalogue,
+            holdings,
+            items,
+            equipment,
+        }
+    }
+
+    /// The rewards per stage of a bounty with the reward table `table` and
+    /// `stages` stages, 0 when that is not known. `None` when the table is
+    /// not known.
+    pub fn stages(&self, table: &str, stages: usize) -> Option<Vec<BountyStage>> {
+        let parts = self.catalogue.bounty_tables.get(table)?;
+        let named = parts.len() == STAGES.len();
+        let rewards = parts
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| !named || *index != FIVE_STAGES_ONLY || stages == 0 || stages >= 5)
+            .map(|(index, rewards)| BountyStage {
+                name: if named {
+                    STAGES[index].to_string()
+                } else {
+                    format!("Stage {}", index + 1)
+                },
+                rewards: rewards.iter().map(|reward| self.reward(reward)).collect(),
+            })
+            .collect();
+        Some(rewards)
+    }
+
+    fn reward(&self, reward: &TableReward) -> BountyReward {
+        let mut reward = reward.clone();
+        if let Some(item) = self.items.get(reward.unique_name.as_str()) {
+            reward.name = item.name.clone();
+            reward.category = Some(item.category.clone());
+        }
+        BountyReward {
+            missing: self.is_missing(&reward),
+            reward,
+        }
+    }
+
+    /// Whether the player misses a reward: a mod or arcane without a copy, or
+    /// a blueprint or part that is not owned, for an item that is not owned
+    /// or mastered either. Anything else is never missing.
+    fn is_missing(&self, reward: &TableReward) -> bool {
+        // Without inventory data every item would seem to be missing.
+        if self.holdings.quantities.is_empty() {
+            return false;
+        }
+        let path = reward.unique_name.as_str();
+        let owned = |path: &str| self.holdings.quantity(path) > 0;
+        if owned(path) {
+            return false;
+        }
+        match reward.category.as_deref() {
+            Some("Mods" | "Arcanes") => return true,
+            // Many resources are a component of one item or another.
+            Some("Blueprints" | "Parts") | None => {}
+            Some(_) => return false,
+        }
+        let built = self.catalogue.blueprint_results.get(path);
+        let is_equipment = |path: &str| {
+            self.items
+                .get(path)
+                .is_some_and(|item| item.masterable == Some(true))
+        };
+        let goal = match built {
+            Some(built) if is_equipment(built) => Some(built.as_str()),
+            Some(built) => self.equipment.get(built.as_str()).copied(),
+            None => self.equipment.get(path).copied(),
+        };
+        let Some(goal) = goal else {
+            return false;
+        };
+        let mastered = self.holdings.mastery.get(goal).copied().unwrap_or(0) >= DONE_RANK;
+        !(mastered || owned(goal) || built.is_some_and(|built| owned(built)))
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use hexdesk_catalogue::{FetchResult, RecipeComponent};
+
     use super::*;
 
-    fn reward(name: &str) -> TableReward {
+    const TABLE: &str = "/Table";
+
+    fn reward(path: &str) -> TableReward {
         TableReward {
-            unique_name: format!("/{name}"),
-            name: name.to_string(),
+            unique_name: path.to_string(),
+            name: path.to_string(),
             category: None,
             count: 1,
             chance: 1.0,
         }
     }
 
-    /// The stages of a bounty whose table has these parts, by name.
+    fn item(path: &str, category: &str, masterable: Option<bool>) -> WfcdItem {
+        WfcdItem {
+            name: path.trim_start_matches('/').to_string(),
+            unique_name: path.to_string(),
+            category: category.to_string(),
+            item_type: String::new(),
+            product_category: String::new(),
+            image_name: None,
+            vaulted: None,
+            ducats: None,
+            mastery_req: None,
+            omega_attenuation: None,
+            fusion_limit: None,
+            max_level_cap: None,
+            tradable: None,
+            masterable,
+        }
+    }
+
+    fn component(path: &str) -> RecipeComponent {
+        RecipeComponent {
+            unique_name: path.to_string(),
+            name: path.to_string(),
+            count: 1,
+            result_count: 1,
+            components: Vec::new(),
+        }
+    }
+
+    /// A catalogue with Gara, a weapon with a part, an ephemera, and one
+    /// table with these parts.
+    fn catalogue(parts: Vec<Vec<TableReward>>) -> Catalogue {
+        let result = FetchResult {
+            items: vec![
+                item("/Gara", "Warframes", Some(true)),
+                item("/GaraChassisBlueprint", "Blueprints", None),
+                item("/Furax", "Melee", Some(true)),
+                item("/FuraxBlueprint", "Blueprints", None),
+                item("/FuraxGauntlet", "Parts", None),
+                item("/Ephemera", "Skins", None),
+                item("/LensBlueprint", "Blueprints", None),
+                item("/Oxium", "Resources", None),
+                item("/Redirection", "Mods", None),
+            ],
+            recipes: HashMap::from([
+                (
+                    "/Gara".to_string(),
+                    vec![component("/GaraChassis"), component("/Oxium")],
+                ),
+                ("/Furax".to_string(), vec![component("/FuraxGauntlet")]),
+                (
+                    "/Ephemera".to_string(),
+                    vec![component("/GaraChassis"), component("/Lens")],
+                ),
+            ]),
+            relic_drops: HashMap::new(),
+            relic_rewards: HashMap::new(),
+            blueprint_names: HashMap::new(),
+            blueprint_results: [
+                ("/GaraChassisBlueprint", "/GaraChassis"),
+                ("/UnlistedChassisBlueprint", "/GaraChassis"),
+                ("/FuraxBlueprint", "/Furax"),
+                ("/LensBlueprint", "/Lens"),
+            ]
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .into(),
+            wiki_reward_names: Default::default(),
+            syndicate_catalog: HashMap::new(),
+            vendors: Vec::new(),
+            weapon_dispositions: HashMap::new(),
+            nightwave_challenges: HashMap::new(),
+            bounty_tables: HashMap::from([(TABLE.to_string(), parts)]),
+        };
+        Catalogue::from_parts(result, Default::default(), HashMap::new())
+    }
+
+    /// The stages of a bounty whose table has one reward per part.
     fn stages(parts: &[&str], count: usize) -> Vec<(String, String)> {
-        let parts = parts.iter().map(|name| vec![reward(name)]).collect();
-        let tables = HashMap::from([("/Table".to_string(), parts)]);
-        bounty_rewards(&tables, "/Table", count)
+        let catalogue = catalogue(parts.iter().map(|path| vec![reward(path)]).collect());
+        BountyRewards::new(&catalogue, &Holdings::default())
+            .stages(TABLE, count)
             .expect("the table is known")
             .into_iter()
-            .map(|stage| (stage.name, stage.rewards[0].name.clone()))
+            .map(|stage| (stage.name, stage.rewards[0].reward.unique_name.clone()))
             .collect()
     }
 
@@ -109,6 +292,78 @@ mod tests {
                 ("Stage 2".to_string(), "b".to_string())
             ]
         );
-        assert_eq!(bounty_rewards(&HashMap::new(), "/Table", 3), None);
+        let catalogue = catalogue(Vec::new());
+        let holdings = Holdings::default();
+        let rewards = BountyRewards::new(&catalogue, &holdings);
+        assert_eq!(rewards.stages("/Other", 3), None);
+    }
+
+    /// The rewards a player misses who owns `owned` and mastered `mastered`.
+    fn missing(owned: &[&str], mastered: &[(&str, u32)]) -> Vec<String> {
+        let rewards = [
+            "/Redirection",
+            "/GaraChassisBlueprint",
+            "/UnlistedChassisBlueprint",
+            "/FuraxBlueprint",
+            "/FuraxGauntlet",
+            "/LensBlueprint",
+            "/Oxium",
+            "/Unknown",
+        ];
+        let catalogue = catalogue(vec![rewards.iter().map(|path| reward(path)).collect()]);
+        let holdings = Holdings {
+            quantities: owned.iter().map(|path| (path.to_string(), 1)).collect(),
+            mastery: mastered.iter().map(|(p, r)| (p.to_string(), *r)).collect(),
+            ..Holdings::default()
+        };
+        let stages = BountyRewards::new(&catalogue, &holdings)
+            .stages(TABLE, 1)
+            .expect("the table is known");
+        stages[0]
+            .rewards
+            .iter()
+            .filter(|r| r.missing)
+            .map(|r| r.reward.unique_name.clone())
+            .collect()
+    }
+
+    #[test]
+    fn mods_and_parts_of_items_the_player_lacks_are_missing() {
+        assert_eq!(
+            missing(&["/Credits"], &[]),
+            [
+                "/Redirection",
+                "/GaraChassisBlueprint",
+                "/UnlistedChassisBlueprint",
+                "/FuraxBlueprint",
+                "/FuraxGauntlet"
+            ]
+        );
+    }
+
+    #[test]
+    fn nothing_is_missing_for_an_item_that_is_owned_or_mastered() {
+        assert_eq!(
+            missing(&["/Redirection", "/Gara"], &[("/Furax", 30)]),
+            Vec::<String>::new()
+        );
+        // A rank below the maximum is not mastered yet.
+        assert_eq!(
+            missing(&["/Redirection", "/Gara"], &[("/Furax", 12)]),
+            ["/FuraxBlueprint", "/FuraxGauntlet"]
+        );
+    }
+
+    #[test]
+    fn a_part_is_not_missing_once_it_or_its_blueprint_is_owned() {
+        assert_eq!(
+            missing(&["/Redirection", "/GaraChassis", "/FuraxGauntlet"], &[]),
+            ["/FuraxBlueprint"]
+        );
+    }
+
+    #[test]
+    fn nothing_is_missing_without_inventory_data() {
+        assert!(missing(&[], &[]).is_empty());
     }
 }

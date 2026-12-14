@@ -6,8 +6,8 @@ use serde::Serialize;
 
 use crate::Holdings;
 
-/// The mastery rank at which a prime counts as done for its relic rewards.
-const DONE_RANK: u32 = 30;
+/// The mastery rank at which an item counts as done for the rewards it needs.
+pub(crate) const DONE_RANK: u32 = 30;
 
 /// One relic with the refinements the player owns and what they own of
 /// each reward.

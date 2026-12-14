@@ -243,12 +243,13 @@ export const worldstate: Fixture<WorldState> = {
   empty: () => ({}),
 };
 
-const reward = (unique_name: string, name: string, category: string | null, count: number, chance: number): BountyReward => ({
+const reward = (unique_name: string, name: string, category: string | null, count: number, chance: number, missing = false): BountyReward => ({
   unique_name,
   name,
   category,
   count,
   chance,
+  missing,
 });
 
 /** Rewards for two bounties; the others have no known reward table. */
@@ -256,8 +257,8 @@ export const bountyRewards: Fixture<Record<string, BountyStage[]>> = {
   default: () => {
     const oxium = reward("/Resources/Oxium", "Oxium", "Resources", 100, 0.2);
     const credits = reward("/_currency/Credits", "Credits", "Miscellaneous", 1500, 0.2);
-    const chassis = reward("/Blueprints/GaraChassis", "Gara Chassis Blueprint", "Blueprints", 1, 0.0752);
-    const unlisted = reward("/Blueprints/GarudaSystems", "Garuda Systems Blueprint", null, 1, 0.3056);
+    const chassis = reward("/Blueprints/GaraChassis", "Gara Chassis Blueprint", "Blueprints", 1, 0.0752, true);
+    const unlisted = reward("/Blueprints/GarudaSystems", "Garuda Systems Blueprint", null, 1, 0.3056, true);
     return {
       "Sabotage Bounty": [
         { name: "Stage 1", rewards: [oxium, credits] },

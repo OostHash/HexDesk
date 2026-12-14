@@ -33,8 +33,9 @@ pub(crate) async fn fetch_worldstate(state: State<'_, AppState>) -> Result<Value
     .map_err(|e| format!("task error: {e}"))
 }
 
-/// The rewards per stage of every open-world bounty, by the bounty's id. A
-/// bounty without a known reward table is left out.
+/// The rewards per stage of every open-world bounty, by the bounty's id, with
+/// the ones the player misses marked. A bounty without a known reward table is
+/// left out.
 #[tauri::command]
 pub(crate) fn get_bounty_rewards(
     state: State<'_, AppState>,
@@ -44,14 +45,12 @@ pub(crate) fn get_bounty_rewards(
     };
     let names = state.worldstate.names();
     let catalogue = state.catalogue.current();
+    let holdings = crate::commands::items::holdings(&state);
+    let rewards = hexdesk_data::BountyRewards::new(&catalogue, &holdings);
     hexdesk_worldstate::current_bounties(&raw, clock::now_millis(), &names)
         .into_iter()
         .filter_map(|bounty| {
-            let stages = hexdesk_data::bounty_rewards(
-                &catalogue.bounty_tables,
-                &bounty.table,
-                bounty.pay.len(),
-            )?;
+            let stages = rewards.stages(&bounty.table, bounty.pay.len())?;
             Some((bounty.id, stages))
         })
         .collect()

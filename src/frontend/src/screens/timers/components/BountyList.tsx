@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { useBountyRewards } from "../../../api/worldstate";
 import { payLabel, rotationLabel } from "../../../domain/locations";
-import { chanceText, levelText, type BountyReward, type BountyStage } from "../../../domain/rewards";
+import { chanceText, countMissing, levelText, missingLabel, type BountyReward, type BountyStage } from "../../../domain/rewards";
 import type { WsBounty, WsBountyJob } from "../../../domain/worldstate.types";
 import { TileGrid } from "../../../patterns/TileGrid";
 import { cn } from "../../../primitives/cn";
@@ -10,7 +10,7 @@ import { Badge, Card, Icon } from "../../../primitives/display";
 import { openItemInfo } from "../../../state/itemInfo";
 
 function Reward({ reward }: { reward: BountyReward }) {
-  const { unique_name: uniqueName, name, category, count, chance } = reward;
+  const { unique_name: uniqueName, name, category, count, chance, missing } = reward;
   const label = count > 1 ? `${count.toLocaleString("en-US")} ${name}` : name;
   return (
     <li className="flex items-baseline gap-2 border-b border-border/60 py-1 text-sm last:border-b-0">
@@ -27,6 +27,7 @@ function Reward({ reward }: { reward: BountyReward }) {
           {label}
         </button>
       )}
+      {missing && <Badge tone="success">Missing</Badge>}
       <span className="ms-auto shrink-0 text-xs text-muted tabular-nums">{chanceText(chance)}</span>
     </li>
   );
@@ -62,6 +63,7 @@ function BountyCard({ job, currency, stages }: CardProps) {
   const level = levelText(job.minLevel, job.maxLevel);
   const rotation = rotationLabel(job.rotation);
   const pay = payLabel(job.pay, currency);
+  const missing = countMissing([stages]);
   return (
     <li className={cn(open && "col-span-full")}>
       <Card padding="sm" className={cn("h-full", open && "border-accent/40")}>
@@ -90,6 +92,7 @@ function BountyCard({ job, currency, stages }: CardProps) {
           {job.steelPath && <Badge tone="info">Steel Path</Badge>}
           {job.narmer && <Badge tone="warning">Narmer</Badge>}
           {job.vault && <Badge>Vault</Badge>}
+          {missing > 0 && <Badge tone="success">{missingLabel(missing)}</Badge>}
         </div>
         <div className="flex flex-col text-xs text-muted">
           <span>{[level, job.masteryReq ? `Mastery Rank ${String(job.masteryReq)}` : null].filter(Boolean).join(" · ")}</span>

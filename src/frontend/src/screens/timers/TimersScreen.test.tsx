@@ -125,6 +125,20 @@ describe("TimersScreen", () => {
     closeItemWindow();
   });
 
+  it("marks the rewards the player misses on the reward, the bounty and the location", async () => {
+    const screen = await renderScreen();
+    const card = (name: string) => screen.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+    await expect.element(card("Cetus").getByText("2 missing rewards")).toBeVisible();
+    await expect.element(card("Cambion Drift").getByText(/missing/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Cetus", exact: true }));
+    await expect.element(screen.getByText("2 missing rewards")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Sabotage Bounty" }));
+    const reward = (name: string) => screen.getByRole("list", { name: "Final Stage" }).getByRole("listitem").filter({ hasText: name });
+    await expect.element(reward("Gara Chassis Blueprint").getByText("Missing")).toBeVisible();
+    await expect.element(screen.getByRole("list", { name: "Stage 1" }).getByText("Missing")).not.toBeInTheDocument();
+  });
+
   it("lists a bounty without a known reward table, without rewards", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("button", { name: "Cetus", exact: true }));
