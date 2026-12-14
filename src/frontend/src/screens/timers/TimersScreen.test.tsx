@@ -298,6 +298,44 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByText(/is hidden/)).not.toBeInTheDocument();
   });
 
+  it("shows how many relics open in each tier, with the accepted tiers together for Omnia", async () => {
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    const owned = async (tier: string) => {
+      const label = screen.getByRole("region", { name: new RegExp(`^${tier}`) }).getByText(/^\d+ relics?$/);
+      await expect.element(label).toBeVisible();
+      return Number.parseInt(label.element().textContent, 10);
+    };
+    const accepted = [await owned("Lith"), await owned("Meso"), await owned("Neo"), await owned("Axi")];
+    const total = accepted.reduce((sum, count) => sum + count, 0);
+    expect(total).toBeGreaterThan(0);
+    expect(await owned("Omnia")).toBe(total);
+  });
+
+  it("leaves the relics out without inventory data", async () => {
+    mockWindows("main");
+    mockIPC(
+      (cmd) => {
+        if (cmd === "fetch_worldstate") {
+          const fissure = { id: "f", node: "Ukko (Void)", missionType: "Capture", enemy: "Corrupted", tier: "Lith", tierNum: 1, active: true };
+          return { fissures: [{ ...fissure, expiry: new Date(Date.now() + 600_000).toISOString() }] };
+        }
+        if (cmd === "get_watched_fissures") return [];
+        return cmd === "load_settings" ? "{}" : null;
+      },
+      { shouldMockEvents: true },
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const screen = await render(
+      <QueryClientProvider client={client}>
+        <TimersScreen />
+      </QueryClientProvider>,
+    );
+    await openTab("Fissures");
+    await expect.element(screen.getByText("Ukko (Void)")).toBeVisible();
+    await expect.element(screen.getByText(/relics?$/)).not.toBeInTheDocument();
+  });
+
   it("opens the details of a fissure and goes back, with the focus on the button that was used", async () => {
     const screen = await renderScreen();
     await openTab("Fissures");

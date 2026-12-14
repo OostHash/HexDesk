@@ -34,6 +34,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Void fissures are shown per relic tier, all modes together, with the one that
   ends first at the top. Filter them by mode and mission type. A filter that
   hides a watched fissure says so.
+- Each tier shows how many relics you can open there. Omnia counts your Lith, Meso,
+  Neo and Axi relics.
 - Your fissure watches are listed above the fissures. A watch for every fissure can
   no longer be added; one you already have keeps working.
 - A watch for Omnia matches only Omnia fissures, not every tier but Requiem.

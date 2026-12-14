@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use hexdesk_model::fissure_accepts;
 use serde::Serialize;
 use serde_json::Value;
 
@@ -90,10 +91,7 @@ pub fn matches_watch(watch: &FissureWatch, fissure: &ActiveFissure) -> bool {
     if watch.variant != "any" && watch.variant != fissure.variant {
         return false;
     }
-    let tier_matches = watch.tier == "Any"
-        || watch.tier == fissure.tier
-        || (fissure.tier == "Omnia" && watch.tier != "Requiem");
-    if !tier_matches {
+    if watch.tier != "Any" && !fissure_accepts(&fissure.tier, &watch.tier) {
         return false;
     }
     watch.mission_type == "Any" || fissure.mission_type == watch.mission_type

@@ -1,6 +1,7 @@
 import { EyeOff, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { ensureNotificationPermission } from "../../api/notifications";
+import { useFissureRelics } from "../../api/relics";
 import { useWatchedFissures } from "../../api/worldstate";
 import { boardFissures, fissureKey, matchesFissureFilter, NO_FISSURE_FILTER, type FissureFilter, type FissureWatch } from "../../domain/fissures";
 import type { WorldState } from "../../domain/worldstate.types";
@@ -45,6 +46,7 @@ export function FissuresTab(props: Props) {
 
   const fissures = boardFissures(ws, now);
   const shown = fissures.filter((fissure) => matchesFissureFilter(fissure, filter));
+  const relics = useFissureRelics();
   const watched = new Set(useWatchedFissures().map(fissureKey));
   const hiddenMatches = fissures.filter((fissure) => watched.has(fissure.key) && !matchesFissureFilter(fissure, filter)).length;
   // A chosen mission stays in the list when its last fissure ends, so the filter never changes by itself.
@@ -167,6 +169,7 @@ export function FissuresTab(props: Props) {
             fissures={shown}
             watched={watched}
             now={now}
+            relics={relics}
             onOpen={(key) => {
               onUse(key);
               onSelect(key);

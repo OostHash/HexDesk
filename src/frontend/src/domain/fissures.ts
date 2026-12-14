@@ -138,6 +138,9 @@ export function tierTone(tier: string): "tier-lith" | "tier-meso" | "tier-neo" |
   }
 }
 
+/** The relics the player can open in the fissures of one tier (get_fissure_relics). */
+export type FissureRelics = { tier: string; owned: number };
+
 /** An active fissure a watch matches (get_watched_fissures). */
 export type WatchedFissure = {
   id: string;

@@ -25,7 +25,7 @@ import { debugFixtures } from "./debug";
 import { currentMockSettings, loadSettings, ocrModelStatus, redownloadOcrModels, removeOcrModels, saveSettings, setOcrModels } from "./settings";
 import { vendorStores } from "./vendors";
 import { worldstate } from "./worldstate";
-import { watchesFrom, type WatchedFissure } from "../../domain/fissures";
+import { FISSURE_TIERS, watchesFrom, type FissureRelics, type WatchedFissure } from "../../domain/fissures";
 import { modInfo } from "./modInfo";
 import type { FissureVariant, WsFissure, WsStorm } from "../../domain/worldstate.types";
 import {
@@ -574,6 +574,16 @@ function mockRecentChanges(): Record<string, RecentChange> {
   return Object.fromEntries(Object.entries(out).map(([id, s]) => [id, { delta: s.whole ?? s.ranks, last_changed: s.last }]));
 }
 
+/** The mock relics per fissure tier, as the backend counts them (`hexdesk-data`). */
+function mockFissureRelics(): FissureRelics[] {
+  const accepts = (tier: string, relic: string) => tier === relic || (tier === "Omnia" && relic !== "Requiem");
+  const views = relicViews();
+  return FISSURE_TIERS.map((tier) => ({
+    tier,
+    owned: views.filter((view) => accepts(tier, view.tier)).reduce((sum, view) => sum + view.owned.total, 0),
+  }));
+}
+
 /**
  * The fissures the mock watches match, as the backend works them out
  * (`hexdesk-worldstate`), over the fixture worldstate.
@@ -652,6 +662,7 @@ export const fixtures: Fixtures = {
     },
     empty: () => ({ owned: 0, total: 0 }),
   },
+  get_fissure_relics: { default: () => mockFissureRelics(), empty: () => null },
   get_relic_values: { default: () => mockRelicValues(), empty: () => ({}) },
   get_drop_rates: { default: () => DROP_RATES },
   get_set_values: { default: () => mockSetValues(), empty: () => ({}) },

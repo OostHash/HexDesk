@@ -1,6 +1,6 @@
 import { ChevronRight, Eye } from "lucide-react";
 import { useId } from "react";
-import { FISSURE_TIERS, tierTone, type BoardFissure } from "../../../domain/fissures";
+import { FISSURE_TIERS, tierTone, type BoardFissure, type FissureRelics } from "../../../domain/fissures";
 import { formatDuration, untilExpiry } from "../../../domain/time";
 import { cn } from "../../../primitives/cn";
 import { Badge, Card, Icon, domainTone } from "../../../primitives/display";
@@ -11,6 +11,8 @@ type Props = {
   /** Keys of the fissures a watch matches. */
   watched: ReadonlySet<string>;
   now: number;
+  /** The player's relics by tier; empty without inventory data. */
+  relics: ReadonlyMap<string, FissureRelics>;
   onOpen: (key: string) => void;
 };
 
@@ -50,17 +52,23 @@ function FissureCard({ fissure, watched, now, onOpen }: CardProps) {
   );
 }
 
-function TierColumn({ tier, fissures, watched, now, onOpen }: Props & { tier: string }) {
+function TierColumn({ tier, fissures, watched, now, relics, onOpen }: Props & { tier: string }) {
   const id = useId();
   const tone = tierTone(tier);
+  const owned = relics.get(tier)?.owned;
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-2">
-      <h3 id={id} className="flex items-center gap-2 border-b border-border pb-2 text-sm font-semibold">
-        <span className="text-tone" style={tone ? domainTone(tone) : undefined}>
-          {tier}
-        </span>
-        <span className="text-xs font-normal text-muted tabular-nums">{fissures.length}</span>
-      </h3>
+      <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+        <h3 id={id} className="flex items-center gap-2 text-sm font-semibold">
+          <span className="text-tone" style={tone ? domainTone(tone) : undefined}>
+            {tier}
+          </span>
+          <span className="text-xs font-normal text-muted tabular-nums">{fissures.length}</span>
+        </h3>
+        {owned !== undefined && (
+          <span className="text-xs text-muted tabular-nums">{owned === 1 ? "1 relic" : `${owned.toLocaleString("en-US")} relics`}</span>
+        )}
+      </div>
       {fissures.length === 0 ? (
         <p className="text-xs text-muted">None</p>
       ) : (
@@ -74,12 +82,20 @@ function TierColumn({ tier, fissures, watched, now, onOpen }: Props & { tier: st
   );
 }
 
-/** The fissures in one column per relic tier. */
-export function FissureBoard({ fissures, watched, now, onOpen }: Props) {
+/** The fissures in one column per relic tier, with how many relics of that tier the player has. */
+export function FissureBoard({ fissures, watched, now, relics, onOpen }: Props) {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
       {FISSURE_TIERS.map((tier) => (
-        <TierColumn key={tier} tier={tier} fissures={fissures.filter((f) => f.tier === tier)} watched={watched} now={now} onOpen={onOpen} />
+        <TierColumn
+          key={tier}
+          tier={tier}
+          fissures={fissures.filter((f) => f.tier === tier)}
+          watched={watched}
+          now={now}
+          relics={relics}
+          onOpen={onOpen}
+        />
       ))}
     </div>
   );

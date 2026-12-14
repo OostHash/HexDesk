@@ -10,7 +10,7 @@ import type { ItemMarket, MarketEntry, PrimeSet, SetCounts, SetValue, WfmItemInf
 import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
 import type { BackendCard, OverlayPriority, RewardPick } from "../domain/relicReward";
-import type { WatchedFissure } from "../domain/fissures";
+import type { FissureRelics, WatchedFissure } from "../domain/fissures";
 import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domain/statistics";
 import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
 import type { OcrModelStatus } from "../domain/settings";
@@ -61,6 +61,8 @@ export interface CommandMap {
   get_inventory_counts: { args: undefined; result: InventoryCounts };
   /** How many relics there are and how many the player owns in any refinement. */
   get_relic_counts: { args: undefined; result: { owned: number; total: number } };
+  /** The player's relics per fissure tier; null without inventory data. */
+  get_fissure_relics: { args: undefined; result: FissureRelics[] | null };
   /** Owned and total items per Mods & Arcanes navigator entry; the Rivens entry comes from get_rivens. */
   get_mod_group_counts: { args: undefined; result: ModGroupCounts };
   get_relic_sources: { args: { uniqueNames: string[] }; result: Record<string, RelicSource[]> };

@@ -15,6 +15,7 @@
 //!   still needs.
 //! - [`RelicView`]: every relic with the refinements owned and what is
 //!   owned of each reward, and [`RelicValue`]: what running it is worth.
+//! - [`FissureRelics`]: the relics the player can open per fissure tier.
 //! - [`Store`]: the syndicate stores and dojo research labs with what is
 //!   owned of each offer.
 //! - [`VendorStore`]: the vendors and rotating traders with what is owned of
@@ -28,6 +29,7 @@
 //!   failures.
 
 mod crafting;
+mod fissure_relics;
 mod foundry;
 mod holdings;
 mod needs;
@@ -46,6 +48,7 @@ pub use crafting::{
     recipe, set_counts, set_group, set_summaries, Recipe, RecipeNode, Relics, SetCounts, SetPart,
     SetSummary,
 };
+pub use fissure_relics::{fissure_relics, FissureRelics};
 pub use foundry::{building_items, craftable_item, foundry_progress, CraftableItem, Progress};
 pub use needs::{Need, NodeStatus, PartStatus, TrackedStatus};
 
