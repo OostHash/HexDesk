@@ -112,7 +112,15 @@ fn clock_timers_come_with_every_worldstate() {
 
     assert_eq!(
         parsed["duviri"],
-        json!({ "mood": "Anger", "next": "Envy", "expiry": "2026-11-11T16:00:00.000Z" })
+        json!({
+            "mood": "Anger", "next": "Envy", "expiry": "2026-11-11T16:00:00.000Z",
+            "upcoming": [
+                { "mood": "Envy", "start": "2026-11-11T16:00:00.000Z" },
+                { "mood": "Sorrow", "start": "2026-11-11T18:00:00.000Z" },
+                { "mood": "Fear", "start": "2026-11-11T20:00:00.000Z" },
+                { "mood": "Joy", "start": "2026-11-11T22:00:00.000Z" },
+            ],
+        })
     );
     assert_eq!(parsed["dailyReset"]["expiry"], "2026-11-12T00:00:00.000Z");
     assert_eq!(parsed["weeklyReset"]["expiry"], "2026-11-16T00:00:00.000Z");

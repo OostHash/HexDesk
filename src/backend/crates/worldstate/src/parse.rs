@@ -733,19 +733,29 @@ pub fn parse(
         .map(|s| {
             let expiry_ms = ws_ms(&s["Expiry"]);
             let choices = s["CategoryChoices"].as_array();
-            let normal: Vec<&str> = choices
+            let normal: Vec<String> = choices
                 .iter()
                 .flat_map(|a| a.iter())
                 .find(|c| c["Category"].as_str() == Some("EXC_NORMAL"))
                 .and_then(|c| c["Choices"].as_array())
-                .map(|a| a.iter().filter_map(|v| v.as_str()).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str())
+                        .map(path_display_name)
+                        .collect()
+                })
                 .unwrap_or_default();
-            let hard: Vec<&str> = choices
+            let hard: Vec<String> = choices
                 .iter()
                 .flat_map(|a| a.iter())
                 .find(|c| c["Category"].as_str() == Some("EXC_HARD"))
                 .and_then(|c| c["Choices"].as_array())
-                .map(|a| a.iter().filter_map(|v| v.as_str()).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str())
+                        .map(path_display_name)
+                        .collect()
+                })
                 .unwrap_or_default();
             json!({
                 "expiry": ms_to_iso(expiry_ms),
@@ -827,10 +837,14 @@ pub fn parse(
         .unwrap_or_default();
 
     let duviri = crate::clock::duviri_cycle(now_ms);
+    let upcoming: Vec<Value> = crate::clock::duviri_upcoming(now_ms)
+        .into_iter()
+        .map(|(mood, start)| json!({ "mood": mood, "start": ms_to_iso(start) }))
+        .collect();
 
     json!({
         "cetus": cetus, "vallis": vallis, "cambion": cambion, "zariman": zariman,
-        "duviri": { "mood": duviri.mood, "next": duviri.next, "expiry": ms_to_iso(duviri.expiry_ms) },
+        "duviri": { "mood": duviri.mood, "next": duviri.next, "expiry": ms_to_iso(duviri.expiry_ms), "upcoming": upcoming },
         "dailyReset": { "expiry": ms_to_iso(crate::clock::next_daily_reset(now_ms)) },
         "weeklyReset": { "expiry": ms_to_iso(crate::clock::next_weekly_reset(now_ms)) },
         "bounties": bounties,

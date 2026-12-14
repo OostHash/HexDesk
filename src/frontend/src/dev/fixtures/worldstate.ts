@@ -68,7 +68,12 @@ export const worldstate: Fixture<WorldState> = {
     vallis: { expiry: inMinutes(7), isWarm: false },
     cambion: { expiry: inMinutes(42), active: "fass" },
     zariman: { expiry: inMinutes(80), active: true, faction: "Corpus" },
-    duviri: { mood: "Sorrow", next: "Fear", expiry: inMinutes(64) },
+    duviri: {
+      mood: "Sorrow",
+      next: "Fear",
+      expiry: inMinutes(64),
+      upcoming: ["Fear", "Joy", "Anger", "Envy"].map((mood, i) => ({ mood, start: inMinutes(64 + i * 120) })),
+    },
     dailyReset: { expiry: inMinutes(DAILY_RESET) },
     weeklyReset: { expiry: inMinutes(WEEKLY_RESET) },
     bounties: {

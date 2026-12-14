@@ -6,7 +6,7 @@
 //! - [`api`]: the requests for the worldstate, its names and the news.
 //! - [`Names`]: the English text of language paths and the solar nodes.
 //! - [`parse`]: the worldstate in the shape the frontend reads.
-//! - [`duviri_cycle`], [`next_daily_reset`] and [`next_weekly_reset`]: the
+//! - [`duviri_cycle`], [`duviri_upcoming`], [`next_daily_reset`] and [`next_weekly_reset`]: the
 //!   timers that follow the clock.
 //! - [`TraderMemory`]: what Baro Ki'Teer and Varzia sell, remembered between
 //!   visits.
@@ -33,7 +33,7 @@ mod watch;
 
 pub use bounties::{current_bounties, Bounty, CycleNames};
 pub use check::{check_names, check_news, check_worldstate, AnswerError, NamesKind};
-pub use clock::{duviri_cycle, next_daily_reset, next_weekly_reset, DuviriCycle};
+pub use clock::{duviri_cycle, duviri_upcoming, next_daily_reset, next_weekly_reset, DuviriCycle};
 pub use cycle::BountyCycle;
 pub use names::{Names, Node};
 pub use news::{is_news, parse_news};

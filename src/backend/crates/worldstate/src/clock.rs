@@ -36,6 +36,15 @@ pub fn duviri_cycle(now_ms: i64) -> DuviriCycle {
     }
 }
 
+/// The moods after the current one, with when each begins, until the Spiral is
+/// back at the mood it has at `now_ms`.
+pub fn duviri_upcoming(now_ms: i64) -> Vec<(&'static str, i64)> {
+    let step = (now_ms - DUVIRI_EPOCH_MS).div_euclid(DUVIRI_MOOD_MS);
+    (step + 1..step + DUVIRI_MOODS.len() as i64)
+        .map(|step| (duviri_mood(step), DUVIRI_EPOCH_MS + step * DUVIRI_MOOD_MS))
+        .collect()
+}
+
 /// The next daily reset after `now_ms`: 00:00 UTC.
 pub fn next_daily_reset(now_ms: i64) -> i64 {
     (now_ms.div_euclid(DAY_MS) + 1) * DAY_MS
@@ -98,6 +107,15 @@ mod tests {
             "Fear",
             "before the epoch"
         );
+    }
+
+    #[test]
+    fn the_upcoming_moods_are_the_other_four_with_their_start() {
+        let upcoming = duviri_upcoming(DUVIRI_EPOCH_MS + 1);
+        let moods: Vec<_> = upcoming.iter().map(|(mood, _)| *mood).collect();
+        assert_eq!(moods, ["Anger", "Envy", "Sorrow", "Fear"]);
+        assert_eq!(upcoming[0].1, duviri_cycle(DUVIRI_EPOCH_MS + 1).expiry_ms);
+        assert_eq!(upcoming[3].1, DUVIRI_EPOCH_MS + 4 * DUVIRI_MOOD_MS);
     }
 
     #[test]

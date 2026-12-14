@@ -186,6 +186,20 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByRole("button", { name: "Orb Vallis", exact: true })).toHaveFocus();
   });
 
+  it("shows the upcoming moods of Duviri and The Circuit of this week", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));
+    const moods = screen.getByRole("list", { name: "Upcoming moods" }).getByRole("listitem");
+    await expect.element(moods.first()).toBeVisible();
+    expect(moods.elements().map((row) => /^(Joy|Anger|Envy|Sorrow|Fear)/.exec(row.textContent)?.[0])).toEqual(["Fear", "Joy", "Anger", "Envy"]);
+    await expect.element(moods.first().getByText(/^\d{2}:\d{2}$/)).toBeVisible();
+
+    const circuit = screen.getByRole("region", { name: "The Circuit" });
+    await expect.element(circuit.getByText("Excalibur · Trinity · Ember")).toBeVisible();
+    await userEvent.click(circuit.getByRole("button", { name: "Pin The Circuit to the modular window" }));
+    expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "circuit"]);
+  });
+
   it("keeps the details open in another tab and leaves the focus on the tab bar", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));

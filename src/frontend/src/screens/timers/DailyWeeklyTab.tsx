@@ -2,6 +2,7 @@ import { CalendarClock } from "lucide-react";
 import { formatDuration, sharesExpiry, untilExpiry } from "../../domain/time";
 import { TileGrid } from "../../patterns/TileGrid";
 import { Badge, EmptyState, domainTone } from "../../primitives/display";
+import { CircuitChoices } from "./components/CircuitChoices";
 import { NightwaveCard } from "./components/NightwaveCard";
 import { ResetSection } from "./components/ResetSection";
 import { ExpandableTile } from "./components/TimerTile";
@@ -89,12 +90,7 @@ export function DailyWeeklyTab({ disclosure, ...props }: TimersTabProps & { disc
                 pin={pin("circuit")}
                 {...disclosure("circuit")}
               >
-                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                  <dt className="text-muted">Normal</dt>
-                  <dd>{ws.circuit.normalFrames.join(" · ")}</dd>
-                  <dt className="text-muted">Steel Path</dt>
-                  <dd>{ws.circuit.hardWeapons.join(" · ")}</dd>
-                </dl>
+                <CircuitChoices circuit={ws.circuit} />
               </ExpandableTile>
             )}
             {ws.deepArchimedea && (

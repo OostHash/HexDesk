@@ -155,6 +155,8 @@ export interface WsDuviri {
   mood: string;
   next: string;
   expiry: string;
+  /** The moods after this one, until it comes back. */
+  upcoming: { mood: string; start: string }[];
 }
 export type BountyRotation = "A" | "B" | "C";
 /** One bounty. */

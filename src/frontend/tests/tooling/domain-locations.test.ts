@@ -21,7 +21,7 @@ describe("locations", () => {
     expect(cycleDetail("cambion-cycle", { cambion: { expiry, active: "fass" } })).toBe("until Vome");
     expect(cycleDetail("cambion-cycle", { cambion: { expiry, active: "vome" } })).toBe("until Fass");
     expect(getTimerInfo("cambion-cycle", { cambion: { expiry, active: "vome" } })).toEqual({ state: "Vome", expiry });
-    expect(cycleDetail("duviri-spiral", { duviri: { mood: "Joy", next: "Anger", expiry } })).toBe("until Anger");
+    expect(cycleDetail("duviri-spiral", { duviri: { mood: "Joy", next: "Anger", expiry, upcoming: [] } })).toBe("until Anger");
   });
 
   it("names a rotation only when it is known", () => {
