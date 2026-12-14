@@ -7,7 +7,7 @@ use hexdesk_model::ItemId;
 use serde_json::Value;
 
 use super::vendors::VendorNames;
-use crate::types::TableReward;
+use crate::types::{CurrencyBundle, TableReward};
 
 /// The folders of the tables of the bounties and of The Circuit. The export has
 /// the tables of every mission; only these are kept.
@@ -41,15 +41,16 @@ const UNLISTED_MODS: [(&str, &str); 3] = [
 /// Where credit rewards are: `…/1500Credits` gives 1,500 credits.
 const CREDIT_PICKUPS: &str = "/Lotus/Types/PickUps/Credits/";
 
-/// What a bundle of credits or Endo gives: the currency and the amount.
-pub(crate) type CurrencyBundles<'a> = HashMap<&'a str, (&'static str, u32)>;
-
 /// The bundles of credits, from ExportCreditBundles, and of Endo, from the
 /// WFCD items, which call the amount fusion points.
-pub(crate) fn currency_bundles<'a>(
-    items: &[&'a Value],
-    credit_bundles: Option<&'a Value>,
-) -> CurrencyBundles<'a> {
+pub(crate) fn currency_bundles(
+    items: &[&Value],
+    credit_bundles: Option<&Value>,
+) -> HashMap<String, CurrencyBundle> {
+    let bundle = |path: &str, currency: &str, amount: u32| {
+        let currency = currency.to_string();
+        (path.to_string(), CurrencyBundle { currency, amount })
+    };
     let amount = |value: &Value| {
         let amount = u32::try_from(value.as_u64()?).ok()?;
         (amount > 0).then_some(amount)
@@ -58,15 +59,13 @@ pub(crate) fn currency_bundles<'a>(
         let path = item["uniqueName"].as_str()?;
         let points = amount(&item["fusionPoints"])?;
         path.contains("/FusionBundles/")
-            .then_some((path, ("Endo", points)))
+            .then(|| bundle(path, "Endo", points))
     });
     let credits = credit_bundles
         .and_then(Value::as_object)
         .into_iter()
         .flatten()
-        .filter_map(|(path, bundle)| {
-            Some((path.as_str(), ("Credits", amount(&bundle["credits"])?)))
-        });
+        .filter_map(|(path, credits)| Some(bundle(path, "Credits", amount(&credits["credits"])?)));
     endo.chain(credits).collect()
 }
 
@@ -74,7 +73,7 @@ pub(crate) fn currency_bundles<'a>(
 pub(crate) fn parse_reward_tables(
     json: Option<&Value>,
     names: &VendorNames<'_>,
-    bundles: &CurrencyBundles<'_>,
+    bundles: &HashMap<String, CurrencyBundle>,
 ) -> HashMap<String, Vec<Vec<TableReward>>> {
     let Some(tables) = json.and_then(Value::as_object) else {
         return HashMap::new();
@@ -101,25 +100,14 @@ pub(crate) fn parse_reward_tables(
 fn table_reward(
     reward: &Value,
     names: &VendorNames<'_>,
-    bundles: &CurrencyBundles<'_>,
+    bundles: &HashMap<String, CurrencyBundle>,
 ) -> Option<TableReward> {
     let path = ItemId::from_path(reward["type"].as_str()?);
     let path = path.as_str();
     let count = u32::try_from(reward["itemCount"].as_u64()?).ok()?;
     let chance = reward["probability"].as_f64()?;
-    let currency = bundles
-        .get(path)
-        .copied()
-        .or_else(|| Some(("Credits", credits(path)?)));
-    if let Some((name, amount)) = currency {
-        return Some(TableReward {
-            unique_name: format!("/_currency/{name}"),
-            name: name.to_string(),
-            // As the catalogue lists its currencies.
-            category: Some("Miscellaneous".to_string()),
-            count: amount.checked_mul(count)?,
-            chance,
-        });
+    if let Some(reward) = currency_reward(path, count, chance, bundles) {
+        return Some(reward);
     }
     let listed = names.items.get(path).map(|item| item.category.clone());
     let unlisted = UNLISTED_MODS.iter().find(|(mod_path, _)| *mod_path == path);
@@ -135,6 +123,28 @@ fn table_reward(
     })
 }
 
+/// The credits or Endo `count` times the bundle or pick-up `path` gives.
+/// `None` when it is something else.
+pub(crate) fn currency_reward(
+    path: &str,
+    count: u32,
+    chance: f64,
+    bundles: &HashMap<String, CurrencyBundle>,
+) -> Option<TableReward> {
+    let (name, amount) = match bundles.get(path) {
+        Some(bundle) => (bundle.currency.as_str(), bundle.amount),
+        None => ("Credits", credits(path)?),
+    };
+    Some(TableReward {
+        unique_name: format!("/_currency/{name}"),
+        name: name.to_string(),
+        // As the catalogue lists its currencies.
+        category: Some("Miscellaneous".to_string()),
+        count: amount.saturating_mul(count),
+        chance,
+    })
+}
+
 /// The credits a pick-up gives by its name, for one the bundles lack.
 fn credits(path: &str) -> Option<u32> {
     path.strip_prefix(CREDIT_PICKUPS)?
@@ -144,7 +154,7 @@ fn credits(path: &str) -> Option<u32> {
 }
 
 /// The last part of a path as words: "Garuda Systems Blueprint".
-fn spelled(path: &str) -> String {
+pub(crate) fn spelled(path: &str) -> String {
     let last = path.rsplit('/').next().unwrap_or(path);
     let mut words = String::with_capacity(last.len() + 4);
     for (i, c) in last.char_indices() {

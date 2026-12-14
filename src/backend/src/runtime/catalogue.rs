@@ -296,6 +296,13 @@ fn apply_catalogue(
     if result.reward_tables.is_empty() {
         result.reward_tables = previous.reward_tables.clone();
     }
+    // Two sources share this map, so one can be missing while it is not empty.
+    for (path, bundle) in &previous.currency_bundles {
+        result
+            .currency_bundles
+            .entry(path.clone())
+            .or_insert_with(|| bundle.clone());
+    }
     if result.bounty_challenges.is_empty() {
         result.bounty_challenges = previous.bounty_challenges.clone();
     }
@@ -366,6 +373,7 @@ fn load_catalogue(path: &Path, corrections: HashMap<String, CorrectionEntry>) ->
                 weapon_dispositions: HashMap::new(),
                 nightwave_challenges: HashMap::new(),
                 reward_tables: HashMap::new(),
+                currency_bundles: HashMap::new(),
                 bounty_challenges: HashMap::new(),
             };
             Catalogue::from_parts(result, hexdesk_items::Index::default(), corrections)

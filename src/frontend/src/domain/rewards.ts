@@ -7,7 +7,7 @@ export type Reward = {
   /** Null when the catalogue does not list the item. */
   category: string | null;
   count: number;
-  /** 0 to 1; null when it depends on the player's choice. */
+  /** 0 to 1; null when it depends on the player's choice, or when it is what the player gets. */
   chance: number | null;
   /** The player does not have it and still needs it. Never set without inventory data. */
   missing: boolean;
@@ -48,9 +48,24 @@ export type CircuitTier = {
   progress: number;
   /** Whether the tier comes back for as long as the player goes on. */
   repeats: boolean;
-  /** What it can give; empty when that is not known. */
+  /** Whether the player has made the progress. Never set for the tier that repeats. */
+  reached: boolean;
+  /** Whether `rewards` is what the player gets, and not what is possible. */
+  own: boolean;
+  /** What it gives or can give; empty when that is not known. */
   rewards: Reward[];
 };
 
+/** How far the player is in a track of The Circuit, and the progress the next tier takes in all. */
+export type CircuitProgress = { earned: number; next_tier: number; next_at: number };
+
 /** One track of The Circuit with the choices of this week (get_circuit). */
-export type CircuitTrack = { id: "normal" | "steel-path"; choices: Reward[]; tiers: CircuitTier[] };
+export type CircuitTrack = {
+  id: "normal" | "steel-path";
+  choices: Reward[];
+  /** The choices the player made, by their unique_name. */
+  chosen: string[];
+  /** Null until a scan shows a choice for this week. */
+  progress: CircuitProgress | null;
+  tiers: CircuitTier[];
+};

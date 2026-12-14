@@ -159,6 +159,14 @@ pub struct TableReward {
     pub chance: f64,
 }
 
+/// What a bundle of credits or Endo gives.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct CurrencyBundle {
+    /// "Credits" or "Endo".
+    pub currency: String,
+    pub amount: u32,
+}
+
 /// One part of a price.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct VendorPrice {
@@ -207,6 +215,10 @@ pub struct FetchResult {
     /// and The Circuit, from ExportRewards.
     #[serde(default)]
     pub reward_tables: HashMap<String, Vec<Vec<TableReward>>>,
+    /// bundle path → the credits or Endo it gives, from ExportCreditBundles and
+    /// the WFCD item data.
+    #[serde(default)]
+    pub currency_bundles: HashMap<String, CurrencyBundle>,
     /// challenge path → its name and task, for the Zariman, Cavia and Hex
     /// bounties, from ExportChallenges.
     #[serde(default)]

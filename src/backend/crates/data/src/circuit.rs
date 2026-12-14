@@ -1,8 +1,10 @@
-//! The tiers of The Circuit: what each gives and the progress it takes.
+//! The tiers of The Circuit: what each gives, the progress it takes and how far
+//! the player is.
 
 use std::collections::HashMap;
 
 use hexdesk_catalogue::{TableReward, WfcdItem};
+use hexdesk_model::{CircuitRun, CircuitRunTier};
 use serde::Serialize;
 
 use crate::{BountyReward, BountyRewards};
@@ -85,7 +87,22 @@ pub struct CircuitTrack {
     pub id: &'static str,
     /// The warframes or Incarnon Geneses to choose from this week.
     pub choices: Vec<CircuitReward>,
+    /// The choices the player made, by their `unique_name`. Empty without a
+    /// scan that shows a choice for this week.
+    pub chosen: Vec<String>,
+    /// How far the player is; `None` without a choice for this week.
+    pub progress: Option<CircuitProgress>,
     pub tiers: Vec<CircuitTier>,
+}
+
+/// How far the player is in a track.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CircuitProgress {
+    pub earned: u32,
+    /// The tier that comes next. Goes on counting in the tier that repeats.
+    pub next_tier: u32,
+    /// The progress the next tier takes in all.
+    pub next_at: u32,
 }
 
 /// One tier of a track.
@@ -98,7 +115,12 @@ pub struct CircuitTier {
     pub progress: u32,
     /// Whether the tier comes back for as long as the player goes on.
     pub repeats: bool,
-    /// What it can give; empty when that is not known.
+    /// Whether the player has made the progress. Never set for the tier that
+    /// repeats.
+    pub reached: bool,
+    /// Whether `rewards` is what the player gets, and not what is possible.
+    pub own: bool,
+    /// What it gives or can give; empty when that is not known.
     pub rewards: Vec<CircuitReward>,
 }
 
@@ -109,7 +131,8 @@ pub struct CircuitReward {
     pub name: String,
     pub category: Option<String>,
     pub count: u32,
-    /// The chance, 0 to 1; `None` when it depends on the player's choice.
+    /// The chance, 0 to 1; `None` when it depends on the player's choice, or
+    /// when it is what the player gets.
     pub chance: Option<f64>,
     /// See [`BountyReward::missing`].
     pub missing: bool,
@@ -218,6 +241,8 @@ fn tiers(rules: &[TierRule], choices: &Choices<'_>, keys: &[String]) -> Vec<Circ
             label,
             progress: *progress,
             repeats: index == last,
+            reached: false,
+            own: false,
             rewards: match gives {
                 Gives::Table(table) => choices
                     .rewards
@@ -246,17 +271,106 @@ fn tiers(rules: &[TierRule], choices: &Choices<'_>, keys: &[String]) -> Vec<Circ
         .collect()
 }
 
+/// The run of this week in `runs` for a track with the choices `keys`. The
+/// game keeps a run after its week has ended, so a run has to be for choices
+/// this week offers too.
+fn current_run<'a>(
+    runs: &'a [CircuitRun],
+    steel_path: bool,
+    keys: &[String],
+    now_ms: i64,
+) -> Option<&'a CircuitRun> {
+    runs.iter().find(|run| {
+        run.steel_path == steel_path
+            && run.expiry_ms > now_ms
+            && run.choices.iter().all(|choice| keys.contains(choice))
+    })
+}
+
+/// How far `earned` is in the tiers of `rules`.
+fn progress(rules: &[TierRule], earned: u32) -> CircuitProgress {
+    let (repeated, fixed) = rules.split_last().expect("a track has tiers");
+    let next = fixed.iter().position(|(progress, ..)| *progress > earned);
+    let (next_tier, next_at) = match next {
+        Some(index) => (index as u32 + 1, fixed[index].0),
+        None => {
+            let full = fixed.last().map_or(0, |(progress, ..)| *progress);
+            let times = (earned - full) / repeated.0 + 1;
+            (fixed.len() as u32 + times, full + times * repeated.0)
+        }
+    };
+    CircuitProgress {
+        earned,
+        next_tier,
+        next_at,
+    }
+}
+
+/// What the player gets at a tier that can give `possible`.
+fn own_rewards(
+    tier: &CircuitRunTier,
+    possible: &[CircuitReward],
+    rewards: &BountyRewards<'_>,
+) -> Vec<CircuitReward> {
+    tier.rewards
+        .iter()
+        .map(|(item, count)| {
+            let path = item.as_str();
+            let reward = match possible.iter().find(|r| r.unique_name == path) {
+                Some(known) => known.clone(),
+                None => {
+                    let reward = rewards.catalogue.certain_reward(path, *count);
+                    let reward = CircuitReward::drawn(rewards.reward(&reward));
+                    return CircuitReward {
+                        chance: None,
+                        ..reward
+                    };
+                }
+            };
+            CircuitReward {
+                count: *count,
+                chance: None,
+                ..reward
+            }
+        })
+        .collect()
+}
+
+/// Puts the player's own run of this week in a track.
+fn add_run(
+    track: &mut CircuitTrack,
+    rules: &[TierRule],
+    run: &CircuitRun,
+    chosen: Vec<String>,
+    rewards: &BountyRewards<'_>,
+) {
+    track.chosen = chosen;
+    track.progress = Some(progress(rules, run.earned));
+    for tier in track.tiers.iter_mut().filter(|tier| !tier.repeats) {
+        tier.reached = tier.progress <= run.earned;
+        // By its progress, as a run need not list every tier.
+        let own = run.tiers.iter().find(|own| own.progress == tier.progress);
+        if let Some(own) = own.filter(|own| !own.rewards.is_empty()) {
+            tier.rewards = own_rewards(own, &tier.rewards, rewards);
+            tier.own = true;
+        }
+    }
+}
+
 /// Both tracks of The Circuit for the warframes `normal` and the weapons
-/// `steel_path` the game offers this week, by its internal names. A choice the
-/// catalogue does not know is left out.
+/// `steel_path` the game offers this week, by its internal names, with the
+/// player's own progress from `runs`. A choice the catalogue does not know is
+/// left out.
 pub fn circuit_tracks(
     rewards: &BountyRewards<'_>,
     normal: &[String],
     steel_path: &[String],
+    runs: &[CircuitRun],
+    now_ms: i64,
 ) -> Vec<CircuitTrack> {
     let choices = Choices::new(rewards);
     let item = |item: &WfcdItem| choices.chosen(&item.unique_name, &item.name);
-    vec![
+    let mut tracks = vec![
         CircuitTrack {
             id: "normal",
             choices: normal
@@ -272,6 +386,8 @@ pub fn circuit_tracks(
                     })
                 })
                 .collect(),
+            chosen: Vec::new(),
+            progress: None,
             tiers: tiers(&NORMAL, &choices, normal),
         },
         CircuitTrack {
@@ -280,14 +396,28 @@ pub fn circuit_tracks(
                 .iter()
                 .filter_map(|key| choices.incarnon(key).map(item))
                 .collect(),
+            chosen: Vec::new(),
+            progress: None,
             tiers: tiers(&STEEL_PATH, &choices, steel_path),
         },
-    ]
+    ];
+    if let Some(run) = current_run(runs, false, normal, now_ms) {
+        let chosen = run.choices.iter().filter_map(|key| choices.warframe(key));
+        let chosen = chosen.map(|item| item.unique_name.clone()).collect();
+        add_run(&mut tracks[0], &NORMAL, run, chosen, rewards);
+    }
+    if let Some(run) = current_run(runs, true, steel_path, now_ms) {
+        let chosen = run.choices.iter().filter_map(|key| choices.incarnon(key));
+        let chosen = chosen.map(|item| item.unique_name.clone()).collect();
+        add_run(&mut tracks[1], &STEEL_PATH, run, chosen, rewards);
+    }
+    tracks
 }
 
 #[cfg(test)]
 mod tests {
-    use hexdesk_catalogue::Catalogue;
+    use hexdesk_catalogue::{Catalogue, CurrencyBundle};
+    use hexdesk_model::ItemId;
 
     use super::*;
     use crate::bounty_rewards::tests::{component, item, result};
@@ -308,7 +438,15 @@ mod tests {
                 None,
             ),
             item("/Forma", "Resources", None),
+            item("/IceWaveAugment", "Mods", None),
         ]);
+        result.currency_bundles = HashMap::from([(
+            "/EndoBundle".to_string(),
+            CurrencyBundle {
+                currency: "Endo".to_string(),
+                amount: 80,
+            },
+        )]);
         result.recipes = HashMap::from([(
             "/Frost".to_string(),
             vec![
@@ -337,6 +475,12 @@ mod tests {
     }
 
     fn tracks(owned: &[&str]) -> Vec<CircuitTrack> {
+        tracks_with(owned, &[])
+    }
+
+    const NOW: i64 = 1000;
+
+    fn tracks_with(owned: &[&str], runs: &[CircuitRun]) -> Vec<CircuitTrack> {
         let catalogue = catalogue();
         let holdings = Holdings {
             quantities: owned.iter().map(|path| (path.to_string(), 1)).collect(),
@@ -347,7 +491,26 @@ mod tests {
             &BountyRewards::new(&catalogue, &holdings),
             &keys(&["Frost", "Nyx", "NewWarframe"]),
             &keys(&["DualToxocyst", "NewWeapon"]),
+            runs,
+            NOW,
         )
+    }
+
+    /// A run of this week with Frost, and what it gives per tier.
+    fn run(earned: u32, tiers: &[(u32, &str, u32)]) -> CircuitRun {
+        CircuitRun {
+            steel_path: false,
+            choices: vec!["Frost".to_string()],
+            earned,
+            expiry_ms: NOW + 1,
+            tiers: tiers
+                .iter()
+                .map(|&(progress, path, count)| CircuitRunTier {
+                    progress,
+                    rewards: vec![(ItemId::from_path(path), count)],
+                })
+                .collect(),
+        }
     }
 
     fn names(rewards: &[CircuitReward]) -> Vec<(&str, bool)> {
@@ -408,5 +571,83 @@ mod tests {
         let tracks = tracks(&["/Frost"]);
         assert_eq!(names(&tracks[0].choices), [("Frost", false), ("Nyx", true)]);
         assert!(!tracks[0].tiers[1].rewards[0].missing);
+    }
+
+    #[test]
+    fn a_run_of_this_week_shows_what_the_player_gets() {
+        let run = run(
+            420,
+            &[
+                (190, "/Forma", 3),
+                (400, "/FrostHelmetBlueprint", 1),
+                (630, "/EndoBundle", 5),
+                (1950, "/IceWaveAugment", 1),
+                (2430, "/Lotus/Types/NewThing", 1),
+                (777, "/Forma", 1),
+            ],
+        );
+        let tracks = tracks_with(&["/Credits"], &[run]);
+        let normal = &tracks[0];
+        assert_eq!(normal.chosen, ["/Frost"]);
+        let own: Vec<_> = normal
+            .tiers
+            .iter()
+            .filter(|tier| tier.own)
+            .map(|tier| {
+                let reward = &tier.rewards[0];
+                assert_eq!((tier.rewards.len(), reward.chance), (1, None));
+                (tier.tier, reward.name.as_str(), reward.count)
+            })
+            .collect();
+        assert_eq!(
+            own,
+            [
+                (1, "Forma", 3),
+                (2, "Frost Neuroptics Blueprint", 1),
+                (3, "Endo", 400),
+                (7, "IceWaveAugment", 1),
+                (8, "New Thing", 1),
+            ]
+        );
+        assert!(normal.tiers[1].rewards[0].missing);
+        assert!(normal.tiers[6].rewards[0].missing, "a mod without a copy");
+        // A tier the run does not list keeps what is possible.
+        assert_eq!(normal.tiers[9].rewards.len(), 2);
+        let reached: Vec<u32> = normal
+            .tiers
+            .iter()
+            .filter(|tier| tier.reached)
+            .map(|tier| tier.tier)
+            .collect();
+        assert_eq!(reached, [1, 2]);
+        assert_eq!(tracks[1].progress, None);
+    }
+
+    #[test]
+    fn the_next_tier_follows_from_the_progress() {
+        let next = |earned| {
+            let progress = progress(&NORMAL, earned);
+            (progress.next_tier, progress.next_at)
+        };
+        assert_eq!(next(0), (1, 190));
+        assert_eq!(next(189), (1, 190));
+        assert_eq!(next(190), (2, 400));
+        assert_eq!(next(3639), (10, 3640));
+        // From here the last tier repeats.
+        assert_eq!(next(3640), (11, 4540));
+        assert_eq!(next(4540), (12, 5440));
+    }
+
+    #[test]
+    fn a_run_of_another_week_is_not_shown() {
+        let ended = CircuitRun {
+            expiry_ms: NOW,
+            ..run(420, &[(190, "/Forma", 3)])
+        };
+        let other_choice = CircuitRun {
+            choices: vec!["Excalibur".to_string()],
+            ..run(420, &[])
+        };
+        assert_eq!(tracks_with(&[], &[ended, other_choice]), tracks(&[]));
     }
 }

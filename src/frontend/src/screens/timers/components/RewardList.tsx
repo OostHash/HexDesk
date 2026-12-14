@@ -3,11 +3,12 @@ import { cn } from "../../../primitives/cn";
 import { Badge } from "../../../primitives/display";
 import { openItemInfo } from "../../../state/itemInfo";
 
-function RewardRow({ reward }: { reward: Reward }) {
-  const { unique_name: uniqueName, name, category, count, chance, missing } = reward;
+/** "3 Forma", marked when it is missing. A reward the catalogue lists opens its item window. */
+export function RewardName({ reward }: { reward: Reward }) {
+  const { unique_name: uniqueName, name, category, count, missing } = reward;
   const label = count > 1 ? `${count.toLocaleString("en-US")} ${name}` : name;
   return (
-    <li className="flex items-baseline gap-2 border-b border-border/60 py-1 text-sm last:border-b-0">
+    <>
       {category === null ? (
         <span className="min-w-0">{label}</span>
       ) : (
@@ -22,6 +23,15 @@ function RewardRow({ reward }: { reward: Reward }) {
         </button>
       )}
       {missing && <Badge tone="success">Missing</Badge>}
+    </>
+  );
+}
+
+function RewardRow({ reward }: { reward: Reward }) {
+  const { chance } = reward;
+  return (
+    <li className="flex items-baseline gap-2 border-b border-border/60 py-1 text-sm last:border-b-0">
+      <RewardName reward={reward} />
       {chance !== null && <span className="ms-auto shrink-0 text-xs text-muted tabular-nums">{chanceText(chance)}</span>}
     </li>
   );
@@ -34,7 +44,7 @@ type Props = {
   className?: string;
 };
 
-/** Rewards with their chance, the missing ones marked. A reward the catalogue lists opens its item window. */
+/** Rewards with their chance, the missing ones marked. */
 export function RewardList({ labelledBy, rewards, className }: Props) {
   return (
     <ul aria-labelledby={labelledBy} className={cn(className)}>

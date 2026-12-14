@@ -298,10 +298,19 @@ const tier = (number: number, label: string, progress: number, rewards: Reward[]
   label,
   progress,
   repeats,
+  reached: false,
+  own: false,
   rewards,
 });
 
-/** A few tiers of both tracks, as the backend lists them (`hexdesk-data`). */
+/** A tier with what the player gets there. */
+const ownTier = (number: number, progress: number, reached: boolean, own: Reward): CircuitTier => ({
+  ...tier(number, "", progress, [own]),
+  reached,
+  own: true,
+});
+
+/** A few tiers of both tracks, as the backend lists them (`hexdesk-data`). The player made a choice for the Steel Path only. */
 export const circuit: Fixture<CircuitTrack[]> = {
   default: () => [
     {
@@ -311,6 +320,8 @@ export const circuit: Fixture<CircuitTrack[]> = {
         reward("/Warframes/Trinity", "Trinity", "Warframes", 1, null, true),
         reward("/Warframes/Ember", "Ember", "Warframes", 1, null),
       ],
+      chosen: [],
+      progress: null,
       tiers: [
         tier(1, "Random reward", 190, [
           reward("/Arcanes/Ice", "Arcane Ice", "Arcanes", 1, 0.0067, true),
@@ -326,8 +337,19 @@ export const circuit: Fixture<CircuitTrack[]> = {
     },
     {
       id: "steel-path",
-      choices: [reward("/Adapters/Braton", "Braton Incarnon Genesis", "Resources", 1, null)],
-      tiers: [tier(5, "First Incarnon Genesis", 1785, [reward("/Adapters/Braton", "Braton Incarnon Genesis", "Resources", 1, null)])],
+      choices: [
+        reward("/Adapters/Braton", "Braton Incarnon Genesis", "Resources", 1, null),
+        reward("/Adapters/Lato", "Lato Incarnon Genesis", "Resources", 1, null),
+      ],
+      chosen: ["/Adapters/Braton"],
+      progress: { earned: 1200, next_tier: 4, next_at: 1335 },
+      tiers: [
+        ownTier(1, 285, true, reward("/Resources/Forma", "Forma", "Resources", 3, null)),
+        ownTier(2, 600, true, reward("/Arcanes/Intention", "Arcane Intention", "Arcanes", 1, null, true)),
+        ownTier(4, 1335, false, reward("/_currency/Endo", "Endo", "Miscellaneous", 400, null)),
+        ownTier(5, 1785, false, reward("/Adapters/Braton", "Braton Incarnon Genesis", "Resources", 1, null)),
+        tier(11, "Random reward", 1400, [reward("/_currency/Credits", "Credits", "Miscellaneous", 10_000, 0.5)], true),
+      ],
     },
   ],
   empty: () => [],

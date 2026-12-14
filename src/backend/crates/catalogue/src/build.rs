@@ -895,11 +895,8 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         &vendor_names,
     );
     let vendors = parse_vendor_catalog(vendors_json, &vendor_names);
-    let reward_tables = parse_reward_tables(
-        rewards,
-        &vendor_names,
-        &currency_bundles(&all_items_raw, credit_bundles),
-    );
+    let currency_bundles = currency_bundles(&all_items_raw, credit_bundles);
+    let reward_tables = parse_reward_tables(rewards, &vendor_names, &currency_bundles);
 
     // Riven dispositions are the omegaAttenuation values already in the item list.
     let weapon_dispositions: HashMap<String, f32> = items
@@ -921,6 +918,7 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         weapon_dispositions,
         nightwave_challenges: parse_challenges(nightwave, dict_json),
         reward_tables,
+        currency_bundles,
         bounty_challenges: parse_bounty_challenges(challenges, dict_json),
     })
 }

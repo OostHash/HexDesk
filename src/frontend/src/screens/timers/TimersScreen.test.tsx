@@ -222,7 +222,32 @@ describe("TimersScreen", () => {
     const parts = screen.getByRole("list", { name: /^Tier 2 Neuroptics/ });
     await expect.element(parts.getByText("Trinity Neuroptics Blueprint")).toBeVisible();
     await expect.element(parts.getByText(/%$/)).not.toBeInTheDocument();
-    await expect.element(screen.getByRole("region", { name: "Steel Path", exact: true }).getByText("First Incarnon Genesis")).toBeVisible();
+    // Without a choice for this week there is no progress.
+    await expect.element(normal.getByRole("progressbar")).not.toBeInTheDocument();
+    await expect.element(normal.getByText("Reached")).not.toBeInTheDocument();
+  });
+
+  it("shows what the player gets in The Circuit and how far they are", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));
+    const track = screen.getByRole("region", { name: "Steel Path", exact: true });
+    await expect.element(track.getByText("Braton · Chosen")).toBeVisible();
+    await expect.element(track.getByText("Lato", { exact: true })).toBeVisible();
+    await expect.element(track.getByRole("progressbar", { name: "Steel Path progress" })).toHaveAttribute("value", "1200");
+    await expect.element(track.getByText("1,200 / 1,335 to tier 4")).toBeVisible();
+
+    const tiers = track.getByRole("list", { name: "Steel Path tiers" }).getByRole("listitem");
+    const reached = tiers.filter({ hasText: "Reached" });
+    expect(reached.elements()).toHaveLength(2);
+    await expect.element(reached.filter({ hasText: "Arcane Intention" }).getByText("Missing")).toBeVisible();
+    await expect.element(tiers.filter({ hasText: "400 Endo" }).getByText("1,335")).toBeVisible();
+    // The tier that repeats still lists what is possible.
+    await expect.element(tiers.filter({ hasText: "+1,400" }).getByRole("button", { name: /^Tier 11\+ Random reward/ })).toBeVisible();
+
+    const shown = renderHook(() => useItemWindow());
+    await userEvent.click(tiers.getByRole("button", { name: "Arcane Intention" }));
+    expect((await shown).result.current?.item?.uniqueName).toBe("/Arcanes/Intention");
+    closeItemWindow();
   });
 
   it("keeps the details open in another tab and leaves the focus on the tab bar", async () => {

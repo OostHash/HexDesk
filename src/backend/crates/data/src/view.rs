@@ -304,6 +304,7 @@ mod tests {
                 weapon_dispositions: HashMap::new(),
                 nightwave_challenges: HashMap::new(),
                 reward_tables: HashMap::new(),
+                currency_bundles: HashMap::new(),
                 bounty_challenges: HashMap::new(),
             },
             Default::default(),
