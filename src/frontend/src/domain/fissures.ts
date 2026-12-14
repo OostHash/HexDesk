@@ -1,4 +1,5 @@
-import type { FissureVariant } from "./worldstate.types.ts";
+import { untilExpiry } from "./time.ts";
+import type { FissureVariant, WorldState, WsFissure, WsStorm } from "./worldstate.types.ts";
 
 /** A saved fissure watch (persisted in settings as `fissureWatches`). */
 export type FissureWatch = {
@@ -56,10 +57,45 @@ const isWatch = (value: unknown): value is FissureWatch =>
 /** Valid watches from the settings file (`fissureWatches`). */
 export const watchesFrom = (raw: unknown): FissureWatch[] => (Array.isArray(raw) ? raw.filter(isWatch) : []);
 
-/** Sorted copy by tier (Lith → Requiem). */
-export function sortByTier<T extends { tierNum: number }>(list: readonly T[]): T[] {
-  return [...list].sort((a, b) => a.tierNum - b.tierNum);
+/** The relic tiers, in the order of the board. */
+export const FISSURE_TIERS = ["Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"] as const;
+
+/** An active fissure or void storm with the mode it belongs to. */
+export type BoardFissure = { key: string; variant: FissureVariant; expiry: string } & Pick<WsFissure, "tier" | "missionType" | "node" | "enemy">;
+
+/** The key of a fissure on the board. Ids are only unique within a mode. */
+export const fissureKey = (fissure: { id: string; variant: FissureVariant }): string => `${fissure.variant}:${fissure.id}`;
+
+/** Every fissure and void storm that still runs at `now`, the one that ends first at the top. */
+export function boardFissures(ws: WorldState, now: number): BoardFissure[] {
+  const lists: Record<FissureVariant, ReadonlyArray<WsFissure | WsStorm>> = {
+    normal: ws.fissures ?? [],
+    hard: ws.spFissures ?? [],
+    storm: ws.voidStorms ?? [],
+  };
+  return (Object.keys(lists) as FissureVariant[])
+    .flatMap((variant) =>
+      lists[variant].map(({ id, tier, missionType, node, enemy, expiry }) => ({
+        key: fissureKey({ id, variant }),
+        variant,
+        tier,
+        missionType,
+        node,
+        enemy,
+        expiry,
+      })),
+    )
+    .filter((fissure) => untilExpiry(fissure.expiry, now) > 0)
+    .sort((a, b) => Date.parse(a.expiry) - Date.parse(b.expiry));
 }
+
+/** What the board shows. A null mission type shows every mission. */
+export type FissureFilter = { mode: "all" | FissureVariant; missionType: string | null };
+
+export const NO_FISSURE_FILTER: FissureFilter = { mode: "all", missionType: null };
+
+export const matchesFissureFilter = (fissure: BoardFissure, filter: FissureFilter): boolean =>
+  (filter.mode === "all" || filter.mode === fissure.variant) && (filter.missionType === null || filter.missionType === fissure.missionType);
 
 /** Domain colour name per relic tier, for --hex-tone. */
 export function tierTone(tier: string): "tier-lith" | "tier-meso" | "tier-neo" | "tier-axi" | "tier-requiem" | "tier-omnia" | null {

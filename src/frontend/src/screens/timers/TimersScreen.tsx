@@ -1,6 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useWorldState } from "../../api/worldstate";
+import { NO_FISSURE_FILTER } from "../../domain/fissures";
 import type { LocationId } from "../../domain/locations";
 import { TIMER_LABELS, type TimerId } from "../../domain/timers";
 import type { WorldState } from "../../domain/worldstate.types";
@@ -10,10 +11,10 @@ import { Button } from "../../primitives/actions";
 import { Alert, Card, Skeleton, Spinner } from "../../primitives/display";
 import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
 import { useNow } from "../../state/useNow";
-import { FissuresSection } from "./components/FissuresSection";
 import { NewsButton } from "./components/NewsButton";
 import { DailyWeeklyTab } from "./DailyWeeklyTab";
 import { EventsTab } from "./EventsTab";
+import { FissuresTab } from "./FissuresTab";
 import type { Disclosure } from "./tabs.types";
 import { useTimerPreferences } from "./useTimerPreferences";
 import { WorldTab } from "./WorldTab";
@@ -46,6 +47,7 @@ function LoadingState() {
 export function TimersScreen({ active = true }: Props) {
   const [tab, setTab] = useState<TimersTab>("world");
   const [location, setLocation] = useState<LocationId | null>(null);
+  const [fissureFilter, setFissureFilter] = useState(NO_FISSURE_FILTER);
   const now = useNow(active);
   const worldstate = useWorldState();
   const prefs = useTimerPreferences();
@@ -109,9 +111,11 @@ export function TimersScreen({ active = true }: Props) {
         <WorldTab ws={ws} now={now} pin={pin} selected={location} onSelect={setLocation} />
       ))}
       {panel("fissures", (ws) => (
-        <FissuresSection
+        <FissuresTab
           ws={ws}
           now={now}
+          filter={fissureFilter}
+          onFilterChange={setFissureFilter}
           watches={prefs.watches}
           notificationsEnabled={prefs.notificationsEnabled}
           onAddWatch={prefs.addWatch}

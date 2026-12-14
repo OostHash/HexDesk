@@ -29,6 +29,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   their own pin.
 - Daily & Weekly groups the activities under the reset they follow. Each
   heading shows the countdown and the time of the reset on your clock.
+- Void fissures are shown per relic tier, all modes together, with the one that
+  ends first at the top. Filter them by mode and mission type. A filter that
+  hides a watched fissure says so.
 - News is a button at the end of the Timers tabs. It shows how many items are
   new since you last opened the list.
 
