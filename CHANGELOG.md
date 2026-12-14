@@ -64,6 +64,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Events, Darvo's deal and the rewards of alerts and invasions show their name in
   the game, such as Fieldron instead of Energy Component.
 - Alerts that give a blueprint show that reward.
+- Duviri shows the right mood. HexDesk counted a sixth mood that the game does not
+  have.
 - Deep Archimedea takes its reset time from its own entry instead of that of
   another activity.
 - Invasion rewards show their amount.
