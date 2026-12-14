@@ -67,7 +67,7 @@ test("fissures with the watch form", async ({ page }) => {
   await open(page);
   await openTab(page, "Fissures");
   await page.getByRole("button", { name: "Add watch" }).click();
-  await expect(page.getByRole("combobox", { name: "Mode" })).toBeVisible();
+  await expect(page.getByRole("form", { name: "New watch" })).toBeVisible();
   await axe(page);
   await expect(page.getByRole("region", { name: "Void Fissures" })).toHaveScreenshot("timers-fissures.png");
 });

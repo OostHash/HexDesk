@@ -10,7 +10,11 @@ export type FissureWatch = {
   variant: "any" | FissureVariant;
 };
 
-export const WATCH_TIERS = ["Any", "Omnia", "Lith", "Meso", "Neo", "Axi", "Requiem"] as const;
+/** The relic tiers, in the order of the board. */
+export const FISSURE_TIERS = ["Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"] as const;
+
+/** A watch that is not saved yet. */
+export type NewWatch = Omit<FissureWatch, "id">;
 
 export const WATCH_VARIANTS: ReadonlyArray<{ value: FissureWatch["variant"]; label: string }> = [
   { value: "any", label: "Any" },
@@ -50,20 +54,90 @@ export const MISSION_TYPES_BY_VARIANT: Readonly<Record<FissureWatch["variant"], 
 const variantLabel = (variant: FissureWatch["variant"]) => WATCH_VARIANTS.find((v) => v.value === variant)?.label ?? variant;
 
 /** Whether a watch matches every fissure. One that was saved keeps working, but a new one cannot be made. */
-export const matchesEverything = (watch: Omit<FissureWatch, "id">): boolean =>
-  watch.tier === "Any" && watch.missionType === "Any" && watch.variant === "any";
+export const matchesEverything = (watch: NewWatch): boolean => watch.tier === "Any" && watch.missionType === "Any" && watch.variant === "any";
 
 /** "Lith · Capture · Normal", without the mission and mode that match anything. */
-export const describeWatch = (watch: Omit<FissureWatch, "id">): string =>
+export const describeWatch = (watch: NewWatch): string =>
   matchesEverything(watch)
     ? "Every fissure"
     : [watch.tier, watch.missionType === "Any" ? null : watch.missionType, watch.variant === "any" ? null : variantLabel(watch.variant)]
         .filter(Boolean)
         .join(" · ");
 
-/** The saved watch for the same tier, mission and mode. */
-export const sameWatch = (watches: readonly FissureWatch[], watch: Omit<FissureWatch, "id">): FissureWatch | undefined =>
-  watches.find((w) => w.tier === watch.tier && w.missionType === watch.missionType && w.variant === watch.variant);
+/** The saved watches for the same tier, mission and mode. */
+export const sameWatches = (watches: readonly FissureWatch[], watch: NewWatch): FissureWatch[] =>
+  watches.filter((w) => w.tier === watch.tier && w.missionType === watch.missionType && w.variant === watch.variant);
+
+/** Several tiers, missions and modes at once. An empty list matches any. */
+export type WatchSelection = { tiers: readonly string[]; missionTypes: readonly string[]; variants: readonly FissureVariant[] };
+
+export const EMPTY_SELECTION: WatchSelection = { tiers: [], missionTypes: [], variants: [] };
+
+const ALL_VARIANTS: readonly FissureVariant[] = ["normal", "hard", "storm"];
+
+/** The modes of a selection as a watch saves them: every mode is the same as any. */
+const savedVariants = (variants: readonly FissureVariant[]): ReadonlyArray<FissureWatch["variant"]> =>
+  variants.length === 0 || ALL_VARIANTS.every((v) => variants.includes(v)) ? ["any"] : variants;
+
+/** The missions the selected modes offer, without "Any". */
+export const missionTypesFor = (variants: readonly FissureVariant[]): string[] => [
+  ...new Set(savedVariants(variants).flatMap((variant) => MISSION_TYPES_BY_VARIANT[variant].filter((m) => m !== "Any"))),
+];
+
+/** One watch per combination. A mission that a mode does not have is left out for that mode. */
+export function watchesFor({ tiers, missionTypes, variants }: WatchSelection): NewWatch[] {
+  const savedTiers = tiers.length === 0 || FISSURE_TIERS.every((t) => tiers.includes(t)) ? ["Any"] : tiers;
+  const missions = missionTypes.length === 0 ? ["Any"] : missionTypes;
+  return savedVariants(variants).flatMap((variant) =>
+    savedTiers.flatMap((tier) =>
+      missions.filter((m) => MISSION_TYPES_BY_VARIANT[variant].includes(m)).map((missionType) => ({ tier, missionType, variant })),
+    ),
+  );
+}
+
+/** Ids for watches that are saved together. {@link groupWatches} reads them back as one group. */
+export const groupIds = (count: number, now: number): string[] =>
+  Array.from({ length: count }, (_, i) => (count === 1 ? String(now) : `${String(now)}-${String(i)}`));
+
+/** Watches shown as one entry, with a short and a full description. */
+export type WatchGroup = { ids: string[]; label: string; fullLabel: string };
+
+const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
+
+function describeSelection({ tiers, missionTypes, variants }: WatchSelection, most: number): string {
+  const list = (values: readonly string[]) =>
+    values.length > most ? `${values.slice(0, most - 1).join(", ")} +${String(values.length - most + 1)}` : values.join(", ");
+  return [tiers.length > 0 ? list(tiers) : "Any", list(missionTypes), list(variants.map(variantLabel))].filter(Boolean).join(" · ");
+}
+
+/**
+ * The saved watches, with those that were saved together as one group. A group
+ * that lost some of its combinations is shown as separate watches, so the
+ * description never says more than it watches.
+ */
+export function groupWatches(watches: readonly FissureWatch[]): WatchGroup[] {
+  const groups = new Map<string, FissureWatch[]>();
+  for (const watch of watches) {
+    const key = /^(\d+)-\d+$/.exec(watch.id)?.[1] ?? watch.id;
+    groups.set(key, [...(groups.get(key) ?? []), watch]);
+  }
+  return [...groups.values()].flatMap((group) => {
+    const single = (watch: FissureWatch): WatchGroup => ({ ids: [watch.id], label: describeWatch(watch), fullLabel: describeWatch(watch) });
+    const selection: WatchSelection = {
+      tiers: unique(group.map((w) => w.tier)).filter((t) => t !== "Any"),
+      missionTypes: unique(group.map((w) => w.missionType)).filter((m) => m !== "Any"),
+      variants: unique(group.map((w) => w.variant)).filter((v) => v !== "any"),
+    };
+    if (group.length === 1 || watchesFor(selection).length !== group.length) return group.map(single);
+    return [
+      {
+        ids: group.map((w) => w.id),
+        label: describeSelection(selection, 3),
+        fullLabel: describeSelection(selection, Number.POSITIVE_INFINITY),
+      },
+    ];
+  });
+}
 
 const isWatch = (value: unknown): value is FissureWatch =>
   typeof value === "object" &&
@@ -75,9 +149,6 @@ const isWatch = (value: unknown): value is FissureWatch =>
 
 /** Valid watches from the settings file (`fissureWatches`). */
 export const watchesFrom = (raw: unknown): FissureWatch[] => (Array.isArray(raw) ? raw.filter(isWatch) : []);
-
-/** The relic tiers, in the order of the board. */
-export const FISSURE_TIERS = ["Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"] as const;
 
 /** An active fissure or void storm with the mode it belongs to. */
 export type BoardFissure = { key: string; variant: FissureVariant; expiry: string } & Pick<WsFissure, "tier" | "missionType" | "node" | "enemy">;
@@ -109,7 +180,7 @@ export function boardFissures(ws: WorldState, now: number): BoardFissure[] {
 }
 
 /** The watch that finds the next fissure like this one. */
-export const watchFor = ({ tier, missionType, variant }: BoardFissure): Omit<FissureWatch, "id"> => ({ tier, missionType, variant });
+export const watchFor = ({ tier, missionType, variant }: BoardFissure): NewWatch => ({ tier, missionType, variant });
 
 /** What the board shows. A null mission type shows every mission. */
 export type FissureFilter = { mode: "all" | FissureVariant; missionType: string | null };

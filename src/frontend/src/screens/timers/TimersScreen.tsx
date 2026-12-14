@@ -121,8 +121,8 @@ export function TimersScreen({ active = true }: Props) {
           onSelect={setFissure}
           watches={prefs.watches}
           notificationsEnabled={prefs.notificationsEnabled}
-          onAddWatch={prefs.addWatch}
-          onRemoveWatch={prefs.removeWatch}
+          onAddWatches={prefs.addWatches}
+          onRemoveWatches={prefs.removeWatches}
           onNotificationsChange={prefs.setNotificationsEnabled}
         />
       ))}

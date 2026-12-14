@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  EMPTY_SELECTION,
+  FISSURE_TIERS,
+  groupIds,
+  groupWatches,
+  missionTypesFor,
+  watchesFor,
   boardFissures,
   describeWatch,
   matchesFissureFilter,
   MISSION_TYPES_BY_VARIANT,
   NO_FISSURE_FILTER,
-  sameWatch,
+  sameWatches,
   watchFor,
 } from "../../src/domain/fissures.ts";
 import type { WsFissure } from "../../src/domain/worldstate.types.ts";
@@ -56,8 +62,42 @@ describe("fissures", () => {
     expect(describeWatch({ tier: "Any", missionType: "Any", variant: "hard" })).toBe("Any · Steel Path");
 
     const wider = { id: "1", ...watch, variant: "any" as const };
-    expect(sameWatch([wider], watch)).toBeUndefined();
-    expect(sameWatch([wider, { id: "2", ...watch }], watch)?.id).toBe("2");
+    expect(sameWatches([wider], watch)).toEqual([]);
+    expect(sameWatches([wider, { id: "2", ...watch }], watch).map((w) => w.id)).toEqual(["2"]);
+  });
+
+  it("makes a watch for every combination of the choices", () => {
+    expect(watchesFor(EMPTY_SELECTION)).toEqual([{ tier: "Any", missionType: "Any", variant: "any" }]);
+    expect(watchesFor({ tiers: ["Lith", "Axi"], missionTypes: ["Capture", "Survival"], variants: ["hard"] })).toHaveLength(4);
+    // Every tier or every mode is the same as any.
+    expect(watchesFor({ tiers: FISSURE_TIERS, missionTypes: [], variants: ["normal", "hard", "storm"] })).toEqual([
+      { tier: "Any", missionType: "Any", variant: "any" },
+    ]);
+    // Storms have no Capture and normal fissures no Skirmish.
+    expect(watchesFor({ tiers: [], missionTypes: ["Capture", "Skirmish"], variants: ["normal", "storm"] })).toEqual([
+      { tier: "Any", missionType: "Capture", variant: "normal" },
+      { tier: "Any", missionType: "Skirmish", variant: "storm" },
+    ]);
+    expect(missionTypesFor(["storm"])).toContain("Skirmish");
+    expect(missionTypesFor(["storm"])).not.toContain("Capture");
+    expect(missionTypesFor([])).not.toContain("Any");
+  });
+
+  it("shows watches that were saved together as one", () => {
+    const save = (selection: Parameters<typeof watchesFor>[0], now: number) => {
+      const watches = watchesFor(selection);
+      return watches.map((watch, i) => ({ ...watch, id: groupIds(watches.length, now)[i] ?? "" }));
+    };
+    const alone = { id: "w1", tier: "Neo", missionType: "Any", variant: "any" as const };
+    const together = save({ tiers: ["Lith", "Meso"], missionTypes: ["Capture", "Rescue", "Spy", "Survival"], variants: ["hard"] }, 5);
+    const groups = groupWatches([alone, ...together]);
+    expect(groups.map((g) => g.label)).toEqual(["Neo", "Lith, Meso · Capture, Rescue +2 · Steel Path"]);
+    expect(groups[1]?.fullLabel).toBe("Lith, Meso · Capture, Rescue, Spy, Survival · Steel Path");
+    expect(groups[1]?.ids).toHaveLength(8);
+
+    // Without one of its combinations the group would say too much.
+    expect(groupWatches(together.slice(1)).map((g) => g.label)).toHaveLength(7);
+    expect(groupIds(1, 5)).toEqual(["5"]);
   });
 
   it("keeps storm mission types separate", () => {

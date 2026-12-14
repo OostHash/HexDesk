@@ -398,41 +398,65 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByRole("button", { name: "Turn on" })).toBeVisible();
   });
 
-  it("lists the watches above the board, and adds and removes one", async () => {
+  it("saves several tiers, missions and modes as one watch, and removes it as one", async () => {
     const screen = await renderScreen();
     await openTab("Fissures");
     const watches = screen.getByRole("list", { name: "Saved watches" });
     await expect.element(watches.getByText("Lith · Capture")).toBeVisible();
 
     await userEvent.click(screen.getByRole("button", { name: "Add watch" }));
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Tier" }), "Axi");
-    await userEvent.click(screen.getByRole("button", { name: "Save watch" }));
-    await expect.element(watches.getByText("Axi")).toBeVisible();
-    expect(savedSettings().fissureWatches).toHaveLength(2);
+    const form = screen.getByRole("form", { name: "New watch" });
+    for (const choice of ["Neo", "Axi", "Steel Path", "Survival", "Defense"]) {
+      await userEvent.click(form.getByRole("button", { name: choice, exact: true }));
+    }
+    await userEvent.click(form.getByRole("button", { name: "Save watch" }));
+    await expect.element(form).not.toBeInTheDocument();
+    await expect.element(watches.getByText("Neo, Axi · Defense, Survival · Steel Path")).toBeVisible();
+    expect(savedSettings().fissureWatches).toHaveLength(5);
 
+    await userEvent.click(screen.getByRole("button", { name: "Remove watch Neo, Axi · Defense, Survival · Steel Path" }));
+    await expect.element(watches.getByText(/^Neo, Axi/)).not.toBeInTheDocument();
+    expect(savedSettings().fissureWatches).toHaveLength(1);
     await userEvent.click(screen.getByRole("button", { name: "Remove watch Lith · Capture" }));
-    await expect.element(watches.getByText("Lith · Capture")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Remove watch Axi" }));
     await expect.element(screen.getByText(/^No watches yet/)).toBeVisible();
+  });
+
+  it("closes the watch form in every way, with the focus back on its button", async () => {
+    const screen = await renderScreen();
+    await openTab("Fissures");
+    const add = screen.getByRole("button", { name: "Add watch" });
+    const form = screen.getByRole("form", { name: "New watch" });
+    for (const name of ["Close the form", "Cancel"]) {
+      await userEvent.click(add);
+      await expect.element(form.getByRole("button", { name: "Lith", exact: true })).toHaveFocus();
+      await userEvent.click(form.getByRole("button", { name }));
+      await expect.element(form).not.toBeInTheDocument();
+      await expect.element(add).toHaveFocus();
+    }
+    await userEvent.click(add);
+    await expect.element(form).toBeVisible();
+    await userEvent.click(add);
+    await expect.element(form).not.toBeInTheDocument();
   });
 
   it("does not save a watch for everything or one that exists", async () => {
     const screen = await renderScreen();
     await openTab("Fissures");
     await userEvent.click(screen.getByRole("button", { name: "Add watch" }));
-    const save = screen.getByRole("button", { name: "Save watch" });
+    const form = screen.getByRole("form", { name: "New watch" });
+    const save = form.getByRole("button", { name: "Save watch" });
     await expect.element(save).toBeDisabled();
-    await expect.element(screen.getByText("Choose a tier, mission or mode.")).toBeVisible();
+    await expect.element(form.getByText("Choose at least one tier, mission or mode.")).toBeVisible();
 
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Tier" }), "Lith");
+    await userEvent.click(form.getByRole("button", { name: "Lith", exact: true }));
     await expect.element(save).toBeEnabled();
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Mission", exact: true }), "Capture");
-    await expect.element(screen.getByText("You already have this watch.")).toBeVisible();
-    await expect.element(save).toBeDisabled();
+    await userEvent.click(form.getByRole("button", { name: "Capture", exact: true }));
+    await expect.element(form.getByText("You already have this watch.")).toBeVisible();
 
     // Storms have their own missions, so Capture is dropped.
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Mode" }), "Storm");
-    await expect.element(screen.getByRole("combobox", { name: "Mission", exact: true })).toHaveValue("Any");
+    await userEvent.click(form.getByRole("button", { name: "Storm", exact: true }));
+    await expect.element(form.getByRole("button", { name: "Capture", exact: true })).not.toBeInTheDocument();
+    await expect.element(save).toBeEnabled();
   });
 
   it("keeps a saved watch for everything and says what it does", async () => {

@@ -3,7 +3,15 @@ import { useState } from "react";
 import { ensureNotificationPermission } from "../../api/notifications";
 import { useFissureRelics } from "../../api/relics";
 import { useWatchedFissures } from "../../api/worldstate";
-import { boardFissures, fissureKey, matchesFissureFilter, NO_FISSURE_FILTER, type FissureFilter, type FissureWatch } from "../../domain/fissures";
+import {
+  boardFissures,
+  fissureKey,
+  matchesFissureFilter,
+  NO_FISSURE_FILTER,
+  type FissureFilter,
+  type FissureWatch,
+  type NewWatch,
+} from "../../domain/fissures";
 import type { WorldState } from "../../domain/worldstate.types";
 import { ScreenSection } from "../../patterns/ScreenSection";
 import { Button } from "../../primitives/actions";
@@ -25,8 +33,8 @@ type Props = {
   onSelect: (key: string | null) => void;
   watches: readonly FissureWatch[];
   notificationsEnabled: boolean;
-  onAddWatch: (watch: Omit<FissureWatch, "id">) => void;
-  onRemoveWatch: (id: string) => void;
+  onAddWatches: (watches: readonly NewWatch[]) => void;
+  onRemoveWatches: (ids: readonly string[]) => void;
   onNotificationsChange: (enabled: boolean) => void;
 };
 
@@ -39,7 +47,7 @@ const MODES = [
 
 /** Fissures: the active void fissures per relic tier, with filters and the saved watches. */
 export function FissuresTab(props: Props) {
-  const { ws, now, filter, onFilterChange, selected, onSelect, watches, notificationsEnabled, onAddWatch, onRemoveWatch, onNotificationsChange } =
+  const { ws, now, filter, onFilterChange, selected, onSelect, watches, notificationsEnabled, onAddWatches, onRemoveWatches, onNotificationsChange } =
     props;
   const [permissionDenied, setPermissionDenied] = useState(false);
   const { listRef, backRef, onUse } = useDetailsFocus(selected);
@@ -58,8 +66,8 @@ export function FissuresTab(props: Props) {
     return granted;
   };
 
-  const addWatch = async (watch: Omit<FissureWatch, "id">) => {
-    onAddWatch(watch);
+  const addWatches = async (added: readonly NewWatch[]) => {
+    onAddWatches(added);
     // Ask now, while the user is thinking about alerts, not from the poll loop.
     if (notificationsEnabled) await askPermission();
   };
@@ -88,8 +96,8 @@ export function FissuresTab(props: Props) {
           relics={relics.get(open.tier)}
           watches={watches}
           watched={watched.has(open.key)}
-          onAddWatch={(watch) => void addWatch(watch)}
-          onRemoveWatch={onRemoveWatch}
+          onAddWatch={(watch) => void addWatches([watch])}
+          onRemoveWatches={onRemoveWatches}
           notificationsEnabled={notificationsEnabled}
           onEnableNotifications={() => void changeNotifications(true)}
         />
@@ -108,7 +116,7 @@ export function FissuresTab(props: Props) {
       }
     >
       {blocked && <div className="mb-4">{blocked}</div>}
-      <WatchBar watches={watches} onAdd={(watch) => void addWatch(watch)} onRemove={onRemoveWatch} />
+      <WatchBar watches={watches} onAdd={(added) => void addWatches(added)} onRemove={onRemoveWatches} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <RadioGroup
           legend="Fissure mode"

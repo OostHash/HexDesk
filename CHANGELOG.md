@@ -38,8 +38,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   hides a watched fissure says so.
 - Each tier shows how many relics you can open there. Omnia counts your Lith, Meso,
   Neo and Axi relics.
-- Your fissure watches are listed above the fissures. A watch for every fissure can
-  no longer be added; one you already have keeps working.
+- Your fissure watches are listed above the fissures. Choose several tiers,
+  missions and modes at once to save them as one watch. A watch for every fissure
+  can no longer be added; one you already have keeps working.
 - A watch for Omnia matches only Omnia fissures, not every tier but Requiem.
   Watches for Lith to Axi still match Omnia fissures.
 - A new watch notifies you about fissures that start after you add it, not about

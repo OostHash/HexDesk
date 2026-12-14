@@ -2,12 +2,13 @@ import { ArrowLeft, BellOff, BellRing } from "lucide-react";
 import type { Ref } from "react";
 import {
   describeWatch,
-  sameWatch,
+  sameWatches,
   watchFor,
   WATCH_VARIANTS,
   type BoardFissure,
   type FissureRelics,
   type FissureWatch,
+  type NewWatch,
 } from "../../../domain/fissures";
 import { formatDuration, untilExpiry } from "../../../domain/time";
 import { ScreenSection } from "../../../patterns/ScreenSection";
@@ -26,17 +27,18 @@ type Props = {
   watches: readonly FissureWatch[];
   /** Whether a watch matches this fissure, its own or a wider one. */
   watched: boolean;
-  onAddWatch: (watch: Omit<FissureWatch, "id">) => void;
-  onRemoveWatch: (id: string) => void;
+  onAddWatch: (watch: NewWatch) => void;
+  onRemoveWatches: (ids: readonly string[]) => void;
   notificationsEnabled: boolean;
   onEnableNotifications: () => void;
 };
 
 /** Details of one fissure, in place of the board: a watch for the next one like it and the best relics for it. */
 export function FissureDetails(props: Props) {
-  const { fissure, now, backRef, onBack, relics, watches, watched, onAddWatch, onRemoveWatch, notificationsEnabled, onEnableNotifications } = props;
+  const { fissure, now, backRef, onBack, relics, watches, watched, onAddWatch, onRemoveWatches, notificationsEnabled, onEnableNotifications } = props;
   const watch = watchFor(fissure);
-  const saved = sameWatch(watches, watch);
+  const same = sameWatches(watches, watch);
+  const saved = same.length > 0;
 
   return (
     <ScreenSection
@@ -64,7 +66,7 @@ export function FissureDetails(props: Props) {
                 size="sm"
                 leadingIcon={BellOff}
                 onClick={() => {
-                  onRemoveWatch(saved.id);
+                  onRemoveWatches(same.map((w) => w.id));
                 }}
               >
                 Stop watching
