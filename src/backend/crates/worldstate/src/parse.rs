@@ -1,6 +1,10 @@
 //! The worldstate in the shape the frontend reads
 //! (`src/frontend/src/domain/worldstate.types.ts`).
 
+use std::collections::HashMap;
+
+use hexdesk_model::NightwaveChallenge;
+
 use crate::Names;
 
 /// True when `raw` is a worldstate: an object with the time it was made.
@@ -208,13 +212,100 @@ fn item_display_name(path: &str, catalog: &std::collections::HashMap<String, Str
     path_display_name(path)
 }
 
+/// The worldstate has one entry per cycle of 150 minutes, which begins with
+/// the day: 100 minutes, and the night is the rest.
+const DAY_PHASE_MS: i64 = 6_000_000;
+
+/// Whether it is day in the cycle that runs from `start` to `end`, and when
+/// the current phase ends.
+fn day_phase(start: i64, end: i64, now_ms: i64) -> (bool, i64) {
+    let night = start + DAY_PHASE_MS;
+    if now_ms < night {
+        (true, night)
+    } else {
+        (false, end)
+    }
+}
+
+/// Whether `entry` has begun and not ended. Entries of a next cycle can be
+/// listed before they begin.
+fn is_current(entry: &serde_json::Value, now_ms: i64) -> bool {
+    (ws_ms(&entry["Activation"])..ws_ms(&entry["Expiry"])).contains(&now_ms)
+}
+
+/// The Nightwave challenges of `season` that can be done now. One that
+/// `challenges` does not know is named after its path, without task or
+/// standing.
+fn nightwave_challenges(
+    season: &serde_json::Value,
+    now_ms: i64,
+    challenges: &HashMap<String, NightwaveChallenge>,
+) -> Vec<serde_json::Value> {
+    season["ActiveChallenges"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|entry| is_current(entry, now_ms))
+        .filter_map(|entry| {
+            let path = entry["Challenge"].as_str()?;
+            let kind = if entry["Daily"].as_bool().unwrap_or(false) {
+                "daily"
+            } else if path.contains("/WeeklyHard/") {
+                "elite"
+            } else {
+                "weekly"
+            };
+            let known = challenges.get(path);
+            Some(serde_json::json!({
+                "id": path,
+                "kind": kind,
+                "expiry": ms_to_iso(ws_ms(&entry["Expiry"])),
+                "name": known.map_or_else(|| challenge_path_name(path), |c| c.name.clone()),
+                "task": known.map(|c| c.task.as_str()),
+                "standing": known.map(|c| c.standing),
+            }))
+        })
+        .collect()
+}
+
+/// "Fast Capture" for `.../WeeklyHard/SeasonWeeklyHardFastCapture`.
+fn challenge_path_name(path: &str) -> String {
+    let last = path.rsplit('/').next().unwrap_or(path);
+    let name = ["SeasonDaily", "SeasonWeeklyHard", "SeasonWeekly"]
+        .iter()
+        .find_map(|prefix| last.strip_prefix(prefix))
+        .filter(|rest| !rest.is_empty())
+        .unwrap_or(last);
+    path_display_name(name)
+}
+
+/// What a mission, invasion or event gives besides credits: the items with
+/// an amount and those without one.
+fn reward_items(
+    reward: &serde_json::Value,
+    catalog: &std::collections::HashMap<String, String>,
+) -> Vec<serde_json::Value> {
+    let entry = |path: &str, count: i64| serde_json::json!({ "name": item_display_name(path, catalog), "count": count });
+    let counted = reward["countedItems"].as_array().into_iter().flatten();
+    let single = reward["items"].as_array().into_iter().flatten();
+    counted
+        .filter_map(|item| {
+            let count = item["ItemCount"].as_i64().unwrap_or(1).max(1);
+            Some(entry(item["ItemType"].as_str()?, count))
+        })
+        .chain(single.filter_map(|path| Some(entry(path.as_str()?, 1))))
+        .collect()
+}
+
 /// The worldstate DE published, as it stands at `now_ms`. Nodes and texts
-/// are named from `names`, items from `catalog` (unique name to name).
+/// are named from `names`, items from `catalog` (unique name to name) and
+/// Nightwave challenges from `challenges` (path to challenge).
 pub fn parse(
     raw: &serde_json::Value,
     now_ms: i64,
     names: &Names,
     catalog: &std::collections::HashMap<String, String>,
+    challenges: &std::collections::HashMap<String, NightwaveChallenge>,
 ) -> serde_json::Value {
     use serde_json::{json, Value};
 
@@ -230,14 +321,10 @@ pub fn parse(
             let activation_ms = ws_ms(&m["Activation"]);
             match tag {
                 "CetusSyndicate" => {
-                    // The worldstate has one entry per full 150-min cycle (day+night).
-                    // Only use the currently-active entry; skip the pre-loaded next cycle.
-                    // Day = first 6000 s of the cycle, Night = remaining ~3000 s.
+                    // The next cycle is listed before it begins.
                     if activation_ms <= now_ms && now_ms < expiry_ms {
-                        let time_into_cycle = now_ms - activation_ms;
-                        let is_day = time_into_cycle < 6_000_000;
-                        let phase_expiry = if is_day { activation_ms + 6_000_000 } else { expiry_ms };
-                        cetus = json!({ "expiry": ms_to_iso(phase_expiry), "isDay": is_day });
+                        let (is_day, phase_end) = day_phase(activation_ms, expiry_ms, now_ms);
+                        cetus = json!({ "expiry": ms_to_iso(phase_end), "isDay": is_day });
                     }
                 }
                 "SolarisSyndicate" => {
@@ -261,10 +348,11 @@ pub fn parse(
                     }
                 }
                 "EntratiSyndicate"
-                    // Cambion Drift — one entry per 150-min cycle; show countdown to cycle end.
-                    // (Frontend shows generic "Active" state, no Fass/Vome distinction needed.)
+                    // Cambion Drift follows Cetus: Fass by day, Vome by night.
                     if activation_ms <= now_ms && now_ms < expiry_ms => {
-                        cambion = json!({ "expiry": ms_to_iso(expiry_ms), "active": "cycle" });
+                        let (is_day, phase_end) = day_phase(activation_ms, expiry_ms, now_ms);
+                        let active = if is_day { "fass" } else { "vome" };
+                        cambion = json!({ "expiry": ms_to_iso(phase_end), "active": active });
                     }
                 _ => {}
             }
@@ -407,12 +495,14 @@ pub fn parse(
         .unwrap_or(Value::Null);
 
     // ── Nightwave (SeasonInfo) ────────────────────────────────────────────
-    let nightwave = raw.get("SeasonInfo")
+    let nightwave = raw
+        .get("SeasonInfo")
         .filter(|s| !s.is_null())
         .map(|s| {
             let expiry_ms = ws_ms(&s["Expiry"]);
-            let season    = s["Season"].as_i64().unwrap_or(0);
-            json!({ "expiry": ms_to_iso(expiry_ms), "season": season, "active": now_ms < expiry_ms })
+            let season = s["Season"].as_i64().unwrap_or(0);
+            json!({ "expiry": ms_to_iso(expiry_ms), "season": season, "active": now_ms < expiry_ms,
+                    "challenges": nightwave_challenges(s, now_ms, challenges) })
         })
         .unwrap_or(Value::Null);
 
@@ -511,26 +601,18 @@ pub fn parse(
             let expiry_ms = ws_ms(&a["Expiry"]);
             if expiry_ms <= now_ms { return None; }
             let mi = &a["MissionInfo"];
-            let reward = mi["missionReward"].as_object();
-            let reward_item = reward
-                .and_then(|r| r.get("countedItems"))
-                .and_then(|ci| ci.as_array())
-                .and_then(|arr| arr.first())
-                .and_then(|item| item["ItemType"].as_str())
-                .map(path_display_name);
-            let reward_credits = reward
-                .and_then(|r| r.get("credits"))
-                .and_then(|c| c.as_i64())
-                .unwrap_or(0);
+            let reward = &mi["missionReward"];
             let id = a["_id"]["$oid"].as_str().unwrap_or("").to_string();
             Some(json!({
                 "id": id,
                 "expiry": ms_to_iso(expiry_ms),
                 "missionType": ws_mission_type(mi["missionType"].as_str().unwrap_or("")),
                 "faction": ws_faction(mi["faction"].as_str().unwrap_or("")),
-                "node": mi["location"].as_str().unwrap_or(""),
-                "rewardItem": reward_item,
-                "rewardCredits": reward_credits,
+                "node": names.node_name(mi["location"].as_str().unwrap_or("")),
+                "minLevel": mi["minEnemyLevel"].as_i64(),
+                "maxLevel": mi["maxEnemyLevel"].as_i64(),
+                "rewards": reward_items(reward, catalog),
+                "rewardCredits": reward["credits"].as_i64().unwrap_or(0),
             }))
         }).collect()
             })
@@ -552,22 +634,11 @@ pub fn parse(
                     let count = inv["Count"].as_i64().unwrap_or(0);
                     let goal = inv["Goal"].as_i64().unwrap_or(1);
                     let pct = (count.abs() as f64 / goal.abs().max(1) as f64 * 100.0) as i64;
-                    let att_reward = inv["AttackerReward"]["countedItems"]
-                        .as_array()
-                        .and_then(|a| a.first())
-                        .and_then(|i| i["ItemType"].as_str())
-                        .map(path_display_name)
-                        .unwrap_or_default();
-                    let def_reward = inv["DefenderReward"]["countedItems"]
-                        .as_array()
-                        .and_then(|a| a.first())
-                        .and_then(|i| i["ItemType"].as_str())
-                        .map(path_display_name)
-                        .unwrap_or_default();
                     Some(json!({
                         "id": id, "node": node,
                         "attacker": attacker, "defender": defender,
-                        "attReward": att_reward, "defReward": def_reward,
+                        "attRewards": reward_items(&inv["AttackerReward"], catalog),
+                        "defRewards": reward_items(&inv["DefenderReward"], catalog),
                         "pct": pct,
                     }))
                 })
@@ -670,7 +741,7 @@ pub fn parse(
             let item_path = d["StoreItem"].as_str().unwrap_or("");
             json!({
                 "expiry": ms_to_iso(expiry_ms),
-                "item": path_display_name(item_path),
+                "item": item_display_name(item_path, catalog),
                 "discount": d["Discount"].as_i64().unwrap_or(0),
                 "originalPrice": d["OriginalPrice"].as_i64().unwrap_or(0),
                 "salePrice": d["SalePrice"].as_i64().unwrap_or(0),
@@ -722,13 +793,25 @@ pub fn parse(
         })
         .unwrap_or(Value::Null);
 
-    // ── Deep Archimedea (Descents) ────────────────────────────────────────
-    let deep_archimedea = raw["Descents"]
+    // ── Deep Archimedea (Conquests, type CT_LAB) ──────────────────────────
+    let deep_archimedea = raw["Conquests"]
         .as_array()
-        .and_then(|a| a.first())
-        .map(|d| {
-            let expiry_ms = ws_ms(&d["Expiry"]);
-            json!({ "expiry": ms_to_iso(expiry_ms) })
+        .into_iter()
+        .flatten()
+        .find(|c| c["Type"].as_str() == Some("CT_LAB") && is_current(c, now_ms))
+        .map(|c| {
+            let missions: Vec<Value> = c["Missions"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|m| {
+                    json!({
+                        "type": ws_mission_type(m["missionType"].as_str().unwrap_or("")),
+                        "faction": ws_faction(m["faction"].as_str().unwrap_or("")),
+                    })
+                })
+                .collect();
+            json!({ "expiry": ms_to_iso(ws_ms(&c["Expiry"])), "missions": missions })
         })
         .unwrap_or(Value::Null);
 
@@ -745,7 +828,24 @@ pub fn parse(
                     if label.is_empty() {
                         return None;
                     }
-                    Some(json!({ "expiry": ms_to_iso(expiry_ms), "label": label }))
+                    let description = g["ToolTip"]
+                        .as_str()
+                        .and_then(|path| names.known_text(path));
+                    let node = g["Node"]
+                        .as_str()
+                        .and_then(|id| names.node(id))
+                        .map(|n| n.name.as_str());
+                    let rewards: Vec<Value> = g["InterimRewards"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .chain(std::iter::once(&g["Reward"]))
+                        .flat_map(|reward| reward_items(reward, catalog))
+                        .collect();
+                    Some(json!({
+                        "expiry": ms_to_iso(expiry_ms), "label": label,
+                        "description": description, "node": node, "rewards": rewards,
+                    }))
                 })
                 .collect()
         })

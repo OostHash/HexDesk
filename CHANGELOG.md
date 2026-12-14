@@ -7,6 +7,41 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- The reset time of the Cavia bounties in Timers → World. It can be pinned like
+  the others.
+- Nightwave challenges in Timers → Daily & Weekly, with their task, standing and
+  the time left.
+- The three missions of Deep Archimedea.
+- Cambion Drift shows Fass or Vome and when it changes, in Timers and in the
+  modular window.
+- Alerts in Timers → Events show their location, enemy levels and credits.
+- Events and Darvo's deal open to show more: what an event is about, where it is
+  and its rewards, and the regular price and stock of the deal.
+
+### Changed
+
+- Timers is split into tabs: World, Fissures, Daily & Weekly and Events.
+  Nightwave moved to Daily & Weekly.
+- World has one card per location with its cycle, its bounties and the time
+  left. Select a card to open its details. The cycle and the bounties keep
+  their own pin.
+- Daily & Weekly groups the activities under the reset they follow. Each
+  heading shows the countdown and the time of the reset on your clock.
+- News is a button at the end of the Timers tabs. It shows how many items are
+  new since you last opened the list.
+
+### Fixed
+
+- The Zariman and Hex bounties no longer show `0 jobs`.
+- Events, Darvo's deal and the rewards of alerts and invasions show their name in
+  the game, such as Fieldron instead of Energy Component.
+- Alerts that give a blueprint show that reward.
+- Deep Archimedea takes its reset time from its own entry instead of that of
+  another activity.
+- Invasion rewards show their amount.
+
 ## [2.0.3] - 2026-12-13
 
 ### Added

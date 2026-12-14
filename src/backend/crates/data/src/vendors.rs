@@ -721,6 +721,7 @@ mod tests {
                     offers,
                 }],
                 weapon_dispositions: HashMap::new(),
+                nightwave_challenges: HashMap::new(),
             },
             Default::default(),
             HashMap::new(),

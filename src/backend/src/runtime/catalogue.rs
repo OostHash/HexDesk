@@ -290,6 +290,9 @@ fn apply_catalogue(
     if result.weapon_dispositions.is_empty() {
         result.weapon_dispositions = previous.weapon_dispositions.clone();
     }
+    if result.nightwave_challenges.is_empty() {
+        result.nightwave_challenges = previous.nightwave_challenges.clone();
+    }
     if result.wiki_reward_names.is_empty() {
         result.wiki_reward_names = previous.wiki_reward_names.clone();
     }
@@ -355,6 +358,7 @@ fn load_catalogue(path: &Path, corrections: HashMap<String, CorrectionEntry>) ->
                 syndicate_catalog: HashMap::new(),
                 vendors: Vec::new(),
                 weapon_dispositions: HashMap::new(),
+                nightwave_challenges: HashMap::new(),
             };
             Catalogue::from_parts(result, hexdesk_items::Index::default(), corrections)
         }

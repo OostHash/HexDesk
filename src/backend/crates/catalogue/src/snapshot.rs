@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use hexdesk_items::Index;
-use hexdesk_model::{ItemIndex, NameMatch};
+use hexdesk_model::{ItemIndex, NameMatch, NightwaveChallenge};
 use serde_json::Value;
 
 use crate::build::{build, Bodies};
@@ -61,6 +61,8 @@ pub struct Catalogue {
     pub vendors: Vec<Vendor>,
     /// weapon unique_name → riven disposition.
     pub weapon_dispositions: HashMap<String, f32>,
+    /// challenge path → its name, task and standing.
+    pub nightwave_challenges: HashMap<String, NightwaveChallenge>,
     /// Details of the items of [`DETAIL_CATEGORIES`].
     pub details: Index,
     /// The corrections the lists were built with.
@@ -101,6 +103,7 @@ impl Catalogue {
             syndicate_catalog: result.syndicate_catalog,
             vendors: result.vendors,
             weapon_dispositions: result.weapon_dispositions,
+            nightwave_challenges: result.nightwave_challenges,
             details,
             corrections,
         }
@@ -121,6 +124,7 @@ impl Catalogue {
             syndicate_catalog: self.syndicate_catalog.clone(),
             vendors: self.vendors.clone(),
             weapon_dispositions: self.weapon_dispositions.clone(),
+            nightwave_challenges: self.nightwave_challenges.clone(),
         }
     }
 

@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 
+use hexdesk_model::NightwaveChallenge;
 use hexdesk_worldstate::{is_worldstate, parse, parse_news, Names};
 use serde_json::{json, Value};
 
@@ -36,6 +37,18 @@ fn names_come_from_the_files() {
 }
 
 #[test]
+fn texts_are_found_whatever_the_case_of_their_path() {
+    let names = Names::new(
+        &json!({ "/lotus/language/g1quests/heatfissureseventname": { "value": "Thermia Fractures" } }),
+        &json!({}),
+    );
+    let path = "/Lotus/Language/G1Quests/HeatFissuresEventName";
+    assert_eq!(names.text(path), "Thermia Fractures");
+    assert_eq!(names.known_text(path), Some("Thermia Fractures"));
+    assert_eq!(names.known_text("/Lotus/Language/Other"), None);
+}
+
+#[test]
 fn unknown_names_stay_readable() {
     let names = Names::default();
     assert!(names.is_incomplete());
@@ -63,8 +76,8 @@ fn the_fixture_parses_with_names_and_without() {
     let catalog = HashMap::new();
     let full = Names::new(&fixture("languages.json"), &fixture("solNodes.json"));
 
-    let named = parse(&raw, now_ms, &full, &catalog);
-    let unnamed = parse(&raw, now_ms, &Names::default(), &catalog);
+    let named = parse(&raw, now_ms, &full, &catalog, &HashMap::new());
+    let unnamed = parse(&raw, now_ms, &Names::default(), &catalog, &HashMap::new());
 
     let fissures = named["fissures"].as_array().expect("fissures");
     assert!(!fissures.is_empty());
@@ -86,6 +99,7 @@ fn clock_timers_come_with_every_worldstate() {
         now_ms,
         &names(),
         &HashMap::new(),
+        &HashMap::new(),
     );
 
     assert_eq!(
@@ -94,6 +108,218 @@ fn clock_timers_come_with_every_worldstate() {
     );
     assert_eq!(parsed["dailyReset"]["expiry"], "2026-11-12T00:00:00.000Z");
     assert_eq!(parsed["weeklyReset"]["expiry"], "2026-11-16T00:00:00.000Z");
+}
+
+/// A date as the worldstate writes it.
+fn date(ms: i64) -> Value {
+    json!({ "$date": { "$numberLong": ms.to_string() } })
+}
+
+#[test]
+fn alerts_have_their_location_levels_and_every_reward() {
+    let alert = |info: Value| json!({ "Expiry": date(2000), "MissionInfo": info });
+    let raw = json!({ "Time": 1, "Alerts": [
+        alert(json!({
+            "location": "SolNode1", "missionType": "MT_DEFENSE", "faction": "FC_GRINEER",
+            "minEnemyLevel": 10, "maxEnemyLevel": 15,
+            "missionReward": {
+                "credits": 10000,
+                "countedItems": [{ "ItemType": "/Lotus/Types/Items/Research/EnergyComponent", "ItemCount": 3 }],
+                "items": ["/Lotus/StoreItems/Types/Recipes/ExampleBlueprint"],
+            },
+        })),
+        alert(json!({ "location": "SolNode999" })),
+    ] });
+    let catalog = HashMap::from([
+        (
+            "/Lotus/Types/Items/Research/EnergyComponent".to_string(),
+            "Fieldron".to_string(),
+        ),
+        (
+            "/Lotus/Types/Recipes/ExampleBlueprint".to_string(),
+            "Example".to_string(),
+        ),
+    ]);
+    let parsed = parse(&raw, 1000, &names(), &catalog, &HashMap::new());
+
+    let full = &parsed["alerts"][0];
+    assert_eq!(full["node"], "Galatea (Neptune)");
+    assert_eq!(
+        (&full["minLevel"], &full["maxLevel"]),
+        (&json!(10), &json!(15))
+    );
+    assert_eq!(full["rewardCredits"], 10000);
+    assert_eq!(
+        full["rewards"],
+        json!([{ "name": "Fieldron", "count": 3 }, { "name": "Example", "count": 1 }])
+    );
+
+    // An alert without the rest of its details is still listed.
+    let bare = &parsed["alerts"][1];
+    assert_eq!(bare["node"], "SolNode999");
+    assert_eq!(bare["minLevel"], Value::Null);
+    assert_eq!(bare["rewards"], json!([]));
+    assert_eq!(bare["rewardCredits"], 0);
+}
+
+#[test]
+fn invasions_have_the_rewards_of_both_sides() {
+    let raw = json!({ "Time": 1, "Invasions": [{
+        "Node": "SolNode1", "Faction": "FC_INFESTATION", "DefenderFaction": "FC_CORPUS",
+        "AttackerReward": [],
+        "DefenderReward": { "countedItems": [
+            { "ItemType": "/Lotus/Types/Items/Research/EnergyComponent", "ItemCount": 3 }
+        ] },
+    }] });
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new());
+    assert_eq!(parsed["invasions"][0]["attRewards"], json!([]));
+    assert_eq!(
+        parsed["invasions"][0]["defRewards"],
+        json!([{ "name": "Energy Component", "count": 3 }])
+    );
+}
+
+#[test]
+fn events_have_details_only_when_they_are_known() {
+    let raw = json!({ "Time": 1, "Goals": [
+        {
+            "Expiry": date(2000), "Node": "SolNode1",
+            "Desc": "/Lotus/Language/Events/Example", "ToolTip": "/Lotus/Language/Events/Example",
+            "InterimRewards": [{ "items": ["/Lotus/StoreItems/Types/FirstItem"] }],
+            "Reward": { "items": ["/Lotus/StoreItems/Types/LastItem"] },
+        },
+        {
+            "Expiry": date(2000), "Node": "SolNode999",
+            "Desc": "/Lotus/Language/Events/OtherEvent", "ToolTip": "/Lotus/Language/Events/OtherEventDesc",
+        },
+    ] });
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new());
+
+    let known = &parsed["events"][0];
+    assert_eq!(known["description"], "Example Event");
+    assert_eq!(known["node"], "Galatea (Neptune)");
+    assert_eq!(
+        known["rewards"],
+        json!([{ "name": "First", "count": 1 }, { "name": "Last", "count": 1 }])
+    );
+
+    let unknown = &parsed["events"][1];
+    assert_eq!(unknown["label"], "Other Event");
+    assert_eq!(unknown["description"], Value::Null);
+    assert_eq!(unknown["node"], Value::Null);
+    assert_eq!(unknown["rewards"], json!([]));
+}
+
+#[test]
+fn nightwave_lists_the_challenges_that_can_be_done_now() {
+    let challenge = |path: &str, daily: bool, start: i64, end: i64| {
+        let mut entry =
+            json!({ "Challenge": path, "Activation": date(start), "Expiry": date(end) });
+        if daily {
+            entry["Daily"] = json!(true);
+        }
+        entry
+    };
+    let raw = json!({ "Time": 1, "SeasonInfo": { "Expiry": date(9000), "Season": 18, "ActiveChallenges": [
+        challenge("/Seasons/Daily/SeasonDailyArtist", true, 0, 2000),
+        challenge("/Seasons/Weekly/SeasonWeeklyRifleOffense", false, 0, 3000),
+        challenge("/Seasons/WeeklyHard/SeasonWeeklyHardFastCapture", false, 0, 3000),
+        challenge("/Seasons/Daily/SeasonDailyEnded", true, 0, 1000),
+        challenge("/Seasons/Daily/SeasonDailyNotYet", true, 2000, 3000),
+    ] } });
+    let known = HashMap::from([(
+        "/Seasons/Daily/SeasonDailyArtist".to_string(),
+        NightwaveChallenge {
+            name: "Artist".into(),
+            task: "Customize a piece of Equipment's colors.".into(),
+            standing: 1000,
+        },
+    )]);
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &known);
+
+    assert_eq!(
+        parsed["nightwave"]["challenges"],
+        json!([
+            {
+                "id": "/Seasons/Daily/SeasonDailyArtist", "kind": "daily",
+                "expiry": "1970-01-01T00:00:02.000Z", "name": "Artist",
+                "task": "Customize a piece of Equipment's colors.", "standing": 1000,
+            },
+            {
+                "id": "/Seasons/Weekly/SeasonWeeklyRifleOffense", "kind": "weekly",
+                "expiry": "1970-01-01T00:00:03.000Z", "name": "Rifle Offense",
+                "task": null, "standing": null,
+            },
+            {
+                "id": "/Seasons/WeeklyHard/SeasonWeeklyHardFastCapture", "kind": "elite",
+                "expiry": "1970-01-01T00:00:03.000Z", "name": "Fast Capture",
+                "task": null, "standing": null,
+            },
+        ])
+    );
+}
+
+#[test]
+fn deep_archimedea_is_the_current_lab_conquest() {
+    let conquest = |kind: &str, start: i64, end: i64, mission: &str| {
+        json!({
+            "Type": kind, "Activation": date(start), "Expiry": date(end),
+            "Missions": [{ "faction": "FC_MITW", "missionType": mission }],
+        })
+    };
+    let parsed = |conquests: Value| {
+        let raw = json!({
+            "Time": 1, "Conquests": conquests,
+            "Descents": [{ "Activation": date(0), "Expiry": date(7000) }],
+        });
+        parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new())["deepArchimedea"].clone()
+    };
+    assert_eq!(
+        parsed(json!([
+            conquest("CT_HEX", 0, 2000, "MT_EXTERMINATION"),
+            conquest("CT_LAB", 2000, 4000, "MT_SURVIVAL"),
+            conquest("CT_LAB", 0, 2000, "MT_ALCHEMY"),
+        ])),
+        json!({
+            "expiry": "1970-01-01T00:00:02.000Z",
+            "missions": [{ "type": "Alchemy", "faction": "Murmur" }],
+        })
+    );
+    assert_eq!(parsed(json!([])), Value::Null);
+}
+
+#[test]
+fn cambion_drift_follows_the_day_and_night_of_cetus() {
+    const MINUTE: i64 = 60_000;
+    let entry = |tag: &str, start: i64| json!({ "Tag": tag, "Activation": date(start), "Expiry": date(start + 150 * MINUTE) });
+    let raw = json!({ "Time": 1, "SyndicateMissions": [
+        entry("CetusSyndicate", 0),
+        entry("EntratiSyndicate", 0),
+        entry("CetusSyndicate", 150 * MINUTE),
+        entry("EntratiSyndicate", 150 * MINUTE),
+    ] });
+    let at = |minute: i64| {
+        let parsed = parse(
+            &raw,
+            minute * MINUTE,
+            &names(),
+            &HashMap::new(),
+            &HashMap::new(),
+        );
+        assert_eq!(parsed["cetus"]["expiry"], parsed["cambion"]["expiry"]);
+        (
+            parsed["cetus"]["isDay"].clone(),
+            parsed["cambion"]["active"].clone(),
+            parsed["cambion"]["expiry"].clone(),
+        )
+    };
+    let night = json!("1970-01-01T01:40:00.000Z");
+    let morning = json!("1970-01-01T02:30:00.000Z");
+    assert_eq!(at(0), (json!(true), json!("fass"), night.clone()));
+    assert_eq!(at(99), (json!(true), json!("fass"), night));
+    assert_eq!(at(100), (json!(false), json!("vome"), morning.clone()));
+    assert_eq!(at(149), (json!(false), json!("vome"), morning));
+    assert_eq!(at(150).1, "fass");
 }
 
 #[test]

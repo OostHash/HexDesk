@@ -20,3 +20,7 @@ export function formatDuration(ms: number): string {
 export function untilExpiry(expiry: string, now: number): number {
   return new Date(expiry).getTime() - now;
 }
+
+/** Whether a timer ends together with `shared`, give or take a minute. False when there is nothing to share. */
+export const sharesExpiry = (expiry: string, shared: string | undefined): boolean =>
+  shared !== undefined && Math.abs(new Date(expiry).getTime() - new Date(shared).getTime()) < MINUTE;

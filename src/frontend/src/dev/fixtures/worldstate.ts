@@ -1,4 +1,4 @@
-import type { WorldState } from "../../domain/worldstate.types";
+import type { WorldState, WsChallenge } from "../../domain/worldstate.types";
 import type { Fixture } from "./scenario";
 
 const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
@@ -16,22 +16,36 @@ const fissure = (id: string, tier: string, tierNum: number, missionType: string,
   active: true,
 });
 
+/** The weekly activities all end with the weekly reset. */
+const WEEKLY_RESET = 3 * 24 * 60;
+const DAILY_RESET = 300;
+
+const challenge = (kind: WsChallenge["kind"], name: string, task: string | null, standing: number | null, minutes: number): WsChallenge => ({
+  id: `/Challenges/${name}`,
+  kind,
+  expiry: inMinutes(minutes),
+  name,
+  task,
+  standing,
+});
+
 /** Every Timers section filled, so all branches of the screen render. */
 export const worldstate: Fixture<WorldState> = {
   default: () => ({
     cetus: { expiry: inMinutes(42), isDay: true },
     vallis: { expiry: inMinutes(7), isWarm: false },
-    cambion: { expiry: inMinutes(18), active: "vome" },
-    zariman: { expiry: inMinutes(95), active: true },
+    cambion: { expiry: inMinutes(42), active: "fass" },
+    zariman: { expiry: inMinutes(80), active: true },
     duviri: { mood: "Sorrow", next: "Fear", expiry: inMinutes(64) },
-    dailyReset: { expiry: inMinutes(300) },
-    weeklyReset: { expiry: inMinutes(3 * 24 * 60) },
+    dailyReset: { expiry: inMinutes(DAILY_RESET) },
+    weeklyReset: { expiry: inMinutes(WEEKLY_RESET) },
     bounties: {
       cetus: { expiry: inMinutes(80), jobCount: 5 },
       vallis: { expiry: inMinutes(80), jobCount: 5 },
       cambion: { expiry: inMinutes(80), jobCount: 5 },
-      zariman: { expiry: inMinutes(80), jobCount: 5 },
-      hex: { expiry: inMinutes(80), jobCount: 7 },
+      zariman: { expiry: inMinutes(80), jobCount: 0 },
+      "entrati-lab": { expiry: inMinutes(80), jobCount: 0 },
+      hex: { expiry: inMinutes(80), jobCount: 0 },
     },
     sortie: {
       expiry: inMinutes(600),
@@ -45,7 +59,7 @@ export const worldstate: Fixture<WorldState> = {
       ],
     },
     archonHunt: {
-      expiry: inMinutes(5000),
+      expiry: inMinutes(WEEKLY_RESET),
       boss: "Archon Amar",
       faction: "Narmer",
       active: true,
@@ -55,9 +69,16 @@ export const worldstate: Fixture<WorldState> = {
         { type: "Assassination", node: "Oro (Earth)" },
       ],
     },
-    circuit: { expiry: inMinutes(4000), normalFrames: ["Excalibur", "Trinity", "Ember"], hardWeapons: ["Braton", "Lato", "Skana"] },
-    kahl: { expiry: inMinutes(4000) },
-    deepArchimedea: { expiry: inMinutes(4000) },
+    circuit: { expiry: inMinutes(WEEKLY_RESET), normalFrames: ["Excalibur", "Trinity", "Ember"], hardWeapons: ["Braton", "Lato", "Skana"] },
+    kahl: { expiry: inMinutes(WEEKLY_RESET) },
+    deepArchimedea: {
+      expiry: inMinutes(WEEKLY_RESET),
+      missions: [
+        { type: "Defense", faction: "Murmur" },
+        { type: "Alchemy", faction: "Murmur" },
+        { type: "Disruption", faction: "Murmur" },
+      ],
+    },
     voidTrader: {
       expiry: inMinutes(2000),
       activation: inMinutes(-500),
@@ -79,8 +100,31 @@ export const worldstate: Fixture<WorldState> = {
         { name: "Mag Prime Relic Pack", ayaPrice: 3 },
       ],
     },
-    nightwave: { expiry: inMinutes(20_000), season: 12, active: true },
-    events: [{ expiry: inMinutes(3000), label: "Operation: Belly of the Beast" }],
+    nightwave: {
+      expiry: inMinutes(20_000),
+      season: 12,
+      active: true,
+      challenges: [
+        challenge("daily", "Artist", "Customize a piece of Equipment's colors.", 1000, DAILY_RESET),
+        challenge("daily", "Energizing", "Pick up 20 Energy Orbs.", 1000, DAILY_RESET + 24 * 60),
+        challenge("daily", "Researcher", "Scan 15 Objects or Enemies.", 1000, DAILY_RESET + 2 * 24 * 60),
+        challenge("weekly", "Mission Complete XIX", "Complete 15 missions", 4500, WEEKLY_RESET),
+        challenge("weekly", "Rifle Offense", "Kill 150 enemies with a Primary Rifle.", 4500, WEEKLY_RESET),
+        challenge("elite", "Speedster", "Finish a Capture mission in less than 90 seconds", 7000, WEEKLY_RESET),
+        // Newer than the names HexDesk has.
+        challenge("elite", "Fast Capture", null, null, WEEKLY_RESET),
+      ],
+    },
+    events: [
+      {
+        expiry: inMinutes(3000),
+        label: "Thermia Fractures",
+        description: "Seal fractures across the Orb Vallis",
+        node: "Orb Vallis (Venus)",
+        rewards: [{ name: "Opticor Vandal", count: 1 }],
+      },
+      { expiry: inMinutes(3000), label: "Operation: Belly of the Beast", description: null, node: null, rewards: [] },
+    ],
     darvo: { expiry: inMinutes(300), item: "Hikou Prime", discount: 40, originalPrice: 80, salePrice: 48, amountTotal: 200, amountSold: 51 },
     news: [
       {
@@ -107,7 +151,9 @@ export const worldstate: Fixture<WorldState> = {
         missionType: "Survival",
         faction: "Corpus",
         node: "Kappa (Sedna)",
-        rewardItem: "Orokin Catalyst Blueprint",
+        minLevel: 20,
+        maxLevel: 30,
+        rewards: [{ name: "Orokin Catalyst Blueprint", count: 1 }],
         rewardCredits: 10_000,
       },
     ],
@@ -117,11 +163,19 @@ export const worldstate: Fixture<WorldState> = {
         node: "Tolstoj (Mercury)",
         attacker: "Grineer",
         defender: "Corpus",
-        attReward: "Detonite Injector",
-        defReward: "Fieldron",
+        attRewards: [{ name: "Detonite Injector", count: 3 }],
+        defRewards: [{ name: "Fieldron", count: 3 }],
         pct: 62,
       },
-      { id: "i2", node: "Kiliken (Venus)", attacker: "Infested", defender: "Grineer", attReward: "", defReward: "Orokin Reactor Blueprint", pct: 18 },
+      {
+        id: "i2",
+        node: "Kiliken (Venus)",
+        attacker: "Infested",
+        defender: "Grineer",
+        attRewards: [],
+        defRewards: [{ name: "Orokin Reactor Blueprint", count: 1 }],
+        pct: 18,
+      },
     ],
     fissures: [
       fissure("f1", "Lith", 1, "Capture", "Ukko (Void)", 23),

@@ -10,6 +10,8 @@
 //!   stored copy.
 //! - [`ItemId`], [`MarketSlug`] and [`ItemIndex`]: item identities and the
 //!   one place that resolves paths, aliases and display names to them.
+//! - [`NightwaveChallenge`]: a challenge by name, as the worldstate refers to it
+//!   only by path.
 //! - [`Standing`]: the player's standing with the syndicates.
 //!
 //! Domain crates depend on this crate instead of on the infrastructure crates
@@ -20,6 +22,7 @@ mod fetch;
 mod frame;
 mod http;
 mod item;
+mod nightwave;
 mod standing;
 mod text;
 
@@ -28,5 +31,6 @@ pub use fetch::Fetched;
 pub use frame::{bgra_to_bmp, bmp_to_rgb, Frame, Rect};
 pub use http::{host_and_path, Method, RateLimit, Request, Response, SourcePolicy, MIB};
 pub use item::{ItemId, ItemIndex, MarketSlug, NameMatch, PathMatch};
+pub use nightwave::NightwaveChallenge;
 pub use standing::{Standing, SyndicateStanding};
 pub use text::{Line, TextRead, Word};

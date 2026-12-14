@@ -5,9 +5,10 @@ import { cn } from "../../../primitives/cn";
 import { Badge, Card, Icon } from "../../../primitives/display";
 import type { StateTone } from "../stateTones";
 
-type PinProps = { pinned: boolean; onTogglePin: () => void; name: string };
+export type PinProps = { pinned: boolean; onTogglePin: () => void; name: string };
 
-function PinButton({ pinned, onTogglePin, name }: PinProps) {
+/** Star that adds a timer to the modular window or takes it out. */
+export function PinButton({ pinned, onTogglePin, name }: PinProps) {
   return (
     <IconButton
       icon={Star}
@@ -24,7 +25,8 @@ type TileProps = {
   name: string;
   state: string;
   tone: StateTone;
-  countdown: string;
+  /** Absent when the heading above the tile already shows it. */
+  countdown?: string | undefined;
   /** e.g. "until Night". */
   detail?: string;
   pin?: PinProps | undefined;
@@ -37,7 +39,7 @@ export function TimerTile({ name, state, tone, countdown, detail, pin }: TilePro
       <Card padding="sm" className="h-full">
         <div className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</span>
-          <span className="shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">{countdown}</span>
+          {countdown && <span className="shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">{countdown}</span>}
         </div>
         <div className="flex items-center gap-2">
           <Badge tone={tone.tone} style={tone.style}>
@@ -106,7 +108,7 @@ export function ExpandableTile({
           ) : (
             <span className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</span>
           )}
-          <span className="shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">{countdown}</span>
+          {countdown && <span className="shrink-0 text-sm font-semibold whitespace-nowrap tabular-nums">{countdown}</span>}
         </div>
         <div className="flex items-center gap-2">
           <Badge tone={tone.tone} style={tone.style}>

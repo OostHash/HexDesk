@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MISSION_TYPES_BY_VARIANT, sortByTier } from "../../src/domain/fissures.ts";
-import { formatDuration } from "../../src/domain/time.ts";
+import { formatDuration, sharesExpiry } from "../../src/domain/time.ts";
 import { getTimerInfo, normalizeFavorites, normalizeTimerId } from "../../src/domain/timers.ts";
 import type { WsFissure } from "../../src/domain/worldstate.types.ts";
 
@@ -13,6 +13,19 @@ describe("formatDuration", () => {
     [90_061_000, "1d 1h 1m"],
   ])("%d ms → %s", (ms, text) => {
     expect(formatDuration(ms)).toBe(text);
+  });
+});
+
+describe("sharesExpiry", () => {
+  const reset = "2026-12-21T00:00:00Z";
+  it.each([
+    ["2026-12-21T00:00:00.000Z", reset, true],
+    ["2026-12-20T23:59:59Z", reset, true],
+    ["2026-12-20T17:00:00Z", reset, false],
+    ["not a date", reset, false],
+    [reset, undefined, false],
+  ])("%s and %s → %s", (expiry, shared, expected) => {
+    expect(sharesExpiry(expiry, shared)).toBe(expected);
   });
 });
 

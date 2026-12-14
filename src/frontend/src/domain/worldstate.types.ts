@@ -11,7 +11,7 @@ export interface WsVallis extends WsCycle {
   isWarm: boolean;
 }
 export interface WsCambion extends WsCycle {
-  active: string;
+  active: "fass" | "vome";
 }
 export interface WsZariman extends WsCycle {
   active: boolean;
@@ -62,10 +62,25 @@ export interface WsPrimeResurgence {
   active: boolean;
   manifest: WsManifestItem[];
 }
+export interface WsChallenge {
+  id: string;
+  /** "elite" is a weekly challenge that gives more standing. */
+  kind: "daily" | "weekly" | "elite";
+  expiry: string;
+  name: string;
+  /** Null when the challenge is newer than the names HexDesk has. */
+  task: string | null;
+  standing: number | null;
+}
+export interface WsDeepArchimedea {
+  expiry: string;
+  missions: { type: string; faction: string }[];
+}
 export interface WsNight {
   expiry: string;
   season: number;
   active: boolean;
+  challenges: WsChallenge[];
 }
 export interface WsFissure {
   id: string;
@@ -91,13 +106,20 @@ export interface WsStorm {
 }
 export type MatchedFissure = { f: WsFissure | WsStorm; variant: FissureVariant };
 export type SeenFissures = Map<string, Set<string>>;
+export interface WsReward {
+  name: string;
+  count: number;
+}
 export interface WsAlert {
   id: string;
   expiry: string;
   missionType: string;
   faction: string;
   node: string;
-  rewardItem?: string;
+  /** The enemy levels; null when the worldstate does not give them. */
+  minLevel: number | null;
+  maxLevel: number | null;
+  rewards: WsReward[];
   rewardCredits: number;
 }
 export interface WsInvasion {
@@ -105,8 +127,8 @@ export interface WsInvasion {
   node: string;
   attacker: string;
   defender: string;
-  attReward: string;
-  defReward: string;
+  attRewards: WsReward[];
+  defRewards: WsReward[];
   pct: number;
 }
 export interface WsDarvo {
@@ -139,6 +161,10 @@ export interface WsBounty {
 export interface WsEvent {
   expiry: string;
   label: string;
+  /** Null when the text or the node is not known. */
+  description: string | null;
+  node: string | null;
+  rewards: WsReward[];
 }
 export interface WsNews {
   message: string;
@@ -167,7 +193,7 @@ export interface WorldState {
   primeResurgence?: WsPrimeResurgence;
   circuit?: WsCircuit;
   kahl?: WsSimple;
-  deepArchimedea?: WsSimple;
+  deepArchimedea?: WsDeepArchimedea;
   events?: WsEvent[];
   news?: WsNews[];
   darvo?: WsDarvo;

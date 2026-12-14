@@ -10,6 +10,7 @@ use crate::sources::ducats::{ducat_value_from_rarities, load_ducat_exceptions};
 use crate::sources::export_plus::{
     parse_blueprint_results, parse_export_recipes, parse_honoria, parse_icon_db, parse_name_db,
 };
+use crate::sources::nightwave::parse_challenges;
 use crate::sources::relics::{
     add_missing_relic_rewards, merge_relic_drops, parse_relic_drops, parse_relic_item_names,
     parse_relics_rewards,
@@ -36,6 +37,7 @@ pub struct Bodies<'a> {
     pub ducat_exceptions: Option<&'a serde_json::Value>,
     pub vendors: Option<&'a serde_json::Value>,
     pub bundles: Option<&'a serde_json::Value>,
+    pub nightwave: Option<&'a serde_json::Value>,
     pub vendor_name_tables: &'a [&'a serde_json::Value],
 }
 
@@ -61,6 +63,7 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         ducat_exceptions: ducat_exceptions_json,
         vendors: vendors_json,
         bundles,
+        nightwave,
         vendor_name_tables,
     } = bodies;
     let mut items: Vec<WfcdItem> = Vec::new();
@@ -903,5 +906,6 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         syndicate_catalog,
         vendors,
         weapon_dispositions,
+        nightwave_challenges: parse_challenges(nightwave, dict_json),
     })
 }

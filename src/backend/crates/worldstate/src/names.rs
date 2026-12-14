@@ -45,10 +45,15 @@ impl Names {
     /// The English text of a `/Lotus/Language/...` path, or the path's last
     /// part spelled out when it is unknown.
     pub fn text(&self, path: &str) -> String {
-        match self.languages.get(path) {
-            Some(text) => text.clone(),
+        match self.known_text(path) {
+            Some(text) => text.to_string(),
             None => path_display_name(path),
         }
+    }
+
+    /// The English text of a `/Lotus/Language/...` path, when it is known.
+    pub fn known_text(&self, path: &str) -> Option<&str> {
+        self.languages.get(&path.to_lowercase()).map(String::as_str)
     }
 
     /// Adds the nodes `names` names that the node file lacks, such as the
@@ -98,14 +103,15 @@ impl Names {
     }
 }
 
-/// The path to English text map of WFCD `languages.json`.
+/// The path to English text map of WFCD `languages.json`. Its paths are kept in
+/// lower case: the file writes most of them that way, the worldstate does not.
 fn parse_languages(v: &Value) -> HashMap<String, String> {
     v.as_object()
         .map(|obj| {
             obj.iter()
                 .filter_map(|(k, val)| {
                     let text = val.get("value")?.as_str()?;
-                    Some((k.clone(), text.to_string()))
+                    Some((k.to_lowercase(), text.to_string()))
                 })
                 .collect()
         })
