@@ -39,7 +39,7 @@ describe("TimersScreen", () => {
       World: ["World Cycles", "Bounties"],
       Fissures: ["Void Fissures"],
       "Daily & Weekly": ["Daily & Weekly"],
-      Events: ["Events", "News & Promotions", "Alerts (1)", "Invasions (2)"],
+      Events: ["Events", "Alerts (1)", "Invasions (2)"],
     } as const;
     for (const tab of Object.keys(sections) as (keyof typeof sections)[]) {
       await openTab(tab);
@@ -83,12 +83,28 @@ describe("TimersScreen", () => {
         <TimersScreen />
       </QueryClientProvider>,
     );
-    await openTab("Events");
+    await userEvent.click(screen.getByRole("button", { name: "News" }));
     await expect.element(screen.getByText(message, { exact: true })).toBeVisible();
     expect(screen.container.querySelector("img[src='x']")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Open", exact: true }));
+    await userEvent.click(screen.getByRole("list", { name: "News" }).getByRole("button"));
     await expect.poll(() => calls).toContain("log_refused_link");
     expect(calls).not.toContain("plugin:opener|open_url");
+  });
+
+  it("counts unseen news until the list is opened", async () => {
+    const screen = await renderScreen();
+    const news = screen.getByRole("button", { name: /^News/ });
+    await expect.element(news).toHaveAccessibleName("News 2 new");
+    await userEvent.click(news);
+    await expect.element(screen.getByRole("list", { name: "News" }).getByText("Devstream 200 this Friday")).toBeVisible();
+    await expect.element(news).toHaveAccessibleName("News");
+    expect(savedSettings().newsSeen).toBe(Date.parse("2026-11-10T16:00:00Z"));
+  });
+
+  it("counts only the news after the last seen item", async () => {
+    sessionStorage.setItem("ff-mock-settings", JSON.stringify({ newsSeen: Date.parse("2026-11-08T16:00:00Z") }));
+    const screen = await renderScreen();
+    await expect.element(screen.getByRole("button", { name: /^News/ })).toHaveAccessibleName("News 1 new");
   });
 
   it("shows the saved duviri-cycle favourite as pinned (old id migrated)", async () => {
@@ -155,6 +171,8 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByText("No daily or weekly activities right now.")).toBeVisible();
     await openTab("Events");
     await expect.element(screen.getByText("No events right now.")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "News" }));
+    await expect.element(screen.getByText("No news right now.")).toBeVisible();
   });
 
   it("shows an error with a retry action in every tab", async () => {
@@ -165,5 +183,6 @@ describe("TimersScreen", () => {
       await expect.element(screen.getByRole("button", { name: "Retry" })).toBeVisible();
     }
     await expect.element(screen.getByText("No events right now.")).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("button", { name: "News" })).toBeDisabled();
   });
 });

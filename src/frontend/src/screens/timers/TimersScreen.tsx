@@ -10,6 +10,7 @@ import { Alert, Card, Skeleton, Spinner } from "../../primitives/display";
 import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
 import { useNow } from "../../state/useNow";
 import { FissuresSection } from "./components/FissuresSection";
+import { NewsButton } from "./components/NewsButton";
 import { DailyWeeklyTab } from "./DailyWeeklyTab";
 import { EventsTab } from "./EventsTab";
 import type { Disclosure } from "./tabs.types";
@@ -96,6 +97,9 @@ export function TimersScreen({ active = true }: Props) {
           <Tab id="resets">Daily &amp; Weekly</Tab>
           <Tab id="events">Events</Tab>
         </TabList>
+        <div className="ms-auto self-center">
+          <NewsButton ws={worldstate.data} now={now} />
+        </div>
       </ScreenTabBar>
       {panel("world", (ws) => (
         <WorldTab ws={ws} now={now} pin={pin} />

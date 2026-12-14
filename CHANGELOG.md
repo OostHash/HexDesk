@@ -11,6 +11,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Timers is split into tabs: World, Fissures, Daily & Weekly and Events.
   Nightwave moved to Daily & Weekly.
+- News is a button at the end of the Timers tabs. It shows how many items are
+  new since you last opened the list.
 
 ## [2.0.3] - 2026-12-13
 

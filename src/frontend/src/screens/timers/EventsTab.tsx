@@ -1,23 +1,21 @@
-import { CalendarDays, ExternalLink } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { useQuantities } from "../../api/inventory";
-import { openExternal } from "../../api/links";
 import { formatDuration, untilExpiry } from "../../domain/time";
 import { ScreenSection } from "../../patterns/ScreenSection";
 import { TileGrid } from "../../patterns/TileGrid";
-import { Button } from "../../primitives/actions";
-import { Badge, Card, EmptyState, domainTone } from "../../primitives/display";
+import { Badge, Card, EmptyState } from "../../primitives/display";
 import { Manifest } from "./components/Manifest";
 import { ExpandableTile, TimerTile } from "./components/TimerTile";
 import { stateTone } from "./stateTones";
 import type { Disclosure, TimersTabProps } from "./tabs.types";
 
-/** Events: traders, deals, events, news, alerts and invasions. */
+/** Events: traders, deals, events, alerts and invasions. */
 export function EventsTab({ ws, now, pin, disclosure }: TimersTabProps & { disclosure: Disclosure }) {
   const { data: quantities = {} } = useQuantities();
   const countdown = (expiry: string) => formatDuration(untilExpiry(expiry, now));
   const trader = ws.voidTrader;
   const hasEvents = [trader, ws.darvo, ws.primeResurgence?.active, ws.events?.length].some(Boolean);
-  if (!hasEvents && !ws.news?.length && !ws.alerts?.length && !ws.invasions?.length) {
+  if (!hasEvents && !ws.alerts?.length && !ws.invasions?.length) {
     return <EmptyState icon={CalendarDays} title="No events right now." />;
   }
 
@@ -64,43 +62,6 @@ export function EventsTab({ ws, now, pin, disclosure }: TimersTabProps & { discl
                 detail={`${String(ws.darvo.salePrice)} platinum`}
               />
             )}
-          </TileGrid>
-        </ScreenSection>
-      )}
-
-      {ws.news && ws.news.length > 0 && (
-        <ScreenSection title="News & Promotions">
-          <TileGrid>
-            {ws.news.map((item) => (
-              <li key={`${item.link}-${String(item.date)}`}>
-                <Card padding="sm" className="h-full">
-                  <p className="line-clamp-2 text-sm font-semibold">{item.message}</p>
-                  <div className="mt-auto flex items-center gap-2">
-                    <time dateTime={new Date(item.date).toISOString()} className="text-xs text-muted">
-                      {new Date(item.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                    </time>
-                    {item.primeAccess && (
-                      <Badge tone="domain" style={domainTone("news-prime")}>
-                        Prime
-                      </Badge>
-                    )}
-                    {item.stream && (
-                      <Badge tone="domain" style={domainTone("news-stream")}>
-                        Stream
-                      </Badge>
-                    )}
-                    {item.update && (
-                      <Badge tone="domain" style={domainTone("news-update")}>
-                        Update
-                      </Badge>
-                    )}
-                    <Button size="sm" variant="ghost" trailingIcon={ExternalLink} className="ms-auto" onClick={() => void openExternal(item.link)}>
-                      Open
-                    </Button>
-                  </div>
-                </Card>
-              </li>
-            ))}
           </TileGrid>
         </ScreenSection>
       )}

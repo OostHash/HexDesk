@@ -47,6 +47,14 @@ test("events with an expanded tile", async ({ page }) => {
   await expect(page).toHaveScreenshot("timers-events.png");
 });
 
+test("news list", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: /^News/ }).click();
+  await expect(page.getByRole("list", { name: "News" })).toBeVisible();
+  await axe(page);
+  await expect(page).toHaveScreenshot("timers-news.png");
+});
+
 test("fissures with the watch panel", async ({ page }) => {
   await open(page);
   await openTab(page, "Fissures");
