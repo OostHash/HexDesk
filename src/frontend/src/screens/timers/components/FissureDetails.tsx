@@ -1,4 +1,4 @@
-import { ArrowLeft, BellOff, BellRing } from "lucide-react";
+import { BellOff, BellRing } from "lucide-react";
 import type { Ref } from "react";
 import {
   describeWatch,
@@ -11,6 +11,7 @@ import {
   type NewWatch,
 } from "../../../domain/fissures";
 import { formatDuration, untilExpiry } from "../../../domain/time";
+import { BackButton } from "../../../patterns/BackButton";
 import { ScreenSection } from "../../../patterns/ScreenSection";
 import { Button } from "../../../primitives/actions";
 import { Alert, Card } from "../../../primitives/display";
@@ -44,9 +45,9 @@ export function FissureDetails(props: Props) {
     <ScreenSection
       title={`${fissure.tier} ${fissure.missionType}`}
       actions={
-        <Button ref={backRef} size="sm" variant="ghost" leadingIcon={ArrowLeft} onClick={onBack}>
+        <BackButton ref={backRef} onBack={onBack}>
           All fissures
-        </Button>
+        </BackButton>
       }
     >
       <div className="flex flex-col gap-4">

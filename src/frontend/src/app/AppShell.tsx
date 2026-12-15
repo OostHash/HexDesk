@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ComponentType } from "react";
 import { useSettings } from "../api/settings";
+import { useBackInput } from "../primitives/behavior";
 import { cn } from "../primitives/cn";
 import { onOpenScreen } from "../state/navigation";
 import { FoundryScreen } from "../screens/foundry/FoundryScreen";
@@ -43,6 +44,7 @@ const SCREENS: readonly ScreenDef[] = [
 
 /** Main window: navigation on the left, the active screen on the right. */
 export function AppShell() {
+  useBackInput();
   const { data: settings, isPending: settingsPending } = useSettings();
   const [screen, setScreen] = useState("inventory");
   // Kept while the app runs, so Settings reopens on the category used last.

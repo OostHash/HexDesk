@@ -1,12 +1,11 @@
-import { ArrowLeft } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { useActivityRewards } from "../../../api/worldstate";
 import type { ActivityId } from "../../../domain/activities";
 import { formatDuration, untilExpiry } from "../../../domain/time";
 import { getTimerInfo, TIMER_LABELS } from "../../../domain/timers";
 import type { WorldState } from "../../../domain/worldstate.types";
+import { BackButton } from "../../../patterns/BackButton";
 import { ScreenSection } from "../../../patterns/ScreenSection";
-import { Button } from "../../../primitives/actions";
 import { Badge, domainTone } from "../../../primitives/display";
 import { stateTone } from "../stateTones";
 import type { TimersTabProps } from "../tabs.types";
@@ -117,9 +116,9 @@ export function ActivityDetails({ id, onBack, backRef, ...props }: Props) {
           )}
           {info && <span className="text-sm font-semibold whitespace-nowrap tabular-nums">{formatDuration(untilExpiry(info.expiry, now))}</span>}
           <PinButton {...pin(id)} />
-          <Button ref={backRef} size="sm" variant="ghost" leadingIcon={ArrowLeft} onClick={onBack}>
+          <BackButton ref={backRef} onBack={onBack}>
             All activities
-          </Button>
+          </BackButton>
         </>
       }
     >

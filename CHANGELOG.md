@@ -63,6 +63,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   with the warframe they are for and the parts you miss marked.
 - Events and Darvo's deal open to show more: what an event is about, where it is
   and its rewards, and the regular price and stock of the deal.
+- The back button of a mouse and `Alt+Left` go back in the main window: they
+  close the item window or another dialog, or leave the details of a location,
+  a fissure or an activity.
 
 ### Changed
 

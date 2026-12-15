@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { IconButton } from "../actions/IconButton";
+import { useBackStep } from "../behavior/backSteps";
 import { cn } from "../cn";
 import { strings } from "../strings";
 
@@ -29,7 +30,8 @@ type Props = {
 };
 
 /**
- * Modal dialog on the native <dialog> element. showModal() gives
+ * Modal dialog on the native <dialog> element. The mouse back button and
+ * Alt+Left close it like Escape. showModal() gives
  * the top layer, a focus trap, an inert background, Escape handling (only
  * the topmost dialog receives it) and focus restore on close.
  * Initial focus: the first element with `autoFocus`, otherwise the first
@@ -61,6 +63,12 @@ export function Modal({
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  // Going back is Escape with the mouse. A dialog that Escape does not close
+  // still takes the step, so nothing behind it goes back.
+  useBackStep(open, () => {
+    if (closeOnEscape) onClose();
+  });
 
   // Unmounting while open must also release the top layer.
   useEffect(
