@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import type { WatchedFissure } from "../domain/fissures";
+import type { StoreStanding } from "../domain/completionist";
 import type { CircuitTrack, RewardGroup } from "../domain/rewards";
 import { useNameCredits } from "./credits";
 import { invoke } from "./invoke";
@@ -12,6 +13,8 @@ export const worldstateKeys = {
   bountyRewards: ["items", "bounty-rewards"] as const,
   circuit: ["items", "circuit"] as const,
   activityRewards: ["items", "activity-rewards"] as const,
+  /** Under ["items"], so a scan refreshes it; worldstate events do too, for a new season. */
+  nightwaveStanding: ["items", "nightwave-standing"] as const,
 };
 
 /**
@@ -83,4 +86,9 @@ export function useCircuit(): CircuitTrack[] {
     [named],
   );
   return useQuery({ queryKey: worldstateKeys.circuit, queryFn: () => invoke("get_circuit"), select, staleTime: Infinity }).data ?? NO_TRACKS;
+}
+
+/** The player's rank and standing in the current Nightwave season; null without a season or a scan. */
+export function useNightwaveStanding(): StoreStanding | null {
+  return useQuery({ queryKey: worldstateKeys.nightwaveStanding, queryFn: () => invoke("get_nightwave_standing") }).data ?? null;
 }

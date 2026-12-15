@@ -111,6 +111,17 @@ pub(crate) fn get_activity_rewards(
     hexdesk_data::activity_rewards(&rewards, archon.as_deref(), &calendar)
 }
 
+/// The player's rank and standing in the current Nightwave season. `None`
+/// without a season in the worldstate or without a scan that read standing.
+#[tauri::command]
+pub(crate) fn get_nightwave_standing(
+    state: State<'_, AppState>,
+) -> Option<hexdesk_data::StoreStanding> {
+    let raw = state.worldstate.raw()?;
+    let season = hexdesk_worldstate::active_nightwave_tag(&raw, clock::now_millis())?;
+    hexdesk_data::nightwave_standing(&state.inventory.player().standing, season)
+}
+
 /// The active fissures the saved watches match, Lith first. Empty until the
 /// first worldstate was fetched.
 #[tauri::command]

@@ -12,7 +12,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The reset time of the Cavia bounties in Timers → World. It can be pinned like
   the others.
 - Nightwave has its own tab in Timers with the season, when it ends, and the
-  daily and weekly challenges with their task, standing and the time left. A
+  daily and weekly challenges with their task, standing and the time left. Your
+  rank and standing in the season show once the inventory scan has read them. A
   button opens the Nightwave shop in Inventory → Vendors.
 - Deep Archimedea and Temporal Archimedea open to their missions with the
   deviation and risks of each, the risks of the elite version marked, the

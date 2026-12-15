@@ -1,4 +1,5 @@
 import type { BountyRotation, WorldState, WsBounty, WsBountyJob, WsChallenge } from "../../domain/worldstate.types";
+import type { StoreStanding } from "../../domain/completionist";
 import type { RewardGroup, CircuitTier, CircuitTrack, Reward } from "../../domain/rewards";
 import type { Fixture } from "./scenario";
 
@@ -337,6 +338,12 @@ export const bountyRewards: Fixture<Record<string, RewardGroup[]>> = {
     };
   },
   empty: () => ({}),
+};
+
+/** The player's standing in the current Nightwave season, read ten minutes ago. */
+export const nightwaveStanding: Fixture<StoreStanding | null> = {
+  default: () => ({ standing: 4500, rank: 12, rank_title: null, daily_left: null, read_at: Date.now() - 10 * 60_000 }),
+  empty: () => null,
 };
 
 /** Rewards of the activities with a reset, by their timer id. */

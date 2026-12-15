@@ -1,5 +1,5 @@
 import type { InvokeArgs } from "@tauri-apps/api/core";
-import type { SyndicateStore } from "../domain/completionist";
+import type { StoreStanding, SyndicateStore } from "../domain/completionist";
 import type { FoundryItem, ItemUpgrades, Progress, Recipe } from "../domain/foundry";
 import type { CacheStatuses } from "../domain/cache";
 import type { LogEntry } from "../domain/console";
@@ -34,6 +34,8 @@ export interface CommandMap {
   get_activity_rewards: { args: undefined; result: Record<string, RewardGroup[]> };
   /** The rewards per stage of every open-world bounty, by the bounty's id; a bounty without a known table is left out. */
   get_bounty_rewards: { args: undefined; result: Record<string, RewardGroup[]> };
+  /** The rank and standing in the current Nightwave season; null without a season or a scan that read standing. */
+  get_nightwave_standing: { args: undefined; result: StoreStanding | null };
   /** Active fissures the saved watches match, Lith first. */
   get_watched_fissures: { args: undefined; result: WatchedFissure[] };
   /** Whole settings file as JSON text; "" when there is none yet. */

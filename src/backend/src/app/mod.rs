@@ -133,6 +133,7 @@ pub(crate) fn run() {
             commands::worldstate::get_bounty_rewards,
             commands::worldstate::get_circuit,
             commands::worldstate::get_activity_rewards,
+            commands::worldstate::get_nightwave_standing,
             commands::windows::get_warframe_window_rect,
             commands::overlays::get_pending_relic_rewards,
             commands::diagnostics::log_relic_fe,

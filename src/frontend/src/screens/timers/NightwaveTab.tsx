@@ -1,4 +1,6 @@
 import { ArrowRight, Radio } from "lucide-react";
+import { useNightwaveStanding } from "../../api/worldstate";
+import { cacheAge } from "../../domain/cache";
 import { formatDuration, sharesExpiry, untilExpiry } from "../../domain/time";
 import type { WsChallenge } from "../../domain/worldstate.types";
 import { Button } from "../../primitives/actions";
@@ -46,7 +48,21 @@ function ChallengeList({ title, label, challenges, now, sharedExpiry }: ListProp
   );
 }
 
-/** Nightwave: the season, when it ends, and its daily and weekly challenges. */
+/** The player's rank and standing in this season as the last scan read it; nothing without a scan. */
+function OwnStanding({ now }: { now: number }) {
+  const standing = useNightwaveStanding();
+  if (!standing) return null;
+  const readAt = standing.read_at === null ? null : new Date(standing.read_at);
+  return (
+    <p className="text-sm tabular-nums" title={readAt ? `Read ${readAt.toLocaleString()}` : undefined}>
+      <span className="font-semibold">Rank {standing.rank}</span>
+      <span className="text-muted"> · {standing.standing.toLocaleString("en-US")} standing</span>
+      {standing.read_at !== null && <span className="text-xs text-muted"> · scanned {cacheAge(Math.floor(standing.read_at / 1000), now)}</span>}
+    </p>
+  );
+}
+
+/** Nightwave: the season, when it ends, the player's rank, and its daily and weekly challenges. */
 export function NightwaveTab({ ws, now, pin }: TimersTabProps) {
   const nightwave = ws.nightwave?.active ? ws.nightwave : undefined;
   if (!nightwave) return <EmptyState icon={Radio} title="No Nightwave season right now." />;
@@ -55,7 +71,8 @@ export function NightwaveTab({ ws, now, pin }: TimersTabProps) {
   return (
     <ResetSection title={`Season ${String(nightwave.season)}`} label="Ends" expiry={nightwave.expiry} showWeekday now={now} pin={pin("nightwave")}>
       <div className="flex max-w-5xl flex-col gap-4">
-        <div>
+        <div className="flex flex-wrap items-center gap-3">
+          <OwnStanding now={now} />
           <Button
             size="sm"
             variant="ghost"

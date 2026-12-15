@@ -303,6 +303,9 @@ describe("TimersScreen", () => {
     await openTab("Daily & Weekly");
     await expect.element(screen.getByRole("region", { name: "This week" }).getByText("Nightwave", { exact: true })).not.toBeInTheDocument();
     await openTab("Nightwave");
+    await expect.element(screen.getByText("Rank 12")).toBeVisible();
+    await expect.element(screen.getByText("· 4,500 standing")).toBeVisible();
+    await expect.element(screen.getByText(/scanned 10m ago/)).toBeVisible();
     await expect.element(screen.getByRole("region", { name: "Season 12" }).getByText(/^Ends \w{3} \d{2}:\d{2}$/)).toBeVisible();
     const daily = screen.getByRole("list", { name: "Daily Nightwave challenges" }).getByRole("listitem");
     await expect.element(daily.filter({ hasText: "Energizing" }).getByText("Pick up 20 Energy Orbs.")).toBeVisible();
