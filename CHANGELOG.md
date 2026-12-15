@@ -92,6 +92,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   the ones that already run.
 - News is a button at the end of the Timers tabs. It shows how many items are
   new since you last opened the list.
+- A right-click no longer opens the browser menu with Refresh and Print. Text
+  fields keep it, to cut, copy and paste, and the changelog keeps its own menu.
 
 ### Fixed
 
