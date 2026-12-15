@@ -73,3 +73,6 @@ export type CircuitTrack = {
   progress: CircuitProgress | null;
   tiers: CircuitTier[];
 };
+
+/** What the alerts of Gift From The Lotus give, by alert id, and the item they are all for (get_gift_alerts). */
+export type GiftAlerts = { item: Reward | null; rewards: Record<string, Reward[]> };

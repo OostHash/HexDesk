@@ -152,6 +152,8 @@ export interface WsReward {
 }
 export interface WsAlert {
   id: string;
+  /** Whether it belongs to Gift From The Lotus. */
+  gift: boolean;
   expiry: string;
   missionType: string;
   faction: string;

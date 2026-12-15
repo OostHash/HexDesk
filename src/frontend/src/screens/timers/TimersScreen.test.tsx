@@ -44,7 +44,7 @@ describe("TimersScreen", () => {
       "Daily & Weekly": ["Today", "This week"],
       Duviri: ["Duviri Spiral", "The Circuit"],
       Nightwave: ["Season 12"],
-      Events: ["Events", "Alerts (1)", "Invasions (2)"],
+      Events: ["Events", "Gift From The Lotus", "Alerts (1)", "Invasions (2)"],
     } as const;
     for (const tab of Object.keys(sections) as (keyof typeof sections)[]) {
       await openTab(tab);
@@ -508,6 +508,20 @@ describe("TimersScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Baro Ki'Teer", exact: true }));
     const list = screen.getByRole("list", { name: "Baro Ki'Teer inventory" });
     await expect.element(list.getByRole("listitem").filter({ hasText: "Primed Continuity" }).getByText("Owned")).toBeVisible();
+  });
+
+  it("groups the alerts of Gift From The Lotus with what they are for and what is missing", async () => {
+    const screen = await renderScreen();
+    await openTab("Events");
+    const gifts = screen.getByRole("region", { name: "Gift From The Lotus" });
+    await expect.element(gifts.getByRole("button", { name: "Caliban", exact: true })).toBeVisible();
+    // Both end together, so only the heading counts down.
+    await expect.element(gifts.getByText(/^\d+d \d+h \d+m$/)).toBeVisible();
+    const tiles = gifts.getByRole("listitem");
+    expect(tiles.elements()).toHaveLength(2);
+    await expect.element(tiles.filter({ hasText: "Caliban Systems" }).getByText("Missing")).toBeVisible();
+    await expect.element(tiles.filter({ hasText: "Caliban Blueprint" }).getByText("Missing")).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("region", { name: "Alerts (1)" }).getByText("Caliban")).not.toBeInTheDocument();
   });
 
   it("shows the location, levels and rewards of an alert", async () => {

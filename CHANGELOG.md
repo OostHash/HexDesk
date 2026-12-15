@@ -51,6 +51,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The details of a void fissure list your five best relics for it, with how many
   you have and the platinum you can expect.
 - Alerts in Timers → Events show their location, enemy levels and credits.
+- The alerts of Gift From The Lotus have their own heading in Timers → Events,
+  with the warframe they are for and the parts you miss marked.
 - Events and Darvo's deal open to show more: what an event is about, where it is
   and its rewards, and the regular price and stock of the deal.
 

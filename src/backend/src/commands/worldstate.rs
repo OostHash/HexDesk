@@ -134,6 +134,19 @@ pub(crate) fn get_nightwave_progress(
     )
 }
 
+/// What the alerts of Gift From The Lotus give, by alert id, with what the
+/// player misses marked, and the item they are all for.
+#[tauri::command]
+pub(crate) fn get_gift_alerts(state: State<'_, AppState>) -> hexdesk_data::GiftAlerts {
+    let alerts = state.worldstate.raw().map_or_else(Vec::new, |raw| {
+        hexdesk_worldstate::gift_rewards(&raw, clock::now_millis())
+    });
+    let catalogue = state.catalogue.current();
+    let holdings = crate::commands::items::holdings(&state);
+    let rewards = hexdesk_data::BountyRewards::new(&catalogue, &holdings);
+    hexdesk_data::gift_alerts(&rewards, &alerts)
+}
+
 /// The active fissures the saved watches match, Lith first. Empty until the
 /// first worldstate was fetched.
 #[tauri::command]

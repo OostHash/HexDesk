@@ -18,6 +18,7 @@
 //!   worldstate does not list.
 //! - [`Incursions`]: the Steel Path Incursions of each day, which the
 //!   worldstate does not list.
+//! - [`gift_rewards`]: what the alerts of Gift From The Lotus give.
 //! - [`parse_news`]: the official announcements from Steam.
 //! - [`is_news`]: whether an answer lists news.
 //! - [`FissureWatch`] and [`FissureAlerts`]: the fissures the player watches
@@ -45,7 +46,9 @@ pub use cycle::BountyCycle;
 pub use incursions::Incursions;
 pub use names::{Names, Node};
 pub use news::{is_news, parse_news};
-pub use parse::{active_nightwave_tag, circuit_week, is_worldstate, parse, CircuitWeek};
+pub use parse::{
+    active_nightwave_tag, circuit_week, gift_rewards, is_worldstate, parse, CircuitWeek,
+};
 pub use traders::{
     schedule, Trader, TraderMemory, TraderOffer, TraderPrice, TraderSchedule, TraderVisit, AYA,
     CREDITS, DUCATS, REGAL_AYA,
