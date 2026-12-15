@@ -115,6 +115,7 @@ fn build_catalogue() -> Catalogue {
             bundles: None,
             nightwave: None,
             rewards: None,
+            drop_tables: None,
             challenges: None,
             credit_bundles: None,
             vendor_name_tables: &[],

@@ -370,7 +370,7 @@ describe("TimersScreen", () => {
     await expect.element(rewards.getByRole("button", { name: "Arcane Enhancements" })).not.toBeInTheDocument();
   });
 
-  it("opens The Descendia to the mission type of each floor", async () => {
+  it("opens The Descendia to the mission type of each floor and its rewards", async () => {
     const screen = await renderScreen();
     await openTab("Daily & Weekly");
     await expect.element(screen.getByText("4 floors")).toBeVisible();
@@ -381,6 +381,11 @@ describe("TimersScreen", () => {
     // The heading holds the time left and the pin, so there is no tile of its own.
     await expect.element(screen.getByRole("button", { name: "Pin The Descendia to the modular window" })).toBeVisible();
     await expect.element(screen.getByText("Weekly", { exact: true })).not.toBeInTheDocument();
+
+    const roathe = screen.getByRole("list", { name: "Roathe" }).getByRole("listitem");
+    await expect.element(roathe.filter({ hasText: "Uriel Systems Blueprint" }).getByText("Missing")).toBeVisible();
+    await expect.element(roathe.filter({ hasText: "Uriel Systems Blueprint" }).getByText("12.5%")).toBeVisible();
+    await expect.element(screen.getByRole("list", { name: "Steel Essence (Steel Path)" }).getByText("25 Steel Essence")).toBeVisible();
   });
 
   it("opens the Steel Path Incursions of today with their node and faction", async () => {

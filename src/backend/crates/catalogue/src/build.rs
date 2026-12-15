@@ -7,6 +7,7 @@ use tracing::{info, warn};
 use crate::names::NameResolver;
 use crate::recipes::{build_recipe_node, recipe_tree_names, tree_node_name, RecipeCtx};
 use crate::sources::challenges::parse_bounty_challenges;
+use crate::sources::drops::parse_drop_tables;
 use crate::sources::ducats::{ducat_value_from_rarities, load_ducat_exceptions};
 use crate::sources::export_plus::{
     parse_blueprint_results, parse_export_recipes, parse_honoria, parse_icon_db, parse_name_db,
@@ -41,6 +42,7 @@ pub struct Bodies<'a> {
     pub bundles: Option<&'a serde_json::Value>,
     pub nightwave: Option<&'a serde_json::Value>,
     pub rewards: Option<&'a serde_json::Value>,
+    pub drop_tables: Option<&'a serde_json::Value>,
     pub challenges: Option<&'a serde_json::Value>,
     pub credit_bundles: Option<&'a serde_json::Value>,
     pub vendor_name_tables: &'a [&'a serde_json::Value],
@@ -70,6 +72,7 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         bundles,
         nightwave,
         rewards,
+        drop_tables,
         challenges,
         credit_bundles,
         vendor_name_tables,
@@ -896,7 +899,9 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
     );
     let vendors = parse_vendor_catalog(vendors_json, &vendor_names);
     let currency_bundles = currency_bundles(&all_items_raw, credit_bundles);
-    let reward_tables = parse_reward_tables(rewards, &vendor_names, &currency_bundles);
+    let mut reward_tables = parse_reward_tables(rewards, &vendor_names, &currency_bundles);
+    let drop_tables = parse_drop_tables(drop_tables, &items, &blueprint_names);
+    reward_tables.extend(drop_tables);
 
     // Riven dispositions are the omegaAttenuation values already in the item list.
     let weapon_dispositions: HashMap<String, f32> = items

@@ -3,6 +3,7 @@
 
 pub(crate) mod challenges;
 mod check;
+pub mod drops;
 pub(crate) mod ducats;
 pub(crate) mod export_plus;
 mod fetch;
@@ -94,6 +95,9 @@ const EXPORT_CHALLENGES_URL: &str =
 /// The reward tables of every mission, with the chance of each reward.
 const EXPORT_REWARDS_URL: &str =
     "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportRewards.json";
+/// The official drop tables of activities without a mission node.
+const DROP_TABLES_URL: &str =
+    "https://raw.githubusercontent.com/WFCD/warframe-drop-data/gh-pages/data/transientRewards.json";
 const SYNDICATES_URL: &str =
     "https://raw.githubusercontent.com/WFCD/warframe-drop-data/gh-pages/data/syndicates.json";
 /// HexDesk's own mirror, so the ducat exceptions table can be corrected
@@ -119,6 +123,13 @@ pub fn source_policies() -> Vec<hexdesk_model::SourcePolicy> {
             RAW,
             Some("/WFCD/warframe-drop-data/"),
             8 * MIB,
+        ),
+        // About 95 KB.
+        SourcePolicy::new(
+            "WFCD transient rewards",
+            RAW,
+            Some("/WFCD/warframe-drop-data/gh-pages/data/transientRewards.json"),
+            MIB,
         ),
         SourcePolicy::new(
             "Public Export Plus",
@@ -172,6 +183,7 @@ pub const EXPORT_NIGHTWAVE: &str = "ExportNightwave";
 pub const EXPORT_CREDIT_BUNDLES: &str = "ExportCreditBundles";
 pub const EXPORT_CHALLENGES: &str = "ExportChallenges";
 pub const EXPORT_REWARDS: &str = "ExportRewards";
+pub const DROP_TABLES: &str = "transientRewards";
 pub const SYNDICATES: &str = "syndicates";
 pub const DUCAT_EXCEPTIONS: &str = "DucatExceptions";
 
@@ -301,6 +313,12 @@ pub fn sources() -> Vec<Source> {
         Bounds::around(1133),
     ));
     specs.push(extra(
+        DROP_TABLES,
+        &[DROP_TABLES_URL],
+        Shape::DropTables,
+        Bounds::around(53),
+    ));
+    specs.push(extra(
         SYNDICATES,
         &[SYNDICATES_URL],
         Shape::Syndicates,
@@ -347,6 +365,7 @@ mod tests {
         urls.push(EXPORT_NIGHTWAVE_URL.to_string());
         urls.push(EXPORT_CHALLENGES_URL.to_string());
         urls.push(EXPORT_REWARDS_URL.to_string());
+        urls.push(DROP_TABLES_URL.to_string());
         urls.push(SYNDICATES_URL.to_string());
         urls.push(DUCAT_EXCEPTIONS_URL.to_string());
         urls.push(wiki::VOID_MODULE_URL.to_string());
