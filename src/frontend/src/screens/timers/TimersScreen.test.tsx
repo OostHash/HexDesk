@@ -363,9 +363,12 @@ describe("TimersScreen", () => {
     await openTab("Daily & Weekly");
     await expect.element(screen.getByText("4 floors")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "The Descendia", exact: true }));
-    const floors = screen.getByRole("list", { name: "The Descendia missions" }).getByRole("listitem");
+    const floors = screen.getByRole("list", { name: "The Descendia floors" }).getByRole("listitem");
     expect(floors.elements()).toHaveLength(4);
-    await expect.element(floors.filter({ hasText: "Pressure Gauge" }).getByText("Infernum 3")).toBeVisible();
+    await expect.element(floors.filter({ hasText: "Pressure Gauge" }).getByText("3", { exact: true })).toBeVisible();
+    // The heading holds the time left and the pin, so there is no tile of its own.
+    await expect.element(screen.getByRole("button", { name: "Pin The Descendia to the modular window" })).toBeVisible();
+    await expect.element(screen.getByText("Weekly", { exact: true })).not.toBeInTheDocument();
   });
 
   it("opens the Archon Hunt with its missions, shard and rewards", async () => {

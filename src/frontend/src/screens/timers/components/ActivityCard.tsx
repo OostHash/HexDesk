@@ -46,9 +46,12 @@ export function ActivityCard({ id, ws, now, pin, sharedExpiry, onOpen }: Props) 
           )}
         </div>
         <div className="flex items-center gap-2">
-          <Badge tone={tone.tone} style={tone.style}>
-            {info.state}
-          </Badge>
+          {/* Under the heading "This week", "Weekly" says nothing. */}
+          {info.state !== "Weekly" && (
+            <Badge tone={tone.tone} style={tone.style}>
+              {info.state}
+            </Badge>
+          )}
           {missing > 0 && <Badge tone="success">{missingLabel(missing)}</Badge>}
           <span className="ms-auto">
             <PinButton {...pin(id)} />

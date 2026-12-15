@@ -2,29 +2,32 @@ import { ArrowLeft } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 import { useActivityRewards } from "../../../api/worldstate";
 import type { ActivityId } from "../../../domain/activities";
-import { TIMER_LABELS } from "../../../domain/timers";
+import { formatDuration, untilExpiry } from "../../../domain/time";
+import { getTimerInfo, TIMER_LABELS } from "../../../domain/timers";
 import type { WorldState } from "../../../domain/worldstate.types";
 import { ScreenSection } from "../../../patterns/ScreenSection";
-import { TileGrid } from "../../../patterns/TileGrid";
 import { Button } from "../../../primitives/actions";
 import { Badge, domainTone } from "../../../primitives/display";
+import { stateTone } from "../stateTones";
 import type { TimersTabProps } from "../tabs.types";
 import { ArchimedeaDetails } from "./ArchimedeaDetails";
 import { CalendarDays } from "./CalendarDays";
 import { CircuitTracks } from "./CircuitTracks";
 import { DetailsCard } from "./DetailsCard";
 import { RewardGroups } from "./RewardGroups";
-import { WorldstateTimer } from "./WorldstateTimer";
+import { RewardList } from "./RewardList";
+import { PinButton } from "./TimerTile";
 
 type Mission = { type: string; place: string; modifier?: string };
 
 function MissionList({ name, missions }: { name: string; missions: readonly Mission[] }) {
   return (
-    <DetailsCard title="Missions" className="max-w-xl">
+    <DetailsCard title="Missions">
       {() => (
         <ol aria-label={`${name} missions`} className="flex flex-col">
           {missions.map(({ type, place, modifier }, index) => (
             <li key={index} className="flex flex-wrap items-center gap-x-2 border-b border-border/60 py-1.5 text-sm last:border-b-0">
+              <span className="w-4 text-muted tabular-nums">{index + 1}</span>
               <span>{type}</span>
               {modifier && (
                 <Badge tone="domain" style={domainTone("ducat")}>
@@ -32,6 +35,23 @@ function MissionList({ name, missions }: { name: string; missions: readonly Miss
                 </Badge>
               )}
               <span className="ms-auto text-muted">{place}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </DetailsCard>
+  );
+}
+
+function FloorList({ name, floors }: { name: string; floors: NonNullable<WorldState["descendia"]>["floors"] }) {
+  return (
+    <DetailsCard title="Floors">
+      {() => (
+        <ol aria-label={`${name} floors`} className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-x-6">
+          {floors.map(({ floor, type }) => (
+            <li key={floor} className="flex items-center gap-2 border-b border-border/60 py-1.5 text-sm">
+              <span className="w-5 text-end text-muted tabular-nums">{floor}</span>
+              <span>{type}</span>
             </li>
           ))}
         </ol>
@@ -63,39 +83,49 @@ function content(id: ActivityId, ws: WorldState): ReactNode {
     case "calendar-1999":
       return ws.calendar && <CalendarDays calendar={ws.calendar} />;
     case "descendia":
-      return (
-        ws.descendia && (
-          <MissionList name={name} missions={ws.descendia.floors.map(({ floor, type }) => ({ type, place: `Infernum ${String(floor)}` }))} />
-        )
-      );
+      return ws.descendia && <FloorList name={name} floors={ws.descendia.floors} />;
   }
 }
 
 type Props = TimersTabProps & { id: ActivityId; onBack: () => void; backRef: Ref<HTMLButtonElement> };
 
-/** Details of one activity, in place of the cards. */
+/** Details of one activity, in place of the cards. The heading holds its state, time left and pin. */
 export function ActivityDetails({ id, onBack, backRef, ...props }: Props) {
+  const { ws, now, pin } = props;
   const rewards = useActivityRewards()[id];
+  const info = getTimerInfo(id, ws);
+  const tone = info && stateTone(info.state, id === "circuit" ? "circuit" : undefined);
+  const boss = id === "sortie" ? ws.sortie?.boss : undefined;
+  const single = rewards?.length === 1 ? rewards[0] : undefined;
   return (
     <ScreenSection
       title={TIMER_LABELS[id]}
       actions={
-        <Button ref={backRef} size="sm" variant="ghost" leadingIcon={ArrowLeft} onClick={onBack}>
-          All activities
-        </Button>
+        <>
+          {boss && <span className="text-xs text-muted">{boss}</span>}
+          {info && tone && info.state !== "Weekly" && (
+            <Badge tone={tone.tone} style={tone.style}>
+              {info.state}
+            </Badge>
+          )}
+          {info && <span className="text-sm font-semibold whitespace-nowrap tabular-nums">{formatDuration(untilExpiry(info.expiry, now))}</span>}
+          <PinButton {...pin(id)} />
+          <Button ref={backRef} size="sm" variant="ghost" leadingIcon={ArrowLeft} onClick={onBack}>
+            All activities
+          </Button>
+        </>
       }
     >
-      <div className="flex flex-col gap-6">
-        <TileGrid min="lg">
-          <WorldstateTimer id={id} detail={id === "sortie" ? (props.ws.sortie?.boss ?? "") : "until reset"} {...props} />
-        </TileGrid>
-        {content(id, props.ws)}
+      <div className="flex max-w-5xl flex-col gap-4">
+        {content(id, ws)}
         {/* The calendar shows its rewards per day. */}
-        {rewards && id !== "calendar-1999" && (
-          <DetailsCard title="Rewards" className={rewards.length === 1 ? "max-w-xl" : ""}>
-            {() => <RewardGroups groups={rewards} />}
-          </DetailsCard>
-        )}
+        {rewards &&
+          id !== "calendar-1999" &&
+          (single ? (
+            <DetailsCard title={single.name}>{(titleId) => <RewardList labelledBy={titleId} rewards={single.rewards} />}</DetailsCard>
+          ) : (
+            <DetailsCard title="Rewards">{() => <RewardGroups groups={rewards} />}</DetailsCard>
+          ))}
       </div>
     </ScreenSection>
   );

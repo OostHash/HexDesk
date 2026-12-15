@@ -2,40 +2,56 @@ import { useId } from "react";
 import { useActivityRewards } from "../../../api/worldstate";
 import type { RewardGroup } from "../../../domain/rewards";
 import type { WsCalendar } from "../../../domain/worldstate.types";
-import { Condition } from "./Condition";
-import { DetailsCard } from "./DetailsCard";
+import { Badge, Card } from "../../../primitives/display";
+import { Condition, ConditionLabel } from "./Condition";
+import { DetailsSection } from "./DetailsSection";
 import { RewardList } from "./RewardList";
 
-function Day({ day, rewards }: { day: WsCalendar["days"][number]; rewards: readonly RewardGroup[] | undefined }) {
+type Day = WsCalendar["days"][number];
+
+/** What a day of the calendar holds, for its badge. */
+const kinds = (day: Day, rewards: number): string[] =>
+  [day.challenge && "Challenge", day.upgrades.length > 0 && "Upgrade", rewards > 0 && "Reward"].filter((kind): kind is string => Boolean(kind));
+
+function DayCard({ day, rewards }: { day: Day; rewards: readonly RewardGroup[] | undefined }) {
   const id = useId();
   const name = `Day ${String(day.day)}`;
   const offered = rewards?.find((group) => group.name === name)?.rewards ?? [];
   return (
-    <li className="flex flex-col gap-1 border-b border-border/60 py-2 last:border-b-0">
-      <span id={id} className="text-sm font-semibold">
-        {name}
-      </span>
-      {day.challenge && (
-        <ul aria-label={`${name} challenge`}>
-          <Condition condition={day.challenge} />
-        </ul>
-      )}
-      {day.upgrades.length > 0 && (
-        <>
-          <span className="text-xs text-muted">Choose one upgrade</span>
-          <ul aria-label={`${name} upgrades`} className="flex flex-col">
-            {day.upgrades.map((upgrade) => (
-              <Condition key={upgrade.name} condition={upgrade} />
-            ))}
+    <li>
+      <Card padding="sm" className="h-full">
+        <span className="flex items-center gap-2">
+          <span id={id} className="text-sm font-semibold">
+            {name}
+          </span>
+          {kinds(day, offered.length).map((kind) => (
+            <Badge key={kind} tone={kind === "Reward" ? "success" : kind === "Upgrade" ? "info" : "neutral"}>
+              {kind}
+            </Badge>
+          ))}
+        </span>
+        {day.challenge && (
+          <ul aria-label={`${name} challenge`}>
+            <Condition condition={day.challenge} />
           </ul>
-        </>
-      )}
-      {offered.length > 0 && (
-        <>
-          <span className="text-xs text-muted">Choose one reward</span>
-          <RewardList labelledBy={id} rewards={offered} />
-        </>
-      )}
+        )}
+        {day.upgrades.length > 0 && (
+          <>
+            <ConditionLabel>Choose one</ConditionLabel>
+            <ul aria-label={`${name} upgrades`} className="flex flex-col">
+              {day.upgrades.map((upgrade) => (
+                <Condition key={upgrade.name} condition={upgrade} />
+              ))}
+            </ul>
+          </>
+        )}
+        {offered.length > 0 && (
+          <>
+            <ConditionLabel>Choose one</ConditionLabel>
+            <RewardList labelledBy={id} rewards={offered} />
+          </>
+        )}
+      </Card>
     </li>
   );
 }
@@ -44,14 +60,14 @@ function Day({ day, rewards }: { day: WsCalendar["days"][number]; rewards: reado
 export function CalendarDays({ calendar }: { calendar: WsCalendar }) {
   const rewards = useActivityRewards()["calendar-1999"];
   return (
-    <DetailsCard title={`${calendar.season} days`} className="max-w-2xl">
+    <DetailsSection title={`${calendar.season} days`}>
       {(id) => (
-        <ol aria-labelledby={id} className="flex flex-col">
+        <ol aria-labelledby={id} className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
           {calendar.days.map((day) => (
-            <Day key={day.day} day={day} rewards={rewards} />
+            <DayCard key={day.day} day={day} rewards={rewards} />
           ))}
         </ol>
       )}
-    </DetailsCard>
+    </DetailsSection>
   );
 }
