@@ -9,7 +9,8 @@
 //! - [`duviri_cycle`], [`duviri_upcoming`], [`next_daily_reset`] and [`next_weekly_reset`]: the
 //!   timers that follow the clock.
 //! - [`circuit_week`]: what The Circuit offers this week.
-//! - [`archon_of_week`]: the archon of the Archon Hunt of this week.
+//! - [`archon_of_week`] and [`calendar_rewards`]: the archon of the Archon
+//!   Hunt and the rewards of the 1999 calendar of this week.
 //! - [`TraderMemory`]: what Baro Ki'Teer and Varzia sell, remembered between
 //!   visits.
 //! - [`current_bounties`]: the bounties with their reward tables.
@@ -49,4 +50,4 @@ pub use watch::{
     active_fissures, alert_text, format_duration, matches_watch, watched_fissures, watches_from,
     ActiveFissure, FissureAlerts, FissureWatch,
 };
-pub use weekly::archon_of_week;
+pub use weekly::{archon_of_week, calendar_rewards};

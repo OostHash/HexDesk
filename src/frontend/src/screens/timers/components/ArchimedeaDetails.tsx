@@ -1,18 +1,6 @@
-import type { WsArchimedea, WsCondition } from "../../../domain/worldstate.types";
-import { Badge } from "../../../primitives/display";
+import type { WsArchimedea } from "../../../domain/worldstate.types";
+import { Condition } from "./Condition";
 import { DetailsCard } from "./DetailsCard";
-
-function Condition({ condition, elite = false }: { condition: WsCondition; elite?: boolean }) {
-  return (
-    <li className="flex flex-col py-1">
-      <span className="flex items-center gap-2 text-sm">
-        {condition.name}
-        {elite && <Badge tone="accent">Elite</Badge>}
-      </span>
-      {condition.description && <span className="text-xs text-muted">{condition.description}</span>}
-    </li>
-  );
-}
 
 /** The missions of an Archimedea with their deviation and risks, and the personal modifiers. */
 export function ArchimedeaDetails({ name, archimedea }: { name: string; archimedea: WsArchimedea }) {

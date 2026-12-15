@@ -279,7 +279,15 @@ describe("TimersScreen", () => {
     const today = screen.getByRole("region", { name: "Today" });
     const week = screen.getByRole("region", { name: "This week" });
     await expect.element(today.getByRole("button", { name: "Sortie", exact: true })).toBeVisible();
-    for (const name of ["Archon Hunt", "The Circuit", "Deep Archimedea", "Temporal Archimedea", "Kahl / Break Narmer", "Nightwave"]) {
+    for (const name of [
+      "Archon Hunt",
+      "The Circuit",
+      "Deep Archimedea",
+      "Temporal Archimedea",
+      "1999 Calendar",
+      "Kahl / Break Narmer",
+      "Nightwave",
+    ]) {
       await expect.element(week.getByText(name, { exact: true })).toBeVisible();
     }
   });
@@ -332,6 +340,22 @@ describe("TimersScreen", () => {
       await expect.element(screen.getByRole("list", { name })).toBeVisible();
     }
     await expect.element(screen.getByRole("list", { name: "Silver rewards" }).getByText("Missing")).toBeVisible();
+  });
+
+  it("opens the 1999 calendar to its days with what each holds", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    await expect.element(screen.getByText("1 challenge · 1 upgrade · 1 reward")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "1999 Calendar", exact: true }));
+    const days = screen.getByRole("list", { name: "Winter days" });
+    expect(days.element().children).toHaveLength(3);
+    await expect.element(screen.getByRole("list", { name: "Day 3 challenge" }).getByText("Destroy 75 Containers")).toBeVisible();
+    expect(screen.getByRole("list", { name: "Day 4 upgrades" }).getByRole("listitem").elements()).toHaveLength(2);
+    const rewards = screen.getByRole("list", { name: "Day 13" });
+    await expect.element(rewards.getByRole("button", { name: "Crimson Archon Shard" })).toBeVisible();
+    // A pack the catalogue does not list has nothing to open.
+    await expect.element(rewards.getByText("Arcane Enhancements")).toBeVisible();
+    await expect.element(rewards.getByRole("button", { name: "Arcane Enhancements" })).not.toBeInTheDocument();
   });
 
   it("opens the Archon Hunt with its missions, shard and rewards", async () => {

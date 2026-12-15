@@ -85,20 +85,24 @@ pub(crate) fn get_circuit(state: State<'_, AppState>) -> Vec<hexdesk_data::Circu
     )
 }
 
-/// What the Sortie, the Archon Hunt and the other activities with a reset can
+/// What the Sortie, the Archon Hunt, the Archimedeas and the 1999 calendar can
 /// give, by their timer id, with what the player misses marked.
 #[tauri::command]
 pub(crate) fn get_activity_rewards(
     state: State<'_, AppState>,
 ) -> BTreeMap<&'static str, Vec<hexdesk_data::RewardGroup>> {
-    let archon = state
-        .worldstate
-        .raw()
-        .and_then(|raw| hexdesk_worldstate::archon_of_week(&raw, clock::now_millis()));
+    let now = clock::now_millis();
+    let raw = state.worldstate.raw();
+    let archon = raw
+        .as_deref()
+        .and_then(|raw| hexdesk_worldstate::archon_of_week(raw, now));
+    let calendar = raw.as_deref().map_or_else(Vec::new, |raw| {
+        hexdesk_worldstate::calendar_rewards(raw, now, &state.worldstate.names())
+    });
     let catalogue = state.catalogue.current();
     let holdings = crate::commands::items::holdings(&state);
     let rewards = hexdesk_data::BountyRewards::new(&catalogue, &holdings);
-    hexdesk_data::activity_rewards(&rewards, archon.as_deref())
+    hexdesk_data::activity_rewards(&rewards, archon.as_deref(), &calendar)
 }
 
 /// The active fissures the saved watches match, Lith first. Empty until the

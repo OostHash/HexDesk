@@ -213,6 +213,82 @@ pub(crate) fn archimedea(raw: &Value, now_ms: i64, names: &Names, kind: &str) ->
     })
 }
 
+/// The entries of one kind of a day of the 1999 calendar, by the field that
+/// names them: `challenge`, `upgrade` or `reward`.
+fn calendar_entries<'a>(
+    day: &'a Value,
+    kind: &'a str,
+    field: &'a str,
+) -> impl Iterator<Item = &'a str> {
+    day["events"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(move |event| event["type"].as_str() == Some(kind))
+        .filter_map(move |event| event[field].as_str())
+}
+
+/// The days of the 1999 calendar of this week that hold something.
+fn calendar_days(raw: &Value, now_ms: i64) -> Option<(&Value, Vec<(u64, &Value)>)> {
+    let season = current(raw, "KnownCalendarSeasons", now_ms)?;
+    let days = season["Days"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|day| Some((day["day"].as_u64()?, day)))
+        .filter(|(_, day)| day["events"].as_array().is_some_and(|e| !e.is_empty()))
+        .collect();
+    Some((season, days))
+}
+
+/// The 1999 calendar of this week: its season and per day the challenge, the
+/// upgrades to choose from, and how many rewards there are to choose from.
+/// The rewards themselves are in [`calendar_rewards`]. Null without one.
+pub(crate) fn calendar(raw: &Value, now_ms: i64, names: &Names) -> Value {
+    let Some((season, days)) = calendar_days(raw, now_ms) else {
+        return Value::Null;
+    };
+    let named =
+        |key: &str| json!({ "name": names.text(key), "description": names.description(key) });
+    let days: Vec<Value> = days
+        .into_iter()
+        .map(|(number, day)| {
+            json!({
+                "day": number,
+                "challenge": calendar_entries(day, "CET_CHALLENGE", "challenge").next().map(named),
+                "upgrades": calendar_entries(day, "CET_UPGRADE", "upgrade").map(named).collect::<Vec<_>>(),
+                "rewards": calendar_entries(day, "CET_REWARD", "reward").count(),
+            })
+        })
+        .collect();
+    let season_name = season["Season"].as_str().unwrap_or("");
+    json!({
+        "expiry": ms_to_iso(ws_ms(&season["Expiry"])),
+        "season": constant_words(season_name.strip_prefix("CST_").unwrap_or(season_name)),
+        "days": days,
+    })
+}
+
+/// The rewards to choose from per day of the 1999 calendar of this week: the
+/// day, the item path and its name when the language data has one.
+pub fn calendar_rewards(
+    raw: &Value,
+    now_ms: i64,
+    names: &Names,
+) -> Vec<(u64, String, Option<String>)> {
+    let Some((_, days)) = calendar_days(raw, now_ms) else {
+        return Vec::new();
+    };
+    days.into_iter()
+        .flat_map(|(number, day)| {
+            calendar_entries(day, "CET_REWARD", "reward").map(move |path| {
+                let name = names.known_text(path).map(str::to_string);
+                (number, path.to_string(), name)
+            })
+        })
+        .collect()
+}
+
 /// The archon of this week by its name in the game's paths: "Boreal".
 pub fn archon_of_week(raw: &Value, now_ms: i64) -> Option<String> {
     let id = current(raw, "LiteSorties", now_ms)?["Boss"].as_str()?;
@@ -316,6 +392,59 @@ mod tests {
             json!([])
         );
         assert_eq!(archimedea(&raw, 3_000, &names, "CT_LAB"), Value::Null);
+    }
+
+    #[test]
+    fn the_calendar_lists_the_days_that_hold_something() {
+        let names = Names::new(
+            &json!({
+                "/Lotus/Types/Challenges/Calendar1999/CalendarKillEnemiesEasy": { "value": "Even the odds", "desc": "Kill 250 Enemies" },
+                "/Lotus/Upgrades/Calendar/MagazineCapacity": { "value": "Heavy Mags", "desc": "Increase magazine capacity by 25%" },
+                "/Lotus/StoreItems/Types/Items/MiscItems/Forma": { "value": "Forma" },
+            }),
+            &json!({}),
+        );
+        let raw = json!({ "KnownCalendarSeasons": [{
+            "Activation": date(0), "Expiry": date(2_000), "Season": "CST_WINTER",
+            "Days": [
+                { "day": 1, "events": [] },
+                { "day": 3, "events": [{ "type": "CET_CHALLENGE", "challenge": "/Lotus/Types/Challenges/Calendar1999/CalendarKillEnemiesEasy" }] },
+                { "day": 4, "events": [
+                    { "type": "CET_UPGRADE", "upgrade": "/Lotus/Upgrades/Calendar/MagazineCapacity" },
+                    { "type": "CET_UPGRADE", "upgrade": "/Lotus/Upgrades/Calendar/NewUpgrade" },
+                ]},
+                { "day": 13, "events": [
+                    { "type": "CET_REWARD", "reward": "/Lotus/StoreItems/Types/Items/MiscItems/Forma" },
+                    { "type": "CET_REWARD", "reward": "/Lotus/StoreItems/Types/New" },
+                ]},
+            ],
+        }]});
+        let season = calendar(&raw, NOW, &names);
+        assert_eq!(season["season"], "Winter");
+        assert_eq!(
+            season["days"],
+            json!([
+                { "day": 3, "challenge": { "name": "Even the odds", "description": "Kill 250 Enemies" }, "upgrades": [], "rewards": 0 },
+                { "day": 4, "challenge": null, "upgrades": [
+                    { "name": "Heavy Mags", "description": "Increase magazine capacity by 25%" },
+                    { "name": "New Upgrade", "description": null },
+                ], "rewards": 0 },
+                { "day": 13, "challenge": null, "upgrades": [], "rewards": 2 },
+            ])
+        );
+        assert_eq!(
+            calendar_rewards(&raw, NOW, &names),
+            [
+                (
+                    13,
+                    "/Lotus/StoreItems/Types/Items/MiscItems/Forma".to_string(),
+                    Some("Forma".to_string())
+                ),
+                (13, "/Lotus/StoreItems/Types/New".to_string(), None),
+            ]
+        );
+        assert_eq!(calendar(&raw, 3_000, &names), Value::Null);
+        assert!(calendar_rewards(&raw, 3_000, &names).is_empty());
     }
 
     #[test]

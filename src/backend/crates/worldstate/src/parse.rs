@@ -704,6 +704,7 @@ pub fn parse(
 
     let deep_archimedea = crate::weekly::archimedea(raw, now_ms, names, "CT_LAB");
     let temporal_archimedea = crate::weekly::archimedea(raw, now_ms, names, "CT_HEX");
+    let calendar = crate::weekly::calendar(raw, now_ms, names);
 
     // ── Active Goals / Events ──────────────────────────────────────────────
     let events: Vec<Value> = raw["Goals"]
@@ -756,7 +757,7 @@ pub fn parse(
         "sortie": sortie, "archonHunt": archon_hunt,
         "voidTrader": void_trader, "primeResurgence": prime_resurgence, "nightwave": nightwave,
         "circuit": circuit, "kahl": kahl, "deepArchimedea": deep_archimedea,
-        "temporalArchimedea": temporal_archimedea,
+        "temporalArchimedea": temporal_archimedea, "calendar": calendar,
         "events": events,
         "darvo": darvo,
         "alerts": alerts,

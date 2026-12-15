@@ -91,6 +91,14 @@ export interface WsArchimedea {
   }[];
   modifiers: WsCondition[];
 }
+/** The 1999 calendar of this week. */
+export interface WsCalendar {
+  expiry: string;
+  /** "Winter". */
+  season: string;
+  /** The days that hold something. The rewards to choose from are in get_activity_rewards, as "Day 13". */
+  days: { day: number; challenge: WsCondition | null; upgrades: WsCondition[]; rewards: number }[];
+}
 export interface WsNight {
   expiry: string;
   season: number;
@@ -241,6 +249,7 @@ export interface WorldState {
   kahl?: WsSimple;
   deepArchimedea?: WsArchimedea;
   temporalArchimedea?: WsArchimedea;
+  calendar?: WsCalendar;
   events?: WsEvent[];
   news?: WsNews[];
   darvo?: WsDarvo;

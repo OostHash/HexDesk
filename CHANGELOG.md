@@ -17,6 +17,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   deviation and risks of each, the risks of the elite version marked, the
   personal modifiers and the silver, gold and legendary rewards. Every condition
   comes with what it does.
+- The 1999 calendar of this week in Daily & Weekly, with per day the challenge,
+  the upgrades and the rewards to choose from.
 - The Sortie and the Archon Hunt open to their missions and what they can give,
   with the chance of each reward and what you miss marked.
 - The bounties of Cetus, Orb Vallis and Cambion Drift in the details of the

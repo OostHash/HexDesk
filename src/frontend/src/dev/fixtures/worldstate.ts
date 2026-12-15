@@ -157,6 +157,23 @@ export const worldstate: Fixture<WorldState> = {
       missions: [archimedeaMission("Legacyte Harvest", "Techrot", "Growth Hormones", ["Balloonfest"], ["It's Alive"])],
       modifiers: [],
     },
+    calendar: {
+      expiry: inMinutes(WEEKLY_RESET),
+      season: "Winter",
+      days: [
+        { day: 3, challenge: { name: "Starve the beast", description: "Destroy 75 Containers" }, upgrades: [], rewards: 0 },
+        {
+          day: 4,
+          challenge: null,
+          upgrades: [
+            { name: "Heavy Mags", description: "Increase magazine capacity by 25%" },
+            { name: "Power Gains", description: "Increase Ability Strength +25%." },
+          ],
+          rewards: 0,
+        },
+        { day: 13, challenge: null, upgrades: [], rewards: 2 },
+      ],
+    },
     voidTrader: {
       expiry: inMinutes(2000),
       activation: inMinutes(-500),
@@ -327,6 +344,15 @@ export const activityRewards: Fixture<Record<string, RewardGroup[]>> = {
       name,
       rewards: [reward("/Arcanes/MeleeDuplicate", "Melee Duplicate", "Arcanes", 1, 0.1 + index * 0.05, index === 0)],
     })),
+    "calendar-1999": [
+      {
+        name: "Day 13",
+        rewards: [
+          reward("/Shards/Crimson", "Crimson Archon Shard", "Resources", 1, null),
+          reward("/Packs/Arcanes", "Arcane Enhancements", null, 1, null),
+        ],
+      },
+    ],
     "archon-hunt": [
       {
         name: "One Archon Shard",

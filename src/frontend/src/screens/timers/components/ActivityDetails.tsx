@@ -10,6 +10,7 @@ import { Button } from "../../../primitives/actions";
 import { Badge, domainTone } from "../../../primitives/display";
 import type { TimersTabProps } from "../tabs.types";
 import { ArchimedeaDetails } from "./ArchimedeaDetails";
+import { CalendarDays } from "./CalendarDays";
 import { CircuitTracks } from "./CircuitTracks";
 import { DetailsCard } from "./DetailsCard";
 import { RewardGroups } from "./RewardGroups";
@@ -59,6 +60,8 @@ function content(id: ActivityId, ws: WorldState): ReactNode {
       return ws.deepArchimedea && <ArchimedeaDetails name={name} archimedea={ws.deepArchimedea} />;
     case "temporal-archimedea":
       return ws.temporalArchimedea && <ArchimedeaDetails name={name} archimedea={ws.temporalArchimedea} />;
+    case "calendar-1999":
+      return ws.calendar && <CalendarDays calendar={ws.calendar} />;
   }
 }
 
@@ -81,7 +84,8 @@ export function ActivityDetails({ id, onBack, backRef, ...props }: Props) {
           <WorldstateTimer id={id} detail={id === "sortie" ? (props.ws.sortie?.boss ?? "") : "until reset"} {...props} />
         </TileGrid>
         {content(id, props.ws)}
-        {rewards && (
+        {/* The calendar shows its rewards per day. */}
+        {rewards && id !== "calendar-1999" && (
           <DetailsCard title="Rewards" className={rewards.length === 1 ? "max-w-xl" : ""}>
             {() => <RewardGroups groups={rewards} />}
           </DetailsCard>

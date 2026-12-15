@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use hexdesk_model::ItemId;
 use serde::Serialize;
 
 use crate::{BountyRewards, PossibleReward};
@@ -15,7 +16,7 @@ const SHARD: &str = "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystal";
 /// Rewards an activity gives together, or draws from.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct RewardGroup {
-    pub name: &'static str,
+    pub name: String,
     pub rewards: Vec<PossibleReward>,
 }
 
@@ -69,15 +70,21 @@ fn table(rewards: &BountyRewards<'_>, name: &'static str, table: &str) -> Option
         .flatten()
         .map(|reward| PossibleReward::drawn(rewards.reward(reward)))
         .collect();
-    (!rewards.is_empty()).then_some(RewardGroup { name, rewards })
+    (!rewards.is_empty()).then_some(RewardGroup {
+        name: name.to_string(),
+        rewards,
+    })
 }
 
 /// The rewards of each activity by its timer id. `archon` is the archon of the
-/// week, "Boreal", which decides the Archon Shard of the Archon Hunt. An
-/// activity without a known table is left out.
+/// week, "Boreal", which decides the Archon Shard of the Archon Hunt.
+/// `calendar` holds the rewards to choose from per day of the 1999 calendar:
+/// the day, the item path and the name the language data gives it. An activity
+/// without a known table is left out.
 pub fn activity_rewards(
     rewards: &BountyRewards<'_>,
     archon: Option<&str>,
+    calendar: &[(u64, String, Option<String>)],
 ) -> BTreeMap<&'static str, Vec<RewardGroup>> {
     let mut activities: BTreeMap<_, _> = ACTIVITIES
         .iter()
@@ -97,7 +104,7 @@ pub fn activity_rewards(
             .map(|path| rewards.given(&path, 1))
             .collect();
         (!shards.is_empty()).then_some(RewardGroup {
-            name: "One Archon Shard",
+            name: "One Archon Shard".to_string(),
             rewards: shards,
         })
     });
@@ -108,6 +115,23 @@ pub fn activity_rewards(
             .chain(table(rewards, "Possible rewards", "ArchonSortieRewards"))
             .collect(),
     );
+    let mut days: Vec<RewardGroup> = Vec::new();
+    for (day, path, name) in calendar {
+        let mut reward = rewards.given(ItemId::from_path(path).as_str(), 1);
+        // The language data names packs and bundles the catalogue does not.
+        if let (Some(name), None) = (name, &reward.category) {
+            reward.name.clone_from(name);
+        }
+        let group = format!("Day {day}");
+        match days.iter_mut().find(|g| g.name == group) {
+            Some(existing) => existing.rewards.push(reward),
+            None => days.push(RewardGroup {
+                name: group,
+                rewards: vec![reward],
+            }),
+        }
+    }
+    activities.insert("calendar-1999", days);
     activities.retain(|_, groups| !groups.is_empty());
     activities
 }
@@ -152,7 +176,7 @@ mod tests {
             quantities: HashMap::from([("/Credits".to_string(), 1)]),
             ..Holdings::default()
         };
-        activity_rewards(&BountyRewards::new(&catalogue, &holdings), archon)
+        activity_rewards(&BountyRewards::new(&catalogue, &holdings), archon, &[])
     }
 
     #[test]
@@ -174,8 +198,15 @@ mod tests {
                 reward.clone(),
             );
         }
-        let rewards = activity_rewards(&BountyRewards::new(&catalogue, &Holdings::default()), None);
-        let names: Vec<&str> = rewards["deep-archimedea"].iter().map(|g| g.name).collect();
+        let rewards = activity_rewards(
+            &BountyRewards::new(&catalogue, &Holdings::default()),
+            None,
+            &[],
+        );
+        let names: Vec<&str> = rewards["deep-archimedea"]
+            .iter()
+            .map(|g| g.name.as_str())
+            .collect();
         assert_eq!(
             names,
             ["Silver rewards", "Gold rewards", "Legendary rewards"]
@@ -185,18 +216,62 @@ mod tests {
 
     #[test]
     fn the_archon_hunt_gives_the_shard_of_its_archon() {
-        let groups = |archon| -> Vec<(&str, usize)> {
+        let groups = |archon| -> Vec<(String, usize)> {
             rewards(archon)["archon-hunt"]
                 .iter()
-                .map(|group| (group.name, group.rewards.len()))
+                .map(|group| (group.name.clone(), group.rewards.len()))
                 .collect()
+        };
+        let groups = |archon| {
+            let groups = groups(archon);
+            groups
+                .into_iter()
+                .map(|(name, count)| format!("{name} {count}"))
+                .collect::<Vec<_>>()
         };
         assert_eq!(
             groups(Some("Boreal")),
-            [("One Archon Shard", 2), ("Possible rewards", 1)]
+            ["One Archon Shard 2", "Possible rewards 1"]
         );
         // An archon the catalogue has no shard for.
-        assert_eq!(groups(Some("New")), [("Possible rewards", 1)]);
-        assert_eq!(groups(None), [("Possible rewards", 1)]);
+        assert_eq!(groups(Some("New")), ["Possible rewards 1"]);
+        assert_eq!(groups(None), ["Possible rewards 1"]);
+    }
+
+    #[test]
+    fn the_calendar_has_its_rewards_per_day() {
+        let catalogue = catalogue();
+        let holdings = Holdings::default();
+        let shard = format!("{SHARD}Boreal");
+        let store_path = format!("/Lotus/StoreItems{}", &shard["/Lotus".len()..]);
+        let calendar = [
+            (13, store_path, Some("Azure".to_string())),
+            (
+                13,
+                "/Lotus/StoreItems/Types/BoosterPacks/Pack".to_string(),
+                Some("Arcane Enhancements".to_string()),
+            ),
+            (
+                31,
+                "/Lotus/StoreItems/Types/BoosterPacks/Other".to_string(),
+                None,
+            ),
+        ];
+        let rewards = activity_rewards(&BountyRewards::new(&catalogue, &holdings), None, &calendar);
+        let days: Vec<(&str, Vec<&str>)> = rewards["calendar-1999"]
+            .iter()
+            .map(|g| {
+                let names = g.rewards.iter().map(|r| r.name.as_str()).collect();
+                (g.name.as_str(), names)
+            })
+            .collect();
+        // A listed item keeps the name of the catalogue.
+        assert_eq!(
+            days,
+            [
+                ("Day 13", vec![&shard[1..], "Arcane Enhancements"]),
+                ("Day 31", vec!["Other"]),
+            ]
+        );
     }
 }

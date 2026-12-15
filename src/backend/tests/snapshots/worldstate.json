@@ -86,6 +86,159 @@
     ]
   },
   "bounties": {},
+  "calendar": {
+    "days": [
+      {
+        "challenge": {
+          "description": "Kill 100 Techrot with Abilities",
+          "name": "Null and Void"
+        },
+        "day": 185,
+        "rewards": 0,
+        "upgrades": []
+      },
+      {
+        "challenge": null,
+        "day": 189,
+        "rewards": 2,
+        "upgrades": []
+      },
+      {
+        "challenge": {
+          "description": "Kill 250 Techrot",
+          "name": "Purge the infection"
+        },
+        "day": 199,
+        "rewards": 0,
+        "upgrades": []
+      },
+      {
+        "challenge": null,
+        "day": 201,
+        "rewards": 0,
+        "upgrades": [
+          {
+            "description": "Specters and companions gain +250% damage.",
+            "name": "Got Your Back"
+          },
+          {
+            "description": "+25% Melee Attack Speed.",
+            "name": "No Quarter"
+          },
+          {
+            "description": "Increase Ability Strength +25%.\n+25% Ability Strength",
+            "name": "Power Gains"
+          }
+        ]
+      },
+      {
+        "challenge": null,
+        "day": 204,
+        "rewards": 2,
+        "upgrades": []
+      },
+      {
+        "challenge": {
+          "description": "Destroy 75 Containers",
+          "name": "Starve the beast"
+        },
+        "day": 226,
+        "rewards": 0,
+        "upgrades": []
+      },
+      {
+        "challenge": null,
+        "day": 229,
+        "rewards": 2,
+        "upgrades": []
+      },
+      {
+        "challenge": {
+          "description": "Kill 150 Scaldra Troops with Abilities",
+          "name": "Shock and Awe"
+        },
+        "day": 232,
+        "rewards": 0,
+        "upgrades": []
+      },
+      {
+        "challenge": null,
+        "day": 240,
+        "rewards": 0,
+        "upgrades": [
+          {
+            "description": "Weakpoint kills have a 25% chance to generate an Universal Orb.",
+            "name": "Involuntary Transfusion"
+          },
+          {
+            "description": null,
+            "name": "Melee Slide Foward Momentum On Enemy Hit"
+          },
+          {
+            "description": "Triggering a status proc has a 10% chance to reload the triggering bullet into the clip.",
+            "name": "Free Shot"
+          }
+        ]
+      },
+      {
+        "challenge": null,
+        "day": 241,
+        "rewards": 2,
+        "upgrades": []
+      },
+      {
+        "challenge": {
+          "description": "Kill 150 Scaldra Troops with Melee Weapons",
+          "name": "Make it personal"
+        },
+        "day": 245,
+        "rewards": 0,
+        "upgrades": []
+      },
+      {
+        "challenge": null,
+        "day": 246,
+        "rewards": 0,
+        "upgrades": [
+          {
+            "description": "On Damaged 10% chance to set off a 250 damage, 5m radius blast of radiation on taking damage.",
+            "name": "Psionic Feedback"
+          },
+          {
+            "description": "Increase magazine capacity by 25%",
+            "name": "Heavy Mags"
+          },
+          {
+            "description": "Increase energy restoration by 2/s.",
+            "name": "Espresso Shots"
+          }
+        ]
+      },
+      {
+        "challenge": null,
+        "day": 249,
+        "rewards": 2,
+        "upgrades": []
+      },
+      {
+        "challenge": {
+          "description": "Kill 500 Scaldra Troops",
+          "name": "Punish Scaldra"
+        },
+        "day": 253,
+        "rewards": 0,
+        "upgrades": []
+      },
+      {
+        "challenge": null,
+        "day": 269,
+        "rewards": 2,
+        "upgrades": []
+      }
+    ],
+    "expiry": "2026-12-07T00:00:00.000Z",
+    "season": "Summer"
+  },
   "cambion": null,
   "cetus": null,
   "circuit": {
