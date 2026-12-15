@@ -10,10 +10,16 @@ import { BountyList } from "./BountyList";
 import { DuviriDetails } from "./DuviriDetails";
 import { WorldstateTimer } from "./WorldstateTimer";
 
-type Props = TimersTabProps & { location: WorldLocation; onBack: () => void; backRef: Ref<HTMLButtonElement> };
+type Props = TimersTabProps & {
+  location: WorldLocation;
+  onBack: () => void;
+  backRef: Ref<HTMLButtonElement>;
+  /** Opens The Circuit in Daily & Weekly. */
+  onOpenCircuit: () => void;
+};
 
 /** Details of one location, in place of the cards. */
-export function LocationDetails({ location, onBack, backRef, ...props }: Props) {
+export function LocationDetails({ location, onBack, backRef, onOpenCircuit, ...props }: Props) {
   const { id, name, cycle, bounties } = location;
   const listed = bounties && props.ws.bounties?.[BOUNTY_KEYS[bounties]];
   return (
@@ -31,7 +37,7 @@ export function LocationDetails({ location, onBack, backRef, ...props }: Props) 
           {bounties && <WorldstateTimer id={bounties} detail="until reset" {...props} />}
         </TileGrid>
         {listed && listed.jobs.length > 0 && <BountyList bounties={listed} />}
-        {id === "duviri" && <DuviriDetails {...props} />}
+        {id === "duviri" && <DuviriDetails onOpenCircuit={onOpenCircuit} {...props} />}
       </div>
     </ScreenSection>
   );

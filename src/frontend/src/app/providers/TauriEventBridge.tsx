@@ -19,7 +19,7 @@ export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>
   "catalogue-updated": [["catalog"], ["inventory"], ["items"], marketKeys.setValues, relicKeys.values],
   "inventory-update": [["items"], marketKeys.setValues],
   "inventory-reward": [["items"], marketKeys.setValues],
-  "worldstate-updated": [["worldstate"], catalogKeys.vendors, worldstateKeys.bountyRewards, worldstateKeys.circuit],
+  "worldstate-updated": [["worldstate"], catalogKeys.vendors, worldstateKeys.bountyRewards, worldstateKeys.circuit, worldstateKeys.activityRewards],
   "riven-db-updated": [
     ["rivens", "weapons"],
     ["rivens", "analysis"],

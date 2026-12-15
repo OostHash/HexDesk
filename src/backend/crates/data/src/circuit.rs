@@ -7,10 +7,10 @@ use hexdesk_catalogue::{TableReward, WfcdItem};
 use hexdesk_model::{CircuitRun, CircuitRunTier};
 use serde::Serialize;
 
-use crate::{BountyReward, BountyRewards};
+use crate::{BountyRewards, PossibleReward};
 
 /// Where the reward tables of The Circuit are.
-const TABLES: &str = "/Lotus/Types/Game/MissionDecks/DuviriEndlessCircuitRewards/DuviriEndless";
+const TABLES: &str = "/Lotus/Types/Game/MissionDecks/DuviriEndlessPossibleRewards/DuviriEndless";
 
 /// What a tier gives.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,7 +86,7 @@ pub struct CircuitTrack {
     /// "normal" or "steel-path".
     pub id: &'static str,
     /// The warframes or Incarnon Geneses to choose from this week.
-    pub choices: Vec<CircuitReward>,
+    pub choices: Vec<PossibleReward>,
     /// The choices the player made, by their `unique_name`. Empty without a
     /// scan that shows a choice for this week.
     pub chosen: Vec<String>,
@@ -121,34 +121,7 @@ pub struct CircuitTier {
     /// Whether `rewards` is what the player gets, and not what is possible.
     pub own: bool,
     /// What it gives or can give; empty when that is not known.
-    pub rewards: Vec<CircuitReward>,
-}
-
-/// An item a tier can give.
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct CircuitReward {
-    pub unique_name: String,
-    pub name: String,
-    pub category: Option<String>,
-    pub count: u32,
-    /// The chance, 0 to 1; `None` when it depends on the player's choice, or
-    /// when it is what the player gets.
-    pub chance: Option<f64>,
-    /// See [`BountyReward::missing`].
-    pub missing: bool,
-}
-
-impl CircuitReward {
-    fn drawn(BountyReward { reward, missing }: BountyReward) -> CircuitReward {
-        CircuitReward {
-            unique_name: reward.unique_name,
-            name: reward.name,
-            category: reward.category,
-            count: reward.count,
-            chance: Some(reward.chance),
-            missing,
-        }
-    }
+    pub rewards: Vec<PossibleReward>,
 }
 
 /// Finds what the choices of a week stand for.
@@ -197,7 +170,7 @@ impl<'a> Choices<'a> {
     }
 
     /// An item the player gets by choosing it.
-    fn chosen(&self, path: &str, name: &str) -> CircuitReward {
+    fn chosen(&self, path: &str, name: &str) -> PossibleReward {
         let reward = self.rewards.reward(&TableReward {
             unique_name: path.to_string(),
             name: name.to_string(),
@@ -205,14 +178,14 @@ impl<'a> Choices<'a> {
             count: 1,
             chance: 1.0,
         });
-        CircuitReward {
+        PossibleReward {
             chance: None,
-            ..CircuitReward::drawn(reward)
+            ..PossibleReward::drawn(reward)
         }
     }
 
     /// The blueprint of the part of a warframe whose name ends in `part`.
-    fn part(&self, warframe: &WfcdItem, part: &str) -> Option<CircuitReward> {
+    fn part(&self, warframe: &WfcdItem, part: &str) -> Option<PossibleReward> {
         let component = self
             .rewards
             .catalogue
@@ -224,7 +197,7 @@ impl<'a> Choices<'a> {
         Some(self.chosen(blueprint, &format!("{} Blueprint", component.name)))
     }
 
-    fn blueprint(&self, warframe: &WfcdItem) -> Option<CircuitReward> {
+    fn blueprint(&self, warframe: &WfcdItem) -> Option<PossibleReward> {
         let blueprint = self.blueprints.get(warframe.unique_name.as_str())?;
         Some(self.chosen(blueprint, &format!("{} Blueprint", warframe.name)))
     }
@@ -252,7 +225,7 @@ fn tiers(rules: &[TierRule], choices: &Choices<'_>, keys: &[String]) -> Vec<Circ
                     .into_iter()
                     .flatten()
                     .flatten()
-                    .map(|reward| CircuitReward::drawn(choices.rewards.reward(reward)))
+                    .map(|reward| PossibleReward::drawn(choices.rewards.reward(reward)))
                     .collect(),
                 Gives::Part(part) => warframes()
                     .filter_map(|warframe| choices.part(warframe, part))
@@ -309,25 +282,18 @@ fn progress(rules: &[TierRule], earned: u32) -> CircuitProgress {
 /// What the player gets at a tier that can give `possible`.
 fn own_rewards(
     tier: &CircuitRunTier,
-    possible: &[CircuitReward],
+    possible: &[PossibleReward],
     rewards: &BountyRewards<'_>,
-) -> Vec<CircuitReward> {
+) -> Vec<PossibleReward> {
     tier.rewards
         .iter()
         .map(|(item, count)| {
             let path = item.as_str();
             let reward = match possible.iter().find(|r| r.unique_name == path) {
                 Some(known) => known.clone(),
-                None => {
-                    let reward = rewards.catalogue.certain_reward(path, *count);
-                    let reward = CircuitReward::drawn(rewards.reward(&reward));
-                    return CircuitReward {
-                        chance: None,
-                        ..reward
-                    };
-                }
+                None => return rewards.given(path, *count),
             };
-            CircuitReward {
+            PossibleReward {
                 count: *count,
                 chance: None,
                 ..reward
@@ -379,7 +345,7 @@ pub fn circuit_tracks(
                     choices.warframe(key).map(|warframe| {
                         // A warframe is missing as long as its blueprint is.
                         let missing = choices.blueprint(warframe).is_some_and(|b| b.missing);
-                        CircuitReward {
+                        PossibleReward {
                             missing,
                             ..item(warframe)
                         }
@@ -513,7 +479,7 @@ mod tests {
         }
     }
 
-    fn names(rewards: &[CircuitReward]) -> Vec<(&str, bool)> {
+    fn names(rewards: &[PossibleReward]) -> Vec<(&str, bool)> {
         rewards
             .iter()
             .map(|r| (r.name.as_str(), r.missing))

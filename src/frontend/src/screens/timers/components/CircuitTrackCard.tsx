@@ -1,6 +1,6 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
-import type { CircuitProgress, CircuitTier, CircuitTrack } from "../../../domain/rewards";
+import { circuitProgressText, type CircuitTier, type CircuitTrack } from "../../../domain/rewards";
 import { cn } from "../../../primitives/cn";
 import { Badge, Card, Icon, ProgressBar } from "../../../primitives/display";
 import { RewardList, RewardName } from "./RewardList";
@@ -89,11 +89,7 @@ function Tier({ tier }: { tier: CircuitTier }) {
   );
 }
 
-const TITLE = { normal: "Normal", "steel-path": "Steel Path" } as const;
-
-/** "250 / 400 to tier 2". */
-const progressText = ({ earned, next_at: nextAt, next_tier: nextTier }: CircuitProgress) =>
-  `${earned.toLocaleString("en-US")} / ${nextAt.toLocaleString("en-US")} to tier ${String(nextTier)}`;
+export const TRACK_TITLE = { normal: "Normal", "steel-path": "Steel Path" } as const;
 
 /** One track of The Circuit: the choices of this week, the player's progress, and its tiers with the progress each takes. */
 export function CircuitTrackCard({ track }: { track: CircuitTrack }) {
@@ -103,7 +99,7 @@ export function CircuitTrackCard({ track }: { track: CircuitTrack }) {
       <Card padding="md">
         <div className="flex items-center gap-2">
           <h4 id={id} className="text-sm font-semibold">
-            {TITLE[track.id]}
+            {TRACK_TITLE[track.id]}
           </h4>
           <span className="ms-auto text-xs text-muted">Progress</span>
         </div>
@@ -123,14 +119,14 @@ export function CircuitTrackCard({ track }: { track: CircuitTrack }) {
         )}
         {track.progress && (
           <ProgressBar
-            name={`${TITLE[track.id]} progress`}
+            name={`${TRACK_TITLE[track.id]} progress`}
             value={track.progress.earned}
             max={track.progress.next_at}
-            label={progressText(track.progress)}
+            label={circuitProgressText(track.progress)}
             className="py-1"
           />
         )}
-        <ol aria-label={`${TITLE[track.id]} tiers`} className="flex flex-col">
+        <ol aria-label={`${TRACK_TITLE[track.id]} tiers`} className="flex flex-col">
           {track.tiers.map((tier) => (tier.own ? <OwnTier key={tier.tier} tier={tier} /> : <Tier key={tier.tier} tier={tier} />))}
         </ol>
       </Card>

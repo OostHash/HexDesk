@@ -1,58 +1,69 @@
 import { CalendarClock } from "lucide-react";
-import { formatDuration, sharesExpiry, untilExpiry } from "../../domain/time";
+import { activeActivities, type ActivityId } from "../../domain/activities";
 import { TileGrid } from "../../patterns/TileGrid";
-import { Badge, EmptyState, domainTone } from "../../primitives/display";
-import { CircuitChoices } from "./components/CircuitChoices";
+import { EmptyState } from "../../primitives/display";
+import { ActivityCard } from "./components/ActivityCard";
+import { ActivityDetails } from "./components/ActivityDetails";
 import { NightwaveCard } from "./components/NightwaveCard";
 import { ResetSection } from "./components/ResetSection";
-import { ExpandableTile } from "./components/TimerTile";
 import { WorldstateTimer } from "./components/WorldstateTimer";
-import { stateTone } from "./stateTones";
-import type { Disclosure, TimersTabProps } from "./tabs.types";
+import type { TimersTabProps } from "./tabs.types";
+import { useDetailsFocus } from "./useDetailsFocus";
 
-/** Daily & Weekly: what follows the daily reset and what follows the weekly one. */
-export function DailyWeeklyTab({ disclosure, ...props }: TimersTabProps & { disclosure: Disclosure }) {
+type Props = TimersTabProps & {
+  /** The activity whose details are open; null for the cards. */
+  selected: ActivityId | null;
+  onSelect: (id: ActivityId | null) => void;
+  /** Moves the focus to the details when they open with the tab, for a link from another tab. */
+  focusOnOpen?: boolean;
+};
+
+/** Daily & Weekly: what follows the daily reset and what follows the weekly one, or the details of one activity. */
+export function DailyWeeklyTab({ selected, onSelect, focusOnOpen = false, ...props }: Props) {
   const { ws, now, pin } = props;
-  const countdown = (expiry: string) => formatDuration(untilExpiry(expiry, now));
-  const weekly = ws.weeklyReset?.expiry;
-  const weeklyCountdown = (expiry: string) => (sharesExpiry(expiry, weekly) ? undefined : countdown(expiry));
+  const { listRef, backRef, onUse } = useDetailsFocus(selected, focusOnOpen);
+  const today = activeActivities(ws, "daily");
+  const week = activeActivities(ws, "weekly");
+
+  if (selected && [...today, ...week].includes(selected)) {
+    return (
+      <ActivityDetails
+        id={selected}
+        backRef={backRef}
+        onBack={() => {
+          onUse(selected);
+          onSelect(null);
+        }}
+        {...props}
+      />
+    );
+  }
+
   const nightwave = ws.nightwave?.active ? ws.nightwave : undefined;
   const dailyChallenges = nightwave?.challenges.filter((c) => c.kind === "daily") ?? [];
   const weeklyChallenges = nightwave?.challenges.filter((c) => c.kind !== "daily") ?? [];
-  const hasToday = [ws.dailyReset, ws.sortie, dailyChallenges.length].some(Boolean);
-  const hasWeek = [ws.weeklyReset, ws.archonHunt, ws.circuit, ws.deepArchimedea, ws.kahl, nightwave].some(Boolean);
+  const hasToday = [ws.dailyReset, today.length, dailyChallenges.length].some(Boolean);
+  const hasWeek = [ws.weeklyReset, week.length, ws.kahl, nightwave].some(Boolean);
   if (!hasToday && !hasWeek) return <EmptyState icon={CalendarClock} title="No daily or weekly activities right now." />;
 
+  const card = (id: ActivityId, sharedExpiry: string | undefined) => (
+    <ActivityCard
+      key={id}
+      id={id}
+      sharedExpiry={sharedExpiry}
+      onOpen={() => {
+        onUse(id);
+        onSelect(id);
+      }}
+      {...props}
+    />
+  );
   return (
-    <>
+    <div ref={listRef}>
       {hasToday && (
         <ResetSection title="Today" expiry={ws.dailyReset?.expiry} now={now} pin={pin("daily-reset")}>
-          <TileGrid>
-            {ws.sortie && (
-              <ExpandableTile
-                name="Sortie"
-                state={ws.sortie.faction}
-                tone={stateTone(ws.sortie.faction)}
-                countdown={countdown(ws.sortie.expiry)}
-                pin={pin("sortie")}
-                collapsedDetail={ws.sortie.boss}
-                {...disclosure("sortie")}
-              >
-                <ul aria-label="Sortie missions" className="flex flex-col">
-                  {ws.sortie.variants.map((v) => (
-                    <li key={v.node} className="flex items-center gap-2 border-b border-border/60 py-1 text-sm last:border-b-0">
-                      <span>{v.missionType}</span>
-                      {v.modifier && (
-                        <Badge tone="domain" style={domainTone("ducat")}>
-                          {v.modifier}
-                        </Badge>
-                      )}
-                      <span className="ms-auto truncate text-muted">{v.node}</span>
-                    </li>
-                  ))}
-                </ul>
-              </ExpandableTile>
-            )}
+          <TileGrid min="lg">
+            {today.map((id) => card(id, ws.dailyReset?.expiry))}
             {dailyChallenges.length > 0 && (
               <NightwaveCard label="Daily Nightwave challenges" challenges={dailyChallenges} now={now} sharedExpiry={ws.dailyReset?.expiry} />
             )}
@@ -60,71 +71,22 @@ export function DailyWeeklyTab({ disclosure, ...props }: TimersTabProps & { disc
         </ResetSection>
       )}
       {hasWeek && (
-        <ResetSection title="This week" expiry={weekly} showWeekday now={now} pin={pin("weekly-reset")}>
-          <TileGrid>
-            {ws.archonHunt && (
-              <ExpandableTile
-                name="Archon Hunt"
-                state={ws.archonHunt.boss}
-                tone={stateTone(ws.archonHunt.boss)}
-                countdown={weeklyCountdown(ws.archonHunt.expiry)}
-                pin={pin("archon-hunt")}
-                {...disclosure("archon")}
-              >
-                <ul aria-label="Archon Hunt missions" className="flex flex-col">
-                  {ws.archonHunt.missions.map((m) => (
-                    <li key={m.node} className="flex items-center gap-2 border-b border-border/60 py-1 text-sm last:border-b-0">
-                      <span>{m.type}</span>
-                      <span className="ms-auto truncate text-muted">{m.node}</span>
-                    </li>
-                  ))}
-                </ul>
-              </ExpandableTile>
-            )}
-            {ws.circuit && (
-              <ExpandableTile
-                name="The Circuit"
-                state="Duviri"
-                tone={stateTone("Duviri", "circuit")}
-                countdown={weeklyCountdown(ws.circuit.expiry)}
-                pin={pin("circuit")}
-                {...disclosure("circuit")}
-              >
-                <CircuitChoices circuit={ws.circuit} />
-              </ExpandableTile>
-            )}
-            {ws.deepArchimedea && (
-              <ExpandableTile
-                name="Deep Archimedea"
-                state="Weekly"
-                tone={stateTone("Weekly")}
-                countdown={weeklyCountdown(ws.deepArchimedea.expiry)}
-                pin={pin("deep-archimedea")}
-                {...disclosure("deep-archimedea")}
-              >
-                <ul aria-label="Deep Archimedea missions" className="flex flex-col">
-                  {ws.deepArchimedea.missions.map((m, index) => (
-                    <li key={index} className="flex items-center gap-2 border-b border-border/60 py-1 text-sm last:border-b-0">
-                      <span>{m.type}</span>
-                      <span className="ms-auto truncate text-muted">{m.faction}</span>
-                    </li>
-                  ))}
-                </ul>
-              </ExpandableTile>
-            )}
-            <WorldstateTimer id="kahl" sharedExpiry={weekly} {...props} />
+        <ResetSection title="This week" expiry={ws.weeklyReset?.expiry} showWeekday now={now} pin={pin("weekly-reset")}>
+          <TileGrid min="lg">
+            {week.map((id) => card(id, ws.weeklyReset?.expiry))}
+            <WorldstateTimer id="kahl" sharedExpiry={ws.weeklyReset?.expiry} {...props} />
             {nightwave && (
               <NightwaveCard
                 label="Weekly Nightwave challenges"
                 challenges={weeklyChallenges}
                 now={now}
-                sharedExpiry={weekly}
+                sharedExpiry={ws.weeklyReset?.expiry}
                 season={{ name: `Season ${String(nightwave.season)}`, expiry: nightwave.expiry, pin: pin("nightwave") }}
               />
             )}
           </TileGrid>
         </ResetSection>
       )}
-    </>
+    </div>
   );
 }

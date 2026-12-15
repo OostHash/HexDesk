@@ -74,9 +74,40 @@ export interface WsChallenge {
   task: string | null;
   standing: number | null;
 }
-export interface WsDeepArchimedea {
+/** A deviation, risk or personal modifier of an Archimedea. */
+export interface WsCondition {
+  name: string;
+  /** What it does; null when it is not known. */
+  description: string | null;
+}
+export interface WsArchimedea {
   expiry: string;
-  missions: { type: string; faction: string }[];
+  missions: {
+    type: string;
+    faction: string;
+    deviation: WsCondition | null;
+    /** `elite` marks a risk only the elite version has. */
+    risks: (WsCondition & { elite: boolean })[];
+  }[];
+  modifiers: WsCondition[];
+}
+/** The 1999 calendar of this week. */
+export interface WsCalendar {
+  expiry: string;
+  /** "Winter". */
+  season: string;
+  /** The days that hold something. The rewards to choose from are in get_activity_rewards, as "Day 13". */
+  days: { day: number; challenge: WsCondition | null; upgrades: WsCondition[]; rewards: number }[];
+}
+/** The Steel Path Incursions of today. Type and faction are null for a node the names lack. */
+export interface WsIncursions {
+  expiry: string;
+  missions: { node: string; type: string | null; faction: string | null }[];
+}
+/** The Descendia of this week: the mission type of each floor. */
+export interface WsDescendia {
+  expiry: string;
+  floors: { floor: number; type: string }[];
 }
 export interface WsNight {
   expiry: string;
@@ -226,7 +257,11 @@ export interface WorldState {
   primeResurgence?: WsPrimeResurgence;
   circuit?: WsCircuit;
   kahl?: WsSimple;
-  deepArchimedea?: WsDeepArchimedea;
+  deepArchimedea?: WsArchimedea;
+  temporalArchimedea?: WsArchimedea;
+  calendar?: WsCalendar;
+  descendia?: WsDescendia;
+  incursions?: WsIncursions;
   events?: WsEvent[];
   news?: WsNews[];
   darvo?: WsDarvo;

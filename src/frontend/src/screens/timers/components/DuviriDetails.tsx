@@ -1,22 +1,26 @@
+import { ArrowRight } from "lucide-react";
 import { useId } from "react";
 import { useClock } from "../../../api/statistics";
-import { useCircuit } from "../../../api/worldstate";
 import { formatClockTime } from "../../../domain/changelog";
 import { formatDuration, untilExpiry } from "../../../domain/time";
+import { Button } from "../../../primitives/actions";
 import { Badge, Card } from "../../../primitives/display";
 import { stateTone } from "../stateTones";
 import type { TimersTabProps } from "../tabs.types";
 import { CircuitChoices } from "./CircuitChoices";
-import { CircuitTrackCard } from "./CircuitTrackCard";
-import { PinButton } from "./TimerTile";
+import { DetailsCard } from "./DetailsCard";
 
-/** What Duviri has instead of bounties: the moods to come and the tiers of The Circuit. */
-export function DuviriDetails({ ws, now, pin }: TimersTabProps) {
+type Props = TimersTabProps & {
+  /** Opens The Circuit in Daily & Weekly. */
+  onOpenCircuit: () => void;
+};
+
+/** What Duviri has instead of bounties: the moods to come and what The Circuit offers this week. */
+export function DuviriDetails({ ws, now, onOpenCircuit }: Props) {
   const moodsId = useId();
-  const circuitId = useId();
   const { clock, locale } = useClock();
   const moods = ws.duviri?.upcoming ?? [];
-  const tracks = useCircuit();
+  const circuit = ws.circuit;
   return (
     <div className="flex flex-col gap-6">
       {moods.length > 0 && (
@@ -44,26 +48,19 @@ export function DuviriDetails({ ws, now, pin }: TimersTabProps) {
           </Card>
         </section>
       )}
-      {ws.circuit && (
-        <section aria-labelledby={circuitId} className="flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <h3 id={circuitId} className="text-sm font-semibold">
-              The Circuit
-            </h3>
-            <span className="text-xs text-muted">this week</span>
-            <span className="ms-auto text-sm font-semibold tabular-nums">{formatDuration(untilExpiry(ws.circuit.expiry, now))}</span>
-            <PinButton {...pin("circuit")} />
-          </div>
-          {tracks.length === 0 ? (
-            <CircuitChoices circuit={ws.circuit} />
-          ) : (
-            <div className="grid items-start gap-3 md:grid-cols-2">
-              {tracks.map((track) => (
-                <CircuitTrackCard key={track.id} track={track} />
-              ))}
-            </div>
+      {circuit && (
+        <DetailsCard title="The Circuit" className="max-w-xl">
+          {() => (
+            <>
+              <CircuitChoices circuit={circuit} />
+              <div>
+                <Button size="sm" variant="ghost" trailingIcon={ArrowRight} onClick={onOpenCircuit}>
+                  Tiers and your progress
+                </Button>
+              </div>
+            </>
           )}
-        </section>
+        </DetailsCard>
       )}
     </div>
   );

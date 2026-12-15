@@ -26,6 +26,10 @@ export const TIMER_LABELS = {
   circuit: "The Circuit",
   kahl: "Kahl / Break Narmer",
   "deep-archimedea": "Deep Archimedea",
+  "temporal-archimedea": "Temporal Archimedea",
+  "calendar-1999": "1999 Calendar",
+  descendia: "The Descendia",
+  incursions: "Steel Path Incursions",
 } as const;
 
 export type TimerId = keyof typeof TIMER_LABELS;
@@ -112,5 +116,13 @@ export function getTimerInfo(id: TimerId, ws: WorldState): TimerInfo | null {
       return ws.kahl ? { state: "Weekly", expiry: ws.kahl.expiry } : null;
     case "deep-archimedea":
       return ws.deepArchimedea ? { state: "Weekly", expiry: ws.deepArchimedea.expiry } : null;
+    case "temporal-archimedea":
+      return ws.temporalArchimedea ? { state: "Weekly", expiry: ws.temporalArchimedea.expiry } : null;
+    case "calendar-1999":
+      return ws.calendar ? { state: ws.calendar.season, expiry: ws.calendar.expiry } : null;
+    case "descendia":
+      return ws.descendia ? { state: "Weekly", expiry: ws.descendia.expiry } : null;
+    case "incursions":
+      return ws.incursions ? { state: "Steel Path", expiry: ws.incursions.expiry } : null;
   }
 }

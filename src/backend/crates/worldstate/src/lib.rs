@@ -9,10 +9,14 @@
 //! - [`duviri_cycle`], [`duviri_upcoming`], [`next_daily_reset`] and [`next_weekly_reset`]: the
 //!   timers that follow the clock.
 //! - [`circuit_week`]: what The Circuit offers this week.
+//! - [`archon_of_week`] and [`calendar_rewards`]: the archon of the Archon
+//!   Hunt and the rewards of the 1999 calendar of this week.
 //! - [`TraderMemory`]: what Baro Ki'Teer and Varzia sell, remembered between
 //!   visits.
 //! - [`current_bounties`]: the bounties with their reward tables.
 //! - [`BountyCycle`]: the bounties of the Zariman, Cavia and the Hex, which the
+//!   worldstate does not list.
+//! - [`Incursions`]: the Steel Path Incursions of each day, which the
 //!   worldstate does not list.
 //! - [`parse_news`]: the official announcements from Steam.
 //! - [`is_news`]: whether an answer lists news.
@@ -26,16 +30,19 @@ mod bounties;
 mod check;
 mod clock;
 mod cycle;
+mod incursions;
 mod names;
 mod news;
 mod parse;
 mod traders;
 mod watch;
+mod weekly;
 
 pub use bounties::{current_bounties, Bounty, CycleNames};
 pub use check::{check_names, check_news, check_worldstate, AnswerError, NamesKind};
 pub use clock::{duviri_cycle, duviri_upcoming, next_daily_reset, next_weekly_reset, DuviriCycle};
 pub use cycle::BountyCycle;
+pub use incursions::Incursions;
 pub use names::{Names, Node};
 pub use news::{is_news, parse_news};
 pub use parse::{active_nightwave_tag, circuit_week, is_worldstate, parse, CircuitWeek};
@@ -47,3 +54,4 @@ pub use watch::{
     active_fissures, alert_text, format_duration, matches_watch, watched_fissures, watches_from,
     ActiveFissure, FissureAlerts, FissureWatch,
 };
+pub use weekly::{archon_of_week, calendar_rewards};

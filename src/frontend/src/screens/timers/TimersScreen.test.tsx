@@ -21,6 +21,11 @@ async function renderScreen(search = "") {
 
 const openTab = (name: "World" | "Fissures" | "Daily & Weekly" | "Events") => userEvent.click(page.getByRole("tab", { name, exact: true }));
 
+const openCircuit = async () => {
+  await openTab("Daily & Weekly");
+  await userEvent.click(page.getByRole("button", { name: "The Circuit", exact: true }));
+};
+
 const savedSettings = () => JSON.parse(sessionStorage.getItem("ff-mock-settings") ?? "{}") as Record<string, unknown>;
 
 describe("TimersScreen", () => {
@@ -194,14 +199,20 @@ describe("TimersScreen", () => {
     expect(moods.elements().map((row) => /^(Joy|Anger|Envy|Sorrow|Fear)/.exec(row.textContent)?.[0])).toEqual(["Fear", "Joy", "Anger", "Envy"]);
     await expect.element(moods.first().getByText(/^\d{2}:\d{2}$/)).toBeVisible();
 
+    // The Circuit links to its details in Daily & Weekly, which take the focus.
     const circuit = screen.getByRole("region", { name: "The Circuit" });
-    await userEvent.click(circuit.getByRole("button", { name: "Pin The Circuit to the modular window" }));
+    await expect.element(circuit.getByText("Excalibur · Trinity · Ember")).toBeVisible();
+    await userEvent.click(circuit.getByRole("button", { name: "Tiers and your progress" }));
+    await expect.element(screen.getByRole("tab", { name: "Daily & Weekly" })).toHaveAttribute("aria-selected", "true");
+    await expect.element(screen.getByRole("button", { name: "All activities" })).toHaveFocus();
+    await expect.element(screen.getByRole("region", { name: "Normal", exact: true })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Pin The Circuit to the modular window" }));
     expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "circuit"]);
   });
 
   it("lists the tiers of The Circuit with their progress, rewards and what is missing", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));
+    await openCircuit();
     const normal = screen.getByRole("region", { name: "Normal", exact: true });
     await expect.element(normal.getByText("Trinity · Missing")).toBeVisible();
     await expect.element(normal.getByText("Excalibur", { exact: true })).toBeVisible();
@@ -229,7 +240,10 @@ describe("TimersScreen", () => {
 
   it("shows what the player gets in The Circuit and how far they are", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));
+    await openTab("Daily & Weekly");
+    // The card shows the choice and progress of the track the player chose for.
+    await expect.element(screen.getByText("Braton · 1,200 / 1,335 to tier 4")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "The Circuit", exact: true }));
     const track = screen.getByRole("region", { name: "Steel Path", exact: true });
     await expect.element(track.getByText("Braton · Chosen")).toBeVisible();
     await expect.element(track.getByText("Lato", { exact: true })).toBeVisible();
@@ -265,7 +279,15 @@ describe("TimersScreen", () => {
     const today = screen.getByRole("region", { name: "Today" });
     const week = screen.getByRole("region", { name: "This week" });
     await expect.element(today.getByRole("button", { name: "Sortie", exact: true })).toBeVisible();
-    for (const name of ["Archon Hunt", "The Circuit", "Deep Archimedea", "Kahl / Break Narmer", "Nightwave"]) {
+    for (const name of [
+      "Archon Hunt",
+      "The Circuit",
+      "Deep Archimedea",
+      "Temporal Archimedea",
+      "1999 Calendar",
+      "Kahl / Break Narmer",
+      "Nightwave",
+    ]) {
       await expect.element(week.getByText(name, { exact: true })).toBeVisible();
     }
   });
@@ -301,13 +323,79 @@ describe("TimersScreen", () => {
     await expect.element(weekly.filter({ hasText: "Fast Capture" }).getByText(/standing/)).not.toBeInTheDocument();
   });
 
-  it("opens the missions of Deep Archimedea", async () => {
+  it("opens an Archimedea to its missions, conditions and rewards", async () => {
     const screen = await renderScreen();
     await openTab("Daily & Weekly");
+    await expect.element(screen.getByText("Legacyte Harvest", { exact: true })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Deep Archimedea", exact: true }));
-    const missions = screen.getByRole("list", { name: "Deep Archimedea missions" });
-    await expect.element(missions.getByText("Alchemy")).toBeVisible();
-    expect(missions.getByRole("listitem").elements()).toHaveLength(3);
+    const missions = screen.getByRole("list", { name: "Deep Archimedea missions" }).element();
+    expect(missions.children).toHaveLength(3);
+    await expect.element(screen.getByRole("list", { name: "Defense deviation" }).getByText("What Eroding Senses does.")).toBeVisible();
+    const risks = screen.getByRole("list", { name: "Defense risks" }).getByRole("listitem");
+    await expect.element(risks.filter({ hasText: "Commanding Culverins" }).getByText("Elite")).toBeVisible();
+    await expect.element(risks.filter({ hasText: "Fortified Foes" }).getByText("Elite")).not.toBeInTheDocument();
+    const modifiers = screen.getByRole("list", { name: "Personal modifiers" }).getByRole("listitem");
+    await expect.element(modifiers.filter({ hasText: "Undersupplied" }).getByText("Max ammo on all weapons reduced by 75%")).toBeVisible();
+    for (const name of ["Silver rewards", "Gold rewards", "Legendary rewards"]) {
+      await expect.element(screen.getByRole("list", { name })).toBeVisible();
+    }
+    await expect.element(screen.getByRole("list", { name: "Silver rewards" }).getByText("Missing")).toBeVisible();
+  });
+
+  it("opens the 1999 calendar to its days with what each holds", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    await expect.element(screen.getByText("1 challenge · 1 upgrade · 1 reward")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "1999 Calendar", exact: true }));
+    const days = screen.getByRole("list", { name: "Winter days" });
+    expect(days.element().children).toHaveLength(3);
+    await expect.element(screen.getByRole("list", { name: "Day 3 challenge" }).getByText("Destroy 75 Containers")).toBeVisible();
+    expect(screen.getByRole("list", { name: "Day 4 upgrades" }).getByRole("listitem").elements()).toHaveLength(2);
+    const rewards = screen.getByRole("list", { name: "Day 13" });
+    await expect.element(rewards.getByRole("button", { name: "Crimson Archon Shard" })).toBeVisible();
+    // A pack the catalogue does not list has nothing to open.
+    await expect.element(rewards.getByText("Arcane Enhancements")).toBeVisible();
+    await expect.element(rewards.getByRole("button", { name: "Arcane Enhancements" })).not.toBeInTheDocument();
+  });
+
+  it("opens The Descendia to the mission type of each floor", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    await expect.element(screen.getByText("4 floors")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "The Descendia", exact: true }));
+    const floors = screen.getByRole("list", { name: "The Descendia floors" }).getByRole("listitem");
+    expect(floors.elements()).toHaveLength(4);
+    await expect.element(floors.filter({ hasText: "Pressure Gauge" }).getByText("3", { exact: true })).toBeVisible();
+    // The heading holds the time left and the pin, so there is no tile of its own.
+    await expect.element(screen.getByRole("button", { name: "Pin The Descendia to the modular window" })).toBeVisible();
+    await expect.element(screen.getByText("Weekly", { exact: true })).not.toBeInTheDocument();
+  });
+
+  it("opens the Steel Path Incursions of today with their node and faction", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    const today = screen.getByRole("region", { name: "Today" });
+    await expect.element(today.getByText("Excavation · SolNode999")).toBeVisible();
+    await userEvent.click(today.getByRole("button", { name: "Steel Path Incursions", exact: true }));
+    const missions = screen.getByRole("list", { name: "Steel Path Incursions missions" }).getByRole("listitem");
+    expect(missions.elements()).toHaveLength(2);
+    await expect.element(missions.filter({ hasText: "Everest (Earth)" }).getByText("Grineer")).toBeVisible();
+    // A node the names lack is shown by its id.
+    await expect.element(missions.filter({ hasText: "SolNode999" })).toBeVisible();
+  });
+
+  it("opens the Archon Hunt with its missions, shard and rewards", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    await expect.element(screen.getByText("Exterminate · Mobile Defense · Assassination")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Archon Hunt", exact: true }));
+    const missions = screen.getByRole("list", { name: "Archon Hunt missions" }).getByRole("listitem");
+    await expect.element(missions.filter({ hasText: "Mobile Defense" }).getByText("Tolstoj (Mercury)")).toBeVisible();
+    const shards = screen.getByRole("list", { name: "One Archon Shard" });
+    expect(shards.getByRole("listitem").elements()).toHaveLength(2);
+    // The data has no chance for the shards.
+    await expect.element(shards.getByText(/%$/)).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("list", { name: "Possible rewards" }).getByText("12%")).toBeVisible();
   });
 
   it("shows the local time of each reset, with the weekday for the weekly one", async () => {
@@ -382,18 +470,24 @@ describe("TimersScreen", () => {
     expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "vallis-cycle"]);
   });
 
-  it("expands the sortie with a real disclosure button", async () => {
+  it("opens the sortie in place of the cards and returns the focus to its card", async () => {
     const screen = await renderScreen();
     await openTab("Daily & Weekly");
-    const toggle = screen.getByRole("button", { name: "Sortie", exact: true });
-    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(toggle);
-    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect.element(screen.getByRole("list", { name: "Sortie missions" })).toBeVisible();
+    const sortie = screen.getByRole("button", { name: "Sortie", exact: true });
+    await userEvent.click(sortie);
+    const back = screen.getByRole("button", { name: "All activities" });
+    await expect.element(back).toHaveFocus();
+    await expect.element(screen.getByRole("button", { name: "Archon Hunt", exact: true })).not.toBeInTheDocument();
+    const missions = screen.getByRole("list", { name: "Sortie missions" }).getByRole("listitem");
+    await expect.element(missions.filter({ hasText: "Spy" }).getByText("Eximus Stronghold")).toBeVisible();
+    const rewards = screen.getByRole("list", { name: "Possible rewards" }).getByRole("listitem");
+    await expect.element(rewards.filter({ hasText: "4,000 Endo" }).getByText("12%")).toBeVisible();
 
     await openTab("World");
     await openTab("Daily & Weekly");
-    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect.element(back).toBeVisible();
+    await userEvent.click(back);
+    await expect.element(sortie).toHaveFocus();
   });
 
   it("marks owned items in Baro's inventory", async () => {

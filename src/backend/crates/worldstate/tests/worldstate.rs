@@ -299,7 +299,8 @@ fn deep_archimedea_is_the_current_lab_conquest() {
         ])),
         json!({
             "expiry": "1970-01-01T00:00:02.000Z",
-            "missions": [{ "type": "Alchemy", "faction": "Murmur" }],
+            "missions": [{ "type": "Alchemy", "faction": "Murmur", "deviation": null, "risks": [] }],
+            "modifiers": [],
         })
     );
     assert_eq!(parsed(json!([])), Value::Null);

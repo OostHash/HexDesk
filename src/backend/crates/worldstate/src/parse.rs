@@ -60,7 +60,7 @@ pub(crate) fn ws_ms(v: &serde_json::Value) -> i64 {
         .unwrap_or(0)
 }
 
-fn ws_mission_type(mt: &str) -> String {
+pub(crate) fn ws_mission_type(mt: &str) -> String {
     let known = match mt {
         "MT_ASSASSINATION" => "Assassination",
         "MT_CAPTURE" => "Capture",
@@ -96,15 +96,18 @@ fn ws_mission_type(mt: &str) -> String {
         "MT_MIRROR_DEFENSE" => "Mirror Defense",
         "MT_CAMP" => "Volatile",
         "MT_BOUNTY" => "Bounty",
+        "MT_ENDLESS_CAPTURE" => "Legacyte Harvest",
         _ => "",
     };
     if !known.is_empty() {
         return known.to_string();
     }
-    // Strip MT_ prefix and convert SCREAMING_SNAKE_CASE to Title Case
-    let stripped = mt.strip_prefix("MT_").unwrap_or(mt);
-    stripped
-        .split('_')
+    constant_words(mt.strip_prefix("MT_").unwrap_or(mt))
+}
+
+/// An identifier such as `MOBILE_DEFENSE` as words: "Mobile Defense".
+pub(crate) fn constant_words(id: &str) -> String {
+    id.split('_')
         .map(|w| {
             let mut c = w.chars();
             match c.next() {
@@ -116,46 +119,7 @@ fn ws_mission_type(mt: &str) -> String {
         .join(" ")
 }
 
-fn ws_sortie_boss(boss: &str) -> (&'static str, &'static str) {
-    // Returns (display_name, faction)
-    match boss {
-        "SORTIE_BOSS_RAPTOR" => ("Raptor", "Corpus"),
-        "SORTIE_BOSS_ALAD_V" => ("Alad V", "Corpus"),
-        "SORTIE_BOSS_HYENA" => ("Hyena Pack", "Corpus"),
-        "SORTIE_BOSS_AMBULAS" => ("Ambulas", "Corpus"),
-        "SORTIE_BOSS_SERGEANT" => ("The Sergeant", "Corpus"),
-        "SORTIE_BOSS_JACKAL" => ("Jackal", "Corpus"),
-        "SORTIE_BOSS_ROPALOLYST" => ("Ropalolyst", "Corpus"),
-        "SORTIE_BOSS_KELA" => ("Kela De Thaym", "Grineer"),
-        "SORTIE_BOSS_VOR" => ("Captain Vor", "Grineer"),
-        "SORTIE_BOSS_RUK" => ("General Sargas Ruk", "Grineer"),
-        "SORTIE_BOSS_THW" => ("Tyl Regor", "Grineer"),
-        "SORTIE_BOSS_LECH_KRIL" => ("Lt. Lech Kril", "Grineer"),
-        "SORTIE_BOSS_KRIL_AND_VOR" => ("Vor & Kril", "Grineer"),
-        "SORTIE_BOSS_CORRUPTED_VOR" => ("Corrupted Vor", "Orokin"),
-        _ => ("Unknown Boss", "Unknown"),
-    }
-}
-
-fn ws_sortie_modifier(m: &str) -> &'static str {
-    match m {
-        "SORTIE_MODIFIER_RADIATION" => "Radiation Hazard",
-        "SORTIE_MODIFIER_MAGNETIC" => "Magnetic Anomaly",
-        "SORTIE_MODIFIER_BOW_ONLY" => "Bow Only",
-        "SORTIE_MODIFIER_SHOTGUN_ONLY" => "Shotgun Only",
-        "SORTIE_MODIFIER_SNIPER_ONLY" => "Sniper Rifle Only",
-        "SORTIE_MODIFIER_MELEE_ONLY" => "Melee Only",
-        "SORTIE_MODIFIER_LOW_ENERGY" => "Low Energy",
-        "SORTIE_MODIFIER_EXIMUS" => "Eximus Stronghold",
-        "SORTIE_MODIFIER_SECONDARY_ONLY" => "Secondary Only",
-        "SORTIE_MODIFIER_ASSAULT_RIFLE_ONLY" => "Assault Rifle Only",
-        "SORTIE_MODIFIER_IMPACT" => "Augmented Enemy Armor",
-        "SORTIE_MODIFIER_ELEMENTAL_ENHANCEMENT" => "Elemental Enhancement",
-        _ => "Modifier",
-    }
-}
-
-fn ws_faction(f: &str) -> String {
+pub(crate) fn ws_faction(f: &str) -> String {
     match f {
         "FC_GRINEER" => "Grineer",
         "FC_CORPUS" => "Corpus",
@@ -164,7 +128,7 @@ fn ws_faction(f: &str) -> String {
         "FC_CORRUPTED" => "Corrupted",
         "FC_TENNO" => "Tenno",
         "FC_MITW" => "Murmur",
-        _ => f.trim_start_matches("FC_"),
+        _ => return constant_words(f.strip_prefix("FC_").unwrap_or(f)),
     }
     .to_string()
 }
@@ -395,56 +359,8 @@ pub fn parse(
         }
     }
 
-    // ── Sortie ────────────────────────────────────────────────────────────
-    let sortie = raw["Sorties"]
-        .as_array()
-        .and_then(|a| a.first())
-        .map(|s| {
-            let expiry_ms = ws_ms(&s["Expiry"]);
-            let boss_key = s["Boss"].as_str().unwrap_or("");
-            let (boss, faction) = ws_sortie_boss(boss_key);
-            let variants: Vec<Value> = s["Variants"]
-                .as_array()
-                .map(|arr| {
-                    arr.iter().map(|v| json!({
-                    "missionType": ws_mission_type(v["missionType"].as_str().unwrap_or("")),
-                    "modifier":    ws_sortie_modifier(v["modifierType"].as_str().unwrap_or("")),
-                    "node":        v["node"].as_str().unwrap_or(""),
-                })).collect()
-                })
-                .unwrap_or_default();
-            json!({ "expiry": ms_to_iso(expiry_ms), "boss": boss, "faction": faction,
-                    "variants": variants, "active": now_ms < expiry_ms })
-        })
-        .unwrap_or(Value::Null);
-
-    // ── Archon Hunt (LiteSorties) ─────────────────────────────────────────
-    let archon_hunt = raw["LiteSorties"]
-        .as_array()
-        .and_then(|a| a.first())
-        .map(|s| {
-            let expiry_ms = ws_ms(&s["Expiry"]);
-            let boss_raw = s["Boss"].as_str().unwrap_or("");
-            // Boss might be a /Lotus/ path; extract the last component
-            let boss = boss_raw
-                .split('/')
-                .next_back()
-                .unwrap_or(boss_raw)
-                .trim_start_matches("Archon");
-            let missions: Vec<Value> =
-                s["Variants"]
-                    .as_array()
-                    .map(|arr| {
-                        arr.iter().map(|v| json!({
-                    "type": ws_mission_type(v["missionType"].as_str().unwrap_or("")),
-                    "node": v["node"].as_str().unwrap_or(""),
-                })).collect()
-                    })
-                    .unwrap_or_default();
-            json!({ "expiry": ms_to_iso(expiry_ms), "boss": boss, "faction": "Infested",
-                    "missions": missions, "active": now_ms < expiry_ms })
-        })
-        .unwrap_or(Value::Null);
+    let sortie = crate::weekly::sortie(raw, now_ms, names);
+    let archon_hunt = crate::weekly::archon_hunt(raw, now_ms, names);
 
     // ── Void Trader ───────────────────────────────────────────────────────
     let void_trader = raw["VoidTraders"]
@@ -786,27 +702,10 @@ pub fn parse(
         })
         .unwrap_or(Value::Null);
 
-    // ── Deep Archimedea (Conquests, type CT_LAB) ──────────────────────────
-    let deep_archimedea = raw["Conquests"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|c| c["Type"].as_str() == Some("CT_LAB") && is_current(c, now_ms))
-        .map(|c| {
-            let missions: Vec<Value> = c["Missions"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|m| {
-                    json!({
-                        "type": ws_mission_type(m["missionType"].as_str().unwrap_or("")),
-                        "faction": ws_faction(m["faction"].as_str().unwrap_or("")),
-                    })
-                })
-                .collect();
-            json!({ "expiry": ms_to_iso(ws_ms(&c["Expiry"])), "missions": missions })
-        })
-        .unwrap_or(Value::Null);
+    let deep_archimedea = crate::weekly::archimedea(raw, now_ms, names, "CT_LAB");
+    let temporal_archimedea = crate::weekly::archimedea(raw, now_ms, names, "CT_HEX");
+    let calendar = crate::weekly::calendar(raw, now_ms, names);
+    let descendia = crate::weekly::descendia(raw, now_ms);
 
     // ── Active Goals / Events ──────────────────────────────────────────────
     let events: Vec<Value> = raw["Goals"]
@@ -859,6 +758,7 @@ pub fn parse(
         "sortie": sortie, "archonHunt": archon_hunt,
         "voidTrader": void_trader, "primeResurgence": prime_resurgence, "nightwave": nightwave,
         "circuit": circuit, "kahl": kahl, "deepArchimedea": deep_archimedea,
+        "temporalArchimedea": temporal_archimedea, "calendar": calendar, "descendia": descendia,
         "events": events,
         "darvo": darvo,
         "alerts": alerts,

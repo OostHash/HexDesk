@@ -42,6 +42,7 @@ const CACHE_LABEL: Readonly<Record<string, string>> = {
   worldstate: "Worldstate",
   "worldstate-names": "Worldstate Names",
   "bounty-cycle": "Bounty Cycle",
+  incursions: "Steel Path Incursions",
   news: "News",
   "bulk-prices": "Bulk Prices",
   catalogue: "Catalogue",

@@ -1,5 +1,5 @@
 import type { BountyRotation, WorldState, WsBounty, WsBountyJob, WsChallenge } from "../../domain/worldstate.types";
-import type { BountyStage, CircuitTier, CircuitTrack, Reward } from "../../domain/rewards";
+import type { RewardGroup, CircuitTier, CircuitTrack, Reward } from "../../domain/rewards";
 import type { Fixture } from "./scenario";
 
 const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
@@ -59,6 +59,13 @@ const challenge = (kind: WsChallenge["kind"], name: string, task: string | null,
   name,
   task,
   standing,
+});
+
+const archimedeaMission = (type: string, faction: string, deviation: string, risks: string[], elite: string[]) => ({
+  type,
+  faction,
+  deviation: { name: deviation, description: `What ${deviation} does.` },
+  risks: [...risks.map((name) => ({ name, description: null, elite: false })), ...elite.map((name) => ({ name, description: null, elite: true }))],
 });
 
 /** Every Timers section filled, so all branches of the screen render. */
@@ -135,9 +142,48 @@ export const worldstate: Fixture<WorldState> = {
     deepArchimedea: {
       expiry: inMinutes(WEEKLY_RESET),
       missions: [
-        { type: "Defense", faction: "Murmur" },
-        { type: "Alchemy", faction: "Murmur" },
-        { type: "Disruption", faction: "Murmur" },
+        archimedeaMission("Defense", "Murmur", "Eroding Senses", ["Fortified Foes"], ["Commanding Culverins"]),
+        archimedeaMission("Alchemy", "Murmur", "Eximus Amphors", ["Devil's Bargain"], ["Entanglement"]),
+        archimedeaMission("Disruption", "Murmur", "Sticky Fingers", [], []),
+      ],
+      modifiers: [
+        { name: "Undersupplied", description: "Max ammo on all weapons reduced by 75%" },
+        // Newer than the names HexDesk has.
+        { name: "Anti Guard", description: null },
+      ],
+    },
+    temporalArchimedea: {
+      expiry: inMinutes(WEEKLY_RESET),
+      missions: [archimedeaMission("Legacyte Harvest", "Techrot", "Growth Hormones", ["Balloonfest"], ["It's Alive"])],
+      modifiers: [],
+    },
+    calendar: {
+      expiry: inMinutes(WEEKLY_RESET),
+      season: "Winter",
+      days: [
+        { day: 3, challenge: { name: "Starve the beast", description: "Destroy 75 Containers" }, upgrades: [], rewards: 0 },
+        {
+          day: 4,
+          challenge: null,
+          upgrades: [
+            { name: "Heavy Mags", description: "Increase magazine capacity by 25%" },
+            { name: "Power Gains", description: "Increase Ability Strength +25%." },
+          ],
+          rewards: 0,
+        },
+        { day: 13, challenge: null, upgrades: [], rewards: 2 },
+      ],
+    },
+    descendia: {
+      expiry: inMinutes(WEEKLY_RESET),
+      floors: ["Excavation", "Mimics", "Pressure Gauge", "Boss"].map((type, index) => ({ floor: index + 1, type })),
+    },
+    incursions: {
+      expiry: inMinutes(DAILY_RESET),
+      missions: [
+        { node: "Everest (Earth)", type: "Excavation", faction: "Grineer" },
+        // Newer than the names HexDesk has.
+        { node: "SolNode999", type: null, faction: null },
       ],
     },
     voidTrader: {
@@ -272,7 +318,7 @@ const reward = (unique_name: string, name: string, category: string | null, coun
 });
 
 /** Rewards for two bounties; the others have no known reward table. */
-export const bountyRewards: Fixture<Record<string, BountyStage[]>> = {
+export const bountyRewards: Fixture<Record<string, RewardGroup[]>> = {
   default: () => {
     const oxium = reward("/Resources/Oxium", "Oxium", "Resources", 100, 0.2);
     const credits = reward("/_currency/Credits", "Credits", "Miscellaneous", 1500, 0.2);
@@ -290,6 +336,46 @@ export const bountyRewards: Fixture<Record<string, BountyStage[]>> = {
       "Core Samples": [{ name: "Stage 1", rewards: [oxium] }],
     };
   },
+  empty: () => ({}),
+};
+
+/** Rewards of the activities with a reset, by their timer id. */
+export const activityRewards: Fixture<Record<string, RewardGroup[]>> = {
+  default: () => ({
+    sortie: [
+      {
+        name: "Possible rewards",
+        rewards: [
+          reward("/_currency/Endo", "Endo", "Miscellaneous", 4000, 0.12),
+          reward("/Blueprints/OrokinReactor", "Orokin Reactor Blueprint", "Blueprints", 1, 0.025),
+          reward("/Mods/RifleRiven", "Rifle Riven Mod", "Mods", 1, 0.07),
+        ],
+      },
+    ],
+    "deep-archimedea": ["Silver rewards", "Gold rewards", "Legendary rewards"].map((name, index) => ({
+      name,
+      rewards: [reward("/Arcanes/MeleeDuplicate", "Melee Duplicate", "Arcanes", 1, 0.1 + index * 0.05, index === 0)],
+    })),
+    "calendar-1999": [
+      {
+        name: "Day 13",
+        rewards: [
+          reward("/Shards/Crimson", "Crimson Archon Shard", "Resources", 1, null),
+          reward("/Packs/Arcanes", "Arcane Enhancements", null, 1, null),
+        ],
+      },
+    ],
+    "archon-hunt": [
+      {
+        name: "One Archon Shard",
+        rewards: [
+          reward("/Shards/Crimson", "Crimson Archon Shard", "Resources", 1, null),
+          reward("/Shards/TauCrimson", "Tauforged Crimson Archon Shard", "Resources", 1, null),
+        ],
+      },
+      { name: "Possible rewards", rewards: [reward("/Resources/Kuva", "Kuva", "Resources", 12_000, 0.12)] },
+    ],
+  }),
   empty: () => ({}),
 };
 

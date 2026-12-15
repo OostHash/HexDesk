@@ -1,7 +1,7 @@
 //! The worldstate commands: the state as it stands now and the fissures the
 //! player watches.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde_json::Value;
 use tauri::State;
@@ -10,7 +10,8 @@ use crate::app::clock;
 use crate::app::state::AppState;
 use crate::runtime::worldstate::{cycle_names, parse_worldstate, parsed_worldstate};
 
-/// The worldstate as it stands now, with the news. Fails until the first
+/// The worldstate as it stands now, with the news and the Steel Path
+/// Incursions of today. Fails until the first
 /// worldstate was fetched.
 #[tauri::command]
 pub(crate) async fn fetch_worldstate(state: State<'_, AppState>) -> Result<Value, String> {
@@ -22,11 +23,16 @@ pub(crate) async fn fetch_worldstate(state: State<'_, AppState>) -> Result<Value
     let news = state.worldstate.news();
     let catalogue = state.catalogue.current();
     let cycle = state.worldstate.cycle();
+    let incursions = state.worldstate.incursions();
     tokio::task::spawn_blocking(move || {
         let mut result = parse_worldstate(&raw, &names, &catalogue, cycle.as_deref());
         if let Some(obj) = result.as_object_mut() {
             let news = news.map_or_else(|| Value::Array(Vec::new()), |n| n.as_ref().clone());
             obj.insert("news".to_string(), news);
+            let today = incursions.map_or(Value::Null, |incursions| {
+                incursions.of_today(clock::now_millis(), &names)
+            });
+            obj.insert("incursions".to_string(), today);
         }
         result
     })
@@ -83,6 +89,26 @@ pub(crate) fn get_circuit(state: State<'_, AppState>) -> Vec<hexdesk_data::Circu
         &player.circuit,
         now,
     )
+}
+
+/// What the Sortie, the Archon Hunt, the Archimedeas and the 1999 calendar can
+/// give, by their timer id, with what the player misses marked.
+#[tauri::command]
+pub(crate) fn get_activity_rewards(
+    state: State<'_, AppState>,
+) -> BTreeMap<&'static str, Vec<hexdesk_data::RewardGroup>> {
+    let now = clock::now_millis();
+    let raw = state.worldstate.raw();
+    let archon = raw
+        .as_deref()
+        .and_then(|raw| hexdesk_worldstate::archon_of_week(raw, now));
+    let calendar = raw.as_deref().map_or_else(Vec::new, |raw| {
+        hexdesk_worldstate::calendar_rewards(raw, now, &state.worldstate.names())
+    });
+    let catalogue = state.catalogue.current();
+    let holdings = crate::commands::items::holdings(&state);
+    let rewards = hexdesk_data::BountyRewards::new(&catalogue, &holdings);
+    hexdesk_data::activity_rewards(&rewards, archon.as_deref(), &calendar)
 }
 
 /// The active fissures the saved watches match, Lith first. Empty until the

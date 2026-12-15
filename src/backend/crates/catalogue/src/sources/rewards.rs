@@ -1,5 +1,5 @@
-//! Public Export Plus `ExportRewards.json`: what the bounties and The Circuit
-//! give.
+//! Public Export Plus `ExportRewards.json`: what the bounties, The Circuit and
+//! the other activities with a reset give.
 
 use std::collections::HashMap;
 
@@ -9,9 +9,10 @@ use serde_json::Value;
 use super::vendors::VendorNames;
 use crate::types::{CurrencyBundle, TableReward};
 
-/// The folders of the tables of the bounties and of The Circuit. The export has
-/// the tables of every mission; only these are kept.
-const KEPT_FOLDERS: [&str; 7] = [
+/// How the paths of the kept tables begin: those of the bounties, The Circuit,
+/// the Sortie, the Archon Hunt and both Archimedeas. The export has the tables
+/// of every mission.
+const KEPT_TABLES: [&str; 11] = [
     "/Lotus/Types/Game/MissionDecks/EidolonJobMissionRewards/",
     "/Lotus/Types/Game/MissionDecks/VenusJobMissionRewards/",
     "/Lotus/Types/Game/MissionDecks/DeimosMissionRewards/",
@@ -19,22 +20,35 @@ const KEPT_FOLDERS: [&str; 7] = [
     "/Lotus/Types/Game/MissionDecks/EntratiLabJobMissionReward/",
     "/Lotus/Types/Game/MissionDecks/1999MissionRewards/",
     "/Lotus/Types/Game/MissionDecks/DuviriEndlessCircuitRewards/",
+    "/Lotus/Types/Game/MissionDecks/SortieRewards",
+    "/Lotus/Types/Game/MissionDecks/ArchonSortieRewards",
+    "/Lotus/Types/Game/MissionDecks/EntratiLabConquestRewards/",
+    "/Lotus/Types/Game/MissionDecks/1999ConquestRewards/",
 ];
 
-/// Mods the tables give that no name table lists, or only as the flawed
-/// version. The names are those of the official drop tables.
-const UNLISTED_MODS: [(&str, &str); 3] = [
+/// Rewards that no name table lists, or only as the flawed version, with their
+/// category. The names are those of the official drop tables.
+const UNLISTED: [(&str, &str, Option<&str>); 4] = [
     (
         "/Lotus/Upgrades/Mods/Warframe/AvatarPowerToHealthOnDeathMod",
         "Quick Thinking",
+        Some("Mods"),
     ),
     (
         "/Lotus/Upgrades/Mods/Warframe/AvatarSlideBoostMod",
         "Maglev",
+        Some("Mods"),
     ),
     (
         "/Lotus/Weapons/Tenno/Melee/MeleeTrees/StaffCmbOneMeleeTree",
         "Clashing Forest",
+        Some("Mods"),
+    ),
+    // Used up to rank another mod, so it is not a mod to collect.
+    (
+        "/Lotus/Upgrades/Mods/Fusers/LegendaryModFuser",
+        "Legendary Core",
+        None,
     ),
 ];
 
@@ -80,7 +94,7 @@ pub(crate) fn parse_reward_tables(
     };
     tables
         .iter()
-        .filter(|(path, _)| KEPT_FOLDERS.iter().any(|f| path.starts_with(f)))
+        .filter(|(path, _)| KEPT_TABLES.iter().any(|f| path.starts_with(f)))
         .filter_map(|(path, parts)| {
             let parts = parts
                 .as_array()?
@@ -110,14 +124,14 @@ fn table_reward(
         return Some(reward);
     }
     let listed = names.items.get(path).map(|item| item.category.clone());
-    let unlisted = UNLISTED_MODS.iter().find(|(mod_path, _)| *mod_path == path);
+    let unlisted = UNLISTED.iter().find(|(known, ..)| *known == path);
     Some(TableReward {
         unique_name: path.to_string(),
         name: names
             .name(path)
-            .or_else(|| unlisted.map(|(_, name)| name.to_string()))
+            .or_else(|| unlisted.map(|(_, name, _)| name.to_string()))
             .unwrap_or_else(|| spelled(path)),
-        category: listed.or_else(|| unlisted.map(|_| "Mods".to_string())),
+        category: listed.or_else(|| Some(unlisted?.2?.to_string())),
         count,
         chance,
     })
@@ -175,7 +189,7 @@ mod tests {
 
     #[test]
     fn reward_tables_have_named_rewards_with_their_chance() {
-        let table = format!("{}TierATableBRewards", KEPT_FOLDERS[0]);
+        let table = format!("{}TierATableBRewards", KEPT_TABLES[0]);
         let reward = |path: &str, count: u32| json!({ "type": path, "itemCount": count, "probability": 0.2 });
         let export = json!({
             table.clone(): [
