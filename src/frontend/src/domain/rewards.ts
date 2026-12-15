@@ -76,3 +76,6 @@ export type CircuitTrack = {
 
 /** What the alerts of Gift From The Lotus give, by alert id, and the item they are all for (get_gift_alerts). */
 export type GiftAlerts = { item: Reward | null; rewards: Record<string, Reward[]> };
+
+/** What each side of an invasion node gives (get_invasion_rewards). Empty for a side nobody can fight for. */
+export type InvasionRewards = { attacker: Reward[]; defender: Reward[] };

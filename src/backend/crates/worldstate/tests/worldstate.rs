@@ -213,23 +213,6 @@ fn gift_alerts_are_marked_and_give_their_items() {
 }
 
 #[test]
-fn invasions_have_the_rewards_of_both_sides() {
-    let raw = json!({ "Time": 1, "Invasions": [{
-        "Node": "SolNode1", "Faction": "FC_INFESTATION", "DefenderFaction": "FC_CORPUS",
-        "AttackerReward": [],
-        "DefenderReward": { "countedItems": [
-            { "ItemType": "/Lotus/Types/Items/Research/EnergyComponent", "ItemCount": 3 }
-        ] },
-    }] });
-    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new(), None);
-    assert_eq!(parsed["invasions"][0]["attRewards"], json!([]));
-    assert_eq!(
-        parsed["invasions"][0]["defRewards"],
-        json!([{ "name": "Energy Component", "count": 3 }])
-    );
-}
-
-#[test]
 fn events_have_details_only_when_they_are_known() {
     let raw = json!({ "Time": 1, "Goals": [
         {

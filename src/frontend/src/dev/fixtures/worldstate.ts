@@ -1,6 +1,6 @@
 import type { BountyRotation, ChallengeProgress, WorldState, WsBounty, WsBountyJob, WsChallenge } from "../../domain/worldstate.types";
 import type { StoreStanding } from "../../domain/completionist";
-import type { RewardGroup, CircuitTier, CircuitTrack, Reward, GiftAlerts } from "../../domain/rewards";
+import type { RewardGroup, CircuitTier, CircuitTrack, Reward, GiftAlerts, InvasionRewards } from "../../domain/rewards";
 import type { Fixture } from "./scenario";
 
 const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
@@ -289,24 +289,45 @@ export const worldstate: Fixture<WorldState> = {
     ],
     invasions: [
       {
-        id: "i1",
-        node: "Tolstoj (Mercury)",
-        attacker: "Grineer",
+        id: "c1",
+        planet: "Jupiter",
+        name: "Infested Outbreak",
+        attacker: "Infested",
         defender: "Corpus",
-        attRewards: [{ name: "Detonite Injector", count: 3 }],
-        defRewards: [{ name: "Fieldron", count: 3 }],
-        pct: 62,
+        share: 72.5,
+        nodes: [
+          {
+            id: "i1",
+            node: "Thebe (Jupiter)",
+            name: "Infested Outbreak",
+            share: 90,
+          },
+          {
+            id: "i2",
+            node: "Themisto (Jupiter)",
+            name: "Phorid Manifestation",
+            share: 55,
+          },
+        ],
       },
       {
-        id: "i2",
-        node: "Kiliken (Venus)",
-        attacker: "Infested",
-        defender: "Grineer",
-        attRewards: [],
-        defRewards: [{ name: "Orokin Reactor Blueprint", count: 1 }],
-        pct: 18,
+        id: "c2",
+        planet: "Pluto",
+        name: "Grineer Offensive",
+        attacker: "Grineer",
+        defender: "Corpus",
+        share: 48.6,
+        nodes: [
+          {
+            id: "i3",
+            node: "Cerberus (Pluto)",
+            name: "Grineer Offensive",
+            share: 48.6,
+          },
+        ],
       },
     ],
+    construction: { fomorian: 57.4, razorback: 6.8 },
     fissures: [
       fissure("f1", "Lith", 1, "Capture", "Ukko (Void)", 23),
       fissure("f2", "Meso", 2, "Defense", "Stöfler (Lua)", 51),
@@ -373,6 +394,19 @@ export const nightwaveProgress: Fixture<Record<string, ChallengeProgress>> = {
   default: () => ({
     "/Challenges/Energizing": { progress: 20, required: 20, done: true },
     "/Challenges/Rifle Offense": { progress: 116, required: 150, done: false },
+  }),
+  empty: () => ({}),
+};
+
+/** What the invasion nodes give; nobody can fight for the Infestation. */
+export const invasionRewards: Fixture<Record<string, InvasionRewards>> = {
+  default: () => ({
+    i1: { attacker: [], defender: [reward("/Resources/Fieldron", "Fieldron", "Resources", 3, null)] },
+    i2: { attacker: [], defender: [reward("/Resources/AladCoordinate", "Mutalist Alad V Nav Coordinate", "Resources", 1, null)] },
+    i3: {
+      attacker: [reward("/Parts/KarakWraithStock", "Karak Wraith Stock", "Parts", 1, null, true)],
+      defender: [reward("/Resources/Fieldron", "Fieldron", "Resources", 3, null)],
+    },
   }),
   empty: () => ({}),
 };

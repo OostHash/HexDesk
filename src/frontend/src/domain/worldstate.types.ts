@@ -177,14 +177,30 @@ export interface WsAlert {
   rewards: WsReward[];
   rewardCredits: number;
 }
-export interface WsInvasion {
+/** One node of an invasion. */
+export interface WsInvasionNode {
   id: string;
   node: string;
+  /** "Corpus Siege"; can differ from that of the whole invasion. */
+  name: string;
+  /** The part of the attacker, 0 to 100. */
+  share: number;
+}
+/** How far the Balor Fomorian and the Razorback Armada are built, 0 to 100. */
+export interface WsConstruction {
+  fomorian: number;
+  razorback: number;
+}
+/** The invasion of a planet: its nodes are one fight. Their rewards come from get_invasion_rewards. */
+export interface WsInvasion {
+  id: string;
+  planet: string;
+  name: string;
   attacker: string;
   defender: string;
-  attRewards: WsReward[];
-  defRewards: WsReward[];
-  pct: number;
+  /** The part of the attacker over all nodes, 0 to 100. */
+  share: number;
+  nodes: WsInvasionNode[];
 }
 export interface WsDarvo {
   expiry: string;
@@ -290,6 +306,7 @@ export interface WorldState {
   darvo?: WsDarvo;
   alerts?: WsAlert[];
   invasions?: WsInvasion[];
+  construction?: WsConstruction;
   fissures?: WsFissure[];
   spFissures?: WsFissure[];
   voidStorms?: WsStorm[];

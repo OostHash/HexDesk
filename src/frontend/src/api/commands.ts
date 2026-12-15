@@ -10,7 +10,7 @@ import type { ItemMarket, MarketEntry, PrimeSet, SetCounts, SetValue, WfmItemInf
 import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
 import type { BackendCard, OverlayPriority, RewardPick } from "../domain/relicReward";
-import type { CircuitTrack, GiftAlerts, RewardGroup } from "../domain/rewards";
+import type { CircuitTrack, GiftAlerts, InvasionRewards, RewardGroup } from "../domain/rewards";
 import type { FissureRelics, WatchedFissure } from "../domain/fissures";
 import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domain/statistics";
 import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
@@ -40,6 +40,8 @@ export interface CommandMap {
   get_nightwave_progress: { args: undefined; result: Record<string, ChallengeProgress> };
   /** What the alerts of Gift From The Lotus give, by alert id, and the item they are all for. */
   get_gift_alerts: { args: undefined; result: GiftAlerts };
+  /** What each side of every invasion node gives, by the id of the node. */
+  get_invasion_rewards: { args: undefined; result: Record<string, InvasionRewards> };
   /** Active fissures the saved watches match, Lith first. */
   get_watched_fissures: { args: undefined; result: WatchedFissure[] };
   /** Whole settings file as JSON text; "" when there is none yet. */

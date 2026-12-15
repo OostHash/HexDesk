@@ -27,6 +27,7 @@ export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>
     worldstateKeys.activityRewards,
     worldstateKeys.nightwaveStanding,
     worldstateKeys.giftAlerts,
+    worldstateKeys.invasionRewards,
   ],
   "riven-db-updated": [
     ["rivens", "weapons"],

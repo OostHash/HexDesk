@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 
-use hexdesk_model::ItemId;
 use serde::Serialize;
 
 use crate::{BountyRewards, PossibleReward};
@@ -25,13 +24,7 @@ pub fn gift_alerts(
 ) -> GiftAlerts {
     let given: BTreeMap<String, Vec<PossibleReward>> = alerts
         .iter()
-        .map(|(id, items)| {
-            let items = items
-                .iter()
-                .map(|(path, count)| rewards.given(ItemId::from_path(path).as_str(), *count))
-                .collect();
-            (id.clone(), items)
-        })
+        .map(|(id, items)| (id.clone(), rewards.given_all(items)))
         .collect();
     let mut goals = given
         .values()

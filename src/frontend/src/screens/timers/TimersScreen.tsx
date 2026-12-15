@@ -15,6 +15,7 @@ import { useNow } from "../../state/useNow";
 import { NewsButton } from "./components/NewsButton";
 import { DailyWeeklyTab } from "./DailyWeeklyTab";
 import { DuviriTab } from "./DuviriTab";
+import { InvasionsTab } from "./InvasionsTab";
 import { NightwaveTab } from "./NightwaveTab";
 import { EventsTab } from "./EventsTab";
 import { FissuresTab } from "./FissuresTab";
@@ -27,7 +28,7 @@ type Props = {
   active?: boolean;
 };
 
-type TimersTab = "world" | "fissures" | "resets" | "duviri" | "nightwave" | "events";
+type TimersTab = "world" | "fissures" | "resets" | "duviri" | "nightwave" | "invasions" | "events";
 
 function LoadingState() {
   return (
@@ -46,7 +47,7 @@ function LoadingState() {
   );
 }
 
-/** Timers: the open worlds, void fissures, what follows a reset, Duviri, Nightwave, and events. */
+/** Timers: the open worlds, void fissures, what follows a reset, Duviri, Nightwave, invasions, and events. */
 export function TimersScreen({ active = true }: Props) {
   const [tab, setTab] = useState<TimersTab>("world");
   const [location, setLocation] = useState<LocationId | null>(null);
@@ -108,6 +109,7 @@ export function TimersScreen({ active = true }: Props) {
           <Tab id="resets">Daily &amp; Weekly</Tab>
           <Tab id="duviri">Duviri</Tab>
           <Tab id="nightwave">Nightwave</Tab>
+          <Tab id="invasions">Invasions</Tab>
           <Tab id="events">Events</Tab>
         </TabList>
         <div className="ms-auto self-center">
@@ -140,6 +142,9 @@ export function TimersScreen({ active = true }: Props) {
       ))}
       {panel("nightwave", (ws) => (
         <NightwaveTab ws={ws} now={now} pin={pin} />
+      ))}
+      {panel("invasions", (ws) => (
+        <InvasionsTab ws={ws} disclosure={disclosure} />
       ))}
       {panel("events", (ws) => (
         <EventsTab ws={ws} now={now} pin={pin} disclosure={disclosure} />

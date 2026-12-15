@@ -20,7 +20,7 @@ async function renderScreen(search = "") {
   );
 }
 
-const openTab = (name: "World" | "Fissures" | "Daily & Weekly" | "Duviri" | "Nightwave" | "Events") =>
+const openTab = (name: "World" | "Fissures" | "Daily & Weekly" | "Duviri" | "Nightwave" | "Invasions" | "Events") =>
   userEvent.click(page.getByRole("tab", { name, exact: true }));
 
 const savedSettings = () => JSON.parse(sessionStorage.getItem("ff-mock-settings") ?? "{}") as Record<string, unknown>;
@@ -44,7 +44,8 @@ describe("TimersScreen", () => {
       "Daily & Weekly": ["Today", "This week"],
       Duviri: ["Duviri Spiral", "The Circuit"],
       Nightwave: ["Season 12"],
-      Events: ["Events", "Arbitration", "Gift From The Lotus", "Alerts (1)", "Invasions (2)"],
+      Invasions: ["Jupiter", "Pluto"],
+      Events: ["Events", "Arbitration", "Gift From The Lotus", "Alerts (1)"],
     } as const;
     for (const tab of Object.keys(sections) as (keyof typeof sections)[]) {
       await openTab(tab);
@@ -510,6 +511,47 @@ describe("TimersScreen", () => {
     await expect.element(list.getByRole("listitem").filter({ hasText: "Primed Continuity" }).getByText("Owned")).toBeVisible();
   });
 
+  it("lists the invasions per planet with both shares and opens to the nodes", async () => {
+    const screen = await renderScreen();
+    await openTab("Invasions");
+    await expect.element(screen.getByRole("progressbar", { name: "Infested share of Jupiter" })).toHaveAttribute("value", "72.5");
+    await expect.element(screen.getByText("Infested 72.5%")).toBeVisible();
+    await expect.element(screen.getByText("27.5% Corpus")).toBeVisible();
+    await expect.element(screen.getByText("2 nodes")).toBeVisible();
+    await expect.element(screen.getByText("Thebe (Jupiter)")).not.toBeInTheDocument();
+
+    const jupiter = screen.getByRole("button", { name: "Jupiter" });
+    await userEvent.click(jupiter);
+    const nodes = screen.getByRole("list", { name: "Jupiter nodes" }).getByRole("listitem");
+    expect(nodes.elements()).toHaveLength(2);
+    await expect.element(nodes.filter({ hasText: "Thebe" }).getByText("Infested 90.0%")).toBeVisible();
+    await expect.element(nodes.filter({ hasText: "Thebe" }).getByText("3 Fieldron")).toBeVisible();
+    // Only a name that differs from the planet's is repeated.
+    await expect.element(nodes.filter({ hasText: "Themisto" }).getByText("Phorid Manifestation")).toBeVisible();
+    await expect.element(nodes.filter({ hasText: "Thebe" }).getByText("Infested Outbreak")).not.toBeInTheDocument();
+
+    // A side nobody can fight for has no rewards.
+    await expect.element(nodes.filter({ hasText: "Thebe" }).getByText("Infested", { exact: true })).not.toBeInTheDocument();
+
+    await expect.element(screen.getByText("1 missing reward")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Pluto" }));
+    const cerberus = screen.getByRole("list", { name: "Pluto nodes" }).getByRole("listitem");
+    await expect.element(cerberus.getByText("Missing", { exact: true })).toBeVisible();
+    const shown = renderHook(() => useItemWindow());
+    await userEvent.click(cerberus.getByRole("button", { name: "Karak Wraith Stock" }));
+    expect((await shown).result.current?.item?.uniqueName).toBe("/Parts/KarakWraithStock");
+    closeItemWindow();
+
+    const construction = screen.getByRole("list", { name: "Construction status" }).getByRole("listitem");
+    await expect.element(construction.filter({ hasText: "Balor Fomorian" }).getByText("57.4%")).toBeVisible();
+    await expect.element(construction.filter({ hasText: "Razorback Armada" }).getByText("6.8%")).toBeVisible();
+
+    await openTab("Events");
+    await expect.element(screen.getByRole("heading", { name: /Invasions/ })).not.toBeInTheDocument();
+    await openTab("Invasions");
+    await expect.element(jupiter).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("shows the arbitration of this hour, the next ones and where they come from", async () => {
     const screen = await renderScreen();
     await openTab("Events");
@@ -546,7 +588,6 @@ describe("TimersScreen", () => {
     for (const text of ["Kappa (Sedna)", "Level 20–30", "Orokin Catalyst Blueprint", "10,000 Credits"]) {
       await expect.element(alerts.getByText(text, { exact: true })).toBeVisible();
     }
-    await expect.element(screen.getByRole("region", { name: "Invasions (2)" }).getByText("3 Fieldron")).toBeVisible();
   });
 
   it("opens the details of an event and of Darvo's deal, only when there are any", async () => {

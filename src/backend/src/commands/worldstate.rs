@@ -152,6 +152,22 @@ pub(crate) fn get_gift_alerts(state: State<'_, AppState>) -> hexdesk_data::GiftA
     hexdesk_data::gift_alerts(&rewards, &alerts)
 }
 
+/// What each side of every invasion node gives, by the id of the node, with
+/// what the player misses marked.
+#[tauri::command]
+pub(crate) fn get_invasion_rewards(
+    state: State<'_, AppState>,
+) -> BTreeMap<String, hexdesk_data::InvasionRewards> {
+    let nodes = state
+        .worldstate
+        .raw()
+        .map_or_else(Vec::new, |raw| hexdesk_worldstate::invasion_rewards(&raw));
+    let catalogue = state.catalogue.current();
+    let holdings = crate::commands::items::holdings(&state);
+    let rewards = hexdesk_data::BountyRewards::new(&catalogue, &holdings);
+    hexdesk_data::invasion_rewards(&rewards, &nodes)
+}
+
 /// The active fissures the saved watches match, Lith first. Empty until the
 /// first worldstate was fetched.
 #[tauri::command]

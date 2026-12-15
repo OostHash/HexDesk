@@ -295,6 +295,22 @@ fn reward_items(
         .collect()
 }
 
+/// The item path and amount of everything `reward` gives besides credits.
+pub(crate) fn reward_paths(reward: &serde_json::Value) -> Vec<(String, u32)> {
+    let counted = reward["countedItems"].as_array().into_iter().flatten();
+    let single = reward["items"].as_array().into_iter().flatten();
+    counted
+        .filter_map(|item| {
+            let count = item["ItemCount"].as_u64().unwrap_or(1).max(1);
+            Some((
+                item["ItemType"].as_str()?.to_string(),
+                u32::try_from(count).ok()?,
+            ))
+        })
+        .chain(single.filter_map(|path| Some((path.as_str()?.to_string(), 1))))
+        .collect()
+}
+
 /// Whether an alert belongs to Gift From The Lotus: a set of alerts that runs
 /// for days up to two weeks and gives parts of a warframe, or items such as
 /// Forma and adapters.
@@ -313,19 +329,7 @@ pub fn gift_rewards(raw: &serde_json::Value, now_ms: i64) -> Vec<(String, Vec<(S
         .filter_map(|alert| {
             let id = alert["_id"]["$oid"].as_str()?.to_string();
             let reward = &alert["MissionInfo"]["missionReward"];
-            let counted = reward["countedItems"].as_array().into_iter().flatten();
-            let single = reward["items"].as_array().into_iter().flatten();
-            let items = counted
-                .filter_map(|item| {
-                    let count = item["ItemCount"].as_u64().unwrap_or(1).max(1);
-                    Some((
-                        item["ItemType"].as_str()?.to_string(),
-                        u32::try_from(count).ok()?,
-                    ))
-                })
-                .chain(single.filter_map(|path| Some((path.as_str()?.to_string(), 1))))
-                .collect();
-            Some((id, items))
+            Some((id, reward_paths(reward)))
         })
         .collect()
 }
@@ -578,33 +582,8 @@ pub fn parse(
             })
             .unwrap_or_default();
 
-    // ── Invasions (active only) ────────────────────────────────────────────
-    let invasions: Vec<Value> = raw["Invasions"]
-        .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|inv| {
-                    if inv["Completed"].as_bool().unwrap_or(false) {
-                        return None;
-                    }
-                    let id = inv["_id"]["$oid"].as_str().unwrap_or("").to_string();
-                    let node = names.node_name(inv["Node"].as_str().unwrap_or(""));
-                    let attacker = ws_faction(inv["Faction"].as_str().unwrap_or(""));
-                    let defender = ws_faction(inv["DefenderFaction"].as_str().unwrap_or(""));
-                    let count = inv["Count"].as_i64().unwrap_or(0);
-                    let goal = inv["Goal"].as_i64().unwrap_or(1);
-                    let pct = (count.abs() as f64 / goal.abs().max(1) as f64 * 100.0) as i64;
-                    Some(json!({
-                        "id": id, "node": node,
-                        "attacker": attacker, "defender": defender,
-                        "attRewards": reward_items(&inv["AttackerReward"], catalog),
-                        "defRewards": reward_items(&inv["DefenderReward"], catalog),
-                        "pct": pct,
-                    }))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let invasions = crate::invasions::invasions(raw, names);
+    let construction = crate::invasions::construction(raw);
 
     // ── Steel Path fissures ────────────────────────────────────────────────
     let sp_fissures: Vec<Value> = raw["ActiveMissions"]
@@ -799,6 +778,7 @@ pub fn parse(
         "darvo": darvo,
         "alerts": alerts,
         "invasions": invasions,
+        "construction": construction,
         "fissures": fissures,
         "spFissures": sp_fissures,
         "voidStorms": void_storms,

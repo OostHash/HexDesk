@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use hexdesk_catalogue::{Catalogue, TableReward, WfcdItem};
+use hexdesk_model::ItemId;
 use serde::Serialize;
 
 use crate::relics::DONE_RANK;
@@ -163,6 +164,14 @@ impl<'a> BountyRewards<'a> {
             chance: None,
             ..PossibleReward::drawn(self.reward(&self.catalogue.certain_reward(path, count)))
         }
+    }
+
+    /// Every item of `items`, given by its path and amount, without a chance.
+    pub(crate) fn given_all(&self, items: &[(String, u32)]) -> Vec<PossibleReward> {
+        items
+            .iter()
+            .map(|(path, count)| self.given(ItemId::from_path(path).as_str(), *count))
+            .collect()
     }
 
     /// Whether the player misses a reward: a mod or arcane without a copy, or
