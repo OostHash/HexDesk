@@ -49,6 +49,8 @@ export function TimersScreen({ active = true }: Props) {
   const [tab, setTab] = useState<TimersTab>("world");
   const [location, setLocation] = useState<LocationId | null>(null);
   const [activity, setActivity] = useState<ActivityId | null>(null);
+  // Set when The Circuit was opened from Duviri, so its details take the focus.
+  const [linked, setLinked] = useState(false);
   const [fissureFilter, setFissureFilter] = useState(NO_FISSURE_FILTER);
   const [fissure, setFissure] = useState<string | null>(null);
   const now = useNow(active);
@@ -98,7 +100,14 @@ export function TimersScreen({ active = true }: Props) {
   );
 
   return (
-    <Tabs selectedKey={tab} onSelectionChange={setTab} className="flex min-h-0 flex-1 flex-col gap-0">
+    <Tabs
+      selectedKey={tab}
+      onSelectionChange={(key) => {
+        setTab(key);
+        setLinked(false);
+      }}
+      className="flex min-h-0 flex-1 flex-col gap-0"
+    >
       <ScreenTabBar>
         <TabList label="Timers" className="border-b-0">
           <Tab id="world">World</Tab>
@@ -111,7 +120,18 @@ export function TimersScreen({ active = true }: Props) {
         </div>
       </ScreenTabBar>
       {panel("world", (ws) => (
-        <WorldTab ws={ws} now={now} pin={pin} selected={location} onSelect={setLocation} />
+        <WorldTab
+          ws={ws}
+          now={now}
+          pin={pin}
+          selected={location}
+          onSelect={setLocation}
+          onOpenCircuit={() => {
+            setActivity("circuit");
+            setLinked(true);
+            setTab("resets");
+          }}
+        />
       ))}
       {panel("fissures", (ws) => (
         <FissuresTab
@@ -129,7 +149,17 @@ export function TimersScreen({ active = true }: Props) {
         />
       ))}
       {panel("resets", (ws) => (
-        <DailyWeeklyTab ws={ws} now={now} pin={pin} selected={activity} onSelect={setActivity} />
+        <DailyWeeklyTab
+          ws={ws}
+          now={now}
+          pin={pin}
+          selected={activity}
+          focusOnOpen={linked}
+          onSelect={(id) => {
+            setActivity(id);
+            setLinked(false);
+          }}
+        />
       ))}
       {panel("events", (ws) => (
         <EventsTab ws={ws} now={now} pin={pin} disclosure={disclosure} />

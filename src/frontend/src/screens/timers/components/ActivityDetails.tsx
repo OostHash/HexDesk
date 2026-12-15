@@ -9,7 +9,7 @@ import { TileGrid } from "../../../patterns/TileGrid";
 import { Button } from "../../../primitives/actions";
 import { Badge, domainTone } from "../../../primitives/display";
 import type { TimersTabProps } from "../tabs.types";
-import { CircuitChoices } from "./CircuitChoices";
+import { CircuitTracks } from "./CircuitTracks";
 import { DetailsCard } from "./DetailsCard";
 import { RewardGroups } from "./RewardGroups";
 import { WorldstateTimer } from "./WorldstateTimer";
@@ -53,7 +53,7 @@ function content(id: ActivityId, ws: WorldState): ReactNode {
     case "archon-hunt":
       return ws.archonHunt && <MissionList name={name} missions={ws.archonHunt.missions.map(({ type, node }) => ({ type, place: node }))} />;
     case "circuit":
-      return ws.circuit && <CircuitChoices circuit={ws.circuit} />;
+      return ws.circuit && <CircuitTracks circuit={ws.circuit} />;
     case "deep-archimedea":
       return (
         ws.deepArchimedea && <MissionList name={name} missions={ws.deepArchimedea.missions.map(({ type, faction }) => ({ type, place: faction }))} />

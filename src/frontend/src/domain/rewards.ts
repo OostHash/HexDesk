@@ -59,6 +59,10 @@ export type CircuitTier = {
 /** How far the player is in a track of The Circuit, and the progress the next tier takes in all. */
 export type CircuitProgress = { earned: number; next_tier: number; next_at: number };
 
+/** "250 / 400 to tier 2". */
+export const circuitProgressText = ({ earned, next_at: nextAt, next_tier: nextTier }: CircuitProgress): string =>
+  `${earned.toLocaleString("en-US")} / ${nextAt.toLocaleString("en-US")} to tier ${String(nextTier)}`;
+
 /** One track of The Circuit with the choices of this week (get_circuit). */
 export type CircuitTrack = {
   id: "normal" | "steel-path";

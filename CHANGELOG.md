@@ -24,12 +24,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The current bounties of the Zariman, Cavia and the Hex in the details of the
   location, with their levels, mission, task, rewards and the ally who comes
   along. The card of the Zariman shows the faction of the cycle.
-- The details of Duviri show when the next moods begin, and the tiers of The
-  Circuit with the progress they take and what they can give. Warframes of this
-  week you miss are marked.
+- The details of Duviri show when the next moods begin and what The Circuit
+  offers this week.
+- The Circuit opens in Daily & Weekly to the tiers of both tracks, with the
+  progress they take and what they can give. Warframes of this week you miss are
+  marked.
 - The Circuit shows your own track once you have made a choice: your progress to
-  the next tier, the tiers you have reached and the reward you get at each. It
-  comes from the inventory scan.
+  the next tier, the tiers you have reached and the reward you get at each, also
+  on its card. It comes from the inventory scan.
 - Bounty rewards you miss are marked: mods and arcanes you have no copy of, and
   blueprints and parts of items you neither own nor have mastered.
 - Cambion Drift shows Fass or Vome and when it changes, in Timers and in the

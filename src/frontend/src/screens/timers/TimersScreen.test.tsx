@@ -21,6 +21,11 @@ async function renderScreen(search = "") {
 
 const openTab = (name: "World" | "Fissures" | "Daily & Weekly" | "Events") => userEvent.click(page.getByRole("tab", { name, exact: true }));
 
+const openCircuit = async () => {
+  await openTab("Daily & Weekly");
+  await userEvent.click(page.getByRole("button", { name: "The Circuit", exact: true }));
+};
+
 const savedSettings = () => JSON.parse(sessionStorage.getItem("ff-mock-settings") ?? "{}") as Record<string, unknown>;
 
 describe("TimersScreen", () => {
@@ -194,14 +199,20 @@ describe("TimersScreen", () => {
     expect(moods.elements().map((row) => /^(Joy|Anger|Envy|Sorrow|Fear)/.exec(row.textContent)?.[0])).toEqual(["Fear", "Joy", "Anger", "Envy"]);
     await expect.element(moods.first().getByText(/^\d{2}:\d{2}$/)).toBeVisible();
 
+    // The Circuit links to its details in Daily & Weekly, which take the focus.
     const circuit = screen.getByRole("region", { name: "The Circuit" });
-    await userEvent.click(circuit.getByRole("button", { name: "Pin The Circuit to the modular window" }));
+    await expect.element(circuit.getByText("Excalibur · Trinity · Ember")).toBeVisible();
+    await userEvent.click(circuit.getByRole("button", { name: "Tiers and your progress" }));
+    await expect.element(screen.getByRole("tab", { name: "Daily & Weekly" })).toHaveAttribute("aria-selected", "true");
+    await expect.element(screen.getByRole("button", { name: "All activities" })).toHaveFocus();
+    await expect.element(screen.getByRole("region", { name: "Normal", exact: true })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Pin The Circuit to the modular window" }));
     expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "circuit"]);
   });
 
   it("lists the tiers of The Circuit with their progress, rewards and what is missing", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));
+    await openCircuit();
     const normal = screen.getByRole("region", { name: "Normal", exact: true });
     await expect.element(normal.getByText("Trinity · Missing")).toBeVisible();
     await expect.element(normal.getByText("Excalibur", { exact: true })).toBeVisible();
@@ -229,7 +240,10 @@ describe("TimersScreen", () => {
 
   it("shows what the player gets in The Circuit and how far they are", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));
+    await openTab("Daily & Weekly");
+    // The card shows the choice and progress of the track the player chose for.
+    await expect.element(screen.getByText("Braton · 1,200 / 1,335 to tier 4")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "The Circuit", exact: true }));
     const track = screen.getByRole("region", { name: "Steel Path", exact: true });
     await expect.element(track.getByText("Braton · Chosen")).toBeVisible();
     await expect.element(track.getByText("Lato", { exact: true })).toBeVisible();
