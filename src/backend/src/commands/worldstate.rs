@@ -10,8 +10,8 @@ use crate::app::clock;
 use crate::app::state::AppState;
 use crate::runtime::worldstate::{cycle_names, parse_worldstate, parsed_worldstate};
 
-/// The worldstate as it stands now, with the news and the Steel Path
-/// Incursions of today. Fails until the first
+/// The worldstate as it stands now, with the news, the Steel Path Incursions
+/// of today and the arbitration of this hour. Fails until the first
 /// worldstate was fetched.
 #[tauri::command]
 pub(crate) async fn fetch_worldstate(state: State<'_, AppState>) -> Result<Value, String> {
@@ -24,6 +24,7 @@ pub(crate) async fn fetch_worldstate(state: State<'_, AppState>) -> Result<Value
     let catalogue = state.catalogue.current();
     let cycle = state.worldstate.cycle();
     let incursions = state.worldstate.incursions();
+    let arbitrations = state.worldstate.arbitrations();
     tokio::task::spawn_blocking(move || {
         let mut result = parse_worldstate(&raw, &names, &catalogue, cycle.as_deref());
         if let Some(obj) = result.as_object_mut() {
@@ -33,6 +34,10 @@ pub(crate) async fn fetch_worldstate(state: State<'_, AppState>) -> Result<Value
                 incursions.of_today(clock::now_millis(), &names)
             });
             obj.insert("incursions".to_string(), today);
+            let arbitration = arbitrations.map_or(Value::Null, |arbitrations| {
+                arbitrations.at(clock::now_millis(), &names)
+            });
+            obj.insert("arbitration".to_string(), arbitration);
         }
         result
     })

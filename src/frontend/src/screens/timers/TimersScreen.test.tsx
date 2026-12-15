@@ -44,7 +44,7 @@ describe("TimersScreen", () => {
       "Daily & Weekly": ["Today", "This week"],
       Duviri: ["Duviri Spiral", "The Circuit"],
       Nightwave: ["Season 12"],
-      Events: ["Events", "Gift From The Lotus", "Alerts (1)", "Invasions (2)"],
+      Events: ["Events", "Arbitration", "Gift From The Lotus", "Alerts (1)", "Invasions (2)"],
     } as const;
     for (const tab of Object.keys(sections) as (keyof typeof sections)[]) {
       await openTab(tab);
@@ -508,6 +508,21 @@ describe("TimersScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Baro Ki'Teer", exact: true }));
     const list = screen.getByRole("list", { name: "Baro Ki'Teer inventory" });
     await expect.element(list.getByRole("listitem").filter({ hasText: "Primed Continuity" }).getByText("Owned")).toBeVisible();
+  });
+
+  it("shows the arbitration of this hour, the next ones and where they come from", async () => {
+    const screen = await renderScreen();
+    await openTab("Events");
+    const arbitration = screen.getByRole("region", { name: "Arbitration" });
+    await expect.element(arbitration.getByText("Tessera (Venus)")).toBeVisible();
+    await expect.element(arbitration.getByText(/^Changes \d{2}:\d{2}$/)).toBeVisible();
+    await expect.element(arbitration.getByText("Schedule from browse.wf. It can differ from the game.")).toBeVisible();
+    const next = arbitration.getByRole("list", { name: "Next arbitrations" }).getByRole("listitem");
+    expect(next.elements()).toHaveLength(2);
+    await expect.element(next.filter({ hasText: "Interception" }).getByText("Grineer")).toBeVisible();
+    await expect.element(next.filter({ hasText: "SolNode999" })).toBeVisible();
+    await userEvent.click(arbitration.getByRole("button", { name: "Pin Arbitration to the modular window" }));
+    expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "arbitration"]);
   });
 
   it("groups the alerts of Gift From The Lotus with what they are for and what is missing", async () => {

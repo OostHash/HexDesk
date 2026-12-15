@@ -16,6 +16,8 @@
 //! - [`current_bounties`]: the bounties with their reward tables.
 //! - [`BountyCycle`]: the bounties of the Zariman, Cavia and the Hex, which the
 //!   worldstate does not list.
+//! - [`Arbitrations`]: the arbitration of every hour, which the worldstate does
+//!   not list.
 //! - [`Incursions`]: the Steel Path Incursions of each day, which the
 //!   worldstate does not list.
 //! - [`gift_rewards`]: what the alerts of Gift From The Lotus give.
@@ -27,6 +29,7 @@
 //!   answer may replace the last valid one.
 
 pub mod api;
+mod arbitration;
 mod bounties;
 mod check;
 mod clock;
@@ -39,6 +42,7 @@ mod traders;
 mod watch;
 mod weekly;
 
+pub use arbitration::Arbitrations;
 pub use bounties::{current_bounties, Bounty, CycleNames};
 pub use check::{check_names, check_news, check_worldstate, AnswerError, NamesKind};
 pub use clock::{duviri_cycle, duviri_upcoming, next_daily_reset, next_weekly_reset, DuviriCycle};

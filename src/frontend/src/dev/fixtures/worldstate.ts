@@ -179,6 +179,15 @@ export const worldstate: Fixture<WorldState> = {
       expiry: inMinutes(WEEKLY_RESET),
       floors: ["Excavation", "Mimics", "Pressure Gauge", "Boss"].map((type, index) => ({ floor: index + 1, type })),
     },
+    arbitration: {
+      expiry: inMinutes(25),
+      current: { start: inMinutes(-35), node: "Tessera (Venus)", type: "Defense", faction: "Corpus" },
+      upcoming: [
+        { start: inMinutes(25), node: "Cinxia (Ceres)", type: "Interception", faction: "Grineer" },
+        // Newer than the names HexDesk has.
+        { start: inMinutes(85), node: "SolNode999", type: null, faction: null },
+      ],
+    },
     incursions: {
       expiry: inMinutes(DAILY_RESET),
       missions: [

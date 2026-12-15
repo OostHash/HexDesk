@@ -106,6 +106,19 @@ export interface WsCalendar {
   /** The days that hold something. The rewards to choose from are in get_activity_rewards, as "Day 13". */
   days: { day: number; challenge: WsCondition | null; upgrades: WsCondition[]; rewards: number }[];
 }
+/** One arbitration. Type and faction are null for a node the names lack. */
+export interface WsArbitrationMission {
+  start: string;
+  node: string;
+  type: string | null;
+  faction: string | null;
+}
+/** The arbitration of this hour and the next few, by the schedule of browse.wf. */
+export interface WsArbitration {
+  expiry: string;
+  current: WsArbitrationMission;
+  upcoming: WsArbitrationMission[];
+}
 /** The Steel Path Incursions of today. Type and faction are null for a node the names lack. */
 export interface WsIncursions {
   expiry: string;
@@ -271,6 +284,7 @@ export interface WorldState {
   calendar?: WsCalendar;
   descendia?: WsDescendia;
   incursions?: WsIncursions;
+  arbitration?: WsArbitration;
   events?: WsEvent[];
   news?: WsNews[];
   darvo?: WsDarvo;
