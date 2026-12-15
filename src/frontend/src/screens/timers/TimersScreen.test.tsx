@@ -7,7 +7,8 @@ import "../../theme/index.css";
 import { resetMockSettings } from "../../dev/fixtures/settings";
 import { installMocks } from "../../dev/installMocks";
 import { closeItemWindow, useItemWindow } from "../../state/itemWindow";
-import { clearVendorFocus, onOpenScreen } from "../../state/navigation";
+import { currentScreen } from "../../state/history";
+import { clearVendorFocus } from "../../state/navigation";
 import { TimersScreen } from "./TimersScreen";
 
 async function renderScreen(search = "") {
@@ -327,11 +328,8 @@ describe("TimersScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Pin Nightwave to the modular window" }));
     expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "nightwave"]);
 
-    const opened: string[] = [];
-    const stop = onOpenScreen((name) => opened.push(name));
     await userEvent.click(screen.getByRole("button", { name: "Nightwave shop" }));
-    stop();
-    expect(opened).toEqual(["inventory"]);
+    expect(currentScreen()).toBe("inventory");
     clearVendorFocus();
   });
 

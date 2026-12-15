@@ -4,6 +4,7 @@ import { pokeScan, refreshAllCaches, useBlobStatus, useCacheStatuses, useGameSta
 import { useOverlayStatus } from "../api/overlays";
 import { useSettings } from "../api/settings";
 import { useDiscardTestReport, useExportTestReport, useTestReportFlows } from "../api/testReport";
+import type { ScreenId } from "../state/history";
 import { useNow } from "../state/useNow";
 import { cacheAge, cacheDetails, cacheHealth, cacheLabel, stateTone } from "../domain/cache";
 import { memoryStatus, POKE_MS } from "../domain/status";
@@ -18,7 +19,7 @@ const REFRESH_FEEDBACK_MS = 2000;
 
 type Props = {
   /** Opens a screen of the shell (WFM chip → Market, which opens on Trading). */
-  onOpenScreen: (id: string) => void;
+  onOpenScreen: (id: ScreenId) => void;
   /** Opens Settings when the Memory status is disabled. */
   onOpenSettings: () => void;
 };

@@ -23,27 +23,47 @@ export function useBackStep(open: boolean, goBack: () => void) {
   }, [open]);
 }
 
-/** The back button of a mouse in `MouseEvent.button`. */
+/** The side buttons of a mouse in `MouseEvent.button`. */
 const MOUSE_BACK = 3;
+const MOUSE_FORWARD = 4;
 
-/** Listens for the mouse back button and Alt+Left in this window. Used once, by the window itself. */
-export function useBackInput() {
+type Places = {
+  /** Goes to the place before this one. Called when nothing is open to go back from. */
+  onBack: () => void;
+  /** Goes to the place after this one. Not called while something is open. */
+  onForward: () => void;
+};
+
+/**
+ * Listens for the back and forward buttons of the mouse, Alt+Left and
+ * Alt+Right in this window. Used once, by the window itself.
+ */
+export function useBackInput({ onBack, onForward }: Places) {
+  const latest = useRef({ onBack, onForward });
   useEffect(() => {
-    const goBack = () => {
-      steps.at(-1)?.current();
+    latest.current = { onBack, onForward };
+  });
+  useEffect(() => {
+    const go = (forward: boolean) => {
+      const open = steps.at(-1);
+      if (forward) {
+        if (!open) latest.current.onForward();
+      } else if (open) open.current();
+      else latest.current.onBack();
     };
-    // The webview would go back in its own history, also without a step.
+    // The webview would move in its own history, also without a step.
     const onMouse = (event: MouseEvent) => {
-      if (event.button !== MOUSE_BACK) return;
+      if (event.button !== MOUSE_BACK && event.button !== MOUSE_FORWARD) return;
       event.preventDefault();
-      if (event.type === "mouseup") goBack();
+      if (event.type === "mouseup") go(event.button === MOUSE_FORWARD);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "ArrowLeft" || !event.altKey || event.ctrlKey || event.shiftKey || event.metaKey) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (!event.altKey || event.ctrlKey || event.shiftKey || event.metaKey) return;
       event.preventDefault();
       event.stopPropagation();
-      // Holding the keys goes back once.
-      if (!event.repeat) goBack();
+      // Holding the keys moves once.
+      if (!event.repeat) go(event.key === "ArrowRight");
     };
     window.addEventListener("mousedown", onMouse);
     window.addEventListener("mouseup", onMouse);

@@ -8,9 +8,9 @@ import { upgradesKeys } from "../../api/inventory";
 import { setOcrModelProgress } from "../../api/settings";
 import type { OcrModelStatus } from "../../domain/settings";
 import { mockSession } from "../../dev/fixtures/trading";
-import { onOpenScreen } from "../../state/navigation";
 import { customAccentStart } from "../../state/preferences";
-import { SettingsScreen, type SettingsTab } from "./SettingsScreen";
+import { currentScreen, type SettingsTab } from "../../state/history";
+import { SettingsScreen } from "./SettingsScreen";
 import type { WfmSessionData } from "../../domain/trading";
 
 type Call = { cmd: string; args: unknown };
@@ -279,12 +279,9 @@ it("shows the warframe.market account and logs out", async () => {
 
 it("sends a logged-out player to Trading to log in", async () => {
   const { client } = setup();
-  const opened = vi.fn();
-  const stop = onOpenScreen(opened);
   await mount(client, "market");
   await page.getByRole("button", { name: "Log in on Trading" }).click();
-  expect(opened).toHaveBeenCalledWith("market");
-  stop();
+  expect(currentScreen()).toBe("market");
 });
 
 it("saves what Changed recently counts, defaulting to since HexDesk started", async () => {

@@ -5,21 +5,27 @@ import { render } from "vitest-browser-react";
 import { Modal } from "../overlay/Modal";
 import { useBackInput, useBackStep } from "./backSteps";
 
-const mouseBack = () => {
-  const press = (type: string) => new MouseEvent(type, { button: 3, bubbles: true, cancelable: true });
+const mouse = (button: number) => {
+  const press = (type: string) => new MouseEvent(type, { button, bubbles: true, cancelable: true });
   document.body.dispatchEvent(press("mousedown"));
   const released = press("mouseup");
   document.body.dispatchEvent(released);
   return released;
 };
+const mouseBack = () => mouse(3);
+const mouseForward = () => mouse(4);
+
+const nowhere = () => undefined;
 
 function Step({ open, goBack }: { open: boolean; goBack: () => void }) {
   useBackStep(open, goBack);
   return null;
 }
 
-function Page({ first, second }: { first?: () => void; second?: () => void }) {
-  useBackInput();
+type PageProps = { first?: () => void; second?: () => void; onBack?: () => void; onForward?: () => void };
+
+function Page({ first, second, onBack = nowhere, onForward = nowhere }: PageProps) {
+  useBackInput({ onBack, onForward });
   return (
     <>
       <Step open={second !== undefined} goBack={() => second?.()} />
@@ -43,9 +49,22 @@ describe("going back", () => {
     expect(second).toHaveBeenCalledTimes(1);
   });
 
-  it("does nothing without a step, and keeps the webview from leaving the page", async () => {
-    await render(<Page />);
+  it("goes to another place only when nothing is open, and keeps the webview from leaving the page", async () => {
+    const first = vi.fn();
+    const onBack = vi.fn();
+    const onForward = vi.fn();
+    const screen = await render(<Page first={first} onBack={onBack} onForward={onForward} />);
+    mouseBack();
+    expect(mouseForward().defaultPrevented).toBe(true);
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(onBack).not.toHaveBeenCalled();
+    expect(onForward).not.toHaveBeenCalled();
+    await screen.rerender(<Page onBack={onBack} onForward={onForward} />);
     expect(mouseBack().defaultPrevented).toBe(true);
+    mouseForward();
+    await userEvent.keyboard("{Alt>}{ArrowRight}{/Alt}");
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(onForward).toHaveBeenCalledTimes(2);
   });
 
   it("only reacts to Alt+Left on its own, once while it is held", async () => {
@@ -66,7 +85,7 @@ describe("going back", () => {
     const below = vi.fn();
     function Dialogs() {
       const [open, setOpen] = useState(true);
-      useBackInput();
+      useBackInput({ onBack: nowhere, onForward: nowhere });
       return (
         <>
           <Step open goBack={below} />

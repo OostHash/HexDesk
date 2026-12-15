@@ -11,6 +11,7 @@ import { TileGrid } from "../../patterns/TileGrid";
 import { Button } from "../../primitives/actions";
 import { Alert, Card, Skeleton, Spinner } from "../../primitives/display";
 import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
+import { useView, type TimersTab } from "../../state/history";
 import { useNow } from "../../state/useNow";
 import { NewsButton } from "./components/NewsButton";
 import { DailyWeeklyTab } from "./DailyWeeklyTab";
@@ -27,8 +28,6 @@ type Props = {
   /** False while the screen is hidden: countdowns pause. */
   active?: boolean;
 };
-
-type TimersTab = "world" | "fissures" | "resets" | "duviri" | "nightwave" | "invasions" | "events";
 
 function LoadingState() {
   return (
@@ -49,7 +48,7 @@ function LoadingState() {
 
 /** Timers: the open worlds, void fissures, what follows a reset, Duviri, Nightwave, invasions, and events. */
 export function TimersScreen({ active = true }: Props) {
-  const [tab, setTab] = useState<TimersTab>("world");
+  const [tab, setTab] = useView("timers", "tab");
   const [location, setLocation] = useState<LocationId | null>(null);
   const [activity, setActivity] = useState<ActivityId | null>(null);
   const [fissureFilter, setFissureFilter] = useState(NO_FISSURE_FILTER);

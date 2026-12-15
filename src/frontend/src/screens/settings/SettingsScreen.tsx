@@ -1,10 +1,11 @@
 import { ChevronRight } from "lucide-react";
-import { useId } from "react";
+import { useId, type ComponentType } from "react";
 import { useAppVersion, usePendingUpdate } from "../../api/app";
 import { HexDeskMark } from "../../patterns/HexDeskMark";
 import { cn } from "../../primitives/cn";
 import { Icon } from "../../primitives/display";
 import { SidebarItem } from "../../primitives/navigation";
+import type { SettingsTab } from "../../state/history";
 import { AboutTab } from "./AboutTab";
 import { AppearanceTab } from "./AppearanceTab";
 import { ConsoleTab } from "./ConsoleTab";
@@ -25,12 +26,10 @@ export const SETTINGS_TABS = [
   { id: "data", label: "Data", Panel: DataTab },
   { id: "debugging", label: "Debugging", Panel: DebuggingTab, devOnly: true },
   { id: "console", label: "Console", Panel: ConsoleTab },
-] as const;
+] as const satisfies readonly { id: SettingsTab; label: string; Panel: ComponentType; devOnly?: boolean }[];
 
 /** Opened from the HexDesk block below the categories instead of from the list. */
 const ABOUT_TAB = { id: "about", label: "About HexDesk", Panel: AboutTab } as const;
-
-export type SettingsTab = (typeof SETTINGS_TABS)[number]["id"] | typeof ABOUT_TAB.id;
 
 // Debugging holds developer pages; release builds export diagnostics from the console instead.
 const VISIBLE_TABS = SETTINGS_TABS.filter((t) => !("devOnly" in t) || import.meta.env.DEV);
