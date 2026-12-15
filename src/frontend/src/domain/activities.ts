@@ -8,7 +8,6 @@ export const ACTIVITIES = [
   { id: "sortie", reset: "daily" },
   { id: "incursions", reset: "daily" },
   { id: "archon-hunt", reset: "weekly" },
-  { id: "circuit", reset: "weekly" },
   { id: "deep-archimedea", reset: "weekly" },
   { id: "temporal-archimedea", reset: "weekly" },
   { id: "calendar-1999", reset: "weekly" },
@@ -38,8 +37,6 @@ export function activitySummary(id: ActivityId, ws: WorldState): string {
       return ws.sortie?.boss ?? "";
     case "archon-hunt":
       return ws.archonHunt?.missions.map((mission) => mission.type).join(" · ") ?? "";
-    case "circuit":
-      return ws.circuit?.normalFrames.join(" · ") ?? "";
     case "deep-archimedea":
       return ws.deepArchimedea?.missions.map((mission) => mission.type).join(" · ") ?? "";
     case "temporal-archimedea":

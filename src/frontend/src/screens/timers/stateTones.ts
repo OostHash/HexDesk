@@ -18,8 +18,7 @@ const DOMAIN: Record<string, Parameters<typeof domainTone>[0]> = {
   Fear: "state-void",
 };
 
-export function stateTone(state: string, kind?: "circuit"): StateTone {
-  if (kind === "circuit") return { tone: "domain", style: domainTone("state-void") };
+export function stateTone(state: string): StateTone {
   const domain = DOMAIN[state];
   if (domain) return { tone: "domain", style: domainTone(domain) };
   if (state === "Active" || state === "Here" || state === "Event") return { tone: "success" };

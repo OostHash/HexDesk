@@ -11,12 +11,10 @@ type Props = TimersTabProps & {
   /** The location whose details are open; null for the cards. */
   selected: LocationId | null;
   onSelect: (id: LocationId | null) => void;
-  /** Opens The Circuit in Daily & Weekly. */
-  onOpenCircuit: () => void;
 };
 
 /** World: a card per location with its cycle and bounties, or the details of one of them. */
-export function WorldTab({ selected, onSelect, onOpenCircuit, ...props }: Props) {
+export function WorldTab({ selected, onSelect, ...props }: Props) {
   const { listRef, backRef, onUse } = useDetailsFocus(selected);
 
   const locations = activeLocations(props.ws);
@@ -28,7 +26,6 @@ export function WorldTab({ selected, onSelect, onOpenCircuit, ...props }: Props)
       <LocationDetails
         location={open}
         backRef={backRef}
-        onOpenCircuit={onOpenCircuit}
         onBack={() => {
           onUse(open.id);
           onSelect(null);

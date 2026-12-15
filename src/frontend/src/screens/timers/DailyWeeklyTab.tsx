@@ -14,14 +14,12 @@ type Props = TimersTabProps & {
   /** The activity whose details are open; null for the cards. */
   selected: ActivityId | null;
   onSelect: (id: ActivityId | null) => void;
-  /** Moves the focus to the details when they open with the tab, for a link from another tab. */
-  focusOnOpen?: boolean;
 };
 
 /** Daily & Weekly: what follows the daily reset and what follows the weekly one, or the details of one activity. */
-export function DailyWeeklyTab({ selected, onSelect, focusOnOpen = false, ...props }: Props) {
+export function DailyWeeklyTab({ selected, onSelect, ...props }: Props) {
   const { ws, now, pin } = props;
-  const { listRef, backRef, onUse } = useDetailsFocus(selected, focusOnOpen);
+  const { listRef, backRef, onUse } = useDetailsFocus(selected);
   const today = activeActivities(ws, "daily");
   const week = activeActivities(ws, "weekly");
 

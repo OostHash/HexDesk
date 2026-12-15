@@ -19,12 +19,8 @@ async function renderScreen(search = "") {
   );
 }
 
-const openTab = (name: "World" | "Fissures" | "Daily & Weekly" | "Events") => userEvent.click(page.getByRole("tab", { name, exact: true }));
-
-const openCircuit = async () => {
-  await openTab("Daily & Weekly");
-  await userEvent.click(page.getByRole("button", { name: "The Circuit", exact: true }));
-};
+const openTab = (name: "World" | "Fissures" | "Daily & Weekly" | "Duviri" | "Events") =>
+  userEvent.click(page.getByRole("tab", { name, exact: true }));
 
 const savedSettings = () => JSON.parse(sessionStorage.getItem("ff-mock-settings") ?? "{}") as Record<string, unknown>;
 
@@ -42,9 +38,10 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByText("Cetus", { exact: true })).toBeVisible();
 
     const sections = {
-      World: ["Cetus", "Orb Vallis", "Cambion Drift", "Zariman", "Cavia", "Hex", "Duviri"],
+      World: ["Cetus", "Orb Vallis", "Cambion Drift", "Zariman", "Cavia", "Hex"],
       Fissures: ["Void Fissures"],
       "Daily & Weekly": ["Today", "This week"],
+      Duviri: ["Duviri Spiral", "The Circuit"],
       Events: ["Events", "Alerts (1)", "Invasions (2)"],
     } as const;
     for (const tab of Object.keys(sections) as (keyof typeof sections)[]) {
@@ -191,28 +188,32 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByRole("button", { name: "Orb Vallis", exact: true })).toHaveFocus();
   });
 
-  it("shows the upcoming moods of Duviri and The Circuit of this week", async () => {
+  it("shows the mood of Duviri with the moods to come and The Circuit in its own tab", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));
+    await expect.element(screen.getByRole("button", { name: "Duviri", exact: true })).not.toBeInTheDocument();
+    await openTab("Duviri");
+    const spiral = screen.getByRole("region", { name: "Duviri Spiral" });
+    await expect.element(spiral.getByText("until Fear")).toBeVisible();
+    await expect.element(spiral.getByText(/^Changes \d{2}:\d{2}$/)).toBeVisible();
     const moods = screen.getByRole("list", { name: "Upcoming moods" }).getByRole("listitem");
     await expect.element(moods.first()).toBeVisible();
     expect(moods.elements().map((row) => /^(Joy|Anger|Envy|Sorrow|Fear)/.exec(row.textContent)?.[0])).toEqual(["Fear", "Joy", "Anger", "Envy"]);
     await expect.element(moods.first().getByText(/^\d{2}:\d{2}$/)).toBeVisible();
 
-    // The Circuit links to its details in Daily & Weekly, which take the focus.
     const circuit = screen.getByRole("region", { name: "The Circuit" });
-    await expect.element(circuit.getByText("Excalibur · Trinity · Ember")).toBeVisible();
-    await userEvent.click(circuit.getByRole("button", { name: "Tiers and your progress" }));
-    await expect.element(screen.getByRole("tab", { name: "Daily & Weekly" })).toHaveAttribute("aria-selected", "true");
-    await expect.element(screen.getByRole("button", { name: "All activities" })).toHaveFocus();
-    await expect.element(screen.getByRole("region", { name: "Normal", exact: true })).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "Pin The Circuit to the modular window" }));
+    await expect.element(circuit.getByRole("region", { name: "Normal", exact: true })).toBeVisible();
+    await userEvent.click(circuit.getByRole("button", { name: "Pin The Circuit to the modular window" }));
     expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "circuit"]);
+    await expect.element(spiral.getByRole("button", { name: "Unpin Duviri Spiral" })).toBeVisible();
+
+    // Neither is in the other tabs any more.
+    await openTab("Daily & Weekly");
+    await expect.element(screen.getByRole("button", { name: "The Circuit", exact: true })).not.toBeInTheDocument();
   });
 
   it("lists the tiers of The Circuit with their progress, rewards and what is missing", async () => {
     const screen = await renderScreen();
-    await openCircuit();
+    await openTab("Duviri");
     const normal = screen.getByRole("region", { name: "Normal", exact: true });
     await expect.element(normal.getByText("Trinity · Missing")).toBeVisible();
     await expect.element(normal.getByText("Excalibur", { exact: true })).toBeVisible();
@@ -240,10 +241,7 @@ describe("TimersScreen", () => {
 
   it("shows what the player gets in The Circuit and how far they are", async () => {
     const screen = await renderScreen();
-    await openTab("Daily & Weekly");
-    // The card shows the choice and progress of the track the player chose for.
-    await expect.element(screen.getByText("Braton · 1,200 / 1,335 to tier 4")).toBeVisible();
-    await userEvent.click(screen.getByRole("button", { name: "The Circuit", exact: true }));
+    await openTab("Duviri");
     const track = screen.getByRole("region", { name: "Steel Path", exact: true });
     await expect.element(track.getByText("Braton · Chosen")).toBeVisible();
     await expect.element(track.getByText("Lato", { exact: true })).toBeVisible();
@@ -266,7 +264,7 @@ describe("TimersScreen", () => {
 
   it("keeps the details open in another tab and leaves the focus on the tab bar", async () => {
     const screen = await renderScreen();
-    await userEvent.click(screen.getByRole("button", { name: "Duviri", exact: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Hex", exact: true }));
     await openTab("Fissures");
     await userEvent.keyboard("{ArrowLeft}");
     await expect.element(screen.getByRole("button", { name: "All locations" })).toBeVisible();
@@ -279,15 +277,7 @@ describe("TimersScreen", () => {
     const today = screen.getByRole("region", { name: "Today" });
     const week = screen.getByRole("region", { name: "This week" });
     await expect.element(today.getByRole("button", { name: "Sortie", exact: true })).toBeVisible();
-    for (const name of [
-      "Archon Hunt",
-      "The Circuit",
-      "Deep Archimedea",
-      "Temporal Archimedea",
-      "1999 Calendar",
-      "Kahl / Break Narmer",
-      "Nightwave",
-    ]) {
+    for (const name of ["Archon Hunt", "Deep Archimedea", "Temporal Archimedea", "1999 Calendar", "Kahl / Break Narmer", "Nightwave"]) {
       await expect.element(week.getByText(name, { exact: true })).toBeVisible();
     }
   });
@@ -460,6 +450,7 @@ describe("TimersScreen", () => {
 
   it("shows the saved duviri-cycle favourite as pinned (old id migrated)", async () => {
     const screen = await renderScreen();
+    await openTab("Duviri");
     await expect.element(screen.getByRole("button", { name: "Unpin Duviri Spiral" })).toHaveAttribute("aria-pressed", "true");
   });
 

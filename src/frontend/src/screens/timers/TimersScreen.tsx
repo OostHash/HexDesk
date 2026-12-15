@@ -14,6 +14,7 @@ import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
 import { useNow } from "../../state/useNow";
 import { NewsButton } from "./components/NewsButton";
 import { DailyWeeklyTab } from "./DailyWeeklyTab";
+import { DuviriTab } from "./DuviriTab";
 import { EventsTab } from "./EventsTab";
 import { FissuresTab } from "./FissuresTab";
 import type { Disclosure } from "./tabs.types";
@@ -25,7 +26,7 @@ type Props = {
   active?: boolean;
 };
 
-type TimersTab = "world" | "fissures" | "resets" | "events";
+type TimersTab = "world" | "fissures" | "resets" | "duviri" | "events";
 
 function LoadingState() {
   return (
@@ -44,13 +45,11 @@ function LoadingState() {
   );
 }
 
-/** Timers: the open worlds, void fissures, what follows a reset, and events. */
+/** Timers: the open worlds, void fissures, what follows a reset, Duviri, and events. */
 export function TimersScreen({ active = true }: Props) {
   const [tab, setTab] = useState<TimersTab>("world");
   const [location, setLocation] = useState<LocationId | null>(null);
   const [activity, setActivity] = useState<ActivityId | null>(null);
-  // Set when The Circuit was opened from Duviri, so its details take the focus.
-  const [linked, setLinked] = useState(false);
   const [fissureFilter, setFissureFilter] = useState(NO_FISSURE_FILTER);
   const [fissure, setFissure] = useState<string | null>(null);
   const now = useNow(active);
@@ -100,19 +99,13 @@ export function TimersScreen({ active = true }: Props) {
   );
 
   return (
-    <Tabs
-      selectedKey={tab}
-      onSelectionChange={(key) => {
-        setTab(key);
-        setLinked(false);
-      }}
-      className="flex min-h-0 flex-1 flex-col gap-0"
-    >
+    <Tabs selectedKey={tab} onSelectionChange={setTab} className="flex min-h-0 flex-1 flex-col gap-0">
       <ScreenTabBar>
         <TabList label="Timers" className="border-b-0">
           <Tab id="world">World</Tab>
           <Tab id="fissures">Fissures</Tab>
           <Tab id="resets">Daily &amp; Weekly</Tab>
+          <Tab id="duviri">Duviri</Tab>
           <Tab id="events">Events</Tab>
         </TabList>
         <div className="ms-auto self-center">
@@ -120,18 +113,7 @@ export function TimersScreen({ active = true }: Props) {
         </div>
       </ScreenTabBar>
       {panel("world", (ws) => (
-        <WorldTab
-          ws={ws}
-          now={now}
-          pin={pin}
-          selected={location}
-          onSelect={setLocation}
-          onOpenCircuit={() => {
-            setActivity("circuit");
-            setLinked(true);
-            setTab("resets");
-          }}
-        />
+        <WorldTab ws={ws} now={now} pin={pin} selected={location} onSelect={setLocation} />
       ))}
       {panel("fissures", (ws) => (
         <FissuresTab
@@ -149,17 +131,10 @@ export function TimersScreen({ active = true }: Props) {
         />
       ))}
       {panel("resets", (ws) => (
-        <DailyWeeklyTab
-          ws={ws}
-          now={now}
-          pin={pin}
-          selected={activity}
-          focusOnOpen={linked}
-          onSelect={(id) => {
-            setActivity(id);
-            setLinked(false);
-          }}
-        />
+        <DailyWeeklyTab ws={ws} now={now} pin={pin} selected={activity} onSelect={setActivity} />
+      ))}
+      {panel("duviri", (ws) => (
+        <DuviriTab ws={ws} now={now} pin={pin} />
       ))}
       {panel("events", (ws) => (
         <EventsTab ws={ws} now={now} pin={pin} disclosure={disclosure} />

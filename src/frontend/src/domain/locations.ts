@@ -11,7 +11,6 @@ export const LOCATIONS = [
   { id: "zariman", name: "Zariman", cycle: "zariman-cycle", bounties: "bounty-zariman" },
   { id: "cavia", name: "Cavia", bounties: "bounty-cavia" },
   { id: "hex", name: "Hex", bounties: "bounty-hex" },
-  { id: "duviri", name: "Duviri", cycle: "duviri-spiral" },
 ] as const satisfies readonly WorldLocation[];
 
 export type LocationId = (typeof LOCATIONS)[number]["id"];
