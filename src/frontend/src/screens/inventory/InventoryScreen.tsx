@@ -3,6 +3,7 @@ import { ScreenTabBar } from "../../patterns/ScreenTabBar";
 import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
 import { useInventoryFilters } from "../../state/inventoryFilters";
 import { openItemWindow } from "../../state/itemWindow";
+import { useVendorFocus } from "../../state/navigation";
 import { ItemsTab } from "./ItemsTab";
 import { ModsTab } from "./ModsTab";
 import { SetsTab } from "./SetsTab";
@@ -27,6 +28,8 @@ export function InventoryScreen() {
     setSeenFilters(itemFilters);
     setTab("items");
   }
+  // Another screen can open a vendor; Vendors shows it and forgets it.
+  if (useVendorFocus() !== null && tab !== "vendors") setTab("vendors");
 
   return (
     <Tabs selectedKey={tab} onSelectionChange={setTab} className="flex min-h-0 flex-1 flex-col gap-0">

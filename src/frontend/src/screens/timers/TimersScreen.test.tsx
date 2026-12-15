@@ -7,6 +7,7 @@ import "../../theme/index.css";
 import { resetMockSettings } from "../../dev/fixtures/settings";
 import { installMocks } from "../../dev/installMocks";
 import { closeItemWindow, useItemWindow } from "../../state/itemWindow";
+import { clearVendorFocus, onOpenScreen } from "../../state/navigation";
 import { TimersScreen } from "./TimersScreen";
 
 async function renderScreen(search = "") {
@@ -19,7 +20,7 @@ async function renderScreen(search = "") {
   );
 }
 
-const openTab = (name: "World" | "Fissures" | "Daily & Weekly" | "Duviri" | "Events") =>
+const openTab = (name: "World" | "Fissures" | "Daily & Weekly" | "Duviri" | "Nightwave" | "Events") =>
   userEvent.click(page.getByRole("tab", { name, exact: true }));
 
 const savedSettings = () => JSON.parse(sessionStorage.getItem("ff-mock-settings") ?? "{}") as Record<string, unknown>;
@@ -42,6 +43,7 @@ describe("TimersScreen", () => {
       Fissures: ["Void Fissures"],
       "Daily & Weekly": ["Today", "This week"],
       Duviri: ["Duviri Spiral", "The Circuit"],
+      Nightwave: ["Season 12"],
       Events: ["Events", "Alerts (1)", "Invasions (2)"],
     } as const;
     for (const tab of Object.keys(sections) as (keyof typeof sections)[]) {
@@ -277,7 +279,7 @@ describe("TimersScreen", () => {
     const today = screen.getByRole("region", { name: "Today" });
     const week = screen.getByRole("region", { name: "This week" });
     await expect.element(today.getByRole("button", { name: "Sortie", exact: true })).toBeVisible();
-    for (const name of ["Archon Hunt", "Deep Archimedea", "Temporal Archimedea", "1999 Calendar", "Kahl / Break Narmer", "Nightwave"]) {
+    for (const name of ["Archon Hunt", "Deep Archimedea", "Temporal Archimedea", "1999 Calendar", "Kahl / Break Narmer"]) {
       await expect.element(week.getByText(name, { exact: true })).toBeVisible();
     }
   });
@@ -291,14 +293,17 @@ describe("TimersScreen", () => {
         .getByRole("listitem")
         .filter({ hasText: name })
         .getByText(/^\d+d \d+h \d+m$/);
-    await expect.element(week.getByText(/^13d \d+h \d+m$/)).toBeVisible();
+    await expect.element(week.getByText(/^2d \d+h \d+m$/)).toBeVisible();
     await expect.element(countdown("Archon Hunt")).not.toBeInTheDocument();
     await expect.element(countdown("Deep Archimedea")).not.toBeInTheDocument();
   });
 
-  it("lists the daily and weekly Nightwave challenges with their task and standing", async () => {
+  it("lists the daily and weekly Nightwave challenges with their task and standing in its own tab", async () => {
     const screen = await renderScreen();
     await openTab("Daily & Weekly");
+    await expect.element(screen.getByRole("region", { name: "This week" }).getByText("Nightwave", { exact: true })).not.toBeInTheDocument();
+    await openTab("Nightwave");
+    await expect.element(screen.getByRole("region", { name: "Season 12" }).getByText(/^Ends \w{3} \d{2}:\d{2}$/)).toBeVisible();
     const daily = screen.getByRole("list", { name: "Daily Nightwave challenges" }).getByRole("listitem");
     await expect.element(daily.filter({ hasText: "Energizing" }).getByText("Pick up 20 Energy Orbs.")).toBeVisible();
     await expect.element(daily.filter({ hasText: "Energizing" }).getByText("1,000 standing")).toBeVisible();
@@ -311,6 +316,15 @@ describe("TimersScreen", () => {
     await expect.element(weekly.filter({ hasText: "Speedster" }).getByText("Elite")).toBeVisible();
     await expect.element(weekly.filter({ hasText: "Fast Capture" })).toBeVisible();
     await expect.element(weekly.filter({ hasText: "Fast Capture" }).getByText(/standing/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Pin Nightwave to the modular window" }));
+    expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "nightwave"]);
+
+    const opened: string[] = [];
+    const stop = onOpenScreen((name) => opened.push(name));
+    await userEvent.click(screen.getByRole("button", { name: "Nightwave shop" }));
+    stop();
+    expect(opened).toEqual(["inventory"]);
+    clearVendorFocus();
   });
 
   it("opens an Archimedea to its missions, conditions and rewards", async () => {
