@@ -74,6 +74,13 @@ export interface WsChallenge {
   task: string | null;
   standing: number | null;
 }
+/** How far the player is in a Nightwave challenge (get_nightwave_progress). */
+export interface ChallengeProgress {
+  progress: number;
+  /** How often the task has to be done; null when the export does not say. */
+  required: number | null;
+  done: boolean;
+}
 /** A deviation, risk or personal modifier of an Archimedea. */
 export interface WsCondition {
   name: string;

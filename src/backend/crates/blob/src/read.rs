@@ -140,6 +140,12 @@ pub(crate) fn read_section(section: &Section, value: Option<&Value>) -> SectionS
             };
             read_affiliations(arr)
         }
+        SectionKind::ChallengeProgress => {
+            let Some(arr) = value.as_array() else {
+                return unreadable(ARRAY);
+            };
+            read_challenge_progress(arr)
+        }
         SectionKind::Circuit => {
             let Some(arr) = value.as_array() else {
                 return unreadable(ARRAY);
@@ -218,6 +224,49 @@ fn read_affiliations(arr: &[Value]) -> SectionContent {
         });
     }
     SectionContent::Standing { entries, left_out }
+}
+
+/// The most progress a challenge can plausibly hold. Hidden counters such as
+/// the credits earned reach millions.
+const MAX_CHALLENGE_PROGRESS: u64 = 1_000_000_000_000;
+
+/// Reads `ChallengeProgress`: one entry per challenge with a `Name` and a
+/// `Progress`, which the game leaves out when it is 0. An entry without a valid
+/// name, with an implausible progress, or with a name seen before is left out
+/// with its reason; the other entries are still read.
+fn read_challenge_progress(arr: &[Value]) -> SectionContent {
+    let mut progress = std::collections::BTreeMap::new();
+    let mut left_out = Vec::new();
+    for (index, e) in arr.iter().enumerate() {
+        let name = e["Name"].as_str().filter(|n| is_valid_tag(n));
+        let mut leave_out = |reason: &str| {
+            left_out.push(LeftOutEntry {
+                index,
+                tag: name.map(String::from),
+                reason: reason.to_string(),
+            });
+        };
+        let Some(name) = name else {
+            leave_out("no valid Name");
+            continue;
+        };
+        let count = match e.get("Progress") {
+            None => 0,
+            Some(v) => match v.as_u64().filter(|n| *n <= MAX_CHALLENGE_PROGRESS) {
+                Some(n) => n,
+                None => {
+                    leave_out("Progress is not a plausible whole number");
+                    continue;
+                }
+            },
+        };
+        if progress.contains_key(name) {
+            leave_out("Name seen before");
+            continue;
+        }
+        progress.insert(name.to_string(), count);
+    }
+    SectionContent::Progress { progress, left_out }
 }
 
 /// Reads `EndlessXP`: one entry per track of The Circuit the player chose

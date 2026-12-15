@@ -24,7 +24,7 @@ import { overlayFixtures } from "./overlays";
 import { debugFixtures } from "./debug";
 import { currentMockSettings, loadSettings, ocrModelStatus, redownloadOcrModels, removeOcrModels, saveSettings, setOcrModels } from "./settings";
 import { vendorStores } from "./vendors";
-import { activityRewards, bountyRewards, circuit, nightwaveStanding, worldstate } from "./worldstate";
+import { activityRewards, bountyRewards, circuit, nightwaveProgress, nightwaveStanding, worldstate } from "./worldstate";
 import { FISSURE_TIERS, watchesFrom, type FissureRelics, type WatchedFissure } from "../../domain/fissures";
 import { modInfo } from "./modInfo";
 import type { FissureVariant, WsFissure, WsStorm } from "../../domain/worldstate.types";
@@ -642,6 +642,7 @@ export const fixtures: Fixtures = {
   get_circuit: circuit,
   get_activity_rewards: activityRewards,
   get_nightwave_standing: nightwaveStanding,
+  get_nightwave_progress: nightwaveProgress,
   get_watched_fissures: { default: () => mockWatchedFissures(), empty: () => [] },
   load_settings: loadSettings,
   save_settings: saveSettings,

@@ -25,6 +25,10 @@ pub(crate) fn parse_challenges(
                 name: fill(text(&entry["name"])?, None),
                 task: fill(text(&entry["description"])?, entry["required"].as_u64()),
                 standing: u32::try_from(entry["standing"].as_u64()?).ok()?,
+                required: entry["required"]
+                    .as_u64()
+                    .and_then(|n| u32::try_from(n).ok())
+                    .filter(|n| *n > 0),
             };
             (!challenge.name.is_empty() && !challenge.task.is_empty())
                 .then(|| (path.clone(), challenge))
@@ -71,6 +75,7 @@ mod tests {
                     name: "Eximus Eliminator XIX".into(),
                     task: "Kill 30 Eximus.".into(),
                     standing: 4500,
+                    required: Some(30),
                 }
             )])
         );

@@ -122,6 +122,18 @@ pub(crate) fn get_nightwave_standing(
     hexdesk_data::nightwave_standing(&state.inventory.player().standing, season)
 }
 
+/// How far the player is in each Nightwave challenge the scan has progress
+/// for, by the challenge's path. Empty without a scan.
+#[tauri::command]
+pub(crate) fn get_nightwave_progress(
+    state: State<'_, AppState>,
+) -> BTreeMap<String, hexdesk_data::ChallengeProgress> {
+    hexdesk_data::challenge_progress(
+        &state.catalogue.current().nightwave_challenges,
+        &state.inventory.player().nightwave_progress,
+    )
+}
+
 /// The active fissures the saved watches match, Lith first. Empty until the
 /// first worldstate was fetched.
 #[tauri::command]

@@ -249,6 +249,7 @@ fn nightwave_lists_the_challenges_that_can_be_done_now() {
             name: "Artist".into(),
             task: "Customize a piece of Equipment's colors.".into(),
             standing: 1000,
+            required: None,
         },
     )]);
     let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &known, None);

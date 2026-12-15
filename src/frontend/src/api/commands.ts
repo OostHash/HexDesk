@@ -17,7 +17,7 @@ import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven, WfmRivenAttr
 import type { OcrModelStatus } from "../domain/settings";
 import type { RevertInfo, WfmAuction, WfmManagedOrder, WfmSessionData, Whisper } from "../domain/trading";
 import type { VendorStore } from "../domain/vendors";
-import type { WorldState } from "../domain/worldstate.types";
+import type { ChallengeProgress, WorldState } from "../domain/worldstate.types";
 
 type CommandSpec = { args: InvokeArgs | undefined; result: unknown };
 
@@ -36,6 +36,8 @@ export interface CommandMap {
   get_bounty_rewards: { args: undefined; result: Record<string, RewardGroup[]> };
   /** The rank and standing in the current Nightwave season; null without a season or a scan that read standing. */
   get_nightwave_standing: { args: undefined; result: StoreStanding | null };
+  /** How far the player is in each Nightwave challenge the scan has progress for, by its path. */
+  get_nightwave_progress: { args: undefined; result: Record<string, ChallengeProgress> };
   /** Active fissures the saved watches match, Lith first. */
   get_watched_fissures: { args: undefined; result: WatchedFissure[] };
   /** Whole settings file as JSON text; "" when there is none yet. */

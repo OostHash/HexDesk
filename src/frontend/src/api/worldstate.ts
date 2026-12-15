@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import type { WatchedFissure } from "../domain/fissures";
 import type { StoreStanding } from "../domain/completionist";
 import type { CircuitTrack, RewardGroup } from "../domain/rewards";
+import type { ChallengeProgress } from "../domain/worldstate.types";
 import { useNameCredits } from "./credits";
 import { invoke } from "./invoke";
 
@@ -15,6 +16,8 @@ export const worldstateKeys = {
   activityRewards: ["items", "activity-rewards"] as const,
   /** Under ["items"], so a scan refreshes it; worldstate events do too, for a new season. */
   nightwaveStanding: ["items", "nightwave-standing"] as const,
+  /** Under ["items"], so a scan refreshes it. */
+  nightwaveProgress: ["items", "nightwave-progress"] as const,
 };
 
 /**
@@ -91,4 +94,11 @@ export function useCircuit(): CircuitTrack[] {
 /** The player's rank and standing in the current Nightwave season; null without a season or a scan. */
 export function useNightwaveStanding(): StoreStanding | null {
   return useQuery({ queryKey: worldstateKeys.nightwaveStanding, queryFn: () => invoke("get_nightwave_standing") }).data ?? null;
+}
+
+const NO_PROGRESS: Readonly<Record<string, ChallengeProgress>> = {};
+
+/** How far the player is in each Nightwave challenge the scan has progress for, by the challenge's path. */
+export function useNightwaveProgress(): Readonly<Record<string, ChallengeProgress>> {
+  return useQuery({ queryKey: worldstateKeys.nightwaveProgress, queryFn: () => invoke("get_nightwave_progress") }).data ?? NO_PROGRESS;
 }

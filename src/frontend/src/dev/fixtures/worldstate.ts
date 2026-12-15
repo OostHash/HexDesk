@@ -1,4 +1,4 @@
-import type { BountyRotation, WorldState, WsBounty, WsBountyJob, WsChallenge } from "../../domain/worldstate.types";
+import type { BountyRotation, ChallengeProgress, WorldState, WsBounty, WsBountyJob, WsChallenge } from "../../domain/worldstate.types";
 import type { StoreStanding } from "../../domain/completionist";
 import type { RewardGroup, CircuitTier, CircuitTrack, Reward } from "../../domain/rewards";
 import type { Fixture } from "./scenario";
@@ -344,6 +344,15 @@ export const bountyRewards: Fixture<Record<string, RewardGroup[]>> = {
 export const nightwaveStanding: Fixture<StoreStanding | null> = {
   default: () => ({ standing: 4500, rank: 12, rank_title: null, daily_left: null, read_at: Date.now() - 10 * 60_000 }),
   empty: () => null,
+};
+
+/** The player has done Energizing and is on the way with Rifle Offense. */
+export const nightwaveProgress: Fixture<Record<string, ChallengeProgress>> = {
+  default: () => ({
+    "/Challenges/Energizing": { progress: 20, required: 20, done: true },
+    "/Challenges/Rifle Offense": { progress: 116, required: 150, done: false },
+  }),
+  empty: () => ({}),
 };
 
 /** Rewards of the activities with a reset, by their timer id. */

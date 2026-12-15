@@ -110,6 +110,9 @@ pub struct BlobInventory {
     /// The player's tracks of The Circuit, from `EndlessXP`. Tracks of weeks
     /// that have ended can be among them.
     pub circuit: Vec<BlobCircuitTrack>,
+    /// How far the player is in each challenge, by its name, such as
+    /// `SeasonDailyArtist`, from `ChallengeProgress`.
+    pub challenge_progress: HashMap<String, u64>,
 }
 
 /// A track of The Circuit the player made a choice for.
@@ -146,12 +149,13 @@ pub struct BlobStanding {
     pub rank: i32,
 }
 
-/// An `Affiliations` or `EndlessXP` entry that was left out, and why.
+/// An `Affiliations`, `EndlessXP` or `ChallengeProgress` entry that was left
+/// out, and why.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LeftOutEntry {
     /// Where the entry stands in the section, from 0.
     pub index: usize,
-    /// The entry's `Tag` or `Category`, when it has a valid one.
+    /// The entry's `Tag`, `Category` or `Name`, when it has a valid one.
     pub tag: Option<String>,
     pub reason: String,
 }

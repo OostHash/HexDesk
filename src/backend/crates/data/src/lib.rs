@@ -20,6 +20,7 @@
 //! - [`CircuitTrack`]: what the tiers of The Circuit give and the progress
 //!   they take.
 //! - [`RewardGroup`]: what the other activities with a reset can give.
+//! - [`ChallengeProgress`]: how far the player is in the Nightwave challenges.
 //! - [`FissureRelics`]: the relics the player can open per fissure tier.
 //! - [`Store`]: the syndicate stores and dojo research labs with what is
 //!   owned of each offer.
@@ -40,6 +41,7 @@ mod fissure_relics;
 mod foundry;
 mod holdings;
 mod needs;
+mod nightwave;
 mod refresh;
 mod relic_value;
 mod relics;
@@ -61,6 +63,7 @@ pub use crafting::{
 pub use fissure_relics::{fissure_relics, FissureRelics};
 pub use foundry::{building_items, craftable_item, foundry_progress, CraftableItem, Progress};
 pub use needs::{Need, NodeStatus, PartStatus, TrackedStatus};
+pub use nightwave::{challenge_progress, ChallengeProgress};
 
 pub use hexdesk_model::Fetched;
 pub use holdings::{offer_status, Copies, Holdings, OfferStatus};

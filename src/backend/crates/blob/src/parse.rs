@@ -244,6 +244,7 @@ mod tests {
                 {"Tag": "VentKidsSyndicate", "Standing": 200}
             ],
             "EndlessXP": [circuit_entry()],
+            "ChallengeProgress": [{"Name": "SeasonDailyArtist", "Progress": 1}, {"Name": "SeasonWeeklyRifleOffense", "Progress": 116}],
             "DailyAffiliation": 20_000,
             "DailyAffiliationCetus": 18_500
         })
@@ -344,6 +345,7 @@ mod tests {
                 {"tag": "VentKidsSyndicate", "standing": 200, "rank": 0}
             ],
             "daily_standing": {"DailyAffiliation": 20_000, "DailyAffiliationCetus": 18_500},
+            "challenge_progress": {"SeasonDailyArtist": 1, "SeasonWeeklyRifleOffense": 116},
             "circuit": [{
                 "steel_path": false,
                 "choices": ["Frost"],
@@ -718,6 +720,47 @@ mod tests {
         assert!(left_out.is_empty());
         assert_eq!(tracks[0].earned, 0);
         assert!(tracks[0].tiers.is_empty());
+    }
+
+    #[test]
+    fn an_invalid_challenge_progress_is_left_out_with_its_reason() {
+        let mut body = full_account_json();
+        body["ChallengeProgress"] = serde_json::json!([
+            {"Name": "SeasonDailyArtist", "Progress": 1},
+            {"Name": "SeasonDailyNotStarted"},
+            {"Name": "Not a name!", "Progress": 1},
+            {"Progress": 3},
+            {"Name": "SeasonWeeklyNegative", "Progress": -1},
+            {"Name": "SeasonWeeklyHuge", "Progress": 2_000_000_000_000_u64},
+            {"Name": "SeasonDailyArtist", "Progress": 0}
+        ]);
+        let read = read_blob(&blob_from(&body)).unwrap();
+        let SectionState::Read(SectionContent::Progress { progress, left_out }) =
+            state(&read, "ChallengeProgress").clone()
+        else {
+            panic!("ChallengeProgress was not read");
+        };
+        assert_eq!(
+            progress.into_iter().collect::<Vec<_>>(),
+            [
+                ("SeasonDailyArtist".to_string(), 1),
+                ("SeasonDailyNotStarted".to_string(), 0)
+            ]
+        );
+        let reasons: Vec<(usize, &str)> = left_out
+            .iter()
+            .map(|l| (l.index, l.reason.as_str()))
+            .collect();
+        assert_eq!(
+            reasons,
+            [
+                (2, "no valid Name"),
+                (3, "no valid Name"),
+                (4, "Progress is not a plausible whole number"),
+                (5, "Progress is not a plausible whole number"),
+                (6, "Name seen before"),
+            ]
+        );
     }
 
     #[test]

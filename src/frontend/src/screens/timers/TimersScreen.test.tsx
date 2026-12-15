@@ -319,6 +319,10 @@ describe("TimersScreen", () => {
     await expect.element(weekly.filter({ hasText: "Speedster" }).getByText("Elite")).toBeVisible();
     await expect.element(weekly.filter({ hasText: "Fast Capture" })).toBeVisible();
     await expect.element(weekly.filter({ hasText: "Fast Capture" }).getByText(/standing/)).not.toBeInTheDocument();
+    // How far the player is, from the scan.
+    await expect.element(daily.filter({ hasText: "Energizing" }).getByText("Done")).toBeVisible();
+    await expect.element(daily.filter({ hasText: "Artist" }).getByText("Done")).not.toBeInTheDocument();
+    await expect.element(weekly.filter({ hasText: "Rifle Offense" }).getByText("116 / 150")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Pin Nightwave to the modular window" }));
     expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "nightwave"]);
 

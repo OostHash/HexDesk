@@ -1,8 +1,8 @@
-import { ArrowRight, Radio } from "lucide-react";
-import { useNightwaveStanding } from "../../api/worldstate";
+import { ArrowRight, Check, Radio } from "lucide-react";
+import { useNightwaveProgress, useNightwaveStanding } from "../../api/worldstate";
 import { cacheAge } from "../../domain/cache";
 import { formatDuration, sharesExpiry, untilExpiry } from "../../domain/time";
-import type { WsChallenge } from "../../domain/worldstate.types";
+import type { ChallengeProgress, WsChallenge } from "../../domain/worldstate.types";
 import { Button } from "../../primitives/actions";
 import { Badge, EmptyState } from "../../primitives/display";
 import { openVendor } from "../../state/navigation";
@@ -20,8 +20,27 @@ type ListProps = {
   sharedExpiry: string | undefined;
 };
 
-/** Nightwave challenges with their task and standing. */
+/** "Done", or how far the player is: "116 / 150". Nothing for a challenge not started. */
+function Progress({ progress }: { progress: ChallengeProgress | undefined }) {
+  if (!progress) return null;
+  if (progress.done) {
+    return (
+      <Badge tone="success" icon={Check}>
+        Done
+      </Badge>
+    );
+  }
+  const count = progress.progress.toLocaleString("en-US");
+  return (
+    <span className="text-xs text-muted tabular-nums">
+      {progress.required === null ? count : `${count} / ${progress.required.toLocaleString("en-US")}`}
+    </span>
+  );
+}
+
+/** Nightwave challenges with their task, standing and how far the player is. */
 function ChallengeList({ title, label, challenges, now, sharedExpiry }: ListProps) {
+  const progress = useNightwaveProgress();
   if (challenges.length === 0) return null;
   return (
     <DetailsCard title={title}>
@@ -37,9 +56,14 @@ function ChallengeList({ title, label, challenges, now, sharedExpiry }: ListProp
                 )}
               </span>
               {challenge.task && <span className="text-xs">{challenge.task}</span>}
-              {challenge.standing !== null && (
-                <span className="text-xs text-muted tabular-nums">{challenge.standing.toLocaleString("en-US")} standing</span>
-              )}
+              <span className="flex items-center gap-2">
+                {challenge.standing !== null && (
+                  <span className="text-xs text-muted tabular-nums">{challenge.standing.toLocaleString("en-US")} standing</span>
+                )}
+                <span className="ms-auto">
+                  <Progress progress={progress[challenge.id]} />
+                </span>
+              </span>
             </li>
           ))}
         </ul>
