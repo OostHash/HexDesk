@@ -211,8 +211,9 @@ pub struct FetchResult {
     /// challenge path → its name, task and standing, from ExportNightwave.
     #[serde(default)]
     pub nightwave_challenges: HashMap<String, hexdesk_model::NightwaveChallenge>,
-    /// reward table path → the rewards of each of its parts, for the bounties
-    /// and The Circuit, from ExportRewards.
+    /// reward table path → the rewards of each of its parts. The tables of
+    /// The Descendia have the title of the official drop tables instead.
+    /// From ExportRewards and the WFCD drop data.
     #[serde(default)]
     pub reward_tables: HashMap<String, Vec<Vec<TableReward>>>,
     /// bundle path → the credits or Endo it gives, from ExportCreditBundles and

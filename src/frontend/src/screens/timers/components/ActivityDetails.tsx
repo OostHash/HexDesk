@@ -131,7 +131,7 @@ export function ActivityDetails({ id, onBack, backRef, ...props }: Props) {
           (single ? (
             <DetailsCard title={single.name}>{(titleId) => <RewardList labelledBy={titleId} rewards={single.rewards} />}</DetailsCard>
           ) : (
-            <DetailsCard title="Rewards">{() => <RewardGroups groups={rewards} />}</DetailsCard>
+            <DetailsCard title="Rewards">{() => <RewardGroups groups={rewards} columns={id === "descendia"} />}</DetailsCard>
           ))}
       </div>
     </ScreenSection>

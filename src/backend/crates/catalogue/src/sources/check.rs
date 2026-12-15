@@ -6,6 +6,8 @@ use std::fmt;
 use hexdesk_model::{Bounds, Implausible};
 use serde_json::{Map, Value};
 
+use super::drops::DESCENDIA;
+
 /// The shape a source body must have.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shape {
@@ -33,6 +35,8 @@ pub enum Shape {
     Challenges,
     /// Public Export Plus reward tables by path.
     Rewards,
+    /// WFCD drop tables of activities without a mission node.
+    DropTables,
     /// Public Export Plus vendor manifests by path.
     Vendors,
     /// Ducat values by item name.
@@ -110,6 +114,21 @@ fn is_table_reward(reward: &Value) -> bool {
             Some(chance) => (0.0..=1.0).contains(&chance),
             None => is_text(reward, "rarity"),
         }
+}
+
+/// Whether a drop table has a title and rewards with a name and a chance in
+/// percent.
+fn is_drop_table(table: &Value) -> bool {
+    is_text(table, "objectiveName")
+        && table["rewards"].as_array().is_some_and(|rewards| {
+            (1..=MAX_PART_REWARDS).contains(&rewards.len())
+                && rewards.iter().all(|reward| {
+                    is_text(reward, "itemName")
+                        && reward["chance"]
+                            .as_f64()
+                            .is_some_and(|chance| (0.0..=100.0).contains(&chance))
+                })
+        })
 }
 
 /// Counts the valid ones of `records`, refusing a body with too many others.
@@ -286,6 +305,20 @@ pub(crate) fn parse(shape: Shape, bounds: Bounds, body: &str) -> Result<Value, B
                         })
                 })
         })?,
+        Shape::DropTables => {
+            let tables = json["transientRewards"]
+                .as_array()
+                .ok_or(BodyError::Shape("a list of drop tables"))?;
+            let is_listed = |title: &str| {
+                tables
+                    .iter()
+                    .any(|table| table["objectiveName"].as_str() == Some(title))
+            };
+            if !DESCENDIA.iter().all(|(title, _)| is_listed(title)) {
+                return Err(BodyError::Shape("drop tables with those of The Descendia"));
+            }
+            count_valid(tables.len(), tables.iter().map(is_drop_table))?
+        }
         Shape::Vendors => count_entries(object(&json, "vendor manifests by path")?, |path, v| {
             is_path(path)
                 && v["items"].as_array().is_some_and(|items| {
@@ -488,6 +521,44 @@ mod tests {
                 "{wrong}"
             );
         }
+    }
+
+    #[test]
+    fn drop_tables_need_the_descendia_and_plausible_chances() {
+        let body = |change: &dyn Fn(&mut Vec<Value>)| {
+            let reward = json!([{ "itemName": "3X Arcane Ice", "rarity": "Rare", "chance": 3.7 }]);
+            let mut tables: Vec<Value> = DESCENDIA
+                .iter()
+                .map(|(title, _)| json!({ "objectiveName": title, "rewards": reward }))
+                .collect();
+            change(&mut tables);
+            json!({ "transientRewards": tables }).to_string()
+        };
+        let parse = |body: &str| parse(Shape::DropTables, Bounds::new(2, 20), body);
+        assert!(parse(&body(&|_| {})).is_ok());
+        assert!(matches!(
+            parse(&body(&|tables| {
+                tables.pop();
+            })),
+            Err(BodyError::Shape(_))
+        ));
+        for (field, value) in [
+            ("chance", json!(101)),
+            ("chance", json!("3.7")),
+            ("itemName", json!(" ")),
+        ] {
+            let body = body(&|tables| tables[0]["rewards"][0][field] = value.clone());
+            assert!(
+                matches!(parse(&body), Err(BodyError::Records { .. })),
+                "{field}"
+            );
+        }
+        assert!(matches!(
+            parse(&body(&|tables| tables[0]["rewards"] = json!([]))),
+            Err(BodyError::Records { .. })
+        ));
+        assert!(matches!(parse("[]"), Err(BodyError::Shape(_))));
+        assert!(matches!(parse("<html>"), Err(BodyError::Syntax(_))));
     }
 
     #[test]

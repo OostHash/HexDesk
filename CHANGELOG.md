@@ -23,7 +23,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The 1999 calendar of this week in Daily & Weekly, with per day the challenge,
   the upgrades and the rewards to choose from.
 - The Descendia of this week in Daily & Weekly, with the mission type of each
-  floor.
+  floor and what it can give, also on the Steel Path. Rewards you miss are
+  marked.
 - The Steel Path Incursions of today in Daily & Weekly, with the node, mission
   type and faction of each.
 - The Sortie and the Archon Hunt open to their missions and what they can give,

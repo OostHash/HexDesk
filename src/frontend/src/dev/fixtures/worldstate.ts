@@ -440,6 +440,26 @@ export const activityRewards: Fixture<Record<string, RewardGroup[]>> = {
       name,
       rewards: [reward("/Arcanes/MeleeDuplicate", "Melee Duplicate", "Arcanes", 1, 0.1 + index * 0.05, index === 0)],
     })),
+    // As uneven as the real tables.
+    descendia: [
+      {
+        name: "Roathe",
+        rewards: ["Uriel Chassis Blueprint", "Uriel Neuroptics Blueprint", "Uriel Systems Blueprint", "Vinquibus Blueprint"].map((name, index) =>
+          reward(`/Blueprints/${name}`, name, "Blueprints", 1, 0.125, index > 0),
+        ),
+      },
+      {
+        name: "Infernum 20",
+        rewards: Array.from({ length: 27 }, (_, index) => reward(`/Arcanes/${String(index)}`, `Arcane ${String(index + 1)}`, "Arcanes", 3, 0.037)),
+      },
+      {
+        name: "Infernum 20 (Steel Path)",
+        rewards: Array.from({ length: 9 }, (_, index) =>
+          reward(`/SteelArcanes/${String(index)}`, `Steel Arcane ${String(index + 1)}`, "Arcanes", 3, 0.1111),
+        ),
+      },
+      { name: "Steel Essence (Steel Path)", rewards: [reward("/Resources/SteelEssence", "Steel Essence", "Resources", 25, 1)] },
+    ],
     "calendar-1999": [
       {
         name: "Day 13",

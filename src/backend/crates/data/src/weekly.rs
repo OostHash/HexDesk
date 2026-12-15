@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use hexdesk_catalogue::sources::drops::DESCENDIA;
 use hexdesk_model::ItemId;
 use serde::Serialize;
 
@@ -61,11 +62,16 @@ const ACTIVITIES: [(&str, &[(&str, &str)]); 3] = [
     ),
 ];
 
-fn table(rewards: &BountyRewards<'_>, name: &'static str, table: &str) -> Option<RewardGroup> {
+fn table(rewards: &BountyRewards<'_>, name: &str, table: &str) -> Option<RewardGroup> {
+    group(rewards, name, &format!("{TABLES}{table}"))
+}
+
+/// The rewards of the table `key`; `None` without it.
+fn group(rewards: &BountyRewards<'_>, name: &str, key: &str) -> Option<RewardGroup> {
     let rewards: Vec<_> = rewards
         .catalogue
         .reward_tables
-        .get(&format!("{TABLES}{table}"))?
+        .get(key)?
         .iter()
         .flatten()
         .map(|reward| PossibleReward::drawn(rewards.reward(reward)))
@@ -96,6 +102,11 @@ pub fn activity_rewards(
             (*id, groups)
         })
         .collect();
+    let descendia = DESCENDIA
+        .iter()
+        .filter_map(|(title, name)| group(rewards, name, title))
+        .collect();
+    activities.insert("descendia", descendia);
     let shard = archon.and_then(|archon| {
         let shards: Vec<_> = ["", "Mythic"]
             .iter()
@@ -212,6 +223,27 @@ mod tests {
             ["Silver rewards", "Gold rewards", "Legendary rewards"]
         );
         assert!(!rewards.contains_key("temporal-archimedea"));
+    }
+
+    #[test]
+    fn the_descendia_has_the_tables_that_are_known_in_order() {
+        let mut catalogue = catalogue();
+        let reward = catalogue.reward_tables[&format!("{TABLES}SortieRewards")].clone();
+        for (title, _) in [DESCENDIA[2], DESCENDIA[0]] {
+            catalogue
+                .reward_tables
+                .insert(title.to_string(), reward.clone());
+        }
+        let rewards = activity_rewards(
+            &BountyRewards::new(&catalogue, &Holdings::default()),
+            None,
+            &[],
+        );
+        let names: Vec<&str> = rewards["descendia"]
+            .iter()
+            .map(|g| g.name.as_str())
+            .collect();
+        assert_eq!(names, ["Roathe", "Infernum 6 and 13 (Steel Path)"]);
     }
 
     #[test]

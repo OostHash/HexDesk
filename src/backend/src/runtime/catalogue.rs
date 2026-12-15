@@ -293,10 +293,14 @@ fn apply_catalogue(
     if result.nightwave_challenges.is_empty() {
         result.nightwave_challenges = previous.nightwave_challenges.clone();
     }
-    if result.reward_tables.is_empty() {
-        result.reward_tables = previous.reward_tables.clone();
+    // Two sources share each of these maps, so one can be missing while the map
+    // is not empty.
+    for (table, parts) in &previous.reward_tables {
+        result
+            .reward_tables
+            .entry(table.clone())
+            .or_insert_with(|| parts.clone());
     }
-    // Two sources share this map, so one can be missing while it is not empty.
     for (path, bundle) in &previous.currency_bundles {
         result
             .currency_bundles

@@ -360,6 +360,7 @@ fn fetch_checked(
         bundles: bodies.get(super::EXPORT_BUNDLES),
         nightwave: bodies.get(super::EXPORT_NIGHTWAVE),
         rewards: bodies.get(super::EXPORT_REWARDS),
+        drop_tables: bodies.get(super::DROP_TABLES),
         challenges: bodies.get(super::EXPORT_CHALLENGES),
         credit_bundles: bodies.get(super::EXPORT_CREDIT_BUNDLES),
         vendor_name_tables: &vendor_name_tables,

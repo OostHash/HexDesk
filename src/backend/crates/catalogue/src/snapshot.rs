@@ -67,8 +67,8 @@ pub struct Catalogue {
     pub weapon_dispositions: HashMap<String, f32>,
     /// challenge path → its name, task and standing.
     pub nightwave_challenges: HashMap<String, NightwaveChallenge>,
-    /// reward table path → the rewards of each of its parts, for the bounties
-    /// and The Circuit.
+    /// reward table path → the rewards of each of its parts. The tables of
+    /// The Descendia have the title of the official drop tables instead.
     pub reward_tables: HashMap<String, Vec<Vec<TableReward>>>,
     /// bundle path → the credits or Endo it gives.
     pub currency_bundles: HashMap<String, CurrencyBundle>,
