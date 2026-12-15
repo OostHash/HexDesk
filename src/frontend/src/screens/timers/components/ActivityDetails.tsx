@@ -18,14 +18,14 @@ import { RewardGroups } from "./RewardGroups";
 import { RewardList } from "./RewardList";
 import { PinButton } from "./TimerTile";
 
-type Mission = { type: string; place: string; modifier?: string };
+type Mission = { type: string; place: string; modifier?: string; faction?: string | null };
 
 function MissionList({ name, missions }: { name: string; missions: readonly Mission[] }) {
   return (
     <DetailsCard title="Missions">
       {() => (
         <ol aria-label={`${name} missions`} className="flex flex-col">
-          {missions.map(({ type, place, modifier }, index) => (
+          {missions.map(({ type, place, modifier, faction }, index) => (
             <li key={index} className="flex flex-wrap items-center gap-x-2 border-b border-border/60 py-1.5 text-sm last:border-b-0">
               <span className="w-4 text-muted tabular-nums">{index + 1}</span>
               <span>{type}</span>
@@ -34,6 +34,7 @@ function MissionList({ name, missions }: { name: string; missions: readonly Miss
                   {modifier}
                 </Badge>
               )}
+              {faction && <Badge>{faction}</Badge>}
               <span className="ms-auto text-muted">{place}</span>
             </li>
           ))}
@@ -82,6 +83,15 @@ function content(id: ActivityId, ws: WorldState): ReactNode {
       return ws.temporalArchimedea && <ArchimedeaDetails name={name} archimedea={ws.temporalArchimedea} />;
     case "calendar-1999":
       return ws.calendar && <CalendarDays calendar={ws.calendar} />;
+    case "incursions":
+      return (
+        ws.incursions && (
+          <MissionList
+            name={name}
+            missions={ws.incursions.missions.map(({ node, type, faction }) => ({ type: type ?? "Mission", place: node, faction }))}
+          />
+        )
+      );
     case "descendia":
       return ws.descendia && <FloorList name={name} floors={ws.descendia.floors} />;
   }

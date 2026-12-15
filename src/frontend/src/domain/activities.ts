@@ -6,6 +6,7 @@ type Activity = { id: TimerId; reset: "daily" | "weekly" };
 
 export const ACTIVITIES = [
   { id: "sortie", reset: "daily" },
+  { id: "incursions", reset: "daily" },
   { id: "archon-hunt", reset: "weekly" },
   { id: "circuit", reset: "weekly" },
   { id: "deep-archimedea", reset: "weekly" },
@@ -45,6 +46,8 @@ export function activitySummary(id: ActivityId, ws: WorldState): string {
       return ws.temporalArchimedea?.missions.map((mission) => mission.type).join(" · ") ?? "";
     case "calendar-1999":
       return ws.calendar ? calendarSummary(ws.calendar) : "";
+    case "incursions":
+      return ws.incursions?.missions.map((mission) => mission.type ?? mission.node).join(" · ") ?? "";
     case "descendia":
       return ws.descendia ? `${String(ws.descendia.floors.length)} floors` : "";
   }

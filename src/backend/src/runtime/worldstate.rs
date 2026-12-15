@@ -7,8 +7,8 @@ use std::time::Duration;
 
 use hexdesk_data::{Fetched, Source};
 use hexdesk_worldstate::{
-    check_names, check_news, check_worldstate, BountyCycle, CycleNames, Names, NamesKind,
-    TraderMemory,
+    check_names, check_news, check_worldstate, BountyCycle, CycleNames, Incursions, Names,
+    NamesKind, TraderMemory,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -27,6 +27,8 @@ pub(crate) struct Worldstate {
     news: RwLock<Option<Arc<serde_json::Value>>>,
     /// The bounties of the Zariman, Cavia and the Hex. It can have ended.
     cycle: RwLock<Option<Arc<BountyCycle>>>,
+    /// The Steel Path Incursions per day. It can lack today.
+    incursions: RwLock<Option<Arc<Incursions>>>,
     /// The last valid offers of Baro Ki'Teer and Varzia.
     traders: RwLock<Arc<TraderMemory>>,
 }
@@ -39,6 +41,10 @@ const TRADERS_FILE: &str = "trader_offers.json";
 /// needs no request.
 const CYCLE_FILE: &str = "bounty_cycle.json";
 
+/// The last schedule of the Steel Path Incursions as it was answered. It holds
+/// years, so it is fetched again only once it lacks the current day.
+const INCURSIONS_FILE: &str = "sp_incursions.txt";
+
 impl Worldstate {
     /// Starts with the stored names and trader offers; the worldstate and
     /// news come with the first refresh.
@@ -50,8 +56,12 @@ impl Worldstate {
         let cycle = std::fs::read(cache_dir.join(CYCLE_FILE))
             .ok()
             .and_then(|bytes| BountyCycle::from_answer(&bytes, clock::now_millis()).ok());
+        let incursions = std::fs::read(cache_dir.join(INCURSIONS_FILE))
+            .ok()
+            .and_then(|bytes| Incursions::from_answer(&bytes, clock::now_millis()).ok());
         Worldstate {
             cycle: RwLock::new(cycle.map(Arc::new)),
+            incursions: RwLock::new(incursions.map(Arc::new)),
             names: RwLock::new(Arc::new(stored_names(cache_dir))),
             traders: RwLock::new(Arc::new(traders)),
             ..Worldstate::default()
@@ -100,6 +110,19 @@ impl Worldstate {
     /// The last bounty cycle, whether or not it still runs.
     pub(crate) fn cycle(&self) -> Option<Arc<BountyCycle>> {
         self.cycle.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// The last schedule of the Steel Path Incursions, whether or not it has
+    /// today.
+    pub(crate) fn incursions(&self) -> Option<Arc<Incursions>> {
+        self.incursions
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    fn publish_incursions(&self, incursions: Incursions) {
+        *self.incursions.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(incursions));
     }
 
     fn publish_cycle(&self, cycle: BountyCycle) {
@@ -357,6 +380,54 @@ pub(crate) fn refresh_bounty_cycle(app: &tauri::AppHandle, force: bool) -> Resul
     }
     state.worldstate.publish_cycle(cycle);
     set_status(&state, "bounty-cycle", Source::Refreshed, None);
+    let _ = app.emit(events::WORLDSTATE_UPDATED, ());
+    Ok(())
+}
+
+/// Once the stored schedule of the Steel Path Incursions lacks today: fetches
+/// it again, publishes it and stores it. Otherwise nothing is requested,
+/// unless `force` asks for it.
+pub(crate) fn refresh_incursions(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
+    let state = app.state::<AppState>();
+    let current = state
+        .worldstate
+        .incursions()
+        .is_some_and(|incursions| incursions.covers(clock::now_millis()));
+    if current && !force {
+        return Ok(());
+    }
+    let options = hexdesk_net::Options {
+        timeout: Some(CYCLE_TIMEOUT),
+        ..hexdesk_net::Options::default()
+    };
+    let answer = crate::app::net::client()
+        .send_with(&hexdesk_worldstate::api::incursions(), &options)
+        .map_err(|error| error.to_string())
+        .and_then(|response| {
+            if response.is_success() {
+                Ok(response.body)
+            } else {
+                Err(format!("incursions: HTTP {}", response.status))
+            }
+        });
+    let incursions = answer.and_then(|body| {
+        let incursions = Incursions::from_answer(&body, clock::now_millis()).map_err(|error| {
+            reject("incursions", &error, body.len());
+            error.to_string()
+        })?;
+        Ok((incursions, body))
+    });
+    let (incursions, body) = match incursions {
+        Ok(incursions) => incursions,
+        Err(error) => return failed(&state, "incursions", current, error),
+    };
+    provenance::record_live("incursions", &body);
+    let path = crate::app::paths::cache_dir().join(INCURSIONS_FILE);
+    if let Err(error) = hexdesk_persist::atomic_write(&path, &body) {
+        warn!(target: "hexdesk::worldstate", %error, "The Steel Path Incursions could not be stored");
+    }
+    state.worldstate.publish_incursions(incursions);
+    set_status(&state, "incursions", Source::Refreshed, None);
     let _ = app.emit(events::WORLDSTATE_UPDATED, ());
     Ok(())
 }

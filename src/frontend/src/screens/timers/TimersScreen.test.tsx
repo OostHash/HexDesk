@@ -371,6 +371,19 @@ describe("TimersScreen", () => {
     await expect.element(screen.getByText("Weekly", { exact: true })).not.toBeInTheDocument();
   });
 
+  it("opens the Steel Path Incursions of today with their node and faction", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    const today = screen.getByRole("region", { name: "Today" });
+    await expect.element(today.getByText("Excavation · SolNode999")).toBeVisible();
+    await userEvent.click(today.getByRole("button", { name: "Steel Path Incursions", exact: true }));
+    const missions = screen.getByRole("list", { name: "Steel Path Incursions missions" }).getByRole("listitem");
+    expect(missions.elements()).toHaveLength(2);
+    await expect.element(missions.filter({ hasText: "Everest (Earth)" }).getByText("Grineer")).toBeVisible();
+    // A node the names lack is shown by its id.
+    await expect.element(missions.filter({ hasText: "SolNode999" })).toBeVisible();
+  });
+
   it("opens the Archon Hunt with its missions, shard and rewards", async () => {
     const screen = await renderScreen();
     await openTab("Daily & Weekly");

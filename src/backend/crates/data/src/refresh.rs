@@ -19,6 +19,7 @@ pub enum Task {
     Worldstate,
     WorldstateNames,
     BountyCycle,
+    Incursions,
     News,
     BulkPrices,
     Catalogue,
@@ -30,10 +31,11 @@ pub enum Task {
 
 impl Task {
     /// Every task, in the order they start.
-    pub const ALL: [Task; 10] = [
+    pub const ALL: [Task; 11] = [
         Task::Worldstate,
         Task::WorldstateNames,
         Task::BountyCycle,
+        Task::Incursions,
         Task::News,
         Task::BulkPrices,
         Task::Catalogue,
@@ -50,6 +52,7 @@ impl Task {
             Task::Worldstate => "worldstate",
             Task::WorldstateNames => "worldstate-names",
             Task::BountyCycle => "bounty-cycle",
+            Task::Incursions => "incursions",
             Task::News => "news",
             Task::BulkPrices => "bulk-prices",
             Task::Catalogue => "catalogue",
@@ -69,6 +72,8 @@ impl Task {
             // Only looks whether the cycle has ended; a request is made once
             // per cycle of 150 minutes.
             Task::BountyCycle => 60,
+            // Only looks whether the stored schedule has today; it holds years.
+            Task::Incursions => HOUR,
             Task::News => 30 * 60,
             Task::BulkPrices => HOUR,
             Task::MarketTop => 3 * HOUR,

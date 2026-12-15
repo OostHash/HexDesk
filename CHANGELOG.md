@@ -21,6 +21,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   the upgrades and the rewards to choose from.
 - The Descendia of this week in Daily & Weekly, with the mission type of each
   floor.
+- The Steel Path Incursions of today in Daily & Weekly, with the node, mission
+  type and faction of each.
 - The Sortie and the Archon Hunt open to their missions and what they can give,
   with the chance of each reward and what you miss marked.
 - The bounties of Cetus, Orb Vallis and Cambion Drift in the details of the

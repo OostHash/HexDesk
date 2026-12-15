@@ -99,6 +99,11 @@ export interface WsCalendar {
   /** The days that hold something. The rewards to choose from are in get_activity_rewards, as "Day 13". */
   days: { day: number; challenge: WsCondition | null; upgrades: WsCondition[]; rewards: number }[];
 }
+/** The Steel Path Incursions of today. Type and faction are null for a node the names lack. */
+export interface WsIncursions {
+  expiry: string;
+  missions: { node: string; type: string | null; faction: string | null }[];
+}
 /** The Descendia of this week: the mission type of each floor. */
 export interface WsDescendia {
   expiry: string;
@@ -256,6 +261,7 @@ export interface WorldState {
   temporalArchimedea?: WsArchimedea;
   calendar?: WsCalendar;
   descendia?: WsDescendia;
+  incursions?: WsIncursions;
   events?: WsEvent[];
   news?: WsNews[];
   darvo?: WsDarvo;

@@ -178,6 +178,14 @@ export const worldstate: Fixture<WorldState> = {
       expiry: inMinutes(WEEKLY_RESET),
       floors: ["Excavation", "Mimics", "Pressure Gauge", "Boss"].map((type, index) => ({ floor: index + 1, type })),
     },
+    incursions: {
+      expiry: inMinutes(DAILY_RESET),
+      missions: [
+        { node: "Everest (Earth)", type: "Excavation", faction: "Grineer" },
+        // Newer than the names HexDesk has.
+        { node: "SolNode999", type: null, faction: null },
+      ],
+    },
     voidTrader: {
       expiry: inMinutes(2000),
       activation: inMinutes(-500),

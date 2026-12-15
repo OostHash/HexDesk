@@ -30,6 +30,13 @@ pub fn source_policies() -> Vec<SourcePolicy> {
             Some("/bounty-cycle"),
             64 * 1024,
         ),
+        // About 100 KB.
+        SourcePolicy::new(
+            "browse.wf Steel Path Incursions",
+            "browse.wf",
+            Some("/sp-incursions.txt"),
+            MIB,
+        ),
     ]
 }
 
@@ -64,6 +71,11 @@ pub fn bounty_cycle() -> Request {
     Request::get("https://oracle.browse.wf/bounty-cycle")
 }
 
+/// The Steel Path Incursions of every day, from browse.wf.
+pub fn incursions() -> Request {
+    Request::get("https://browse.wf/sp-incursions.txt")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -77,6 +89,7 @@ mod tests {
             sol_nodes(),
             news(),
             bounty_cycle(),
+            incursions(),
         ] {
             assert!(
                 policies.iter().any(|p| p.covers(&request.url)),
