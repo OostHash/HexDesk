@@ -64,9 +64,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Events and Darvo's deal open to show more: what an event is about, where it is
   and its rewards, and the regular price and stock of the deal.
 - The back and forward buttons of a mouse, and `Alt+Left` and `Alt+Right`, go
-  back and forward through the screens and tabs of the main window. Going back
-  also closes the item window or another dialog, and leaves the details of a
-  location, a fissure or an activity.
+  back and forward in the main window: through its screens and tabs, the details
+  of a location, a fissure or an activity, and the items you opened. From a part
+  in the item window, back returns to the item before it. Going back also closes
+  a dialog.
 
 ### Changed
 

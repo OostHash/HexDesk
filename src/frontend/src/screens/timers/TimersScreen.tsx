@@ -1,9 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useWorldState } from "../../api/worldstate";
-import type { ActivityId } from "../../domain/activities";
 import { NO_FISSURE_FILTER } from "../../domain/fissures";
-import type { LocationId } from "../../domain/locations";
 import { TIMER_LABELS, type TimerId } from "../../domain/timers";
 import type { WorldState } from "../../domain/worldstate.types";
 import { ScreenTabBar } from "../../patterns/ScreenTabBar";
@@ -49,10 +47,7 @@ function LoadingState() {
 /** Timers: the open worlds, void fissures, what follows a reset, Duviri, Nightwave, invasions, and events. */
 export function TimersScreen({ active = true }: Props) {
   const [tab, setTab] = useView("timers", "tab");
-  const [location, setLocation] = useState<LocationId | null>(null);
-  const [activity, setActivity] = useState<ActivityId | null>(null);
   const [fissureFilter, setFissureFilter] = useState(NO_FISSURE_FILTER);
-  const [fissure, setFissure] = useState<string | null>(null);
   const now = useNow(active);
   const worldstate = useWorldState();
   const prefs = useTimerPreferences();
@@ -116,7 +111,7 @@ export function TimersScreen({ active = true }: Props) {
         </div>
       </ScreenTabBar>
       {panel("world", (ws) => (
-        <WorldTab ws={ws} now={now} pin={pin} selected={location} onSelect={setLocation} />
+        <WorldTab ws={ws} now={now} pin={pin} />
       ))}
       {panel("fissures", (ws) => (
         <FissuresTab
@@ -124,8 +119,6 @@ export function TimersScreen({ active = true }: Props) {
           now={now}
           filter={fissureFilter}
           onFilterChange={setFissureFilter}
-          selected={fissure}
-          onSelect={setFissure}
           watches={prefs.watches}
           notificationsEnabled={prefs.notificationsEnabled}
           onAddWatches={prefs.addWatches}
@@ -134,7 +127,7 @@ export function TimersScreen({ active = true }: Props) {
         />
       ))}
       {panel("resets", (ws) => (
-        <DailyWeeklyTab ws={ws} now={now} pin={pin} selected={activity} onSelect={setActivity} />
+        <DailyWeeklyTab ws={ws} now={now} pin={pin} />
       ))}
       {panel("duviri", (ws) => (
         <DuviriTab ws={ws} now={now} pin={pin} />

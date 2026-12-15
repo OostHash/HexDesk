@@ -7,33 +7,17 @@ import { ActivityDetails } from "./components/ActivityDetails";
 import { ResetSection } from "./components/ResetSection";
 import { WorldstateTimer } from "./components/WorldstateTimer";
 import type { TimersTabProps } from "./tabs.types";
-import { useDetailsFocus } from "./useDetailsFocus";
-
-type Props = TimersTabProps & {
-  /** The activity whose details are open; null for the cards. */
-  selected: ActivityId | null;
-  onSelect: (id: ActivityId | null) => void;
-};
+import { useDetails } from "./useDetails";
 
 /** Daily & Weekly: what follows the daily reset and what follows the weekly one, or the details of one activity. */
-export function DailyWeeklyTab({ selected, onSelect, ...props }: Props) {
+export function DailyWeeklyTab(props: TimersTabProps) {
   const { ws, now, pin } = props;
-  const { listRef, backRef, onUse } = useDetailsFocus(selected);
   const today = activeActivities(ws, "daily");
   const week = activeActivities(ws, "weekly");
+  const { listRef, backRef, open, onOpen, onBack } = useDetails("activity", [...today, ...week]);
 
-  if (selected && [...today, ...week].includes(selected)) {
-    return (
-      <ActivityDetails
-        id={selected}
-        backRef={backRef}
-        onBack={() => {
-          onUse(selected);
-          onSelect(null);
-        }}
-        {...props}
-      />
-    );
+  if (open) {
+    return <ActivityDetails id={open} backRef={backRef} onBack={onBack} {...props} />;
   }
 
   const hasToday = [ws.dailyReset, today.length].some(Boolean);
@@ -46,8 +30,7 @@ export function DailyWeeklyTab({ selected, onSelect, ...props }: Props) {
       id={id}
       sharedExpiry={sharedExpiry}
       onOpen={() => {
-        onUse(id);
-        onSelect(id);
+        onOpen(id);
       }}
       {...props}
     />

@@ -23,6 +23,8 @@ type Props = {
   placement?: "center" | "top";
   closeOnBackdrop?: boolean;
   closeOnEscape?: boolean;
+  /** The parent keeps the dialog in the history of the window, so going back and forward is not up to the dialog. */
+  inHistory?: boolean;
   /** Hide the × in the header (e.g. ConfirmDialog, which has explicit buttons). */
   hideCloseButton?: boolean;
   className?: string;
@@ -47,6 +49,7 @@ export function Modal({
   placement = "center",
   closeOnBackdrop = true,
   closeOnEscape = true,
+  inHistory = false,
   hideCloseButton = false,
   className,
   children,
@@ -66,7 +69,7 @@ export function Modal({
 
   // Going back is Escape with the mouse. A dialog that Escape does not close
   // still takes the step, so nothing behind it goes back.
-  useBackStep(open, () => {
+  useBackStep(open && !inHistory, () => {
     if (closeOnEscape) onClose();
   });
 

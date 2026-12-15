@@ -20,17 +20,14 @@ import { RadioGroup, Select, Switch } from "../../primitives/forms";
 import { FissureBoard } from "./components/FissureBoard";
 import { FissureDetails } from "./components/FissureDetails";
 import { WatchBar } from "./components/WatchBar";
-import { useDetailsFocus } from "./useDetailsFocus";
+import { useDetails } from "./useDetails";
 
 type Props = {
   ws: WorldState;
   now: number;
-  /** The screen keeps the filter and the open fissure, so they survive a switch to another tab. */
+  /** The screen keeps the filter, so it survives a switch to another tab. */
   filter: FissureFilter;
   onFilterChange: (filter: FissureFilter) => void;
-  /** The key of the fissure whose details are open; null for the board. */
-  selected: string | null;
-  onSelect: (key: string | null) => void;
   watches: readonly FissureWatch[];
   notificationsEnabled: boolean;
   onAddWatches: (watches: readonly NewWatch[]) => void;
@@ -47,12 +44,12 @@ const MODES = [
 
 /** Fissures: the active void fissures per relic tier, with filters and the saved watches. */
 export function FissuresTab(props: Props) {
-  const { ws, now, filter, onFilterChange, selected, onSelect, watches, notificationsEnabled, onAddWatches, onRemoveWatches, onNotificationsChange } =
-    props;
+  const { ws, now, filter, onFilterChange, watches, notificationsEnabled, onAddWatches, onRemoveWatches, onNotificationsChange } = props;
   const [permissionDenied, setPermissionDenied] = useState(false);
-  const { listRef, backRef, onUse } = useDetailsFocus(selected);
 
   const fissures = boardFissures(ws, now);
+  const ids = fissures.map((fissure) => fissure.key);
+  const { listRef, backRef, open: openId, onOpen, onBack } = useDetails("fissure", ids);
   const shown = fissures.filter((fissure) => matchesFissureFilter(fissure, filter));
   const relics = useFissureRelics();
   const watched = new Set(useWatchedFissures().map(fissureKey));
@@ -81,7 +78,7 @@ export function FissuresTab(props: Props) {
     </Alert>
   );
 
-  const open = fissures.find((fissure) => fissure.key === selected);
+  const open = fissures.find((fissure) => fissure.key === openId);
   if (open) {
     return (
       <>
@@ -89,10 +86,7 @@ export function FissuresTab(props: Props) {
           fissure={open}
           now={now}
           backRef={backRef}
-          onBack={() => {
-            onUse(open.key);
-            onSelect(null);
-          }}
+          onBack={onBack}
           relics={relics.get(open.tier)}
           watches={watches}
           watched={watched.has(open.key)}
@@ -174,16 +168,7 @@ export function FissuresTab(props: Props) {
         <EmptyState icon={Sparkles} title={fissures.length === 0 ? "No active fissures." : "No active fissures for this filter."} />
       ) : (
         <div ref={listRef}>
-          <FissureBoard
-            fissures={shown}
-            watched={watched}
-            now={now}
-            relics={relics}
-            onOpen={(key) => {
-              onUse(key);
-              onSelect(key);
-            }}
-          />
+          <FissureBoard fissures={shown} watched={watched} now={now} relics={relics} onOpen={onOpen} />
         </div>
       )}
     </ScreenSection>

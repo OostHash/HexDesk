@@ -64,6 +64,17 @@ describe("going back in the main window", () => {
     await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}");
     await expect.element(card).toHaveFocus();
 
+    // Forward opens both again.
+    mouseForward();
+    await expect.element(screen.getByRole("button", { name: "All activities" })).toHaveFocus();
+    mouseForward();
+    await expect.element(screen.getByRole("dialog", { name: "Uriel Systems Blueprint" })).toBeVisible();
+    // Closing with Escape is the same step back.
+    await userEvent.keyboard("{Escape}");
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "All activities" }));
+    await expect.element(card).toHaveFocus();
+
     // Alt+Left on the tab bar goes back, it does not choose the tab beside it.
     await userEvent.click(screen.getByRole("tab", { name: "Nightwave" }));
     await userEvent.keyboard("{Alt>}{ArrowLeft}{/Alt}");

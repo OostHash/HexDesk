@@ -16,13 +16,15 @@ export function useWindowHistory() {
     if (moves === 0) return;
     // A frame later: the tabs of a screen that just opened are drawn in a second pass.
     const frame = requestAnimationFrame(() => {
-      if (!main.current) return;
+      // An open item window keeps the focus in itself.
+      const area = document.querySelector<HTMLElement>("dialog[open]") ?? main.current;
+      if (!area) return;
       const focused = document.activeElement;
       const lost = focused === null || focused === document.body;
-      const onOtherTab = main.current.contains(focused) && focused?.matches("[role=tab][aria-selected=false]");
+      const onOtherTab = area.contains(focused) && focused?.matches("[role=tab][aria-selected=false]");
       if (!lost && !onOtherTab) return;
-      const shown = main.current.querySelector<HTMLElement>("[role=tab][aria-selected=true], [aria-current=page]");
-      (shown ?? main.current).focus({ preventScroll: true });
+      const shown = area.querySelector<HTMLElement>("[role=tab][aria-selected=true], [aria-current=page]");
+      (shown ?? area).focus({ preventScroll: true });
     });
     return () => {
       cancelAnimationFrame(frame);

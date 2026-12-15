@@ -1,38 +1,22 @@
 import { Globe } from "lucide-react";
-import { activeLocations, type LocationId } from "../../domain/locations";
+import { activeLocations } from "../../domain/locations";
 import { TileGrid } from "../../patterns/TileGrid";
 import { EmptyState } from "../../primitives/display";
 import { LocationCard } from "./components/LocationCard";
 import { LocationDetails } from "./components/LocationDetails";
 import type { TimersTabProps } from "./tabs.types";
-import { useDetailsFocus } from "./useDetailsFocus";
-
-type Props = TimersTabProps & {
-  /** The location whose details are open; null for the cards. */
-  selected: LocationId | null;
-  onSelect: (id: LocationId | null) => void;
-};
+import { useDetails } from "./useDetails";
 
 /** World: a card per location with its cycle and bounties, or the details of one of them. */
-export function WorldTab({ selected, onSelect, ...props }: Props) {
-  const { listRef, backRef, onUse } = useDetailsFocus(selected);
-
+export function WorldTab(props: TimersTabProps) {
   const locations = activeLocations(props.ws);
+  const ids = locations.map((location) => location.id);
+  const { listRef, backRef, open: openId, onOpen, onBack } = useDetails("location", ids);
   if (locations.length === 0) return <EmptyState icon={Globe} title="No world cycles right now." />;
 
-  const open = locations.find((location) => location.id === selected);
+  const open = locations.find((location) => location.id === openId);
   if (open) {
-    return (
-      <LocationDetails
-        location={open}
-        backRef={backRef}
-        onBack={() => {
-          onUse(open.id);
-          onSelect(null);
-        }}
-        {...props}
-      />
-    );
+    return <LocationDetails location={open} backRef={backRef} onBack={onBack} {...props} />;
   }
   return (
     <div ref={listRef} className="p-4 lg:p-6">
@@ -42,8 +26,7 @@ export function WorldTab({ selected, onSelect, ...props }: Props) {
             key={location.id}
             location={location}
             onOpen={() => {
-              onUse(location.id);
-              onSelect(location.id);
+              onOpen(location.id);
             }}
             {...props}
           />
