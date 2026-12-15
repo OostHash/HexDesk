@@ -1,10 +1,9 @@
-import { ArrowLeft } from "lucide-react";
 import type { Ref } from "react";
 import { cycleDetail, type WorldLocation } from "../../../domain/locations";
 import { BOUNTY_KEYS } from "../../../domain/timers";
+import { BackButton } from "../../../patterns/BackButton";
 import { ScreenSection } from "../../../patterns/ScreenSection";
 import { TileGrid } from "../../../patterns/TileGrid";
-import { Button } from "../../../primitives/actions";
 import type { TimersTabProps } from "../tabs.types";
 import { BountyList } from "./BountyList";
 import { WorldstateTimer } from "./WorldstateTimer";
@@ -19,9 +18,9 @@ export function LocationDetails({ location, onBack, backRef, ...props }: Props) 
     <ScreenSection
       title={name}
       actions={
-        <Button ref={backRef} size="sm" variant="ghost" leadingIcon={ArrowLeft} onClick={onBack}>
+        <BackButton ref={backRef} onBack={onBack}>
           All locations
-        </Button>
+        </BackButton>
       }
     >
       <div className="flex flex-col gap-6">

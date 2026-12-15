@@ -4,7 +4,8 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
-import { SettingsScreen, type SettingsTab } from "./SettingsScreen";
+import type { SettingsTab } from "../../state/history";
+import { SettingsScreen } from "./SettingsScreen";
 
 type Call = { cmd: string; args: unknown };
 

@@ -1,13 +1,13 @@
-import { useState } from "react";
 import { useRelicValues } from "../../api/relics";
 import { ScreenTabBar } from "../../patterns/ScreenTabBar";
 import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
+import { useView } from "../../state/history";
 import { PlannerTab } from "./PlannerTab";
 import { RelicsTab } from "./RelicsTab";
 
 /** Relics: owned relics with their rewards, and the refinement planner. */
 export function RelicsScreen() {
-  const [tab, setTab] = useState<"relics" | "planner">("relics");
+  const [tab, setTab] = useView("relics", "tab");
   const values = useRelicValues();
 
   return (

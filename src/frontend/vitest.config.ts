@@ -41,6 +41,7 @@ export default mergeConfig(
           test: {
             name: "browser",
             include: ["src/**/*.test.{ts,tsx}"],
+            setupFiles: ["src/dev/testSetup.ts"],
             browser: {
               enabled: true,
               headless: true,

@@ -11,7 +11,8 @@ import { resetMockTrading } from "../../dev/fixtures/trading";
 import { installMocks } from "../../dev/installMocks";
 import { ToastRegion } from "../../primitives/overlay";
 import { closeItemWindow } from "../../state/itemWindow";
-import { clearRivenFocus, onOpenScreen } from "../../state/navigation";
+import { currentScreen } from "../../state/history";
+import { clearRivenFocus } from "../../state/navigation";
 import { ItemWindowHost, SET_INFO_SECTIONS } from "../../dev/hosts";
 import { InventoryScreen } from "./InventoryScreen";
 
@@ -271,12 +272,9 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await expect.element(setCard("Rifle Riven Mod (Veiled)").getByLabelText("Not owned")).toBeVisible();
     await expect.element(setCard("Rifle Riven Mod")).not.toBeInTheDocument();
 
-    const opened = vi.fn();
-    const stop = onOpenScreen(opened);
     await userEvent.click(lato.getByRole("button", { name: "Lato Visi-crita-tis" }));
-    stop();
     clearRivenFocus();
-    expect(opened).toHaveBeenCalledWith("rivens");
+    expect(currentScreen()).toBe("rivens");
   });
 
   it("saves and applies a Prime Sets preset", async () => {
