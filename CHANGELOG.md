@@ -19,6 +19,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   comes with what it does.
 - The 1999 calendar of this week in Daily & Weekly, with per day the challenge,
   the upgrades and the rewards to choose from.
+- The Descendia of this week in Daily & Weekly, with the mission type of each
+  floor.
 - The Sortie and the Archon Hunt open to their missions and what they can give,
   with the chance of each reward and what you miss marked.
 - The bounties of Cetus, Orb Vallis and Cambion Drift in the details of the

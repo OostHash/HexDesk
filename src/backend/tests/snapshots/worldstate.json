@@ -351,6 +351,95 @@
       }
     ]
   },
+  "descendia": {
+    "expiry": "2026-12-07T00:00:00.000Z",
+    "floors": [
+      {
+        "floor": 1,
+        "type": "Shrine Defense"
+      },
+      {
+        "floor": 2,
+        "type": "Loot Creatures"
+      },
+      {
+        "floor": 3,
+        "type": "Alchemy"
+      },
+      {
+        "floor": 4,
+        "type": "Collection"
+      },
+      {
+        "floor": 5,
+        "type": "Excavation"
+      },
+      {
+        "floor": 6,
+        "type": "Pressure Gauge"
+      },
+      {
+        "floor": 7,
+        "type": "Protoframe"
+      },
+      {
+        "floor": 8,
+        "type": "Exterminate"
+      },
+      {
+        "floor": 9,
+        "type": "Sabotage Hive"
+      },
+      {
+        "floor": 10,
+        "type": "Sabotage Defense"
+      },
+      {
+        "floor": 11,
+        "type": "Interception"
+      },
+      {
+        "floor": 12,
+        "type": "Capture"
+      },
+      {
+        "floor": 13,
+        "type": "Loot"
+      },
+      {
+        "floor": 14,
+        "type": "Protoframe"
+      },
+      {
+        "floor": 15,
+        "type": "Boss"
+      },
+      {
+        "floor": 16,
+        "type": "Collection"
+      },
+      {
+        "floor": 17,
+        "type": "Defense"
+      },
+      {
+        "floor": 18,
+        "type": "Excavation"
+      },
+      {
+        "floor": 19,
+        "type": "Exterminate"
+      },
+      {
+        "floor": 20,
+        "type": "Infested Salvage"
+      },
+      {
+        "floor": 21,
+        "type": "Protoframe"
+      }
+    ]
+  },
   "duviri": {
     "expiry": "2026-11-30T16:00:00.000Z",
     "mood": "Fear",

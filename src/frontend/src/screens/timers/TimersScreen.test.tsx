@@ -358,6 +358,16 @@ describe("TimersScreen", () => {
     await expect.element(rewards.getByRole("button", { name: "Arcane Enhancements" })).not.toBeInTheDocument();
   });
 
+  it("opens The Descendia to the mission type of each floor", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    await expect.element(screen.getByText("4 floors")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "The Descendia", exact: true }));
+    const floors = screen.getByRole("list", { name: "The Descendia missions" }).getByRole("listitem");
+    expect(floors.elements()).toHaveLength(4);
+    await expect.element(floors.filter({ hasText: "Pressure Gauge" }).getByText("Infernum 3")).toBeVisible();
+  });
+
   it("opens the Archon Hunt with its missions, shard and rewards", async () => {
     const screen = await renderScreen();
     await openTab("Daily & Weekly");

@@ -174,6 +174,10 @@ export const worldstate: Fixture<WorldState> = {
         { day: 13, challenge: null, upgrades: [], rewards: 2 },
       ],
     },
+    descendia: {
+      expiry: inMinutes(WEEKLY_RESET),
+      floors: ["Excavation", "Mimics", "Pressure Gauge", "Boss"].map((type, index) => ({ floor: index + 1, type })),
+    },
     voidTrader: {
       expiry: inMinutes(2000),
       activation: inMinutes(-500),

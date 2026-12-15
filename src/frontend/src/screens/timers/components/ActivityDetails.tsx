@@ -62,6 +62,12 @@ function content(id: ActivityId, ws: WorldState): ReactNode {
       return ws.temporalArchimedea && <ArchimedeaDetails name={name} archimedea={ws.temporalArchimedea} />;
     case "calendar-1999":
       return ws.calendar && <CalendarDays calendar={ws.calendar} />;
+    case "descendia":
+      return (
+        ws.descendia && (
+          <MissionList name={name} missions={ws.descendia.floors.map(({ floor, type }) => ({ type, place: `Infernum ${String(floor)}` }))} />
+        )
+      );
   }
 }
 

@@ -289,6 +289,33 @@ pub fn calendar_rewards(
         .collect()
 }
 
+/// The Descendia of this week: the mission type of each floor, by the type
+/// the worldstate gives, as words. The worldstate names the challenge of a
+/// floor only by an identifier, and no source HexDesk reads names it. Null
+/// without one.
+pub(crate) fn descendia(raw: &Value, now_ms: i64) -> Value {
+    let Some(descent) = current(raw, "Descents", now_ms) else {
+        return Value::Null;
+    };
+    let floors: Vec<Value> = descent["Challenges"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|floor| {
+            let kind = floor["Type"].as_str()?;
+            let kind = kind.strip_prefix("DT_").unwrap_or(kind);
+            // The game spells this type with one S.
+            let kind = if kind == "PRESURE_GAUGE" {
+                "PRESSURE_GAUGE"
+            } else {
+                kind
+            };
+            Some(json!({ "floor": floor["Index"].as_u64()?, "type": constant_words(kind) }))
+        })
+        .collect();
+    json!({ "expiry": ms_to_iso(ws_ms(&descent["Expiry"])), "floors": floors })
+}
+
 /// The archon of this week by its name in the game's paths: "Boreal".
 pub fn archon_of_week(raw: &Value, now_ms: i64) -> Option<String> {
     let id = current(raw, "LiteSorties", now_ms)?["Boss"].as_str()?;
@@ -445,6 +472,31 @@ mod tests {
         );
         assert_eq!(calendar(&raw, 3_000, &names), Value::Null);
         assert!(calendar_rewards(&raw, 3_000, &names).is_empty());
+    }
+
+    #[test]
+    fn the_descendia_lists_its_floors() {
+        let raw = json!({ "Descents": [
+            { "Activation": date(0), "Expiry": date(500), "Challenges": [] },
+            { "Activation": date(500), "Expiry": date(2_000), "Challenges": [
+                { "Index": 1, "Type": "DT_EXCAVATION", "Challenge": "ToxicFire" },
+                { "Index": 4, "Type": "DT_PRESURE_GAUGE", "Challenge": "FreezeInShoot" },
+                { "Index": 15, "Type": "DT_SHRINE_DEFENSE" },
+                { "Type": "DT_BOSS" },
+            ]},
+        ]});
+        assert_eq!(
+            descendia(&raw, NOW),
+            json!({
+                "expiry": ms_to_iso(2_000),
+                "floors": [
+                    { "floor": 1, "type": "Excavation" },
+                    { "floor": 4, "type": "Pressure Gauge" },
+                    { "floor": 15, "type": "Shrine Defense" },
+                ],
+            })
+        );
+        assert_eq!(descendia(&raw, 3_000), Value::Null);
     }
 
     #[test]

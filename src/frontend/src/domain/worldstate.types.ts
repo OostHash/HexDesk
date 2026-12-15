@@ -99,6 +99,11 @@ export interface WsCalendar {
   /** The days that hold something. The rewards to choose from are in get_activity_rewards, as "Day 13". */
   days: { day: number; challenge: WsCondition | null; upgrades: WsCondition[]; rewards: number }[];
 }
+/** The Descendia of this week: the mission type of each floor. */
+export interface WsDescendia {
+  expiry: string;
+  floors: { floor: number; type: string }[];
+}
 export interface WsNight {
   expiry: string;
   season: number;
@@ -250,6 +255,7 @@ export interface WorldState {
   deepArchimedea?: WsArchimedea;
   temporalArchimedea?: WsArchimedea;
   calendar?: WsCalendar;
+  descendia?: WsDescendia;
   events?: WsEvent[];
   news?: WsNews[];
   darvo?: WsDarvo;

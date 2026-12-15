@@ -11,6 +11,7 @@ export const ACTIVITIES = [
   { id: "deep-archimedea", reset: "weekly" },
   { id: "temporal-archimedea", reset: "weekly" },
   { id: "calendar-1999", reset: "weekly" },
+  { id: "descendia", reset: "weekly" },
 ] as const satisfies readonly Activity[];
 
 export type ActivityId = (typeof ACTIVITIES)[number]["id"];
@@ -44,5 +45,7 @@ export function activitySummary(id: ActivityId, ws: WorldState): string {
       return ws.temporalArchimedea?.missions.map((mission) => mission.type).join(" · ") ?? "";
     case "calendar-1999":
       return ws.calendar ? calendarSummary(ws.calendar) : "";
+    case "descendia":
+      return ws.descendia ? `${String(ws.descendia.floors.length)} floors` : "";
   }
 }
