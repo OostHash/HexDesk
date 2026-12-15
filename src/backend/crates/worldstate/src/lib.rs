@@ -21,6 +21,7 @@
 //! - [`Incursions`]: the Steel Path Incursions of each day, which the
 //!   worldstate does not list.
 //! - [`gift_rewards`]: what the alerts of Gift From The Lotus give.
+//! - [`invasion_rewards`]: what the nodes of the invasions give.
 //! - [`parse_news`]: the official announcements from Steam.
 //! - [`is_news`]: whether an answer lists news.
 //! - [`FissureWatch`] and [`FissureAlerts`]: the fissures the player watches
@@ -49,6 +50,7 @@ pub use check::{check_names, check_news, check_worldstate, AnswerError, NamesKin
 pub use clock::{duviri_cycle, duviri_upcoming, next_daily_reset, next_weekly_reset, DuviriCycle};
 pub use cycle::BountyCycle;
 pub use incursions::Incursions;
+pub use invasions::invasion_rewards;
 pub use names::{Names, Node};
 pub use news::{is_news, parse_news};
 pub use parse::{

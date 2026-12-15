@@ -530,6 +530,22 @@ describe("TimersScreen", () => {
     await expect.element(nodes.filter({ hasText: "Themisto" }).getByText("Phorid Manifestation")).toBeVisible();
     await expect.element(nodes.filter({ hasText: "Thebe" }).getByText("Infested Outbreak")).not.toBeInTheDocument();
 
+    // A side nobody can fight for has no rewards.
+    await expect.element(nodes.filter({ hasText: "Thebe" }).getByText("Infested", { exact: true })).not.toBeInTheDocument();
+
+    await expect.element(screen.getByText("1 missing reward")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Pluto" }));
+    const cerberus = screen.getByRole("list", { name: "Pluto nodes" }).getByRole("listitem");
+    await expect.element(cerberus.getByText("Missing", { exact: true })).toBeVisible();
+    const shown = renderHook(() => useItemWindow());
+    await userEvent.click(cerberus.getByRole("button", { name: "Karak Wraith Stock" }));
+    expect((await shown).result.current?.item?.uniqueName).toBe("/Parts/KarakWraithStock");
+    closeItemWindow();
+
+    const construction = screen.getByRole("list", { name: "Construction status" }).getByRole("listitem");
+    await expect.element(construction.filter({ hasText: "Balor Fomorian" }).getByText("57.4%")).toBeVisible();
+    await expect.element(construction.filter({ hasText: "Razorback Armada" }).getByText("6.8%")).toBeVisible();
+
     await openTab("Events");
     await expect.element(screen.getByRole("heading", { name: /Invasions/ })).not.toBeInTheDocument();
     await openTab("Invasions");

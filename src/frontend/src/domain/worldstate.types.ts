@@ -185,10 +185,13 @@ export interface WsInvasionNode {
   name: string;
   /** The part of the attacker, 0 to 100. */
   share: number;
-  attRewards: WsReward[];
-  defRewards: WsReward[];
 }
-/** The invasion of a planet: its nodes are one fight. */
+/** How far the Balor Fomorian and the Razorback Armada are built, 0 to 100. */
+export interface WsConstruction {
+  fomorian: number;
+  razorback: number;
+}
+/** The invasion of a planet: its nodes are one fight. Their rewards come from get_invasion_rewards. */
 export interface WsInvasion {
   id: string;
   planet: string;
@@ -303,6 +306,7 @@ export interface WorldState {
   darvo?: WsDarvo;
   alerts?: WsAlert[];
   invasions?: WsInvasion[];
+  construction?: WsConstruction;
   fissures?: WsFissure[];
   spFissures?: WsFissure[];
   voidStorms?: WsStorm[];

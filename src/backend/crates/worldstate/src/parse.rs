@@ -279,7 +279,7 @@ pub fn circuit_week(raw: &serde_json::Value, now_ms: i64) -> Option<CircuitWeek>
 
 /// What a mission, invasion or event gives besides credits: the items with
 /// an amount and those without one.
-pub(crate) fn reward_items(
+fn reward_items(
     reward: &serde_json::Value,
     catalog: &std::collections::HashMap<String, String>,
 ) -> Vec<serde_json::Value> {
@@ -292,6 +292,22 @@ pub(crate) fn reward_items(
             Some(entry(item["ItemType"].as_str()?, count))
         })
         .chain(single.filter_map(|path| Some(entry(path.as_str()?, 1))))
+        .collect()
+}
+
+/// The item path and amount of everything `reward` gives besides credits.
+pub(crate) fn reward_paths(reward: &serde_json::Value) -> Vec<(String, u32)> {
+    let counted = reward["countedItems"].as_array().into_iter().flatten();
+    let single = reward["items"].as_array().into_iter().flatten();
+    counted
+        .filter_map(|item| {
+            let count = item["ItemCount"].as_u64().unwrap_or(1).max(1);
+            Some((
+                item["ItemType"].as_str()?.to_string(),
+                u32::try_from(count).ok()?,
+            ))
+        })
+        .chain(single.filter_map(|path| Some((path.as_str()?.to_string(), 1))))
         .collect()
 }
 
@@ -313,19 +329,7 @@ pub fn gift_rewards(raw: &serde_json::Value, now_ms: i64) -> Vec<(String, Vec<(S
         .filter_map(|alert| {
             let id = alert["_id"]["$oid"].as_str()?.to_string();
             let reward = &alert["MissionInfo"]["missionReward"];
-            let counted = reward["countedItems"].as_array().into_iter().flatten();
-            let single = reward["items"].as_array().into_iter().flatten();
-            let items = counted
-                .filter_map(|item| {
-                    let count = item["ItemCount"].as_u64().unwrap_or(1).max(1);
-                    Some((
-                        item["ItemType"].as_str()?.to_string(),
-                        u32::try_from(count).ok()?,
-                    ))
-                })
-                .chain(single.filter_map(|path| Some((path.as_str()?.to_string(), 1))))
-                .collect();
-            Some((id, items))
+            Some((id, reward_paths(reward)))
         })
         .collect()
 }
@@ -578,7 +582,8 @@ pub fn parse(
             })
             .unwrap_or_default();
 
-    let invasions = crate::invasions::invasions(raw, names, catalog);
+    let invasions = crate::invasions::invasions(raw, names);
+    let construction = crate::invasions::construction(raw);
 
     // ── Steel Path fissures ────────────────────────────────────────────────
     let sp_fissures: Vec<Value> = raw["ActiveMissions"]
@@ -773,6 +778,7 @@ pub fn parse(
         "darvo": darvo,
         "alerts": alerts,
         "invasions": invasions,
+        "construction": construction,
         "fissures": fissures,
         "spFissures": sp_fissures,
         "voidStorms": void_storms,

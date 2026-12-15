@@ -21,6 +21,7 @@
 //!   they take.
 //! - [`RewardGroup`]: what the other activities with a reset can give.
 //! - [`GiftAlerts`]: what the alerts of Gift From The Lotus give.
+//! - [`InvasionRewards`]: what the nodes of the invasions give.
 //! - [`ChallengeProgress`]: how far the player is in the Nightwave challenges.
 //! - [`FissureRelics`]: the relics the player can open per fissure tier.
 //! - [`Store`]: the syndicate stores and dojo research labs with what is
@@ -42,6 +43,7 @@ mod fissure_relics;
 mod foundry;
 mod gifts;
 mod holdings;
+mod invasions;
 mod needs;
 mod nightwave;
 mod refresh;
@@ -65,6 +67,7 @@ pub use crafting::{
 pub use fissure_relics::{fissure_relics, FissureRelics};
 pub use foundry::{building_items, craftable_item, foundry_progress, CraftableItem, Progress};
 pub use gifts::{gift_alerts, GiftAlerts};
+pub use invasions::{invasion_rewards, InvasionRewards};
 pub use needs::{Need, NodeStatus, PartStatus, TrackedStatus};
 pub use nightwave::{challenge_progress, ChallengeProgress};
 

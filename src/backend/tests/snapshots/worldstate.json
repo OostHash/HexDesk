@@ -260,6 +260,10 @@
       "Ember"
     ]
   },
+  "construction": {
+    "fomorian": 40.4,
+    "razorback": 93.6
+  },
   "dailyReset": {
     "expiry": "2026-12-01T00:00:00.000Z"
   },
@@ -504,18 +508,6 @@
       "name": "Grineer Invasion Generic",
       "nodes": [
         {
-          "attRewards": [
-            {
-              "count": 1,
-              "name": "Latron Wraith Barrel"
-            }
-          ],
-          "defRewards": [
-            {
-              "count": 1,
-              "name": "Snipetron Vandal Stock"
-            }
-          ],
           "id": "6b0caaef30fe7124d9e15856",
           "name": "Grineer Invasion Generic",
           "node": "Morax (Europa)",
@@ -532,18 +524,6 @@
       "name": "Corpus Invasion Generic",
       "nodes": [
         {
-          "attRewards": [
-            {
-              "count": 3,
-              "name": "Energy Component"
-            }
-          ],
-          "defRewards": [
-            {
-              "count": 3,
-              "name": "Chem Component"
-            }
-          ],
           "id": "6b0bcb1a64d2960a8fce2377",
           "name": "Corpus Invasion Generic",
           "node": "Marid (Sedna)",

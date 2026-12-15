@@ -53,7 +53,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Alerts in Timers → Events show their location, enemy levels and credits.
 - Invasions have their own tab in Timers with one card per planet, as in the
   game: both factions with their share, and the nodes with their own share and
-  rewards.
+  rewards. Rewards you miss are marked. The tab also shows how far the Balor
+  Fomorian and the Razorback Armada are built.
 - The arbitration of this hour and the next five in Timers → Events. It can be
   pinned to the modular window. The schedule comes from browse.wf and can differ
   from the game.

@@ -1,11 +1,9 @@
 //! The invasions, grouped the way the game lists them: one fight per planet
 //! with its nodes.
 
-use std::collections::HashMap;
-
 use serde_json::{json, Value};
 
-use crate::parse::{reward_items, ws_faction, ws_ms};
+use crate::parse::{reward_paths, ws_faction, ws_ms};
 use crate::Names;
 
 /// How far one node is.
@@ -38,6 +36,11 @@ fn percent(share: f64) -> f64 {
     (share * 1000.0).round() / 10.0
 }
 
+/// Whether a fight is over.
+fn is_decided(invasion: &Value) -> bool {
+    invasion["Completed"].as_bool().unwrap_or(false)
+}
+
 /// The part of a node's name in brackets: "Jupiter" of "Thebe (Jupiter)".
 fn planet(node: &str) -> &str {
     node.rsplit_once('(')
@@ -48,11 +51,7 @@ fn planet(node: &str) -> &str {
 /// The fights that still run, the one the attacker leads most first. The
 /// worldstate links the nodes of one fight by their `ChainID`. A node that is
 /// decided is left out, and a fight without other nodes with it.
-pub(crate) fn invasions(
-    raw: &Value,
-    names: &Names,
-    catalog: &HashMap<String, String>,
-) -> Vec<Value> {
+pub(crate) fn invasions(raw: &Value, names: &Names) -> Vec<Value> {
     let mut chains: Vec<(&str, Vec<&Value>)> = Vec::new();
     for invasion in raw["Invasions"].as_array().into_iter().flatten() {
         let Some(id) = invasion["ChainID"]["$oid"]
@@ -75,7 +74,7 @@ pub(crate) fn invasions(
             let first = *entries.first()?;
             let running: Vec<(&Value, Fight)> = entries
                 .iter()
-                .filter(|invasion| !invasion["Completed"].as_bool().unwrap_or(false))
+                .filter(|invasion| !is_decided(invasion))
                 .filter_map(|invasion| Some((*invasion, fight(invasion)?)))
                 .collect();
             let goal: f64 = running.iter().map(|(_, fight)| fight.goal).sum();
@@ -92,8 +91,6 @@ pub(crate) fn invasions(
                         "node": names.node_name(invasion["Node"].as_str().unwrap_or("")),
                         "name": name(invasion),
                         "share": percent(fight.share),
-                        "attRewards": reward_items(&invasion["AttackerReward"], catalog),
-                        "defRewards": reward_items(&invasion["DefenderReward"], catalog),
                     })
                 })
                 .collect();
@@ -114,6 +111,44 @@ pub(crate) fn invasions(
         .collect();
     fights.sort_by(|a, b| b.0.total_cmp(&a.0));
     fights.into_iter().map(|(_, fight)| fight).collect()
+}
+
+/// The item path and amount of everything a reward gives.
+type GivenItems = Vec<(String, u32)>;
+
+/// What each node that still runs gives: the id of the node, with the item path
+/// and amount of every reward of the attacker and of the defender.
+pub fn invasion_rewards(raw: &Value) -> Vec<(String, GivenItems, GivenItems)> {
+    raw["Invasions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|invasion| !is_decided(invasion))
+        .filter_map(|invasion| {
+            Some((
+                invasion["_id"]["$oid"].as_str()?.to_string(),
+                reward_paths(&invasion["AttackerReward"]),
+                reward_paths(&invasion["DefenderReward"]),
+            ))
+        })
+        .collect()
+}
+
+/// How far the Balor Fomorian of the Grineer and the Razorback Armada of the
+/// Corpus are built, 0 to 100. Null when the worldstate does not say.
+pub(crate) fn construction(raw: &Value) -> Value {
+    let built = |index: usize| {
+        raw["ProjectPct"][index]
+            .as_f64()
+            .filter(|built| (0.0..=100.0).contains(built))
+            .map(|built| percent(built / 100.0))
+    };
+    match (built(0), built(1)) {
+        (Some(fomorian), Some(razorback)) => {
+            json!({ "fomorian": fomorian, "razorback": razorback })
+        }
+        _ => Value::Null,
+    }
 }
 
 #[cfg(test)]
@@ -142,7 +177,7 @@ mod tests {
                 "Bode": { "value": "Bode (Ceres)" },
             }),
         );
-        invasions(&json!({ "Invasions": entries }), &names, &HashMap::new())
+        invasions(&json!({ "Invasions": entries }), &names)
     }
 
     fn share(faction: &str, count: i64, goal: i64) -> Value {
@@ -196,6 +231,41 @@ mod tests {
             .map(|node| &node["name"])
             .collect();
         assert_eq!(nodes, ["Infested Outbreak", "Phorid Manifestation"]);
+    }
+
+    #[test]
+    fn the_rewards_of_both_sides_are_given_for_nodes_that_still_run() {
+        let mut node = invasion("a", "c", "FC_GRINEER", 0, 10);
+        node["AttackerReward"] =
+            json!({ "countedItems": [{ "ItemType": "/Lotus/ChemComponent", "ItemCount": 3 }] });
+        let mut decided = invasion("b", "c", "FC_GRINEER", 10, 10);
+        decided["Completed"] = true.into();
+        assert_eq!(
+            invasion_rewards(&json!({ "Invasions": [node, decided] })),
+            [(
+                "a".to_string(),
+                vec![("/Lotus/ChemComponent".to_string(), 3)],
+                vec![]
+            )]
+        );
+    }
+
+    #[test]
+    fn the_construction_needs_both_percentages() {
+        let built = |values: Value| construction(&json!({ "ProjectPct": values }));
+        assert_eq!(
+            built(json!([57.42758302344119, 6.819779870815701, 0])),
+            json!({ "fomorian": 57.4, "razorback": 6.8 })
+        );
+        for wrong in [
+            json!([57.4]),
+            json!([120, 5]),
+            json!([-1, 5]),
+            json!("57"),
+            Value::Null,
+        ] {
+            assert_eq!(built(wrong.clone()), Value::Null, "{wrong}");
+        }
     }
 
     #[test]
