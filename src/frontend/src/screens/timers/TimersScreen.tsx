@@ -1,6 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useWorldState } from "../../api/worldstate";
+import type { ActivityId } from "../../domain/activities";
 import { NO_FISSURE_FILTER } from "../../domain/fissures";
 import type { LocationId } from "../../domain/locations";
 import { TIMER_LABELS, type TimerId } from "../../domain/timers";
@@ -47,6 +48,7 @@ function LoadingState() {
 export function TimersScreen({ active = true }: Props) {
   const [tab, setTab] = useState<TimersTab>("world");
   const [location, setLocation] = useState<LocationId | null>(null);
+  const [activity, setActivity] = useState<ActivityId | null>(null);
   const [fissureFilter, setFissureFilter] = useState(NO_FISSURE_FILTER);
   const [fissure, setFissure] = useState<string | null>(null);
   const now = useNow(active);
@@ -127,7 +129,7 @@ export function TimersScreen({ active = true }: Props) {
         />
       ))}
       {panel("resets", (ws) => (
-        <DailyWeeklyTab ws={ws} now={now} pin={pin} disclosure={disclosure} />
+        <DailyWeeklyTab ws={ws} now={now} pin={pin} selected={activity} onSelect={setActivity} />
       ))}
       {panel("events", (ws) => (
         <EventsTab ws={ws} now={now} pin={pin} disclosure={disclosure} />

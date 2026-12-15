@@ -1,0 +1,148 @@
+//! What the activities with a daily or weekly reset can give.
+
+use std::collections::BTreeMap;
+
+use serde::Serialize;
+
+use crate::{BountyRewards, PossibleReward};
+
+/// Where the reward tables of the missions are.
+const TABLES: &str = "/Lotus/Types/Game/MissionDecks/";
+
+/// The path of an Archon Shard, up to the name of the archon that gives it.
+const SHARD: &str = "/Lotus/Types/Gameplay/NarmerSorties/ArchonCrystal";
+
+/// Rewards an activity gives together, or draws from.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct RewardGroup {
+    pub name: &'static str,
+    pub rewards: Vec<PossibleReward>,
+}
+
+/// The activities with one or more reward tables, by their timer id, and what
+/// each table is called. The names of the tables are in the official drop
+/// tables.
+const ACTIVITIES: [(&str, &[(&str, &str)]); 1] =
+    [("sortie", &[("Possible rewards", "SortieRewards")])];
+
+fn table(rewards: &BountyRewards<'_>, name: &'static str, table: &str) -> Option<RewardGroup> {
+    let rewards: Vec<_> = rewards
+        .catalogue
+        .reward_tables
+        .get(&format!("{TABLES}{table}"))?
+        .iter()
+        .flatten()
+        .map(|reward| PossibleReward::drawn(rewards.reward(reward)))
+        .collect();
+    (!rewards.is_empty()).then_some(RewardGroup { name, rewards })
+}
+
+/// The rewards of each activity by its timer id. `archon` is the archon of the
+/// week, "Boreal", which decides the Archon Shard of the Archon Hunt. An
+/// activity without a known table is left out.
+pub fn activity_rewards(
+    rewards: &BountyRewards<'_>,
+    archon: Option<&str>,
+) -> BTreeMap<&'static str, Vec<RewardGroup>> {
+    let mut activities: BTreeMap<_, _> = ACTIVITIES
+        .iter()
+        .map(|(id, tables)| {
+            let groups: Vec<_> = tables
+                .iter()
+                .filter_map(|(name, path)| table(rewards, name, path))
+                .collect();
+            (*id, groups)
+        })
+        .collect();
+    let shard = archon.and_then(|archon| {
+        let shards: Vec<_> = ["", "Mythic"]
+            .iter()
+            .map(|kind| format!("{SHARD}{archon}{kind}"))
+            .filter(|path| rewards.items.contains_key(path.as_str()))
+            .map(|path| rewards.given(&path, 1))
+            .collect();
+        (!shards.is_empty()).then_some(RewardGroup {
+            name: "One Archon Shard",
+            rewards: shards,
+        })
+    });
+    activities.insert(
+        "archon-hunt",
+        shard
+            .into_iter()
+            .chain(table(rewards, "Possible rewards", "ArchonSortieRewards"))
+            .collect(),
+    );
+    activities.retain(|_, groups| !groups.is_empty());
+    activities
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use hexdesk_catalogue::{Catalogue, TableReward};
+
+    use super::*;
+    use crate::bounty_rewards::tests::{item, result};
+    use crate::Holdings;
+
+    fn catalogue() -> Catalogue {
+        let mut result = result(vec![
+            item(&format!("{SHARD}Boreal"), "Resources", None),
+            item(&format!("{SHARD}BorealMythic"), "Resources", None),
+            item(
+                "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod",
+                "Mods",
+                None,
+            ),
+        ]);
+        let riven = TableReward {
+            unique_name: "/Lotus/Upgrades/Mods/Randomized/RawRifleRandomMod".to_string(),
+            name: "Rifle Riven Mod".to_string(),
+            category: None,
+            count: 1,
+            chance: 0.07,
+        };
+        result.reward_tables = HashMap::from([
+            (format!("{TABLES}SortieRewards"), vec![vec![riven.clone()]]),
+            (format!("{TABLES}ArchonSortieRewards"), vec![vec![riven]]),
+        ]);
+        Catalogue::from_parts(result, Default::default(), HashMap::new())
+    }
+
+    fn rewards(archon: Option<&str>) -> BTreeMap<&'static str, Vec<RewardGroup>> {
+        let catalogue = catalogue();
+        let holdings = Holdings {
+            quantities: HashMap::from([("/Credits".to_string(), 1)]),
+            ..Holdings::default()
+        };
+        activity_rewards(&BountyRewards::new(&catalogue, &holdings), archon)
+    }
+
+    #[test]
+    fn the_sortie_draws_from_one_table() {
+        let sortie = &rewards(None)["sortie"];
+        assert_eq!(sortie.len(), 1);
+        assert_eq!(sortie[0].rewards[0].chance, Some(0.07));
+        // A veiled riven is used up, so having none is not a gap.
+        assert!(!sortie[0].rewards[0].missing);
+    }
+
+    #[test]
+    fn the_archon_hunt_gives_the_shard_of_its_archon() {
+        let groups = |archon| -> Vec<(&str, usize)> {
+            rewards(archon)["archon-hunt"]
+                .iter()
+                .map(|group| (group.name, group.rewards.len()))
+                .collect()
+        };
+        assert_eq!(
+            groups(Some("Boreal")),
+            [("One Archon Shard", 2), ("Possible rewards", 1)]
+        );
+        // An archon the catalogue has no shard for.
+        assert_eq!(groups(Some("New")), [("Possible rewards", 1)]);
+        assert_eq!(groups(None), [("Possible rewards", 1)]);
+    }
+}

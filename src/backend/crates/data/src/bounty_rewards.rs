@@ -48,7 +48,35 @@ pub struct BountyReward {
     pub missing: bool,
 }
 
-/// The reward tables of the bounties, joined with what the player owns.
+/// An item an activity gives or can give.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PossibleReward {
+    pub unique_name: String,
+    pub name: String,
+    /// `None` when the catalogue does not list the item.
+    pub category: Option<String>,
+    pub count: u32,
+    /// The chance, 0 to 1; `None` when it is not known, depends on the
+    /// player's choice, or when it is what the player gets.
+    pub chance: Option<f64>,
+    /// See [`BountyReward::missing`].
+    pub missing: bool,
+}
+
+impl PossibleReward {
+    pub(crate) fn drawn(BountyReward { reward, missing }: BountyReward) -> PossibleReward {
+        PossibleReward {
+            unique_name: reward.unique_name,
+            name: reward.name,
+            category: reward.category,
+            count: reward.count,
+            chance: Some(reward.chance),
+            missing,
+        }
+    }
+}
+
+/// The reward tables of the activities, joined with what the player owns.
 pub struct BountyRewards<'a> {
     pub(crate) catalogue: &'a Catalogue,
     holdings: &'a Holdings,
@@ -129,9 +157,18 @@ impl<'a> BountyRewards<'a> {
         }
     }
 
+    /// `count` times the item or bundle `path`, without a chance.
+    pub(crate) fn given(&self, path: &str, count: u32) -> PossibleReward {
+        PossibleReward {
+            chance: None,
+            ..PossibleReward::drawn(self.reward(&self.catalogue.certain_reward(path, count)))
+        }
+    }
+
     /// Whether the player misses a reward: a mod or arcane without a copy, or
     /// a blueprint or part that is not owned, for an item that is not owned
-    /// or mastered either. Anything else is never missing.
+    /// or mastered either. Anything else is never missing, nor is a veiled
+    /// riven, which stops being one once it is unveiled.
     fn is_missing(&self, reward: &TableReward) -> bool {
         // Without inventory data every item would seem to be missing.
         if self.holdings.quantities.is_empty() {
@@ -139,7 +176,7 @@ impl<'a> BountyRewards<'a> {
         }
         let path = reward.unique_name.as_str();
         let owned = |path: &str| self.holdings.quantity(path) > 0;
-        if owned(path) {
+        if owned(path) || path.contains("/Mods/Randomized/") {
             return false;
         }
         match reward.category.as_deref() {

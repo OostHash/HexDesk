@@ -1,7 +1,7 @@
 //! The worldstate commands: the state as it stands now and the fissures the
 //! player watches.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde_json::Value;
 use tauri::State;
@@ -83,6 +83,22 @@ pub(crate) fn get_circuit(state: State<'_, AppState>) -> Vec<hexdesk_data::Circu
         &player.circuit,
         now,
     )
+}
+
+/// What the Sortie, the Archon Hunt and the other activities with a reset can
+/// give, by their timer id, with what the player misses marked.
+#[tauri::command]
+pub(crate) fn get_activity_rewards(
+    state: State<'_, AppState>,
+) -> BTreeMap<&'static str, Vec<hexdesk_data::RewardGroup>> {
+    let archon = state
+        .worldstate
+        .raw()
+        .and_then(|raw| hexdesk_worldstate::archon_of_week(&raw, clock::now_millis()));
+    let catalogue = state.catalogue.current();
+    let holdings = crate::commands::items::holdings(&state);
+    let rewards = hexdesk_data::BountyRewards::new(&catalogue, &holdings);
+    hexdesk_data::activity_rewards(&rewards, archon.as_deref())
 }
 
 /// The active fissures the saved watches match, Lith first. Empty until the

@@ -19,6 +19,7 @@
 //!   the player misses.
 //! - [`CircuitTrack`]: what the tiers of The Circuit give and the progress
 //!   they take.
+//! - [`RewardGroup`]: what the other activities with a reset can give.
 //! - [`FissureRelics`]: the relics the player can open per fissure tier.
 //! - [`Store`]: the syndicate stores and dojo research labs with what is
 //!   owned of each offer.
@@ -49,9 +50,10 @@ mod trade_report;
 mod value;
 mod vendors;
 mod view;
+mod weekly;
 
-pub use bounty_rewards::{BountyReward, BountyRewards, BountyStage};
-pub use circuit::{circuit_tracks, CircuitReward, CircuitTier, CircuitTrack};
+pub use bounty_rewards::{BountyReward, BountyRewards, BountyStage, PossibleReward};
+pub use circuit::{circuit_tracks, CircuitProgress, CircuitTier, CircuitTrack};
 pub use crafting::{
     recipe, set_counts, set_group, set_summaries, Recipe, RecipeNode, Relics, SetCounts, SetPart,
     SetSummary,
@@ -86,3 +88,4 @@ pub use vendors::{
     ROTATING,
 };
 pub use view::{item_view, relic_sources_of, ComponentView, ItemView, RelicSource, UseView};
+pub use weekly::{activity_rewards, RewardGroup};

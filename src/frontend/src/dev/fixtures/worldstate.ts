@@ -1,5 +1,5 @@
 import type { BountyRotation, WorldState, WsBounty, WsBountyJob, WsChallenge } from "../../domain/worldstate.types";
-import type { BountyStage, CircuitTier, CircuitTrack, Reward } from "../../domain/rewards";
+import type { RewardGroup, CircuitTier, CircuitTrack, Reward } from "../../domain/rewards";
 import type { Fixture } from "./scenario";
 
 const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
@@ -272,7 +272,7 @@ const reward = (unique_name: string, name: string, category: string | null, coun
 });
 
 /** Rewards for two bounties; the others have no known reward table. */
-export const bountyRewards: Fixture<Record<string, BountyStage[]>> = {
+export const bountyRewards: Fixture<Record<string, RewardGroup[]>> = {
   default: () => {
     const oxium = reward("/Resources/Oxium", "Oxium", "Resources", 100, 0.2);
     const credits = reward("/_currency/Credits", "Credits", "Miscellaneous", 1500, 0.2);
@@ -290,6 +290,33 @@ export const bountyRewards: Fixture<Record<string, BountyStage[]>> = {
       "Core Samples": [{ name: "Stage 1", rewards: [oxium] }],
     };
   },
+  empty: () => ({}),
+};
+
+/** Rewards of the activities with a reset, by their timer id. */
+export const activityRewards: Fixture<Record<string, RewardGroup[]>> = {
+  default: () => ({
+    sortie: [
+      {
+        name: "Possible rewards",
+        rewards: [
+          reward("/_currency/Endo", "Endo", "Miscellaneous", 4000, 0.12),
+          reward("/Blueprints/OrokinReactor", "Orokin Reactor Blueprint", "Blueprints", 1, 0.025),
+          reward("/Mods/RifleRiven", "Rifle Riven Mod", "Mods", 1, 0.07),
+        ],
+      },
+    ],
+    "archon-hunt": [
+      {
+        name: "One Archon Shard",
+        rewards: [
+          reward("/Shards/Crimson", "Crimson Archon Shard", "Resources", 1, null),
+          reward("/Shards/TauCrimson", "Tauforged Crimson Archon Shard", "Resources", 1, null),
+        ],
+      },
+      { name: "Possible rewards", rewards: [reward("/Resources/Kuva", "Kuva", "Resources", 12_000, 0.12)] },
+    ],
+  }),
   empty: () => ({}),
 };
 

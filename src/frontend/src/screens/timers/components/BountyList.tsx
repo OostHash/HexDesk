@@ -2,30 +2,18 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { useBountyRewards } from "../../../api/worldstate";
 import { payLabel, rotationLabel } from "../../../domain/locations";
-import { countMissing, levelText, missingLabel, type BountyStage } from "../../../domain/rewards";
+import { countMissing, levelText, missingLabel, type RewardGroup } from "../../../domain/rewards";
 import type { WsBounty, WsBountyJob } from "../../../domain/worldstate.types";
 import { TileGrid } from "../../../patterns/TileGrid";
 import { cn } from "../../../primitives/cn";
 import { Badge, Card, Icon } from "../../../primitives/display";
-import { RewardList } from "./RewardList";
-
-function Stage({ stage }: { stage: BountyStage }) {
-  const id = useId();
-  return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1">
-      <h4 id={id} className="text-xs font-semibold text-muted">
-        {stage.name}
-      </h4>
-      <RewardList labelledBy={id} rewards={stage.rewards} />
-    </section>
-  );
-}
+import { RewardGroups } from "./RewardGroups";
 
 type CardProps = {
   job: WsBountyJob;
   currency: string;
   /** Absent when the reward table is not known. */
-  stages: readonly BountyStage[] | undefined;
+  stages: readonly RewardGroup[] | undefined;
 };
 
 function BountyCard({ job, currency, stages }: CardProps) {
@@ -73,13 +61,7 @@ function BountyCard({ job, currency, stages }: CardProps) {
           <span>{[level, job.masteryReq ? `Mastery Rank ${String(job.masteryReq)}` : null].filter(Boolean).join(" · ")}</span>
           {pay && <span className="tabular-nums">{pay}</span>}
         </div>
-        {open && (
-          <div id={bodyId} className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-x-6 gap-y-4 border-t border-border pt-3">
-            {stages.map((stage) => (
-              <Stage key={stage.name} stage={stage} />
-            ))}
-          </div>
-        )}
+        {open && <RewardGroups id={bodyId} groups={stages} className="border-t border-border pt-3" />}
       </Card>
     </li>
   );

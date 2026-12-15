@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 import type { WatchedFissure } from "../domain/fissures";
-import type { BountyStage, CircuitTrack } from "../domain/rewards";
+import type { CircuitTrack, RewardGroup } from "../domain/rewards";
 import { useNameCredits } from "./credits";
 import { invoke } from "./invoke";
 
@@ -11,6 +11,7 @@ export const worldstateKeys = {
   /** Under ["items"], so catalogue events refresh it; worldstate events do too. */
   bountyRewards: ["items", "bounty-rewards"] as const,
   circuit: ["items", "circuit"] as const,
+  activityRewards: ["items", "activity-rewards"] as const,
 };
 
 /**
@@ -39,18 +40,36 @@ export function useWatchedFissures(): WatchedFissure[] {
   return useQuery({ queryKey: worldstateKeys.watched, queryFn: () => invoke("get_watched_fissures") }).data ?? NO_WATCHED;
 }
 
-const NO_REWARDS: Readonly<Record<string, BountyStage[]>> = {};
+type RewardsById = Readonly<Record<string, RewardGroup[]>>;
 
-/** The rewards per stage of the open-world bounties, by the bounty's id. */
-export function useBountyRewards(): Readonly<Record<string, BountyStage[]>> {
+const NO_REWARDS: RewardsById = {};
+
+/** Names the credits among the rewards the way the player chose. */
+function useNamedRewards() {
   const named = useNameCredits();
-  const select = useCallback(
-    (bounties: Record<string, BountyStage[]>) =>
-      Object.fromEntries(Object.entries(bounties).map(([id, stages]) => [id, stages.map((stage) => ({ ...stage, rewards: named(stage.rewards) }))])),
+  return useCallback(
+    (activities: RewardsById) =>
+      Object.fromEntries(
+        Object.entries(activities).map(([id, groups]) => [id, groups.map((group) => ({ ...group, rewards: named(group.rewards) }))]),
+      ),
     [named],
   );
+}
+
+/** The rewards per stage of the open-world bounties, by the bounty's id. */
+export function useBountyRewards(): RewardsById {
+  const select = useNamedRewards();
   return (
     useQuery({ queryKey: worldstateKeys.bountyRewards, queryFn: () => invoke("get_bounty_rewards"), select, staleTime: Infinity }).data ?? NO_REWARDS
+  );
+}
+
+/** What the activities with a reset can give, by their timer id. */
+export function useActivityRewards(): RewardsById {
+  const select = useNamedRewards();
+  return (
+    useQuery({ queryKey: worldstateKeys.activityRewards, queryFn: () => invoke("get_activity_rewards"), select, staleTime: Infinity }).data ??
+    NO_REWARDS
   );
 }
 

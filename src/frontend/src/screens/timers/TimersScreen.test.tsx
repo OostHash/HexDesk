@@ -310,6 +310,20 @@ describe("TimersScreen", () => {
     expect(missions.getByRole("listitem").elements()).toHaveLength(3);
   });
 
+  it("opens the Archon Hunt with its missions, shard and rewards", async () => {
+    const screen = await renderScreen();
+    await openTab("Daily & Weekly");
+    await expect.element(screen.getByText("Exterminate · Mobile Defense · Assassination")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Archon Hunt", exact: true }));
+    const missions = screen.getByRole("list", { name: "Archon Hunt missions" }).getByRole("listitem");
+    await expect.element(missions.filter({ hasText: "Mobile Defense" }).getByText("Tolstoj (Mercury)")).toBeVisible();
+    const shards = screen.getByRole("list", { name: "One Archon Shard" });
+    expect(shards.getByRole("listitem").elements()).toHaveLength(2);
+    // The data has no chance for the shards.
+    await expect.element(shards.getByText(/%$/)).not.toBeInTheDocument();
+    await expect.element(screen.getByRole("list", { name: "Possible rewards" }).getByText("12%")).toBeVisible();
+  });
+
   it("shows the local time of each reset, with the weekday for the weekly one", async () => {
     const screen = await renderScreen();
     await openTab("Daily & Weekly");
@@ -382,18 +396,24 @@ describe("TimersScreen", () => {
     expect(savedSettings().timerFavorites).toEqual(["cetus-cycle", "duviri-spiral", "vallis-cycle"]);
   });
 
-  it("expands the sortie with a real disclosure button", async () => {
+  it("opens the sortie in place of the cards and returns the focus to its card", async () => {
     const screen = await renderScreen();
     await openTab("Daily & Weekly");
-    const toggle = screen.getByRole("button", { name: "Sortie", exact: true });
-    await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(toggle);
-    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
-    await expect.element(screen.getByRole("list", { name: "Sortie missions" })).toBeVisible();
+    const sortie = screen.getByRole("button", { name: "Sortie", exact: true });
+    await userEvent.click(sortie);
+    const back = screen.getByRole("button", { name: "All activities" });
+    await expect.element(back).toHaveFocus();
+    await expect.element(screen.getByRole("button", { name: "Archon Hunt", exact: true })).not.toBeInTheDocument();
+    const missions = screen.getByRole("list", { name: "Sortie missions" }).getByRole("listitem");
+    await expect.element(missions.filter({ hasText: "Spy" }).getByText("Eximus Stronghold")).toBeVisible();
+    const rewards = screen.getByRole("list", { name: "Possible rewards" }).getByRole("listitem");
+    await expect.element(rewards.filter({ hasText: "4,000 Endo" }).getByText("12%")).toBeVisible();
 
     await openTab("World");
     await openTab("Daily & Weekly");
-    await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect.element(back).toBeVisible();
+    await userEvent.click(back);
+    await expect.element(sortie).toHaveFocus();
   });
 
   it("marks owned items in Baro's inventory", async () => {

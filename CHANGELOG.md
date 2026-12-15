@@ -14,6 +14,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Nightwave challenges in Timers → Daily & Weekly, with their task, standing and
   the time left.
 - The three missions of Deep Archimedea.
+- The Sortie and the Archon Hunt open to their missions and what they can give,
+  with the chance of each reward and what you miss marked.
 - The bounties of Cetus, Orb Vallis and Cambion Drift in the details of the
   location, with their levels, reward rotation and standing or Mother Tokens. The
   card of a location shows its rotation, or that the bounties differ. Select a
@@ -76,6 +78,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Deep Archimedea takes its reset time from its own entry instead of that of
   another activity.
 - Invasion rewards show their amount.
+- The Archon Hunt shows its missions and the name of the archon.
+- The Sortie shows the right boss, conditions and locations. Several were
+  unknown or had a code instead of a name.
 
 ## [2.0.3] - 2026-12-13
 

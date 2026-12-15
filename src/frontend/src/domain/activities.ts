@@ -1,0 +1,32 @@
+import { getTimerInfo, type TimerId } from "./timers.ts";
+import type { WorldState } from "./worldstate.types.ts";
+
+/** An activity of Daily & Weekly with details of its own, and the reset it follows. */
+type Activity = { id: TimerId; reset: "daily" | "weekly" };
+
+export const ACTIVITIES = [
+  { id: "sortie", reset: "daily" },
+  { id: "archon-hunt", reset: "weekly" },
+  { id: "circuit", reset: "weekly" },
+  { id: "deep-archimedea", reset: "weekly" },
+] as const satisfies readonly Activity[];
+
+export type ActivityId = (typeof ACTIVITIES)[number]["id"];
+
+/** The activities that follow a reset and that the worldstate has now. */
+export const activeActivities = (ws: WorldState, reset: Activity["reset"]): ActivityId[] =>
+  ACTIVITIES.filter((activity) => activity.reset === reset && getTimerInfo(activity.id, ws)).map(({ id }) => id);
+
+/** What an activity is about this time, next to its state: the boss or the missions. */
+export function activitySummary(id: ActivityId, ws: WorldState): string {
+  switch (id) {
+    case "sortie":
+      return ws.sortie?.boss ?? "";
+    case "archon-hunt":
+      return ws.archonHunt?.missions.map((mission) => mission.type).join(" · ") ?? "";
+    case "circuit":
+      return ws.circuit?.normalFrames.join(" · ") ?? "";
+    case "deep-archimedea":
+      return ws.deepArchimedea?.missions.map((mission) => mission.type).join(" · ") ?? "";
+  }
+}

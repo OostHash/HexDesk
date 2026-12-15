@@ -67,10 +67,23 @@
   ],
   "archonHunt": {
     "active": true,
-    "boss": "SORTIE_BOSS_AMAR",
+    "boss": "Archon Amar",
     "expiry": "2026-12-07T00:00:00.000Z",
-    "faction": "Infested",
-    "missions": []
+    "faction": "Narmer",
+    "missions": [
+      {
+        "node": "Ara (Mars)",
+        "type": "Extermination"
+      },
+      {
+        "node": "Hellas (Mars)",
+        "type": "Defense"
+      },
+      {
+        "node": "War (Mars)",
+        "type": "Assassination"
+      }
+    ]
   },
   "bounties": {},
   "cambion": null,
@@ -415,24 +428,24 @@
   },
   "sortie": {
     "active": true,
-    "boss": "Unknown Boss",
+    "boss": "Lephantis",
     "expiry": "2026-11-30T17:00:00.000Z",
-    "faction": "Unknown",
+    "faction": "Infested",
     "variants": [
       {
         "missionType": "Sabotage",
         "modifier": "Eximus Stronghold",
-        "node": "SolNode707"
+        "node": "Hyf (Deimos)"
       },
       {
         "missionType": "Mobile Defense",
-        "modifier": "Secondary Only",
-        "node": "SolNode39"
+        "modifier": "Pistol Only",
+        "node": "Everest (Earth)"
       },
       {
         "missionType": "Spy",
-        "modifier": "Low Energy",
-        "node": "SettlementNode12"
+        "modifier": "Energy Reduction",
+        "node": "Monolith (Phobos)"
       }
     ]
   },
