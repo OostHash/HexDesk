@@ -30,6 +30,7 @@ export const TIMER_LABELS = {
   "calendar-1999": "1999 Calendar",
   descendia: "The Descendia",
   incursions: "Steel Path Incursions",
+  arbitration: "Arbitration",
 } as const;
 
 export type TimerId = keyof typeof TIMER_LABELS;
@@ -122,6 +123,8 @@ export function getTimerInfo(id: TimerId, ws: WorldState): TimerInfo | null {
       return ws.calendar ? { state: ws.calendar.season, expiry: ws.calendar.expiry } : null;
     case "descendia":
       return ws.descendia ? { state: "Weekly", expiry: ws.descendia.expiry } : null;
+    case "arbitration":
+      return ws.arbitration ? { state: ws.arbitration.current.type ?? ws.arbitration.current.node, expiry: ws.arbitration.expiry } : null;
     case "incursions":
       return ws.incursions ? { state: "Steel Path", expiry: ws.incursions.expiry } : null;
   }

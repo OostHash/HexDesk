@@ -295,6 +295,41 @@ fn reward_items(
         .collect()
 }
 
+/// Whether an alert belongs to Gift From The Lotus: a set of alerts that runs
+/// for days up to two weeks and gives parts of a warframe, or items such as
+/// Forma and adapters.
+fn is_gift(alert: &serde_json::Value) -> bool {
+    alert["Tag"].as_str() == Some("LotusGift")
+}
+
+/// What each alert of Gift From The Lotus that has not ended gives: the id of
+/// the alert, with the item path and amount of every reward.
+pub fn gift_rewards(raw: &serde_json::Value, now_ms: i64) -> Vec<(String, Vec<(String, u32)>)> {
+    raw["Alerts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|alert| is_gift(alert) && ws_ms(&alert["Expiry"]) > now_ms)
+        .filter_map(|alert| {
+            let id = alert["_id"]["$oid"].as_str()?.to_string();
+            let reward = &alert["MissionInfo"]["missionReward"];
+            let counted = reward["countedItems"].as_array().into_iter().flatten();
+            let single = reward["items"].as_array().into_iter().flatten();
+            let items = counted
+                .filter_map(|item| {
+                    let count = item["ItemCount"].as_u64().unwrap_or(1).max(1);
+                    Some((
+                        item["ItemType"].as_str()?.to_string(),
+                        u32::try_from(count).ok()?,
+                    ))
+                })
+                .chain(single.filter_map(|path| Some((path.as_str()?.to_string(), 1))))
+                .collect();
+            Some((id, items))
+        })
+        .collect()
+}
+
 /// The worldstate DE published, as it stands at `now_ms`. Nodes and texts
 /// are named from `names`, items from `catalog` (unique name to name) and
 /// Nightwave challenges from `challenges` (path to challenge). The bounties of
@@ -529,6 +564,7 @@ pub fn parse(
             let id = a["_id"]["$oid"].as_str().unwrap_or("").to_string();
             Some(json!({
                 "id": id,
+                "gift": is_gift(a),
                 "expiry": ms_to_iso(expiry_ms),
                 "missionType": ws_mission_type(mi["missionType"].as_str().unwrap_or("")),
                 "faction": ws_faction(mi["faction"].as_str().unwrap_or("")),

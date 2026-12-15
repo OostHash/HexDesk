@@ -37,6 +37,13 @@ pub fn source_policies() -> Vec<SourcePolicy> {
             Some("/sp-incursions.txt"),
             MIB,
         ),
+        // About 960 KB.
+        SourcePolicy::new(
+            "browse.wf arbitrations",
+            "browse.wf",
+            Some("/arbys.txt"),
+            4 * MIB,
+        ),
     ]
 }
 
@@ -76,6 +83,11 @@ pub fn incursions() -> Request {
     Request::get("https://browse.wf/sp-incursions.txt")
 }
 
+/// The arbitration of every hour, from browse.wf.
+pub fn arbitrations() -> Request {
+    Request::get("https://browse.wf/arbys.txt")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -90,6 +102,7 @@ mod tests {
             news(),
             bounty_cycle(),
             incursions(),
+            arbitrations(),
         ] {
             assert!(
                 policies.iter().any(|p| p.covers(&request.url)),

@@ -3,6 +3,7 @@
     {
       "expiry": "2026-11-30T19:00:00.000Z",
       "faction": "Grineer",
+      "gift": true,
       "id": "6ae391d00626089aa60f1071",
       "maxLevel": 30,
       "minLevel": 20,
@@ -19,6 +20,7 @@
     {
       "expiry": "2026-11-30T19:00:00.000Z",
       "faction": "Corpus",
+      "gift": true,
       "id": "6ae3922e1fd7fa768c07b109",
       "maxLevel": 30,
       "minLevel": 20,
@@ -35,6 +37,7 @@
     {
       "expiry": "2026-11-30T20:00:00.000Z",
       "faction": "Corpus",
+      "gift": true,
       "id": "6b07efcb98f2dd94c70e60d1",
       "maxLevel": 15,
       "minLevel": 10,
@@ -51,6 +54,7 @@
     {
       "expiry": "2026-11-30T20:00:00.000Z",
       "faction": "Infested",
+      "gift": true,
       "id": "6b07f0276712bc27000ecd4b",
       "maxLevel": 15,
       "minLevel": 10,

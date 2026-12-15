@@ -185,6 +185,17 @@ impl<'a> BountyRewards<'a> {
             Some("Blueprints" | "Parts") | None => {}
             Some(_) => return false,
         }
+        let Some(goal) = self.goal(path) else {
+            return false;
+        };
+        let built = self.catalogue.blueprint_results.get(path);
+        let mastered = self.holdings.mastery.get(goal).copied().unwrap_or(0) >= DONE_RANK;
+        !(mastered || owned(goal) || built.is_some_and(|built| owned(built)))
+    }
+
+    /// The weapon, warframe or other item with mastery a blueprint or part is
+    /// for. `None` for anything else.
+    pub(crate) fn goal(&self, path: &str) -> Option<&str> {
         let built = self.catalogue.blueprint_results.get(path);
         let is_equipment = |path: &str| {
             self.items
@@ -196,18 +207,13 @@ impl<'a> BountyRewards<'a> {
                 .get(path)
                 .is_none_or(|item| item.category == "Parts")
         };
-        let goal = match built {
+        match built {
             Some(built) if is_equipment(built) => Some(built.as_str()),
             // A resource such as Forma is a component of weapons too.
             Some(built) if !is_part(built) => None,
             Some(built) => self.equipment.get(built.as_str()).copied(),
             None => self.equipment.get(path).copied(),
-        };
-        let Some(goal) = goal else {
-            return false;
-        };
-        let mastered = self.holdings.mastery.get(goal).copied().unwrap_or(0) >= DONE_RANK;
-        !(mastered || owned(goal) || built.is_some_and(|built| owned(built)))
+        }
     }
 }
 

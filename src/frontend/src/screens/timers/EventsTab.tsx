@@ -6,20 +6,24 @@ import { ScreenSection } from "../../patterns/ScreenSection";
 import { TileGrid } from "../../patterns/TileGrid";
 import { Card, EmptyState } from "../../primitives/display";
 import { AlertTile } from "./components/AlertTile";
+import { ArbitrationSection } from "./components/ArbitrationSection";
 import { Facts } from "./components/Facts";
+import { GiftSection } from "./components/GiftSection";
 import { Manifest } from "./components/Manifest";
 import { ExpandableTile, TimerTile } from "./components/TimerTile";
 import { stateTone } from "./stateTones";
 import type { Disclosure, TimersTabProps } from "./tabs.types";
 
-/** Events: traders, deals, events, alerts and invasions. */
+/** Events: traders, deals, events, the arbitration, alerts and invasions. */
 export function EventsTab({ ws, now, pin, disclosure }: TimersTabProps & { disclosure: Disclosure }) {
   const { data: quantities = {} } = useQuantities();
   const countdown = (expiry: string) => formatDuration(untilExpiry(expiry, now));
   const trader = ws.voidTrader;
   const darvo = ws.darvo;
+  const gifts = ws.alerts?.filter((alert) => alert.gift) ?? [];
+  const alerts = ws.alerts?.filter((alert) => !alert.gift) ?? [];
   const hasEvents = [trader, darvo, ws.primeResurgence?.active, ws.events?.length].some(Boolean);
-  if (!hasEvents && !ws.alerts?.length && !ws.invasions?.length) {
+  if (!hasEvents && !ws.arbitration && !ws.alerts?.length && !ws.invasions?.length) {
     return <EmptyState icon={CalendarDays} title="No events right now." />;
   }
 
@@ -96,10 +100,14 @@ export function EventsTab({ ws, now, pin, disclosure }: TimersTabProps & { discl
         </ScreenSection>
       )}
 
-      {ws.alerts && ws.alerts.length > 0 && (
-        <ScreenSection title={`Alerts (${String(ws.alerts.length)})`}>
+      {ws.arbitration && <ArbitrationSection arbitration={ws.arbitration} now={now} pin={pin("arbitration")} />}
+
+      <GiftSection alerts={gifts} now={now} />
+
+      {alerts.length > 0 && (
+        <ScreenSection title={`Alerts (${String(alerts.length)})`}>
           <TileGrid>
-            {ws.alerts.map((alert) => (
+            {alerts.map((alert) => (
               <AlertTile key={alert.id} alert={alert} countdown={countdown(alert.expiry)} />
             ))}
           </TileGrid>

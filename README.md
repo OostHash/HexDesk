@@ -139,7 +139,8 @@ test builds and suggest improvements.
   by Calamity Inc — recipes, resources, the name table, vendor data,
   challenges and reward tables from Digital Extremes' Public Export.
 - **[browse.wf](https://browse.wf)** by Calamity Inc — the current bounties of
-  the Zariman, Cavia and the Hex, and the Steel Path Incursions of each day.
+  the Zariman, Cavia and the Hex, the Steel Path Incursions of each day and the
+  arbitration of each hour.
 - **[warframe.market](https://warframe.market)** by 42bytes — the item
   catalogue, orders, prices, player status and the API and WebSocket
   [documentation](https://docs.warframe.market).

@@ -179,6 +179,40 @@ fn alerts_have_their_location_levels_and_every_reward() {
 }
 
 #[test]
+fn gift_alerts_are_marked_and_give_their_items() {
+    let alert = |id: &str, tag: &str, end: i64, reward: Value| {
+        json!({
+            "_id": { "$oid": id }, "Tag": tag, "Expiry": date(end),
+            "MissionInfo": { "location": "SolNode1", "missionReward": reward },
+        })
+    };
+    let raw = json!({ "Time": 1, "Alerts": [
+        alert("a", "LotusGift", 2000, json!({ "countedItems": [{ "ItemType": "/Lotus/Systems", "ItemCount": 2 }] })),
+        alert("b", "LotusGift", 2000, json!({ "items": ["/Lotus/StoreItems/Blueprint"] })),
+        alert("c", "Other", 2000, json!({ "items": ["/Lotus/StoreItems/Forma"] })),
+        alert("d", "LotusGift", 500, json!({ "items": ["/Lotus/StoreItems/Ended"] })),
+    ] });
+    assert_eq!(
+        hexdesk_worldstate::gift_rewards(&raw, 1000),
+        [
+            ("a".to_string(), vec![("/Lotus/Systems".to_string(), 2)]),
+            (
+                "b".to_string(),
+                vec![("/Lotus/StoreItems/Blueprint".to_string(), 1)]
+            ),
+        ]
+    );
+    let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new(), None);
+    let gifts: Vec<&Value> = parsed["alerts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| &a["gift"])
+        .collect();
+    assert_eq!(gifts, [&json!(true), &json!(true), &json!(false)]);
+}
+
+#[test]
 fn invasions_have_the_rewards_of_both_sides() {
     let raw = json!({ "Time": 1, "Invasions": [{
         "Node": "SolNode1", "Faction": "FC_INFESTATION", "DefenderFaction": "FC_CORPUS",

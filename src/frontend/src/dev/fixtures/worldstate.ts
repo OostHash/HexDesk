@@ -1,6 +1,6 @@
 import type { BountyRotation, ChallengeProgress, WorldState, WsBounty, WsBountyJob, WsChallenge } from "../../domain/worldstate.types";
 import type { StoreStanding } from "../../domain/completionist";
-import type { RewardGroup, CircuitTier, CircuitTrack, Reward } from "../../domain/rewards";
+import type { RewardGroup, CircuitTier, CircuitTrack, Reward, GiftAlerts } from "../../domain/rewards";
 import type { Fixture } from "./scenario";
 
 const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
@@ -179,6 +179,15 @@ export const worldstate: Fixture<WorldState> = {
       expiry: inMinutes(WEEKLY_RESET),
       floors: ["Excavation", "Mimics", "Pressure Gauge", "Boss"].map((type, index) => ({ floor: index + 1, type })),
     },
+    arbitration: {
+      expiry: inMinutes(25),
+      current: { start: inMinutes(-35), node: "Tessera (Venus)", type: "Defense", faction: "Corpus" },
+      upcoming: [
+        { start: inMinutes(25), node: "Cinxia (Ceres)", type: "Interception", faction: "Grineer" },
+        // Newer than the names HexDesk has.
+        { start: inMinutes(85), node: "SolNode999", type: null, faction: null },
+      ],
+    },
     incursions: {
       expiry: inMinutes(DAILY_RESET),
       missions: [
@@ -253,8 +262,21 @@ export const worldstate: Fixture<WorldState> = {
       },
     ],
     alerts: [
+      ...["Defense", "Sabotage"].map((missionType, index) => ({
+        id: `gift${String(index + 1)}`,
+        gift: true,
+        expiry: inMinutes(WEEKLY_RESET),
+        missionType,
+        faction: "Grineer",
+        node: "Cambria (Earth)",
+        minLevel: 10,
+        maxLevel: 15,
+        rewards: [{ name: index === 0 ? "Caliban Systems" : "Caliban Blueprint", count: 1 }],
+        rewardCredits: 10_000,
+      })),
       {
         id: "a1",
+        gift: false,
         expiry: inMinutes(45),
         missionType: "Survival",
         faction: "Corpus",
@@ -353,6 +375,18 @@ export const nightwaveProgress: Fixture<Record<string, ChallengeProgress>> = {
     "/Challenges/Rifle Offense": { progress: 116, required: 150, done: false },
   }),
   empty: () => ({}),
+};
+
+/** Two alerts of Gift From The Lotus, both for Caliban. */
+export const giftAlerts: Fixture<GiftAlerts> = {
+  default: () => ({
+    item: reward("/Warframes/Caliban", "Caliban", "Warframes", 1, null),
+    rewards: {
+      gift1: [reward("/Parts/CalibanSystems", "Caliban Systems", "Parts", 1, null, true)],
+      gift2: [reward("/Blueprints/Caliban", "Caliban Blueprint", "Blueprints", 1, null)],
+    },
+  }),
+  empty: () => ({ item: null, rewards: {} }),
 };
 
 /** Rewards of the activities with a reset, by their timer id. */
