@@ -35,6 +35,7 @@ mod check;
 mod clock;
 mod cycle;
 mod incursions;
+mod invasions;
 mod names;
 mod news;
 mod parse;

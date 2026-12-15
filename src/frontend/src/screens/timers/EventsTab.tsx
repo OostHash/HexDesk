@@ -4,7 +4,7 @@ import { rewardText } from "../../domain/rewards";
 import { formatDuration, untilExpiry } from "../../domain/time";
 import { ScreenSection } from "../../patterns/ScreenSection";
 import { TileGrid } from "../../patterns/TileGrid";
-import { Card, EmptyState } from "../../primitives/display";
+import { EmptyState } from "../../primitives/display";
 import { AlertTile } from "./components/AlertTile";
 import { ArbitrationSection } from "./components/ArbitrationSection";
 import { Facts } from "./components/Facts";
@@ -14,7 +14,7 @@ import { ExpandableTile, TimerTile } from "./components/TimerTile";
 import { stateTone } from "./stateTones";
 import type { Disclosure, TimersTabProps } from "./tabs.types";
 
-/** Events: traders, deals, events, the arbitration, alerts and invasions. */
+/** Events: traders, deals, events, the arbitration and alerts. */
 export function EventsTab({ ws, now, pin, disclosure }: TimersTabProps & { disclosure: Disclosure }) {
   const { data: quantities = {} } = useQuantities();
   const countdown = (expiry: string) => formatDuration(untilExpiry(expiry, now));
@@ -23,7 +23,7 @@ export function EventsTab({ ws, now, pin, disclosure }: TimersTabProps & { discl
   const gifts = ws.alerts?.filter((alert) => alert.gift) ?? [];
   const alerts = ws.alerts?.filter((alert) => !alert.gift) ?? [];
   const hasEvents = [trader, darvo, ws.primeResurgence?.active, ws.events?.length].some(Boolean);
-  if (!hasEvents && !ws.arbitration && !ws.alerts?.length && !ws.invasions?.length) {
+  if (!hasEvents && !ws.arbitration && !ws.alerts?.length) {
     return <EmptyState icon={CalendarDays} title="No events right now." />;
   }
 
@@ -109,32 +109,6 @@ export function EventsTab({ ws, now, pin, disclosure }: TimersTabProps & { discl
           <TileGrid>
             {alerts.map((alert) => (
               <AlertTile key={alert.id} alert={alert} countdown={countdown(alert.expiry)} />
-            ))}
-          </TileGrid>
-        </ScreenSection>
-      )}
-
-      {ws.invasions && ws.invasions.length > 0 && (
-        <ScreenSection title={`Invasions (${String(ws.invasions.length)})`}>
-          <TileGrid>
-            {ws.invasions.map((inv) => (
-              <li key={inv.id}>
-                <Card padding="sm" className="h-full">
-                  <span className="truncate text-sm font-semibold">{inv.node}</span>
-                  <progress
-                    value={Math.min(100, Math.max(0, inv.pct))}
-                    max={100}
-                    aria-label={`${inv.attacker} progress`}
-                    className="h-1 w-full overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-hover [&::-webkit-progress-value]:bg-accent"
-                  />
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-xs">
-                    <dt>{inv.attacker}</dt>
-                    <dd className="truncate text-end text-muted">{rewardText(inv.attRewards) || "—"}</dd>
-                    <dt>{inv.defender}</dt>
-                    <dd className="truncate text-end text-muted">{rewardText(inv.defRewards) || "—"}</dd>
-                  </dl>
-                </Card>
-              </li>
             ))}
           </TileGrid>
         </ScreenSection>

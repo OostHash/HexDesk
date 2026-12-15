@@ -215,6 +215,7 @@ fn gift_alerts_are_marked_and_give_their_items() {
 #[test]
 fn invasions_have_the_rewards_of_both_sides() {
     let raw = json!({ "Time": 1, "Invasions": [{
+        "_id": { "$oid": "a" }, "Count": 0, "Goal": 10,
         "Node": "SolNode1", "Faction": "FC_INFESTATION", "DefenderFaction": "FC_CORPUS",
         "AttackerReward": [],
         "DefenderReward": { "countedItems": [
@@ -222,9 +223,10 @@ fn invasions_have_the_rewards_of_both_sides() {
         ] },
     }] });
     let parsed = parse(&raw, 1000, &names(), &HashMap::new(), &HashMap::new(), None);
-    assert_eq!(parsed["invasions"][0]["attRewards"], json!([]));
+    let node = &parsed["invasions"][0]["nodes"][0];
+    assert_eq!(node["attRewards"], json!([]));
     assert_eq!(
-        parsed["invasions"][0]["defRewards"],
+        node["defRewards"],
         json!([{ "name": "Energy Component", "count": 3 }])
     );
 }

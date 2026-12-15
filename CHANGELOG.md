@@ -51,6 +51,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The details of a void fissure list your five best relics for it, with how many
   you have and the platinum you can expect.
 - Alerts in Timers → Events show their location, enemy levels and credits.
+- Invasions have their own tab in Timers with one card per planet, as in the
+  game: both factions with their share, and the nodes with their own share and
+  rewards.
 - The arbitration of this hour and the next five in Timers → Events. It can be
   pinned to the modular window. The schedule comes from browse.wf and can differ
   from the game.
@@ -61,8 +64,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
-- Timers is split into tabs: World, Fissures, Daily & Weekly, Duviri, Nightwave
-  and Events.
+- Timers is split into tabs: World, Fissures, Daily & Weekly, Duviri, Nightwave,
+  Invasions and Events.
 - World has one card per location with its cycle, its bounties and the time
   left. Select a card to open its details. The cycle and the bounties keep
   their own pin.
@@ -95,6 +98,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Deep Archimedea takes its reset time from its own entry instead of that of
   another activity.
 - Invasion rewards show their amount.
+- The progress of an invasion starts at an even fight, as in the game, and that
+  of the Infestation at 100%.
 - The Archon Hunt shows its missions and the name of the archon.
 - The Sortie shows the right boss, conditions and locations. Several were
   unknown or had a code instead of a name.

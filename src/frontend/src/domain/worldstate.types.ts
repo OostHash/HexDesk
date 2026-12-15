@@ -177,14 +177,27 @@ export interface WsAlert {
   rewards: WsReward[];
   rewardCredits: number;
 }
-export interface WsInvasion {
+/** One node of an invasion. */
+export interface WsInvasionNode {
   id: string;
   node: string;
-  attacker: string;
-  defender: string;
+  /** "Corpus Siege"; can differ from that of the whole invasion. */
+  name: string;
+  /** The part of the attacker, 0 to 100. */
+  share: number;
   attRewards: WsReward[];
   defRewards: WsReward[];
-  pct: number;
+}
+/** The invasion of a planet: its nodes are one fight. */
+export interface WsInvasion {
+  id: string;
+  planet: string;
+  name: string;
+  attacker: string;
+  defender: string;
+  /** The part of the attacker over all nodes, 0 to 100. */
+  share: number;
+  nodes: WsInvasionNode[];
 }
 export interface WsDarvo {
   expiry: string;

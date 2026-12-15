@@ -279,7 +279,7 @@ pub fn circuit_week(raw: &serde_json::Value, now_ms: i64) -> Option<CircuitWeek>
 
 /// What a mission, invasion or event gives besides credits: the items with
 /// an amount and those without one.
-fn reward_items(
+pub(crate) fn reward_items(
     reward: &serde_json::Value,
     catalog: &std::collections::HashMap<String, String>,
 ) -> Vec<serde_json::Value> {
@@ -578,33 +578,7 @@ pub fn parse(
             })
             .unwrap_or_default();
 
-    // ── Invasions (active only) ────────────────────────────────────────────
-    let invasions: Vec<Value> = raw["Invasions"]
-        .as_array()
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|inv| {
-                    if inv["Completed"].as_bool().unwrap_or(false) {
-                        return None;
-                    }
-                    let id = inv["_id"]["$oid"].as_str().unwrap_or("").to_string();
-                    let node = names.node_name(inv["Node"].as_str().unwrap_or(""));
-                    let attacker = ws_faction(inv["Faction"].as_str().unwrap_or(""));
-                    let defender = ws_faction(inv["DefenderFaction"].as_str().unwrap_or(""));
-                    let count = inv["Count"].as_i64().unwrap_or(0);
-                    let goal = inv["Goal"].as_i64().unwrap_or(1);
-                    let pct = (count.abs() as f64 / goal.abs().max(1) as f64 * 100.0) as i64;
-                    Some(json!({
-                        "id": id, "node": node,
-                        "attacker": attacker, "defender": defender,
-                        "attRewards": reward_items(&inv["AttackerReward"], catalog),
-                        "defRewards": reward_items(&inv["DefenderReward"], catalog),
-                        "pct": pct,
-                    }))
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let invasions = crate::invasions::invasions(raw, names, catalog);
 
     // ── Steel Path fissures ────────────────────────────────────────────────
     let sp_fissures: Vec<Value> = raw["ActiveMissions"]

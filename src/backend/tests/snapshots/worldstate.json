@@ -498,42 +498,60 @@
   ],
   "invasions": [
     {
-      "attRewards": [
-        {
-          "count": 1,
-          "name": "Latron Wraith Barrel"
-        }
-      ],
       "attacker": "Grineer",
-      "defRewards": [
+      "defender": "Corpus",
+      "id": "6b093883f018ebee512ad82d",
+      "name": "Grineer Invasion Generic",
+      "nodes": [
         {
-          "count": 1,
-          "name": "Snipetron Vandal Stock"
+          "attRewards": [
+            {
+              "count": 1,
+              "name": "Latron Wraith Barrel"
+            }
+          ],
+          "defRewards": [
+            {
+              "count": 1,
+              "name": "Snipetron Vandal Stock"
+            }
+          ],
+          "id": "6b0caaef30fe7124d9e15856",
+          "name": "Grineer Invasion Generic",
+          "node": "Morax (Europa)",
+          "share": 92.3
         }
       ],
-      "defender": "Corpus",
-      "id": "6b0caaef30fe7124d9e15856",
-      "node": "Morax (Europa)",
-      "pct": 84
+      "planet": "Europa",
+      "share": 92.3
     },
     {
-      "attRewards": [
-        {
-          "count": 3,
-          "name": "Energy Component"
-        }
-      ],
       "attacker": "Corpus",
-      "defRewards": [
-        {
-          "count": 3,
-          "name": "Chem Component"
-        }
-      ],
       "defender": "Grineer",
       "id": "6b0bcb1a64d2960a8fce2377",
-      "node": "Marid (Sedna)",
-      "pct": 28
+      "name": "Corpus Invasion Generic",
+      "nodes": [
+        {
+          "attRewards": [
+            {
+              "count": 3,
+              "name": "Energy Component"
+            }
+          ],
+          "defRewards": [
+            {
+              "count": 3,
+              "name": "Chem Component"
+            }
+          ],
+          "id": "6b0bcb1a64d2960a8fce2377",
+          "name": "Corpus Invasion Generic",
+          "node": "Marid (Sedna)",
+          "share": 64.4
+        }
+      ],
+      "planet": "Sedna",
+      "share": 64.4
     }
   ],
   "kahl": {
