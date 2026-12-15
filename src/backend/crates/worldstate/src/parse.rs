@@ -96,6 +96,7 @@ pub(crate) fn ws_mission_type(mt: &str) -> String {
         "MT_MIRROR_DEFENSE" => "Mirror Defense",
         "MT_CAMP" => "Volatile",
         "MT_BOUNTY" => "Bounty",
+        "MT_ENDLESS_CAPTURE" => "Legacyte Harvest",
         _ => "",
     };
     if !known.is_empty() {
@@ -118,7 +119,7 @@ pub(crate) fn constant_words(id: &str) -> String {
         .join(" ")
 }
 
-fn ws_faction(f: &str) -> String {
+pub(crate) fn ws_faction(f: &str) -> String {
     match f {
         "FC_GRINEER" => "Grineer",
         "FC_CORPUS" => "Corpus",
@@ -127,7 +128,7 @@ fn ws_faction(f: &str) -> String {
         "FC_CORRUPTED" => "Corrupted",
         "FC_TENNO" => "Tenno",
         "FC_MITW" => "Murmur",
-        _ => f.trim_start_matches("FC_"),
+        _ => return constant_words(f.strip_prefix("FC_").unwrap_or(f)),
     }
     .to_string()
 }
@@ -701,27 +702,8 @@ pub fn parse(
         })
         .unwrap_or(Value::Null);
 
-    // ── Deep Archimedea (Conquests, type CT_LAB) ──────────────────────────
-    let deep_archimedea = raw["Conquests"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .find(|c| c["Type"].as_str() == Some("CT_LAB") && is_current(c, now_ms))
-        .map(|c| {
-            let missions: Vec<Value> = c["Missions"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|m| {
-                    json!({
-                        "type": ws_mission_type(m["missionType"].as_str().unwrap_or("")),
-                        "faction": ws_faction(m["faction"].as_str().unwrap_or("")),
-                    })
-                })
-                .collect();
-            json!({ "expiry": ms_to_iso(ws_ms(&c["Expiry"])), "missions": missions })
-        })
-        .unwrap_or(Value::Null);
+    let deep_archimedea = crate::weekly::archimedea(raw, now_ms, names, "CT_LAB");
+    let temporal_archimedea = crate::weekly::archimedea(raw, now_ms, names, "CT_HEX");
 
     // ── Active Goals / Events ──────────────────────────────────────────────
     let events: Vec<Value> = raw["Goals"]
@@ -774,6 +756,7 @@ pub fn parse(
         "sortie": sortie, "archonHunt": archon_hunt,
         "voidTrader": void_trader, "primeResurgence": prime_resurgence, "nightwave": nightwave,
         "circuit": circuit, "kahl": kahl, "deepArchimedea": deep_archimedea,
+        "temporalArchimedea": temporal_archimedea,
         "events": events,
         "darvo": darvo,
         "alerts": alerts,

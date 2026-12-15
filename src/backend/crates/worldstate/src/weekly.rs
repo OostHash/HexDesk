@@ -2,7 +2,7 @@
 
 use serde_json::{json, Value};
 
-use crate::parse::{constant_words, is_current, ms_to_iso, ws_mission_type, ws_ms};
+use crate::parse::{constant_words, is_current, ms_to_iso, ws_faction, ws_mission_type, ws_ms};
 use crate::Names;
 
 /// The entry of `section` that runs at `now_ms`.
@@ -134,6 +134,85 @@ pub(crate) fn archon_hunt(raw: &Value, now_ms: i64, names: &Names) -> Value {
     })
 }
 
+/// A deviation, risk or modifier of an Archimedea by its key, with what it
+/// does when that is known. One without a name is named after its key.
+fn condition(names: &Names, key: &str) -> Value {
+    json!({ "name": names.text(key), "description": names.description(key) })
+}
+
+/// The Archimedea of `kind` this week: `CT_LAB` for Deep Archimedea, `CT_HEX`
+/// for Temporal Archimedea. Each mission has a deviation and its risks; the
+/// risks only the elite version has are marked. Null without one.
+pub(crate) fn archimedea(raw: &Value, now_ms: i64, names: &Names, kind: &str) -> Value {
+    let Some(conquest) = raw["Conquests"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|c| c["Type"].as_str() == Some(kind) && is_current(c, now_ms))
+    else {
+        return Value::Null;
+    };
+    let keys = |value: &Value| -> Vec<String> {
+        value
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|key| key.as_str().map(str::to_string))
+            .collect()
+    };
+    let missions: Vec<Value> = conquest["Missions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|mission| {
+            let difficulty = |kind: &str| {
+                mission["difficulties"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .find(|d| d["type"].as_str() == Some(kind))
+            };
+            let normal = difficulty("CD_NORMAL");
+            let elite = difficulty("CD_HARD");
+            let normal_risks = normal.map(|d| keys(&d["risks"])).unwrap_or_default();
+            let mut risks: Vec<Value> = normal_risks
+                .iter()
+                .map(|key| {
+                    let mut risk = condition(names, key);
+                    risk["elite"] = json!(false);
+                    risk
+                })
+                .collect();
+            for key in elite.map(|d| keys(&d["risks"])).unwrap_or_default() {
+                if !normal_risks.contains(&key) {
+                    let mut risk = condition(names, &key);
+                    risk["elite"] = json!(true);
+                    risks.push(risk);
+                }
+            }
+            let deviation = normal
+                .or(elite)
+                .and_then(|d| d["deviation"].as_str())
+                .map(|key| condition(names, key));
+            json!({
+                "type": ws_mission_type(mission["missionType"].as_str().unwrap_or("")),
+                "faction": ws_faction(mission["faction"].as_str().unwrap_or("")),
+                "deviation": deviation,
+                "risks": risks,
+            })
+        })
+        .collect();
+    let modifiers: Vec<Value> = keys(&conquest["Variables"])
+        .iter()
+        .map(|key| condition(names, key))
+        .collect();
+    json!({
+        "expiry": ms_to_iso(ws_ms(&conquest["Expiry"])),
+        "missions": missions,
+        "modifiers": modifiers,
+    })
+}
+
 /// The archon of this week by its name in the game's paths: "Boreal".
 pub fn archon_of_week(raw: &Value, now_ms: i64) -> Option<String> {
     let id = current(raw, "LiteSorties", now_ms)?["Boss"].as_str()?;
@@ -189,6 +268,54 @@ mod tests {
             sortie_of("SORTIE_BOSS_NEW_ONE", "SORTIE_MODIFIER_NO_JUMPING"),
             ["New One", "Unknown", "No Jumping"]
         );
+    }
+
+    #[test]
+    fn an_archimedea_names_its_conditions_and_marks_the_elite_risks() {
+        let names = Names::new(
+            &json!({
+                "HostileSecurity": { "value": "Eroding Senses", "desc": "Glyphs heal them." },
+                "ShieldedFoes": { "value": "Shielded Foes" },
+            }),
+            &json!({}),
+        );
+        let raw = json!({ "Conquests": [
+            { "Type": "CT_LAB", "Activation": date(0), "Expiry": date(500), "Missions": [] },
+            { "Type": "CT_HEX", "Activation": date(0), "Expiry": date(2_000), "Missions": [] },
+            {
+                "Type": "CT_LAB", "Activation": date(500), "Expiry": date(2_000),
+                "Variables": ["Undersupplied"],
+                "Missions": [{
+                    "faction": "FC_TECHROT", "missionType": "MT_ENDLESS_CAPTURE",
+                    "difficulties": [
+                        { "type": "CD_NORMAL", "deviation": "HostileSecurity", "risks": ["ShieldedFoes"] },
+                        { "type": "CD_HARD", "deviation": "HostileSecurity", "risks": ["ShieldedFoes", "AntiMaterialWeapons"] },
+                    ],
+                }],
+            },
+        ]});
+        let lab = archimedea(&raw, NOW, &names, "CT_LAB");
+        assert_eq!(lab["expiry"], ms_to_iso(2_000));
+        assert_eq!(
+            lab["missions"],
+            json!([{
+                "type": "Legacyte Harvest", "faction": "Techrot",
+                "deviation": { "name": "Eroding Senses", "description": "Glyphs heal them." },
+                "risks": [
+                    { "name": "Shielded Foes", "description": null, "elite": false },
+                    { "name": "Anti Material Weapons", "description": null, "elite": true },
+                ],
+            }])
+        );
+        assert_eq!(
+            lab["modifiers"],
+            json!([{ "name": "Undersupplied", "description": null }])
+        );
+        assert_eq!(
+            archimedea(&raw, NOW, &names, "CT_HEX")["missions"],
+            json!([])
+        );
+        assert_eq!(archimedea(&raw, 3_000, &names, "CT_LAB"), Value::Null);
     }
 
     #[test]

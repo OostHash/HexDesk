@@ -22,8 +22,43 @@ pub struct RewardGroup {
 /// The activities with one or more reward tables, by their timer id, and what
 /// each table is called. The names of the tables are in the official drop
 /// tables.
-const ACTIVITIES: [(&str, &[(&str, &str)]); 1] =
-    [("sortie", &[("Possible rewards", "SortieRewards")])];
+const ACTIVITIES: [(&str, &[(&str, &str)]); 3] = [
+    ("sortie", &[("Possible rewards", "SortieRewards")]),
+    (
+        "deep-archimedea",
+        &[
+            (
+                "Silver rewards",
+                "EntratiLabConquestRewards/EntratiLabConquestSilverRewards",
+            ),
+            (
+                "Gold rewards",
+                "EntratiLabConquestRewards/EntratiLabConquestGoldRewards",
+            ),
+            (
+                "Legendary rewards",
+                "EntratiLabConquestRewards/EntratiLabConquestArcaneRewards",
+            ),
+        ],
+    ),
+    (
+        "temporal-archimedea",
+        &[
+            (
+                "Silver rewards",
+                "1999ConquestRewards/1999ConquestSilverRewards",
+            ),
+            (
+                "Gold rewards",
+                "1999ConquestRewards/1999ConquestGoldRewards",
+            ),
+            (
+                "Legendary rewards",
+                "1999ConquestRewards/1999ConquestArcaneRewards",
+            ),
+        ],
+    ),
+];
 
 fn table(rewards: &BountyRewards<'_>, name: &'static str, table: &str) -> Option<RewardGroup> {
     let rewards: Vec<_> = rewards
@@ -127,6 +162,25 @@ mod tests {
         assert_eq!(sortie[0].rewards[0].chance, Some(0.07));
         // A veiled riven is used up, so having none is not a gap.
         assert!(!sortie[0].rewards[0].missing);
+    }
+
+    #[test]
+    fn an_archimedea_has_its_three_tables_in_order() {
+        let mut catalogue = catalogue();
+        let reward = catalogue.reward_tables[&format!("{TABLES}SortieRewards")].clone();
+        for kind in ["Silver", "Arcane", "Gold"] {
+            catalogue.reward_tables.insert(
+                format!("{TABLES}EntratiLabConquestRewards/EntratiLabConquest{kind}Rewards"),
+                reward.clone(),
+            );
+        }
+        let rewards = activity_rewards(&BountyRewards::new(&catalogue, &Holdings::default()), None);
+        let names: Vec<&str> = rewards["deep-archimedea"].iter().map(|g| g.name).collect();
+        assert_eq!(
+            names,
+            ["Silver rewards", "Gold rewards", "Legendary rewards"]
+        );
+        assert!(!rewards.contains_key("temporal-archimedea"));
     }
 
     #[test]

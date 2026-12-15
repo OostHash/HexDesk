@@ -74,9 +74,22 @@ export interface WsChallenge {
   task: string | null;
   standing: number | null;
 }
-export interface WsDeepArchimedea {
+/** A deviation, risk or personal modifier of an Archimedea. */
+export interface WsCondition {
+  name: string;
+  /** What it does; null when it is not known. */
+  description: string | null;
+}
+export interface WsArchimedea {
   expiry: string;
-  missions: { type: string; faction: string }[];
+  missions: {
+    type: string;
+    faction: string;
+    deviation: WsCondition | null;
+    /** `elite` marks a risk only the elite version has. */
+    risks: (WsCondition & { elite: boolean })[];
+  }[];
+  modifiers: WsCondition[];
 }
 export interface WsNight {
   expiry: string;
@@ -226,7 +239,8 @@ export interface WorldState {
   primeResurgence?: WsPrimeResurgence;
   circuit?: WsCircuit;
   kahl?: WsSimple;
-  deepArchimedea?: WsDeepArchimedea;
+  deepArchimedea?: WsArchimedea;
+  temporalArchimedea?: WsArchimedea;
   events?: WsEvent[];
   news?: WsNews[];
   darvo?: WsDarvo;

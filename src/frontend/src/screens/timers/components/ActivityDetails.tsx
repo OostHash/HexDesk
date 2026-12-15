@@ -9,6 +9,7 @@ import { TileGrid } from "../../../patterns/TileGrid";
 import { Button } from "../../../primitives/actions";
 import { Badge, domainTone } from "../../../primitives/display";
 import type { TimersTabProps } from "../tabs.types";
+import { ArchimedeaDetails } from "./ArchimedeaDetails";
 import { CircuitTracks } from "./CircuitTracks";
 import { DetailsCard } from "./DetailsCard";
 import { RewardGroups } from "./RewardGroups";
@@ -55,9 +56,9 @@ function content(id: ActivityId, ws: WorldState): ReactNode {
     case "circuit":
       return ws.circuit && <CircuitTracks circuit={ws.circuit} />;
     case "deep-archimedea":
-      return (
-        ws.deepArchimedea && <MissionList name={name} missions={ws.deepArchimedea.missions.map(({ type, faction }) => ({ type, place: faction }))} />
-      );
+      return ws.deepArchimedea && <ArchimedeaDetails name={name} archimedea={ws.deepArchimedea} />;
+    case "temporal-archimedea":
+      return ws.temporalArchimedea && <ArchimedeaDetails name={name} archimedea={ws.temporalArchimedea} />;
   }
 }
 
@@ -76,7 +77,7 @@ export function ActivityDetails({ id, onBack, backRef, ...props }: Props) {
       }
     >
       <div className="flex flex-col gap-6">
-        <TileGrid>
+        <TileGrid min="lg">
           <WorldstateTimer id={id} detail={id === "sortie" ? (props.ws.sortie?.boss ?? "") : "until reset"} {...props} />
         </TileGrid>
         {content(id, props.ws)}

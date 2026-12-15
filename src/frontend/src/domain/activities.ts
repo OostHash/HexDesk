@@ -9,6 +9,7 @@ export const ACTIVITIES = [
   { id: "archon-hunt", reset: "weekly" },
   { id: "circuit", reset: "weekly" },
   { id: "deep-archimedea", reset: "weekly" },
+  { id: "temporal-archimedea", reset: "weekly" },
 ] as const satisfies readonly Activity[];
 
 export type ActivityId = (typeof ACTIVITIES)[number]["id"];
@@ -28,5 +29,7 @@ export function activitySummary(id: ActivityId, ws: WorldState): string {
       return ws.circuit?.normalFrames.join(" · ") ?? "";
     case "deep-archimedea":
       return ws.deepArchimedea?.missions.map((mission) => mission.type).join(" · ") ?? "";
+    case "temporal-archimedea":
+      return ws.temporalArchimedea?.missions.map((mission) => mission.type).join(" · ") ?? "";
   }
 }

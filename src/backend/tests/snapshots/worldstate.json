@@ -119,16 +119,82 @@
     "expiry": "2026-12-07T00:00:00.000Z",
     "missions": [
       {
+        "deviation": {
+          "description": "Fissures rip into the mission, causing the Enemy Level to go up by 1 every 10s. Destroy them to stop the level from increasing further.",
+          "name": "Fissure Cascade"
+        },
         "faction": "Murmur",
+        "risks": [
+          {
+            "description": "Rupturing Fragments replace Shuffling Fragments.",
+            "elite": false,
+            "name": "Explosive Potential"
+          },
+          {
+            "description": "Guardian Eximus units may be encountered, including Guardian Eximus Necramechs.",
+            "elite": true,
+            "name": "Fortified Foes"
+          }
+        ],
         "type": "Extermination"
       },
       {
+        "deviation": {
+          "description": "Enemies can target and destroy Conduits.",
+          "name": "Unified Purpose"
+        },
         "faction": "Murmur",
+        "risks": [
+          {
+            "description": "Allies within 4m of slain enemies gain 25% Fire Rate at the cost of -50% Ammo Efficiency.",
+            "elite": false,
+            "name": "Devil's Bargain"
+          },
+          {
+            "description": "Enemies will only take damage if a player is within 15m of them.",
+            "elite": true,
+            "name": "Myopic Munitions"
+          }
+        ],
         "type": "Disruption"
       },
       {
+        "deviation": {
+          "description": "10% of enemies are equipped with an impervious Elemental Barrier that can only be destroyed by an Amphor of the corresponding element.",
+          "name": "Alchemical Invulnerability"
+        },
         "faction": "Murmur",
+        "risks": [
+          {
+            "description": "All enemies have Overguard equal to 50% of their max health.",
+            "elite": false,
+            "name": "Bolstered Belligerents"
+          },
+          {
+            "description": "Allies within 4m of slain enemies endure reduced Movement Speed and Parkour Velocity.",
+            "elite": true,
+            "name": "Entanglement"
+          }
+        ],
         "type": "Alchemy"
+      }
+    ],
+    "modifiers": [
+      {
+        "description": "Transference into Operator and Drifter is blocked.",
+        "name": "Transference Distortion"
+      },
+      {
+        "description": "Blast radius of weapons with radial attacks set to 3m.",
+        "name": "Low Yield"
+      },
+      {
+        "description": "Ability durations reduced by 50%.",
+        "name": "Abbreviated Abilities"
+      },
+      {
+        "description": "Gain 1 Puncture Status Effect every time you take damage.",
+        "name": "Secondary Wounds"
       }
     ]
   },
@@ -477,6 +543,89 @@
       "tierNum": 2
     }
   ],
+  "temporalArchimedea": {
+    "expiry": "2026-12-07T00:00:00.000Z",
+    "missions": [
+      {
+        "deviation": {
+          "description": "Techrot Tumors appear near Hell-Scrubbers, increasing the rate of life support decay with each active tumor.",
+          "name": "Sporogenesis"
+        },
+        "faction": "Scaldra",
+        "risks": [
+          {
+            "description": "Within the underground, hostile overgrowths will attack if players stops moving.",
+            "elite": false,
+            "name": "It's Alive"
+          },
+          {
+            "description": "Efervon gas blankets the level. Enemies may drop filters that can provide a temporary reprieve.",
+            "elite": true,
+            "name": "Dense Fog"
+          }
+        ],
+        "type": "Survival"
+      },
+      {
+        "deviation": {
+          "description": "As the Legacyte evolves other enemies present also gain new abilities.",
+          "name": "Parallel Evolution"
+        },
+        "faction": "Techrot",
+        "risks": [
+          {
+            "description": "All supply crates are replaced with explosive barrels.",
+            "elite": false,
+            "name": "Excessive Explosives"
+          },
+          {
+            "description": "Slain enemies burts with Void energy.",
+            "elite": true,
+            "name": "Postmortal Surges"
+          }
+        ],
+        "type": "Legacyte Harvest"
+      },
+      {
+        "deviation": {
+          "description": "Consequences of opening a Supply Cache are active from the start and will intensify if the Supply Cache is opened. Failure to open a Supply Cache doubles the kill count required to finish the mission.",
+          "name": "Cache Crash"
+        },
+        "faction": "Techrot",
+        "risks": [
+          {
+            "description": "All enemies are replaced with Techrot and move much faster.",
+            "elite": false,
+            "name": "Techrot Speed Run"
+          },
+          {
+            "description": "All enemies have Overguard equal to 50% of their max health.",
+            "elite": true,
+            "name": "Bolstered Belligerents"
+          }
+        ],
+        "type": "Extermination"
+      }
+    ],
+    "modifiers": [
+      {
+        "description": "Transference into Operator and Drifter is blocked.",
+        "name": "Transference Distortion"
+      },
+      {
+        "description": "While a Channeled Ability is active, maximum shields and overshields are reduced each second. 10s cooldown to fully recover.",
+        "name": "Channeled Greed"
+      },
+      {
+        "description": "Max health reduced each time health damage is taken",
+        "name": "Permanent Injury"
+      },
+      {
+        "description": "Lose 2 Health when moving. Jumping pauses the effect.",
+        "name": "Knifestep Syndrome"
+      }
+    ]
+  },
   "vallis": null,
   "voidStorms": [
     {

@@ -13,7 +13,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   the others.
 - Nightwave challenges in Timers → Daily & Weekly, with their task, standing and
   the time left.
-- The three missions of Deep Archimedea.
+- Deep Archimedea and Temporal Archimedea open to their missions with the
+  deviation and risks of each, the risks of the elite version marked, the
+  personal modifiers and the silver, gold and legendary rewards. Every condition
+  comes with what it does.
 - The Sortie and the Archon Hunt open to their missions and what they can give,
   with the chance of each reward and what you miss marked.
 - The bounties of Cetus, Orb Vallis and Cambion Drift in the details of the

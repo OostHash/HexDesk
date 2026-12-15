@@ -279,7 +279,7 @@ describe("TimersScreen", () => {
     const today = screen.getByRole("region", { name: "Today" });
     const week = screen.getByRole("region", { name: "This week" });
     await expect.element(today.getByRole("button", { name: "Sortie", exact: true })).toBeVisible();
-    for (const name of ["Archon Hunt", "The Circuit", "Deep Archimedea", "Kahl / Break Narmer", "Nightwave"]) {
+    for (const name of ["Archon Hunt", "The Circuit", "Deep Archimedea", "Temporal Archimedea", "Kahl / Break Narmer", "Nightwave"]) {
       await expect.element(week.getByText(name, { exact: true })).toBeVisible();
     }
   });
@@ -315,13 +315,23 @@ describe("TimersScreen", () => {
     await expect.element(weekly.filter({ hasText: "Fast Capture" }).getByText(/standing/)).not.toBeInTheDocument();
   });
 
-  it("opens the missions of Deep Archimedea", async () => {
+  it("opens an Archimedea to its missions, conditions and rewards", async () => {
     const screen = await renderScreen();
     await openTab("Daily & Weekly");
+    await expect.element(screen.getByText("Legacyte Harvest", { exact: true })).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Deep Archimedea", exact: true }));
-    const missions = screen.getByRole("list", { name: "Deep Archimedea missions" });
-    await expect.element(missions.getByText("Alchemy")).toBeVisible();
-    expect(missions.getByRole("listitem").elements()).toHaveLength(3);
+    const missions = screen.getByRole("list", { name: "Deep Archimedea missions" }).element();
+    expect(missions.children).toHaveLength(3);
+    await expect.element(screen.getByRole("list", { name: "Defense deviation" }).getByText("What Eroding Senses does.")).toBeVisible();
+    const risks = screen.getByRole("list", { name: "Defense risks" }).getByRole("listitem");
+    await expect.element(risks.filter({ hasText: "Commanding Culverins" }).getByText("Elite")).toBeVisible();
+    await expect.element(risks.filter({ hasText: "Fortified Foes" }).getByText("Elite")).not.toBeInTheDocument();
+    const modifiers = screen.getByRole("list", { name: "Personal modifiers" }).getByRole("listitem");
+    await expect.element(modifiers.filter({ hasText: "Undersupplied" }).getByText("Max ammo on all weapons reduced by 75%")).toBeVisible();
+    for (const name of ["Silver rewards", "Gold rewards", "Legendary rewards"]) {
+      await expect.element(screen.getByRole("list", { name })).toBeVisible();
+    }
+    await expect.element(screen.getByRole("list", { name: "Silver rewards" }).getByText("Missing")).toBeVisible();
   });
 
   it("opens the Archon Hunt with its missions, shard and rewards", async () => {

@@ -61,6 +61,13 @@ const challenge = (kind: WsChallenge["kind"], name: string, task: string | null,
   standing,
 });
 
+const archimedeaMission = (type: string, faction: string, deviation: string, risks: string[], elite: string[]) => ({
+  type,
+  faction,
+  deviation: { name: deviation, description: `What ${deviation} does.` },
+  risks: [...risks.map((name) => ({ name, description: null, elite: false })), ...elite.map((name) => ({ name, description: null, elite: true }))],
+});
+
 /** Every Timers section filled, so all branches of the screen render. */
 export const worldstate: Fixture<WorldState> = {
   default: () => ({
@@ -135,10 +142,20 @@ export const worldstate: Fixture<WorldState> = {
     deepArchimedea: {
       expiry: inMinutes(WEEKLY_RESET),
       missions: [
-        { type: "Defense", faction: "Murmur" },
-        { type: "Alchemy", faction: "Murmur" },
-        { type: "Disruption", faction: "Murmur" },
+        archimedeaMission("Defense", "Murmur", "Eroding Senses", ["Fortified Foes"], ["Commanding Culverins"]),
+        archimedeaMission("Alchemy", "Murmur", "Eximus Amphors", ["Devil's Bargain"], ["Entanglement"]),
+        archimedeaMission("Disruption", "Murmur", "Sticky Fingers", [], []),
       ],
+      modifiers: [
+        { name: "Undersupplied", description: "Max ammo on all weapons reduced by 75%" },
+        // Newer than the names HexDesk has.
+        { name: "Anti Guard", description: null },
+      ],
+    },
+    temporalArchimedea: {
+      expiry: inMinutes(WEEKLY_RESET),
+      missions: [archimedeaMission("Legacyte Harvest", "Techrot", "Growth Hormones", ["Balloonfest"], ["It's Alive"])],
+      modifiers: [],
     },
     voidTrader: {
       expiry: inMinutes(2000),
@@ -306,6 +323,10 @@ export const activityRewards: Fixture<Record<string, RewardGroup[]>> = {
         ],
       },
     ],
+    "deep-archimedea": ["Silver rewards", "Gold rewards", "Legendary rewards"].map((name, index) => ({
+      name,
+      rewards: [reward("/Arcanes/MeleeDuplicate", "Melee Duplicate", "Arcanes", 1, 0.1 + index * 0.05, index === 0)],
+    })),
     "archon-hunt": [
       {
         name: "One Archon Shard",

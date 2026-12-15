@@ -26,6 +26,7 @@ export const TIMER_LABELS = {
   circuit: "The Circuit",
   kahl: "Kahl / Break Narmer",
   "deep-archimedea": "Deep Archimedea",
+  "temporal-archimedea": "Temporal Archimedea",
 } as const;
 
 export type TimerId = keyof typeof TIMER_LABELS;
@@ -112,5 +113,7 @@ export function getTimerInfo(id: TimerId, ws: WorldState): TimerInfo | null {
       return ws.kahl ? { state: "Weekly", expiry: ws.kahl.expiry } : null;
     case "deep-archimedea":
       return ws.deepArchimedea ? { state: "Weekly", expiry: ws.deepArchimedea.expiry } : null;
+    case "temporal-archimedea":
+      return ws.temporalArchimedea ? { state: "Weekly", expiry: ws.temporalArchimedea.expiry } : null;
   }
 }
