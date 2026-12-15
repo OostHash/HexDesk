@@ -7,6 +7,8 @@ import { PinButton, type PinProps } from "./TimerTile";
 
 type Props = {
   title: string;
+  /** What happens at `expiry`, before its time: "Resets" when absent. */
+  label?: string;
   /** When the reset is; absent when the worldstate does not say. */
   expiry: string | undefined;
   /** Names the local weekday too: the weekly reset falls on Sunday west of UTC. */
@@ -16,8 +18,8 @@ type Props = {
   children: ReactNode;
 };
 
-/** The activities that end with one reset, under a heading with its countdown and local time. */
-export function ResetSection({ title, expiry, showWeekday = false, now, pin, children }: Props) {
+/** What ends at one moment, such as a reset, under a heading with its countdown and local time. */
+export function ResetSection({ title, label = "Resets", expiry, showWeekday = false, now, pin, children }: Props) {
   const { clock, locale } = useClock();
   const reset = expiry ? new Date(expiry) : null;
   const weekday = reset && showWeekday ? `${reset.toLocaleDateString(locale, { weekday: "short" })} ` : "";
@@ -29,7 +31,7 @@ export function ResetSection({ title, expiry, showWeekday = false, now, pin, chi
         reset && (
           <>
             <span className="text-xs text-muted">
-              Resets{" "}
+              {label}{" "}
               <time dateTime={expiry}>
                 {weekday}
                 {formatClockTime(reset.getTime() / 1000, clock, locale)}

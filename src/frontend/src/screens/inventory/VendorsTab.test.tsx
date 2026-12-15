@@ -7,6 +7,7 @@ import "../../theme/index.css";
 import { installMocks } from "../../dev/installMocks";
 import { catalogKeys } from "../../api/catalog";
 import type { VendorStore } from "../../domain/vendors";
+import { openVendor } from "../../state/navigation";
 import { VendorsTab } from "./VendorsTab";
 
 async function renderTab(search = "", shops?: VendorStore[]) {
@@ -135,6 +136,28 @@ describe("VendorsTab", () => {
     await userEvent.click(nav().getByRole("button", { name: /^Dog Days/ }));
     await expect.element(screen.getByText("Nakak · Cetus, Earth · Event only")).toBeVisible();
     await expect.element(screen.getByText("No verified offers available for this shop.")).toBeVisible();
+  });
+
+  it("opens on the vendor another screen asked for", async () => {
+    openVendor("dog-days");
+    const screen = await renderTab("", [
+      {
+        id: "dog-days",
+        name: "Dog Days",
+        group: "Events",
+        npc: "Nakak",
+        location: "Cetus, Earth",
+        availability: "event_only",
+        stock_unverified: true,
+        items: [],
+        complete: 0,
+        total: 0,
+        visit: null,
+        standing: null,
+        syndicate: null,
+      },
+    ]);
+    await expect.element(screen.getByText("Nakak · Cetus, Earth · Event only")).toBeVisible();
   });
 
   it("shows a rotating trader's next visit and that its offers are remembered", async () => {

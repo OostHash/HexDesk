@@ -1,6 +1,6 @@
 import { SHOP_AVAILABILITY_LABEL } from "../../domain/completionist";
 import { CircleCheckBig, Database, RefreshCw, RotateCw, Wallet } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useImageBaseUrl, useVendorStores } from "../../api/catalog";
 import { useCreditsStyle } from "../../api/credits";
 import { useCrafting } from "../../api/inventory";
@@ -8,6 +8,7 @@ import { summariesOf, useCardMeta, useItemSummaries } from "../../api/items";
 import { prioritisePrice, useLivePrices, useQueuePrices } from "../../api/market";
 import { useFilterPresets } from "../../api/presets";
 import { useSaveSettings, useSettings } from "../../api/settings";
+import { clearVendorFocus, useVendorFocus } from "../../state/navigation";
 import { rankLabel, standingSummary, type StoreStanding } from "../../domain/completionist";
 import { categoryProgress } from "../../domain/categories";
 import { percent } from "../../domain/foundry";
@@ -279,6 +280,12 @@ export function VendorsTab() {
   const [pageSize, setPageSize] = usePageSize("vendors");
   const [showImages, setShowImages] = useShowImages("vendors");
   const [filters, setFilters] = useState<VendorFilters>(DEFAULT_VENDOR_FILTERS);
+  // Another screen asked for a vendor, such as the Nightwave shop from Timers.
+  const focus = useVendorFocus();
+  if (focus !== null && filters.vendor !== focus) setFilters({ ...filters, vendor: focus });
+  useEffect(() => {
+    if (focus !== null) clearVendorFocus();
+  }, [focus]);
   const { vendor: selected, category, search, sort, missingOnly, affordableOnly } = filters;
   const set = (patch: Partial<VendorFilters>) => {
     setFilters({ ...filters, ...patch });

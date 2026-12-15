@@ -233,6 +233,26 @@ fn a_scan_gives_the_tracks_of_the_circuit() {
 }
 
 #[test]
+fn a_scan_keeps_the_progress_of_the_nightwave_challenges_only() {
+    let progress = SectionContent::Progress {
+        progress: [
+            ("SeasonDailyArtist", 1),
+            ("EarnCreditsHidden", 9_000_000_000),
+        ]
+        .map(|(name, n)| (name.to_string(), n))
+        .into(),
+        left_out: Vec::new(),
+    };
+    let mut scan = ScanState::default();
+    scan.apply(&blob_with(true, vec![("ChallengeProgress", progress)]), 10);
+    let kept = player(&scan).nightwave_progress;
+    assert_eq!(
+        kept.into_iter().collect::<Vec<_>>(),
+        [("SeasonDailyArtist".to_string(), 1)]
+    );
+}
+
+#[test]
 fn a_scan_without_affiliations_keeps_the_last_standing() {
     let mut scan = ScanState::default();
     scan.apply(

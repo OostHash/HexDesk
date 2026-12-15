@@ -11,8 +11,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - The reset time of the Cavia bounties in Timers → World. It can be pinned like
   the others.
-- Nightwave challenges in Timers → Daily & Weekly, with their task, standing and
-  the time left.
+- Nightwave has its own tab in Timers with the season, when it ends, and the
+  daily and weekly challenges with their task, standing and the time left. Your
+  rank and standing in the season, the challenges you have done and how far you
+  are in the others show once the inventory scan has read them. A button opens
+  the Nightwave shop in Inventory → Vendors.
 - Deep Archimedea and Temporal Archimedea open to their missions with the
   deviation and risks of each, the risks of the elite version marked, the
   personal modifiers and the silver, gold and legendary rewards. Every condition
@@ -33,14 +36,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The current bounties of the Zariman, Cavia and the Hex in the details of the
   location, with their levels, mission, task, rewards and the ally who comes
   along. The card of the Zariman shows the faction of the cycle.
-- The details of Duviri show when the next moods begin and what The Circuit
-  offers this week.
-- The Circuit opens in Daily & Weekly to the tiers of both tracks, with the
-  progress they take and what they can give. Warframes of this week you miss are
-  marked.
+- Duviri has its own tab in Timers with the mood of the Spiral, when the next
+  moods begin, and the tiers of both tracks of The Circuit with the progress they
+  take and what they can give. Warframes of this week you miss are marked.
 - The Circuit shows your own track once you have made a choice: your progress to
-  the next tier, the tiers you have reached and the reward you get at each, also
-  on its card. It comes from the inventory scan.
+  the next tier, the tiers you have reached and the reward you get at each. It
+  comes from the inventory scan.
 - Bounty rewards you miss are marked: mods and arcanes you have no copy of, and
   blueprints and parts of items you neither own nor have mastered.
 - Cambion Drift shows Fass or Vome and when it changes, in Timers and in the
@@ -55,8 +56,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Changed
 
-- Timers is split into tabs: World, Fissures, Daily & Weekly and Events.
-  Nightwave moved to Daily & Weekly.
+- Timers is split into tabs: World, Fissures, Daily & Weekly, Duviri, Nightwave
+  and Events.
 - World has one card per location with its cycle, its bounties and the time
   left. Select a card to open its details. The cycle and the bounties keep
   their own pin.

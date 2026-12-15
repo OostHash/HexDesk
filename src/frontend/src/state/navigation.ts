@@ -21,6 +21,37 @@ export function onOpenScreen(listener: ScreenListener): () => void {
   };
 }
 
+let vendorFocus: string | null = null;
+const vendorListeners = new Set<() => void>();
+
+const setVendorFocus = (id: string | null) => {
+  vendorFocus = id;
+  for (const listener of vendorListeners) listener();
+};
+
+/** Opens Inventory → Vendors on the vendor with this id ("nightwave"). */
+export function openVendor(id: string) {
+  setVendorFocus(id);
+  openScreen("inventory");
+}
+
+/** Forgets the vendor to open, once Vendors shows it. */
+export const clearVendorFocus = () => {
+  setVendorFocus(null);
+};
+
+function subscribeVendor(listener: () => void) {
+  vendorListeners.add(listener);
+  return () => {
+    vendorListeners.delete(listener);
+  };
+}
+
+/** The id of the vendor to open, or null. */
+export function useVendorFocus(): string | null {
+  return useSyncExternalStore(subscribeVendor, () => vendorFocus);
+}
+
 let rivenFocus: string | null = null;
 const focusListeners = new Set<() => void>();
 

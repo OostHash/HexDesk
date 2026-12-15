@@ -4,7 +4,6 @@ import { TileGrid } from "../../patterns/TileGrid";
 import { EmptyState } from "../../primitives/display";
 import { ActivityCard } from "./components/ActivityCard";
 import { ActivityDetails } from "./components/ActivityDetails";
-import { NightwaveCard } from "./components/NightwaveCard";
 import { ResetSection } from "./components/ResetSection";
 import { WorldstateTimer } from "./components/WorldstateTimer";
 import type { TimersTabProps } from "./tabs.types";
@@ -14,14 +13,12 @@ type Props = TimersTabProps & {
   /** The activity whose details are open; null for the cards. */
   selected: ActivityId | null;
   onSelect: (id: ActivityId | null) => void;
-  /** Moves the focus to the details when they open with the tab, for a link from another tab. */
-  focusOnOpen?: boolean;
 };
 
 /** Daily & Weekly: what follows the daily reset and what follows the weekly one, or the details of one activity. */
-export function DailyWeeklyTab({ selected, onSelect, focusOnOpen = false, ...props }: Props) {
+export function DailyWeeklyTab({ selected, onSelect, ...props }: Props) {
   const { ws, now, pin } = props;
-  const { listRef, backRef, onUse } = useDetailsFocus(selected, focusOnOpen);
+  const { listRef, backRef, onUse } = useDetailsFocus(selected);
   const today = activeActivities(ws, "daily");
   const week = activeActivities(ws, "weekly");
 
@@ -39,11 +36,8 @@ export function DailyWeeklyTab({ selected, onSelect, focusOnOpen = false, ...pro
     );
   }
 
-  const nightwave = ws.nightwave?.active ? ws.nightwave : undefined;
-  const dailyChallenges = nightwave?.challenges.filter((c) => c.kind === "daily") ?? [];
-  const weeklyChallenges = nightwave?.challenges.filter((c) => c.kind !== "daily") ?? [];
-  const hasToday = [ws.dailyReset, today.length, dailyChallenges.length].some(Boolean);
-  const hasWeek = [ws.weeklyReset, week.length, ws.kahl, nightwave].some(Boolean);
+  const hasToday = [ws.dailyReset, today.length].some(Boolean);
+  const hasWeek = [ws.weeklyReset, week.length, ws.kahl].some(Boolean);
   if (!hasToday && !hasWeek) return <EmptyState icon={CalendarClock} title="No daily or weekly activities right now." />;
 
   const card = (id: ActivityId, sharedExpiry: string | undefined) => (
@@ -62,12 +56,7 @@ export function DailyWeeklyTab({ selected, onSelect, focusOnOpen = false, ...pro
     <div ref={listRef}>
       {hasToday && (
         <ResetSection title="Today" expiry={ws.dailyReset?.expiry} now={now} pin={pin("daily-reset")}>
-          <TileGrid min="lg">
-            {today.map((id) => card(id, ws.dailyReset?.expiry))}
-            {dailyChallenges.length > 0 && (
-              <NightwaveCard label="Daily Nightwave challenges" challenges={dailyChallenges} now={now} sharedExpiry={ws.dailyReset?.expiry} />
-            )}
-          </TileGrid>
+          <TileGrid min="lg">{today.map((id) => card(id, ws.dailyReset?.expiry))}</TileGrid>
         </ResetSection>
       )}
       {hasWeek && (
@@ -75,15 +64,6 @@ export function DailyWeeklyTab({ selected, onSelect, focusOnOpen = false, ...pro
           <TileGrid min="lg">
             {week.map((id) => card(id, ws.weeklyReset?.expiry))}
             <WorldstateTimer id="kahl" sharedExpiry={ws.weeklyReset?.expiry} {...props} />
-            {nightwave && (
-              <NightwaveCard
-                label="Weekly Nightwave challenges"
-                challenges={weeklyChallenges}
-                now={now}
-                sharedExpiry={ws.weeklyReset?.expiry}
-                season={{ name: `Season ${String(nightwave.season)}`, expiry: nightwave.expiry, pin: pin("nightwave") }}
-              />
-            )}
           </TileGrid>
         </ResetSection>
       )}

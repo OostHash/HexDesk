@@ -111,6 +111,29 @@ pub(crate) fn get_activity_rewards(
     hexdesk_data::activity_rewards(&rewards, archon.as_deref(), &calendar)
 }
 
+/// The player's rank and standing in the current Nightwave season. `None`
+/// without a season in the worldstate or without a scan that read standing.
+#[tauri::command]
+pub(crate) fn get_nightwave_standing(
+    state: State<'_, AppState>,
+) -> Option<hexdesk_data::StoreStanding> {
+    let raw = state.worldstate.raw()?;
+    let season = hexdesk_worldstate::active_nightwave_tag(&raw, clock::now_millis())?;
+    hexdesk_data::nightwave_standing(&state.inventory.player().standing, season)
+}
+
+/// How far the player is in each Nightwave challenge the scan has progress
+/// for, by the challenge's path. Empty without a scan.
+#[tauri::command]
+pub(crate) fn get_nightwave_progress(
+    state: State<'_, AppState>,
+) -> BTreeMap<String, hexdesk_data::ChallengeProgress> {
+    hexdesk_data::challenge_progress(
+        &state.catalogue.current().nightwave_challenges,
+        &state.inventory.player().nightwave_progress,
+    )
+}
+
 /// The active fissures the saved watches match, Lith first. Empty until the
 /// first worldstate was fetched.
 #[tauri::command]

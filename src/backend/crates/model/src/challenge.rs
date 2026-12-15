@@ -9,6 +9,9 @@ pub struct NightwaveChallenge {
     /// "Kill 30 Eximus."
     pub task: String,
     pub standing: u32,
+    /// How often the task has to be done; `None` when the export does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub required: Option<u32>,
 }
 
 /// What the challenge of a mission bounty is called and asks for.

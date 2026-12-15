@@ -12,7 +12,6 @@ import { stateTone } from "../stateTones";
 import type { TimersTabProps } from "../tabs.types";
 import { ArchimedeaDetails } from "./ArchimedeaDetails";
 import { CalendarDays } from "./CalendarDays";
-import { CircuitTracks } from "./CircuitTracks";
 import { DetailsCard } from "./DetailsCard";
 import { RewardGroups } from "./RewardGroups";
 import { RewardList } from "./RewardList";
@@ -75,8 +74,6 @@ function content(id: ActivityId, ws: WorldState): ReactNode {
       );
     case "archon-hunt":
       return ws.archonHunt && <MissionList name={name} missions={ws.archonHunt.missions.map(({ type, node }) => ({ type, place: node }))} />;
-    case "circuit":
-      return ws.circuit && <CircuitTracks circuit={ws.circuit} />;
     case "deep-archimedea":
       return ws.deepArchimedea && <ArchimedeaDetails name={name} archimedea={ws.deepArchimedea} />;
     case "temporal-archimedea":
@@ -104,7 +101,7 @@ export function ActivityDetails({ id, onBack, backRef, ...props }: Props) {
   const { ws, now, pin } = props;
   const rewards = useActivityRewards()[id];
   const info = getTimerInfo(id, ws);
-  const tone = info && stateTone(info.state, id === "circuit" ? "circuit" : undefined);
+  const tone = info && stateTone(info.state);
   const boss = id === "sortie" ? ws.sortie?.boss : undefined;
   const single = rewards?.length === 1 ? rewards[0] : undefined;
   return (

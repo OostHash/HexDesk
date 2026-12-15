@@ -13,7 +13,7 @@
 //! [`PlayerState::normalized`] moves keys to their identity, so a file from
 //! an earlier version reads into the current shape.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use hexdesk_blob::{
     ArchonShard, BlobInventory, BlobRivenEntry, BlobUniqueEntry, ModCount, Scalar, SectionKind,
@@ -44,6 +44,10 @@ pub struct PlayerState {
     /// that have ended can be among them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub circuit: Vec<CircuitRun>,
+    /// How far the player is in each Nightwave challenge, by its name, such
+    /// as `SeasonDailyArtist`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub nightwave_progress: BTreeMap<String, u32>,
 }
 
 /// What the player owns of one item.
@@ -357,6 +361,14 @@ impl PlayerState {
                         })
                         .collect(),
                 })
+                .collect(),
+            // The section also counts credits, play time and other challenges;
+            // the names of Nightwave challenges begin with `Season`.
+            nightwave_progress: blob
+                .challenge_progress
+                .iter()
+                .filter(|(name, _)| name.starts_with("Season"))
+                .map(|(name, &n)| (name.clone(), u32::try_from(n).unwrap_or(u32::MAX)))
                 .collect(),
         }
     }
