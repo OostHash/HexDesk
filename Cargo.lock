@@ -1480,7 +1480,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hexdesk-backend"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "dirs",
  "hexdesk-blob",
@@ -1521,7 +1521,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-blob"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "memchr",
  "serde",
@@ -1531,7 +1531,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-capture"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "hexdesk-model",
  "hexdesk-net",
@@ -1548,7 +1548,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-catalogue"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "hexdesk-items",
  "hexdesk-model",
@@ -1560,7 +1560,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-data"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "hexdesk-catalogue",
  "hexdesk-items",
@@ -1570,7 +1570,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-diag"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "flate2",
  "jiff",
@@ -1583,7 +1583,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-export"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "hexdesk-model",
  "lzma-rs",
@@ -1593,7 +1593,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-image"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "hexdesk-export",
  "hexdesk-net",
@@ -1605,7 +1605,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-items"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -1613,7 +1613,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-logging"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "dirs",
  "hexdesk-diag",
@@ -1625,7 +1625,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-market"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "hexdesk-catalogue",
  "hexdesk-model",
@@ -1635,7 +1635,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-model"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -1643,7 +1643,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-net"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "flate2",
  "hexdesk-model",
@@ -1656,7 +1656,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-ocr-bench"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "hexdesk-capture",
  "hexdesk-overlays",
@@ -1666,7 +1666,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-overlays"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "hexdesk-catalogue",
  "hexdesk-model",
@@ -1676,7 +1676,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-persist"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "hexdesk-player",
  "jiff",
@@ -1688,7 +1688,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-platform"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "dirs",
  "windows-sys 0.61.2",
@@ -1696,7 +1696,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-player"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "hexdesk-blob",
  "hexdesk-model",
@@ -1705,7 +1705,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-rivens"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "hexdesk-model",
  "serde",
@@ -1713,7 +1713,7 @@ dependencies = [
 
 [[package]]
 name = "hexdesk-worldstate"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "hexdesk-model",
  "serde",
