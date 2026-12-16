@@ -31,7 +31,14 @@ import {
   type ItemWindowTab,
 } from "../state/itemWindow";
 
-const TAB_LABEL: Readonly<Record<ItemWindowTab, string>> = { market: "Market", info: "Info", crafting: "Crafting", relics: "Relics", drops: "Drops" };
+const TAB_LABEL: Readonly<Record<ItemWindowTab, string>> = {
+  market: "Market",
+  info: "Info",
+  crafting: "Crafting",
+  rewards: "Rewards",
+  relics: "Relics",
+  drops: "Drops",
+};
 
 /**
  * The catalogue item and the warframe.market item of a request. A request

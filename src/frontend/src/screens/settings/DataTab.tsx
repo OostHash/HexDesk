@@ -5,6 +5,7 @@ import { clearInventoryCache, useItemListStatus } from "../../api/inventory";
 import { Button } from "../../primitives/actions";
 import { ConfirmDialog } from "../../primitives/overlay";
 import { ResultText, SettingRow, SettingsGroup } from "./parts";
+import { fmt } from "../../patterns/MarketBadges";
 
 type Result = { ok: boolean; text: string } | null;
 
@@ -16,9 +17,7 @@ function CatalogueRefresh() {
   return (
     <SettingRow
       label="Item database"
-      description={
-        status ? `${status.count.toLocaleString()} items · ${status.recipe_count.toLocaleString()} recipes cached` : "Catalogue status unknown"
-      }
+      description={status ? `${fmt(status.count)} items · ${fmt(status.recipe_count)} recipes cached` : "Catalogue status unknown"}
       result={result && <ResultText tone={result.ok ? "success" : "danger"}>{result.text}</ResultText>}
     >
       <Button
@@ -30,7 +29,7 @@ function CatalogueRefresh() {
           refreshCatalogue(queryClient, true)
             .then(
               ({ items, recipes }) => {
-                setResult({ ok: true, text: `Loaded ${items.toLocaleString()} items, ${recipes.toLocaleString()} recipes.` });
+                setResult({ ok: true, text: `Loaded ${fmt(items)} items, ${fmt(recipes)} recipes.` });
               },
               (error: unknown) => {
                 setResult({ ok: false, text: `Error: ${String(error)}` });

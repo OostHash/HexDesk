@@ -1,6 +1,6 @@
 import { SHOP_AVAILABILITY_LABEL } from "../../domain/completionist";
 import { CircleCheckBig, Database, RefreshCw, RotateCw, Wallet } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { useImageBaseUrl, useVendorStores } from "../../api/catalog";
 import { useCreditsStyle } from "../../api/credits";
 import { useCrafting } from "../../api/inventory";
@@ -25,6 +25,7 @@ import {
   vendorPresetCodec,
   vendorSelectionGroup,
   VENDOR_SORTS,
+  vendorItemSearchMatch,
   visitSummary,
   type VendorFilters,
   type VendorItem,
@@ -52,6 +53,9 @@ import { useMinuteNow } from "../../state/useNow";
 import { ItemCard, type ItemCardProps } from "./ItemCard";
 import { StatusBadge } from "./StatusBadge";
 import { RankBadge } from "./StoreBadges";
+import { createFilterStore } from "../../state/filterStore";
+import { useClock } from "../../api/statistics";
+import { formatDayTime } from "../../domain/changelog";
 
 const NO_STORES: readonly VendorStore[] = [];
 
@@ -238,6 +242,7 @@ function VendorBadges({ item, vendor }: { item: VendorItem; vendor?: string | un
 
 /** Your rank and standing with the syndicate an NPC sells for, above its cards. */
 function StandingLine({ syndicate, standing, rankOnly }: { syndicate: string; standing: StoreStanding | null; rankOnly: boolean }) {
+  const { clock, locale } = useClock();
   if (!standing) {
     return (
       <p className="text-xs text-muted">
@@ -245,10 +250,12 @@ function StandingLine({ syndicate, standing, rankOnly }: { syndicate: string; st
       </p>
     );
   }
-  const readAt = standing.read_at === null ? null : new Date(standing.read_at);
   const summary = rankOnly ? [`Rank ${String(standing.rank)}`, standing.rank_title].filter(Boolean).join(" · ") : standingSummary(standing);
   return (
-    <p className="text-xs text-muted tabular-nums" title={readAt ? `Read ${readAt.toLocaleString()}` : undefined}>
+    <p
+      className="text-xs text-muted tabular-nums"
+      title={standing.read_at === null ? undefined : `Read ${formatDayTime(standing.read_at, clock, locale)}`}
+    >
       {syndicate} · <span className="font-semibold text-text">{summary}</span>
     </p>
   );
@@ -256,8 +263,12 @@ function StandingLine({ syndicate, standing, rankOnly }: { syndicate: string; st
 
 /** Where a rotating trader is or will be, above its cards; follows the clock so arrival and departure show without a refresh. */
 function VisitLine({ visit, permanent }: { visit: VendorVisit; permanent: boolean }) {
-  return <p className="text-xs text-muted">{visitSummary(visit, useMinuteNow(), permanent)}</p>;
+  const { clock, locale } = useClock();
+  const when = (ms: number) => formatDayTime(ms, clock, locale);
+  return <p className="text-xs text-muted">{visitSummary(visit, useMinuteNow(), when, permanent)}</p>;
 }
+
+const filterStore = createFilterStore<VendorFilters>(DEFAULT_VENDOR_FILTERS);
 
 /** Vendors in Inventory: one vendor at a time, with what you have of what it sells. */
 export function VendorsTab() {
@@ -279,13 +290,15 @@ export function VendorsTab() {
   const [cardScale, setCardScale] = useCardScale("vendors");
   const [pageSize, setPageSize] = usePageSize("vendors");
   const [showImages, setShowImages] = useShowImages("vendors");
-  const [filters, setFilters] = useState<VendorFilters>(DEFAULT_VENDOR_FILTERS);
+  const [filters, setFilters] = filterStore.useFilters();
   // Another screen asked for a vendor, such as the Nightwave shop from Timers.
   const focus = useVendorFocus();
-  if (focus !== null && filters.vendor !== focus) setFilters({ ...filters, vendor: focus });
   useEffect(() => {
-    if (focus !== null) clearVendorFocus();
-  }, [focus]);
+    if (focus === null) return;
+    // The other filters could hide what this vendor sells.
+    setFilters({ ...DEFAULT_VENDOR_FILTERS, vendor: focus });
+    clearVendorFocus();
+  }, [focus, setFilters]);
   const { vendor: selected, category, search, sort, missingOnly, affordableOnly } = filters;
   const set = (patch: Partial<VendorFilters>) => {
     setFilters({ ...filters, ...patch });
@@ -339,6 +352,7 @@ export function VendorsTab() {
       icon: subject,
       baseUrl,
       subline: cardSubline(category, meta),
+      note: vendorItemSearchMatch(item, search).reason,
       rarity: meta?.rarity,
       count: owned === 0 ? "—" : owned.toLocaleString("en-US"),
       countLabel: owned === 0 ? "Not owned" : `${owned.toLocaleString("en-US")} owned`,
@@ -509,12 +523,12 @@ export function VendorsTab() {
                 title={
                   active?.stock_unverified && active.items.length === 0
                     ? "No verified offers available for this shop."
-                    : affordableOnly
+                    : affordableOnly && !scopeStores.some((store) => store.items.some((item) => item.can_afford === true))
                       ? "Nothing you can afford with your currencies, rank and standing."
-                      : missingOnly
+                      : missingOnly && scopeTotal > 0 && scopeComplete === scopeTotal
                         ? "Nothing missing — all items complete!"
-                        : search
-                          ? "No items match your search."
+                        : scopeTotal > 0
+                          ? "No items match the search and filters."
                           : "No offers in this selection."
                 }
               />

@@ -12,9 +12,9 @@ export type ItemInfoTarget = {
   set?: string;
 };
 
-/** Opens the item window on a catalogue item or closes it with null. */
+/** Opens the item window on a catalogue item or closes it with null. A relic opens on its rewards. */
 export function openItemInfo(target: ItemInfoTarget | null, tab: ItemWindowTab | null = null) {
-  showItem(target ? { item: target, market: null, tab } : null);
+  showItem(target ? { item: target, market: null, tab: tab ?? (target.category === "Relics" ? "rewards" : null) } : null);
 }
 
 export const closeItemInfo = closeItemWindow;

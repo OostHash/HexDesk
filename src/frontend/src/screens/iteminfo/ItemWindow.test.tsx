@@ -2,11 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { clearMocks } from "@tauri-apps/api/mocks";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
-import { render } from "vitest-browser-react";
+import { cleanup, render } from "vitest-browser-react";
 import "../../theme/index.css";
 import { currentMockSettings, resetMockSettings } from "../../dev/fixtures/settings";
+import { relicList } from "../../dev/fixtures/relics";
 import { installMocks } from "../../dev/installMocks";
-import { ItemWindowHost } from "../../dev/hosts";
+import { ItemLinksProvider, ItemWindowHost } from "../../dev/hosts";
 import { closeItemInfo, openItemInfo } from "../../state/itemInfo";
 
 async function renderWindow() {
@@ -14,7 +15,9 @@ async function renderWindow() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <ItemWindowHost />
+      <ItemLinksProvider>
+        <ItemWindowHost />
+      </ItemLinksProvider>
     </QueryClientProvider>,
   );
 }
@@ -26,8 +29,10 @@ describe("Item window", () => {
   beforeEach(() => {
     localStorage.removeItem("hexdesk.itemWindow.tab");
   });
-  afterEach(() => {
+  afterEach(async () => {
     closeItemInfo();
+    // Unmount first: the window's listeners need the mocks to stop.
+    await cleanup();
     clearMocks();
   });
 
@@ -41,6 +46,24 @@ describe("Item window", () => {
     await userEvent.click(info.getByRole("button", { name: "Rank 5 ×1" }));
     await expect.element(info.getByText("+90% Damage")).toBeVisible();
     await expect.element(info.getByRole("slider", { name: "Rank" })).toHaveValue("5");
+  });
+
+  it("opens a relic on its rewards, and a reward on its own window", async () => {
+    await renderWindow();
+    // The tab used last does not decide where a relic opens.
+    localStorage.setItem("hexdesk.itemWindow.tab", "market");
+    const relic = relicList.default(undefined)[0];
+    if (!relic) throw new Error("fixture");
+    openItemInfo({ uniqueName: relic.uniqueName, name: `${relic.fullName} Intact`, category: "Relics" });
+    const window = dialog(`${relic.fullName} Intact`);
+    await expect.element(window.getByRole("tab", { name: "Rewards" })).toHaveAttribute("aria-selected", "true");
+    const rewards = window.getByRole("table", { name: `Rewards of ${relic.fullName}` });
+    await expect.element(rewards.getByRole("columnheader", { name: "Radiant" })).toBeVisible();
+    expect(rewards.getByRole("row").all()).toHaveLength(relic.rewards.length + 1);
+    const first = rewards.getByRole("button").first();
+    const name = first.element().textContent;
+    await userEvent.click(first);
+    await expect.element(page.getByRole("dialog", { name: name.replace(/^\d+X /, "") })).toBeVisible();
   });
 
   it("lists every drop in a table, best chance first", async () => {

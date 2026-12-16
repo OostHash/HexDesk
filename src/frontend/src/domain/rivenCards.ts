@@ -1,6 +1,6 @@
 import type { CardMeta, CardRow } from "./items.ts";
 import { modDisplayName } from "./items.ts";
-import type { ModInfo } from "./inventory.ts";
+import { byLatestChange, type ModInfo, type RecentChange } from "./inventory.ts";
 import type { ModFilters } from "./market.ts";
 import { matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
 import { matchMod } from "./modSearch.ts";
@@ -72,27 +72,29 @@ export function rivenRows(r: RivenCard): CardRow[] {
 }
 
 const nameOf = (e: RivenEntry) => (e.kind === "riven" ? e.riven.name : modDisplayName(e.item));
+const typeOf = (e: RivenEntry) => (e.kind === "riven" ? e.riven.itemType : e.item.unique_name);
 const countOf = (e: RivenEntry) => (e.kind === "riven" ? 1 : e.count);
 
 /**
  * Your rivens and the veiled placeholders, with the Mods & Arcanes filters
  * applied where they mean something for a riven. `price` gives a placeholder's
- * platinum; your own rivens have no market price.
+ * platinum; your own rivens have no market price. `recent` is by riven type:
+ * the change log counts rivens per type, so every riven of a changed type is
+ * recent.
  */
 export function visibleRivens(
   catalog: readonly RivenCatalogItem[],
   rivens: readonly RivenCard[],
   veiled: ReadonlyMap<string, VeiledRivens>,
   f: ModFilters,
-  ctx: { meta: Readonly<Record<string, CardMeta>>; price: (item: CatalogItem) => number },
+  ctx: { meta: Readonly<Record<string, CardMeta>>; price: (item: CatalogItem) => number; recent?: ReadonlyMap<string, RecentChange> },
 ): RivenEntry[] {
   const entries: RivenEntry[] = [
     ...rivens.map((riven): RivenEntry => ({ kind: "riven", riven })),
     ...catalog.filter(isVeiledPlaceholder).map((item): RivenEntry => ({ kind: "veiled", item, ...(veiled.get(item.unique_name) ?? NOT_OWNED) })),
   ];
   const keep = (e: RivenEntry): boolean => {
-    const typeId = e.kind === "riven" ? e.riven.itemType : e.item.unique_name;
-    const meta = ctx.meta[typeId];
+    const meta = ctx.meta[typeOf(e)];
     const text = e.kind === "riven" ? `${e.riven.name} ${e.riven.subline}` : modDisplayName(e.item);
     if (f.search.trim() && !matchMod(f.search, text, e.kind === "riven" ? undefined : meta).matched) return false;
     if (f.rarity.length > 0 && !f.rarity.includes(meta?.rarity ?? "")) return false;
@@ -106,7 +108,7 @@ export function visibleRivens(
     // A placeholder you do not own has nothing to be complete or incomplete about.
     if (!matchesConcept(selectionFromBooleans(f.complete, f.incomplete), facts.count === 0 ? null : !facts.incomplete)) return false;
     if (!matchesConcept(selectionFromBooleans(f.tradeable, f.notTradeable), true)) return false;
-    if (f.recent) return false;
+    if (f.recent && !ctx.recent?.has(typeOf(e))) return false;
     return true;
   };
   const price = (e: RivenEntry) => (e.kind === "veiled" ? ctx.price(e.item) : 0);
@@ -114,6 +116,7 @@ export function visibleRivens(
   return entries.filter(keep).sort((a, b) => {
     if (f.sort === "qty") return countOf(b) - countOf(a) || byName(a, b);
     if (f.sort === "plat") return price(b) - price(a) || byName(a, b);
+    if (f.sort === "recent") return byLatestChange(ctx.recent, typeOf(a), typeOf(b)) || byName(a, b);
     if (f.sort === "za") return byName(b, a);
     return byName(a, b);
   });

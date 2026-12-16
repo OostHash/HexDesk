@@ -7,10 +7,7 @@ use crate::app::state::AppState;
 use hexdesk_persist::{QuantityChange, TrackedItem};
 
 #[tauri::command]
-pub(crate) fn get_change_log(
-    state: State<AppState>,
-    limit: i64,
-) -> Result<Vec<QuantityChange>, String> {
+pub(crate) fn get_change_log(state: State<AppState>) -> Result<Vec<QuantityChange>, String> {
     let database = state.database.lock().map_err(|e| e.to_string())?;
     let ignored_paths: std::collections::HashSet<&str> = state
         .catalogue
@@ -27,7 +24,7 @@ pub(crate) fn get_change_log(
         .collect();
     let export_names = crate::runtime::export_names::items();
     database
-        .quantity_changes(limit)
+        .quantity_changes()
         .map(|changes| {
             changes
                 .into_iter()

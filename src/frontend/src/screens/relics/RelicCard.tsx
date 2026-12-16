@@ -8,19 +8,14 @@ import {
   rewardDone,
   type DropRates,
   type DropReward,
-  type Rarity,
   type RelicDrop,
 } from "../../domain/relics";
 import { ItemImage } from "../../patterns/ItemImage";
 import { ConceptBadge } from "../../patterns/FilterControls";
 import { cn } from "../../primitives/cn";
 import { Badge, Card, domainTone } from "../../primitives/display";
-
-export const RARITY_TONE: Readonly<Record<Rarity, Parameters<typeof domainTone>[0]>> = {
-  Common: "rarity-bronze",
-  Uncommon: "rarity-silver",
-  Rare: "rarity-gold",
-};
+import { ItemLink } from "../../patterns/ItemLink";
+import { RARITY_TONE, RarityBadge } from "../../patterns/RarityBadge";
 
 type Shared = {
   baseUrl: string | undefined;
@@ -45,16 +40,13 @@ function RewardTile({ reward, shared }: { reward: DropReward; shared: Shared }) 
       style={domainTone(RARITY_TONE[reward.rarity])}
     >
       <ItemImage sources={imageSources(reward.uniqueName, shared.baseUrl)} name={reward.itemName} size="md" />
-      <span
-        className="line-clamp-2 text-xs"
-        title={`${reward.itemName} — ${reward.rarity}${chance === undefined ? "" : ` (${(chance * 100).toFixed(1)}%)`}`}
-      >
-        {label}
+      <span className="text-xs" title={`${reward.itemName} — ${reward.rarity}${chance === undefined ? "" : ` (${(chance * 100).toFixed(1)}%)`}`}>
+        <ItemLink uniqueName={reward.uniqueName} className="line-clamp-2 text-center">
+          {label}
+        </ItemLink>
       </span>
       <span className="flex flex-wrap justify-center gap-1">
-        <Badge tone="domain" style={domainTone(RARITY_TONE[reward.rarity])} variant="outline">
-          {reward.rarity}
-        </Badge>
+        <RarityBadge rarity={reward.rarity} />
         {state.complete ? (
           <Badge tone="domain" style={domainTone("ducat")} icon={CheckCheck}>
             Complete
@@ -84,7 +76,11 @@ export function RelicCard({ drop, shared }: { drop: RelicDrop; shared: Shared })
       <Card as="article" padding="sm" className={cn("h-full", counts.total === 0 && "border-dashed")}>
         <header className="flex items-center gap-2">
           <ItemImage sources={imageSources(drop.uniqueName, shared.baseUrl)} name={drop.fullName} />
-          <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{drop.fullName}</h3>
+          <h3 className="flex min-w-0 flex-1 text-sm font-semibold">
+            <ItemLink uniqueName={drop.uniqueName} className="truncate">
+              {drop.fullName}
+            </ItemLink>
+          </h3>
           {vaulted && <ConceptBadge concept="vaulted" />}
           {complete && <ConceptBadge concept="complete" />}
           <span className="text-base font-semibold tabular-nums" aria-label={`${String(counts.total)} owned`}>

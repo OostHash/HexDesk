@@ -11,6 +11,7 @@ import type { MarketTarget } from "../shared";
 import { ListingsPanel } from "./ListingsPanel";
 import { LoginPanel } from "./LoginPanel";
 import { MessagesPanel } from "./MessagesPanel";
+import { useClock } from "../../../api/statistics";
 
 type View = "listings" | "messages";
 
@@ -22,6 +23,7 @@ export function TradingTab({ onEdit }: { onEdit: (target: MarketTarget) => void 
   const setKeep = useSetKeepStatus();
   const logout = useLogout();
   const unread = useUnread();
+  const { clock, locale } = useClock();
   const [view, setView] = useState<View>("listings");
 
   // Whispers that arrive while Messages is open are read right away.
@@ -43,7 +45,7 @@ export function TradingTab({ onEdit }: { onEdit: (target: MarketTarget) => void 
   // A closed connection gets its own notice below the toolbar, with a new login.
   const waiting = user.connection === "closed" ? null : blocked;
   const invisible = user.status === "invisible";
-  const until = connected ? statusUntil(user.untilMs) : null;
+  const until = connected ? statusUntil(user.untilMs, clock, locale) : null;
   const statusError = setStatus.error ?? setKeep.error;
 
   return (

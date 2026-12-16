@@ -90,6 +90,8 @@ describe("vendors", () => {
     expect(names({ category: "Resources" })).toEqual(["Kuva"]);
     expect(names({ search: "essence" })).toEqual(["Adapter"]);
     expect(names({ search: "resour" })).toEqual(["Kuva"]);
+    expect(names({ search: "essence steel" })).toEqual(["Adapter"]);
+    expect(names({ search: "kuva, arms" })).toEqual(["Arms", "Kuva"]);
     items.push(item({ name: "Sands", prices: [{ currency: "/_currency/Credits", name: "Credits", min: 1, max: 1, held: null }] }));
     for (const search of ["credits", "höllars", "bits"]) expect(names({ search }), search).toEqual(["Sands"]);
   });
@@ -112,6 +114,7 @@ describe("vendors", () => {
   });
 
   it("says where a rotating trader is and which visit its offers are from", () => {
+    const when = (ms: number) => `time ${String(ms)}`;
     const visit: VendorVisit = {
       activation_ms: 1_000_000,
       expiry_ms: 2_000_000,
@@ -119,8 +122,8 @@ describe("vendors", () => {
       offers_seen: 500,
       offers_current: true,
     };
-    expect(visitSummary(visit, 1_500_000)).toMatch(/^At Kronia Relay \(Saturn\) until .+ · these are the current offers$/);
-    expect(visitSummary({ ...visit, offers_current: false }, 500_000)).toMatch(
+    expect(visitSummary(visit, 1_500_000, when)).toMatch(/^At Kronia Relay \(Saturn\) until .+ · these are the current offers$/);
+    expect(visitSummary({ ...visit, offers_current: false }, 500_000, when)).toMatch(
       /^Next at Kronia Relay \(Saturn\) on .+ · offers from the visit seen .+$/,
     );
   });

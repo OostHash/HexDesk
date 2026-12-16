@@ -32,8 +32,8 @@ import { ItemImagesContext } from "../../patterns/ItemImage";
 import { useShowImages, ViewControls, type View } from "../../patterns/ViewControls";
 import { cn } from "../../primitives/cn";
 import { Pagination } from "../../primitives/navigation";
-import { ChangeBadge, FavoriteButton, ItemCard, MasteryBadge, PriceBadges, type ItemCardProps } from "./ItemCard";
-import { useInventoryFilters } from "../../state/inventoryFilters";
+import { ChangeBadge, FavoriteButton, ItemCard, MasteryBadge, PriceBadges, recentChangeOf, type ItemCardProps } from "./ItemCard";
+import { recentPatch, useInventoryFilters } from "../../state/inventoryFilters";
 import { useMinuteNow } from "../../state/useNow";
 import { pageAfterResize, usePage, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
 import { ItemFiltersPopover } from "./ItemFiltersPopover";
@@ -57,6 +57,7 @@ const SORT_LABEL: Readonly<Record<SortMode, string>> = {
   "ducat-asc": "Ducats, low to high",
   "ducat-ratio-desc": "Ducats per platinum, high to low",
   "ducat-ratio-asc": "Ducats per platinum, low to high",
+  recent: "Recently changed",
 };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
@@ -75,7 +76,6 @@ export function ItemsTab() {
   // "1m ago" labels: a minute clock, so 1000 cards do not redraw every second.
   const nowSec = Math.floor(useMinuteNow() / 1000);
 
-  // Window-wide: kept when you switch screens; the changelog dock sets them too.
   const [filters, setFilters] = useInventoryFilters();
   const [fallbackSort, setFallbackSort] = useState<SortMode>("qty-desc");
   const [view, setView] = useState<View>(readView);
@@ -91,10 +91,7 @@ export function ItemsTab() {
   const items = useMemo(() => summariesOf(summaries.data), [summaries.data]);
   const syndicates = useMemo(() => [...new Set(items.flatMap((item) => item.syndicates))].sort(), [items]);
   /** An item's recent change with how long ago it was, for its badge. */
-  const recentOf = (id: string) => {
-    const change = recent.get(id);
-    return change ? { delta: change.delta, minutesAgo: Math.max(0, Math.floor((nowSec - change.last_changed) / 60)) } : null;
-  };
+  const recentOf = (id: string) => recentChangeOf(recent.get(id), nowSec);
   // The backend gives each item its price; none priced means the prices are not there (yet).
   const pricesReady = useMemo(() => items.some((i) => i.plat !== null), [items]);
   const buildingByItem = useMemo(() => new Map(crafting.map((c) => [c.unique_name, c.item_name])), [crafting]);
@@ -302,6 +299,9 @@ export function ItemsTab() {
                 filters={filters}
                 syndicates={syndicates}
                 onChange={set}
+                onRecentChange={(on) => {
+                  set(recentPatch(filters, on));
+                }}
                 afterFilters={
                   <OwnedRankFilter
                     ranks={ranks}

@@ -1,5 +1,5 @@
 import { CircleCheckBig, Database, RefreshCw } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useImageBaseUrl, useSyndicateStores } from "../../api/catalog";
 import { useCreditsStyle } from "../../api/credits";
 import { useCrafting } from "../../api/inventory";
@@ -56,6 +56,9 @@ import { openItemWindow } from "../../state/itemWindow";
 import { ToolbarFilters, type ToolbarFilterGroup } from "../../patterns/ToolbarFilters";
 import { ItemCard, type ItemCardProps } from "./ItemCard";
 import { StoreBadges } from "./StoreBadges";
+import { createFilterStore } from "../../state/filterStore";
+import { useClock } from "../../api/statistics";
+import { formatDayTime } from "../../domain/changelog";
 
 type DomainColorName = Parameters<typeof domainTone>[0];
 /** SYNDICATE_META.tone names are checked against theme/domain.ts by a test. */
@@ -182,12 +185,15 @@ function StoreFiltersPopover({
 
 /** Your rank and standing with the open store, above its cards. */
 function StandingLine({ standing }: { standing: StoreStanding | null }) {
+  const { clock, locale } = useClock();
   if (!standing) {
     return <p className="text-xs text-muted">Standing not read yet. The memory scan reads it while Warframe runs.</p>;
   }
-  const readAt = standing.read_at === null ? null : new Date(standing.read_at);
   return (
-    <p className="text-xs text-muted tabular-nums" title={readAt ? `Read ${readAt.toLocaleString()}` : undefined}>
+    <p
+      className="text-xs text-muted tabular-nums"
+      title={standing.read_at === null ? undefined : `Read ${formatDayTime(standing.read_at, clock, locale)}`}
+    >
       <span className="font-semibold text-text">{standingSummary(standing)}</span>
     </p>
   );
@@ -280,6 +286,11 @@ function StoreNav({
   );
 }
 
+const filterStores: Readonly<Record<StoreTab, ReturnType<typeof createFilterStore<SyndicateFilters>>>> = {
+  syndicates: createFilterStore(DEFAULT_SYNDICATE_FILTERS),
+  labs: createFilterStore(DEFAULT_SYNDICATE_FILTERS),
+};
+
 /** Syndicates or Labs in Inventory: one store at a time, with what you have of it. */
 export function StoresTab({ tab }: { tab: StoreTab }) {
   const stores = useSyndicateStores();
@@ -300,13 +311,13 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
   const [cardScale, setCardScale] = useCardScale(tab);
   const [pageSize, setPageSize] = usePageSize(tab);
   const [showImages, setShowImages] = useShowImages(tab);
-  const [filters, setFilters] = useState<SyndicateFilters>(DEFAULT_SYNDICATE_FILTERS);
+  const [filters, setFilters] = filterStores[tab].useFilters();
   const { syndicate: selected, merchant, rank, search } = filters;
   const allSelected = selected === ALL_STORES;
   const selectedGroup = selected?.startsWith(STORE_GROUP_PREFIX) ? selected.slice(STORE_GROUP_PREFIX.length) : null;
   const groupedSelected = selectedGroup !== null;
   const multiStoreView = allSelected || groupedSelected;
-  // Labs have no standing, so a Can buy now carried over from Syndicates does not apply.
+  // Labs have no standing, so a Can buy now from a preset does not apply.
   const canBuyOnly = tab === "syndicates" && filters.canBuyOnly;
   const set = (patch: Partial<SyndicateFilters>) => {
     setFilters({ ...filters, ...patch });
@@ -617,12 +628,12 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
               <EmptyState
                 icon={CircleCheckBig}
                 title={
-                  canBuyOnly
+                  canBuyOnly && !scopedStores.some((store) => store.items.some((item) => item.can_buy === true))
                     ? "Nothing to buy now with your rank and standing."
-                    : filters.incomplete
+                    : filters.incomplete && scopeComplete === scopeTotal
                       ? "Nothing incomplete — all items complete!"
-                      : search
-                        ? "No items match your search."
+                      : scopeTotal > 0
+                        ? "No items match the search and filters."
                         : multiStoreView
                           ? "No items in these stores."
                           : "No items in this store."

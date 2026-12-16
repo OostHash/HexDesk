@@ -42,6 +42,8 @@ export function useFilterPresets<F>(codec: PresetCodec<F>, filters: F, setFilter
     return preset ? isPresetActive(preset, filters, codec) : false;
   };
   const isDefault = sameFilters(codec, filters, defaults);
+  // New filters after a clear are there to be cleared, not replaced by the old ones.
+  const restorable = isDefault ? beforeClear : null;
 
   return {
     presets,
@@ -74,13 +76,13 @@ export function useFilterPresets<F>(codec: PresetCodec<F>, filters: F, setFilter
     remove: (id: string) => {
       write(removePreset(settings, id));
     },
-    /** "Clear filters", or "Restore filters" right after a clear. */
+    /** "Clear filters", or "Restore filters" while nothing is set after a clear. */
     clear: {
-      label: beforeClear ? "Restore filters" : "Clear filters",
-      disabled: isDefault && !beforeClear,
+      label: restorable ? "Restore filters" : "Clear filters",
+      disabled: isDefault && !restorable,
       run: () => {
-        if (beforeClear) {
-          setFilters(beforeClear);
+        if (restorable) {
+          setFilters(restorable);
           setBeforeClear(null);
         } else {
           setBeforeClear(filters);

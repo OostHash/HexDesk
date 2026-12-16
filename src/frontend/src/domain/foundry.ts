@@ -275,6 +275,7 @@ export function patchFilters(f: FoundryFilters, patch: Partial<FoundryFilters>):
 
 export type RecipeTreeNode = {
   key: string;
+  uniqueName: string;
   label: string;
   owned: number;
   needed: number;
@@ -287,7 +288,7 @@ export function recipeTree(recipe: readonly RecipeComponent[], parentKey = ""): 
   return recipe.map((c) => {
     const key = `${parentKey}/${c.unique_name}`;
     const children = c.components.length > 0 ? recipeTree(c.components, key) : undefined;
-    return { key, label: c.name, owned: c.owned, needed: c.count, status: c.status, ...(children ? { children } : {}) };
+    return { key, uniqueName: c.unique_name, label: c.name, owned: c.owned, needed: c.count, status: c.status, ...(children ? { children } : {}) };
   });
 }
 

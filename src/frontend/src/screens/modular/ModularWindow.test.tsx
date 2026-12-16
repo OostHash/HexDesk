@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
+import { ItemLinksContext } from "../../patterns/ItemLink";
 import { ModularWindow } from "./ModularWindow";
 
 afterEach(async () => {
@@ -85,13 +86,37 @@ it("shows what tracked items still need, and all of it on request", async () => 
 it("collapses an item's needs and stops tracking it", async () => {
   const { client, saved } = setup({ tracked: ["/braton", "/volt"] });
   await mount(client);
-  const toggle = page.getByRole("button", { name: "Braton Prime" });
+  const toggle = page.getByRole("button", { name: "What Braton Prime needs" });
   await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
   await toggle.click();
   await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
   await page.getByRole("button", { name: "Stop tracking Braton Prime" }).click();
-  await expect.element(page.getByRole("button", { name: "Braton Prime" })).not.toBeInTheDocument();
+  await expect.element(toggle).not.toBeInTheDocument();
   expect(saved().tracked).toEqual(["/volt"]);
+});
+
+it("opens the item window on a tracked item, a material and a favourite", async () => {
+  const { client } = setup({ tracked: ["/braton"], favorites: ["/serration"] });
+  const open = vi.fn();
+  await render(
+    <QueryClientProvider client={client}>
+      <ItemLinksContext value={{ knows: (id) => id !== "/bp", open, openMarket: vi.fn() }}>
+        <ModularWindow />
+      </ItemLinksContext>
+    </QueryClientProvider>,
+  );
+  await page.getByRole("button", { name: "Braton Prime", exact: true }).click();
+  await page.getByText("All", { exact: true }).click();
+  await page.getByRole("button", { name: "Ferrite", exact: true }).click();
+  await page.getByRole("button", { name: "Serration", exact: true }).click();
+  expect(open.mock.calls).toEqual([
+    ["/braton", "crafting"],
+    ["/ferrite", undefined],
+    ["/serration", undefined],
+  ]);
+  // The catalogue does not know this part, so it is plain text.
+  await expect.element(page.getByText("Braton Prime Blueprint")).toBeVisible();
+  expect(page.getByRole("button", { name: "Braton Prime Blueprint" }).query()).toBeNull();
 });
 
 it("reorders favourites and sections, and saves the order", async () => {

@@ -42,7 +42,7 @@ export const CRAFTING = [{ unique_name: "/Weapons/Lato", item_name: "Lato", comp
 
 const now = () => Math.floor(Date.now() / 1000);
 
-export const changeLog: Fixture<ChangeEntry[], { limit: number }> = {
+export const changeLog: Fixture<ChangeEntry[]> = {
   default: () => [
     { id: 41, unique_name: "/Res/Ferrite", item_name: "Ferrite", old_qty: 12_400, new_qty: 12_650, delta: 250, timestamp: now() - 60 },
     { id: 40, unique_name: "/Res/OrokinCell", item_name: "Orokin Cell", old_qty: 14, new_qty: 12, delta: -2, timestamp: now() - 63 },

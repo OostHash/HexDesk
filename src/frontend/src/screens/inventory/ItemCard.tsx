@@ -1,4 +1,4 @@
-import { Star, TrendingDown, TrendingUp } from "lucide-react";
+import { Clock3, Star, TrendingDown, TrendingUp } from "lucide-react";
 import type { ReactNode } from "react";
 import { imageSources } from "../../api/catalog";
 import { formatAge } from "../../domain/inventory";
@@ -9,6 +9,10 @@ import { cn } from "../../primitives/cn";
 import { Badge, Card, domainTone } from "../../primitives/display";
 
 export type RecentChange = { delta: number; minutesAgo: number } | null;
+
+/** A change as the badge shows it; `nowSec` is the time in Unix seconds. */
+export const recentChangeOf = (change: { delta: number; last_changed: number } | undefined, nowSec: number): RecentChange =>
+  change ? { delta: change.delta, minutesAgo: Math.max(0, Math.floor((nowSec - change.last_changed) / 60)) } : null;
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -53,8 +57,10 @@ export function PriceBadges({ plat, ducats }: { plat: number | null; ducats: num
   );
 }
 
+/** How much an item changed and how long ago. A change that keeps the total, such as ranking a mod up, has no amount. */
 export function ChangeBadge({ recent }: { recent: RecentChange }) {
   if (!recent) return null;
+  if (recent.delta === 0) return <Badge icon={Clock3}>Changed · {formatAge(recent.minutesAgo)}</Badge>;
   const up = recent.delta > 0;
   return (
     <Badge tone={up ? "success" : "danger"} icon={up ? TrendingUp : TrendingDown}>
@@ -127,7 +133,7 @@ export function ItemCard(props: ItemCardProps) {
         className={cn(
           "relative flex h-full flex-col items-center gap-1 text-center",
           missing && "border-dashed bg-transparent",
-          recent && (recent.delta > 0 ? "border-s-2 border-s-success" : "border-s-2 border-s-danger"),
+          recent && recent.delta !== 0 && (recent.delta > 0 ? "border-s-2 border-s-success" : "border-s-2 border-s-danger"),
         )}
       >
         <header className="flex w-full items-start gap-1">

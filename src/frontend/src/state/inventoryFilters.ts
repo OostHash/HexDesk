@@ -1,45 +1,22 @@
-import { useSyncExternalStore } from "react";
-import { DEFAULT_INVENTORY_FILTERS, type InventoryFilters } from "../domain/inventory";
+import { DEFAULT_INVENTORY_FILTERS, type InventoryFilters, type SortMode } from "../domain/inventory";
+import { createFilterStore } from "./filterStore";
+import { createRecentSort } from "./recentSort";
 
-/**
- * Inventory filters for the whole window. They outlive the Inventory screen,
- * and the changelog dock sets them when
- * it opens Inventory on an item or category.
- */
-let current: InventoryFilters = DEFAULT_INVENTORY_FILTERS;
-const listeners = new Set<() => void>();
+/** The filters of Inventory → Items. The changelog sets them when it opens Inventory on recent changes. */
+const store = createFilterStore<InventoryFilters>(DEFAULT_INVENTORY_FILTERS);
+const recentSort = createRecentSort<SortMode>();
 
-export function getInventoryFilters(): InventoryFilters {
-  return current;
-}
+export const getInventoryFilters = store.get;
+export const setInventoryFilters = store.set;
+export const useInventoryFilters = store.useFilters;
 
-export function setInventoryFilters(next: InventoryFilters | ((previous: InventoryFilters) => InventoryFilters)) {
-  current = typeof next === "function" ? next(current) : next;
-  for (const listener of listeners) listener();
-}
+/** The change that switches "Changed recently", with the sort that goes with it. */
+export const recentPatch = (filters: InventoryFilters, on: boolean): Pick<InventoryFilters, "filterRecent" | "sortMode"> => ({
+  filterRecent: on,
+  sortMode: on ? recentSort.on(filters.sortMode) : recentSort.off(filters.sortMode),
+});
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-export function useInventoryFilters(): [InventoryFilters, typeof setInventoryFilters] {
-  return [useSyncExternalStore(subscribe, getInventoryFilters), setInventoryFilters];
-}
-
-/** Only this item by name; the other filters stay. */
-export const showItem = (name: string) => {
-  setInventoryFilters((previous) => ({ ...previous, search: name }));
-};
-
-/** Only "Changed recently", optionally in one category; sorting stays. */
+/** Only "Changed recently", optionally in one category, in the order of the changelog. */
 export const showRecent = (category?: string) => {
-  setInventoryFilters((previous) => ({ ...DEFAULT_INVENTORY_FILTERS, filterRecent: true, category: category ?? "all", sortMode: previous.sortMode }));
-};
-
-/** For tests: back to the defaults. */
-export const resetInventoryFilters = () => {
-  setInventoryFilters(DEFAULT_INVENTORY_FILTERS);
+  setInventoryFilters((previous) => ({ ...DEFAULT_INVENTORY_FILTERS, category: category ?? "all", ...recentPatch(previous, true) }));
 };

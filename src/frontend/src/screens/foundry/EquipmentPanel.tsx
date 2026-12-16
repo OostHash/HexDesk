@@ -333,7 +333,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
           ) : items.length === 0 ? (
             <EmptyState icon={Hammer} title="No recipes loaded." description="Refresh the item list in Settings first." />
           ) : visible.length === 0 ? (
-            status === "building" ? (
+            status === "building" && !items.some((item) => building.has(item.unique_name)) ? (
               <EmptyState icon={Hammer} title="Nothing is building." description="Items you start in the Foundry show up here." />
             ) : (
               <EmptyState icon={PackageOpen} title="No items match." description="Change the search or the filters." />

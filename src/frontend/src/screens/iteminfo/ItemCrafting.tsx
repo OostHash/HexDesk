@@ -11,6 +11,7 @@ import { Alert, Badge, EmptyState } from "../../primitives/display";
 import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
 import type { SectionContext } from "../../state/itemInfo";
 import { CraftingTable } from "./sections";
+import { ItemLink } from "../../patterns/ItemLink";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -18,6 +19,11 @@ const toTreeNodes = (nodes: readonly RecipeTreeNode[]): TreeNode[] =>
   nodes.map((node) => ({
     key: node.key,
     label: node.label,
+    content: (
+      <ItemLink uniqueName={node.uniqueName} className="truncate">
+        {node.label}
+      </ItemLink>
+    ),
     status: node.status,
     detail: `${fmt(node.owned)} / ${fmt(node.needed)}${node.owned < node.needed ? ` · −${fmt(node.needed - node.owned)}` : ""}`,
     ...(node.children ? { children: toTreeNodes(node.children) } : {}),
@@ -44,7 +50,9 @@ function MissingMaterials({ name, needs }: { name: string; needs: readonly Need[
       <tbody>
         {needs.map((need) => (
           <tr key={need.unique_name} className="border-t border-border">
-            <td className="py-1.5">{need.name}</td>
+            <td className="py-1.5">
+              <ItemLink uniqueName={need.unique_name}>{need.name}</ItemLink>
+            </td>
             <td className="py-1.5 text-end tabular-nums">
               {fmt(need.owned)} / {fmt(need.needed)}
             </td>

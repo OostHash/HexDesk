@@ -43,6 +43,7 @@ export const SORT_MODES = [
   "ducat-asc",
   "ducat-ratio-desc",
   "ducat-ratio-asc",
+  "recent",
 ] as const;
 export type SortMode = (typeof SORT_MODES)[number];
 
@@ -183,6 +184,13 @@ export type ModGroupCounts = {
 /** How an item changed within the "Changed recently" window (get_recent_changes). */
 export type RecentChange = { delta: number; last_changed: number };
 
+/**
+ * Compares two items by when they last changed, latest first; items without a
+ * change come last. Order ties by name, as the changelog does within a scan.
+ */
+export const byLatestChange = (recent: ReadonlyMap<string, RecentChange> | undefined, a: string, b: string): number =>
+  (recent?.get(b)?.last_changed ?? 0) - (recent?.get(a)?.last_changed ?? 0);
+
 export type InventoryRow = {
   item: ItemSummary;
   qty: number;
@@ -233,13 +241,6 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
     if (!matchesConcept(selectionFromBooleans(f.filterMastered, f.filterUnmastered), mastered)) continue;
     if (!matchesConcept(selectionFromBooleans(f.filterBuilding, f.filterNotBuilding), ctx.building?.has(item.unique_name) ?? false)) continue;
     if (f.filterSyndicates.length > 0 && !f.filterSyndicates.some((store) => item.syndicates.includes(store))) continue;
-    if (sort.startsWith("ducat-ratio")) {
-      if (!(plat !== null && plat > 0 && ducats !== null && ducats > 0)) continue;
-    } else if (sort.startsWith("plat")) {
-      if (!(plat !== null && plat > 0)) continue;
-    } else if (sort.startsWith("ducat") && !(ducats !== null && ducats > 0)) {
-      continue;
-    }
     if (f.filterRank.length > 0 && item.mod_info !== undefined) {
       const counts = item.copies;
       if (!counts) continue;
@@ -248,21 +249,28 @@ export function visibleItems(f: InventoryFilters, ctx: InventoryContext, fallbac
     rows.push({ item, qty, plat, ducats, mastery: item.mastery, reason: search.reason });
   }
   const byName = (a: InventoryRow, b: InventoryRow) => a.item.name.localeCompare(b.item.name);
-  const ratio = (r: InventoryRow) => r.item.ducats_per_plat ?? 0;
+  /** By value, with the rows that have none last in either direction. */
+  const byValue = (value: (r: InventoryRow) => number | null, direction: 1 | -1) => (a: InventoryRow, b: InventoryRow) => {
+    const [x, y] = [value(a) ?? 0, value(b) ?? 0];
+    return Number(y > 0) - Number(x > 0) || (x - y) * direction || byName(a, b);
+  };
+  const ratio = (r: InventoryRow) => r.item.ducats_per_plat;
   rows.sort((a, b) => {
     switch (sort) {
       case "plat-asc":
-        return (a.plat ?? 0) - (b.plat ?? 0) || byName(a, b);
+        return byValue((r) => r.plat, 1)(a, b);
       case "plat-desc":
-        return (b.plat ?? 0) - (a.plat ?? 0) || byName(a, b);
+        return byValue((r) => r.plat, -1)(a, b);
       case "ducat-asc":
-        return (a.ducats ?? 0) - (b.ducats ?? 0) || byName(a, b);
+        return byValue((r) => r.ducats, 1)(a, b);
       case "ducat-desc":
-        return (b.ducats ?? 0) - (a.ducats ?? 0) || byName(a, b);
+        return byValue((r) => r.ducats, -1)(a, b);
       case "ducat-ratio-asc":
-        return ratio(a) - ratio(b) || byName(a, b);
+        return byValue(ratio, 1)(a, b);
       case "ducat-ratio-desc":
-        return ratio(b) - ratio(a) || byName(a, b);
+        return byValue(ratio, -1)(a, b);
+      case "recent":
+        return byLatestChange(ctx.recent, a.item.unique_name, b.item.unique_name) || byName(a, b);
       default: {
         // Quantity and name sorts list owned items first.
         const owned = Number(b.qty > 0) - Number(a.qty > 0);
@@ -337,7 +345,7 @@ export const inventoryPresetCodec: PresetCodec<InventoryFilters> = {
       filterRank = rawRank.reduce<ModRankFilter[]>((acc, r) => (acc.includes(r) ? acc : toggleRank(acc, r)), []);
     else return null;
     const stored = v.sortMode;
-    if (typeof stored !== "string" || !([...SORT_MODES, "recent"] as readonly string[]).includes(stored)) return null;
+    if (typeof stored !== "string" || !(SORT_MODES as readonly string[]).includes(stored)) return null;
     const sortMode: SortMode =
       v.filterPlat === true
         ? stored === "plat-asc"
@@ -347,9 +355,7 @@ export const inventoryPresetCodec: PresetCodec<InventoryFilters> = {
           ? stored === "ducat-asc"
             ? "ducat-asc"
             : "ducat-desc"
-          : stored === "recent"
-            ? "qty-desc"
-            : (stored as SortMode);
+          : (stored as SortMode);
     return {
       category: v.category,
       search: v.search,

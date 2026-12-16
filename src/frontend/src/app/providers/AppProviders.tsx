@@ -10,6 +10,7 @@ import { IconSwapContext } from "../../patterns/ItemImage";
 import { startPreferenceSync, usePreferences } from "../../state/preferences";
 import { applyTextScale } from "../textScale";
 import { overlayTargetOf, type WindowKind } from "../windowKind";
+import { ItemLinksProvider } from "./ItemLinksProvider";
 import { createQueryClient } from "./queryClient";
 import { TauriEventBridge } from "./TauriEventBridge";
 
@@ -58,7 +59,10 @@ export function AppProviders({ children, kind = "main" }: { children: ReactNode;
     <QueryClientProvider client={queryClient}>
       {target ? <OverlayZoom target={target} /> : <TextZoom />}
       <TauriEventBridge />
-      <CreditsIcon>{children}</CreditsIcon>
+      <CreditsIcon>
+        {/* Overlays have no item window to open. */}
+        {target ? children : <ItemLinksProvider popout={kind !== "main"}>{children}</ItemLinksProvider>}
+      </CreditsIcon>
       <ToastRegion />
     </QueryClientProvider>
   );

@@ -9,6 +9,7 @@ import { cn } from "../../primitives/cn";
 import { Card, EmptyState, Skeleton } from "../../primitives/display";
 import { ComboBox, RadioGroup } from "../../primitives/forms";
 import { ConfirmDialog, toast } from "../../primitives/overlay";
+import { ItemLink } from "../../patterns/ItemLink";
 
 const TIMEFRAMES: ReadonlyArray<{ value: string; label: string }> = [
   { value: "7", label: "7d" },
@@ -43,7 +44,11 @@ function ItemCard({
     <li>
       <Card as="article" padding="md" className="flex h-full flex-col gap-2">
         <header className="flex flex-wrap items-center gap-1">
-          <h4 className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</h4>
+          <h4 className="flex min-w-0 flex-1 text-sm font-semibold">
+            <ItemLink uniqueName={item.unique_name} className="truncate">
+              {name}
+            </ItemLink>
+          </h4>
           <IconButton
             icon={ArrowUp}
             size="sm"

@@ -7,6 +7,53 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-16
+
+### Added
+
+- Sort Items and Mods & Arcanes by `Recently changed`: the latest change first,
+  in the order of the changelog.
+- Mods & Arcanes shows on each card how much it changed recently, as Items does.
+- Vendors says why an offer matches your search when its name does not.
+- The item window of a relic lists its rewards, with their rarity, chance per
+  refinement, price and whether you have them.
+- More item names open the item window: relics and rewards in Relics, relics and
+  crafting parts in the item window, parts on a Foundry card, your best relics
+  and the offers of Baro Ki'Teer and Prime Resurgence in Timers, favorites,
+  tracked items and materials in the modular window, and the top items, the item
+  report and your listings in Market.
+
+### Changed
+
+- Selecting an item in the changelog opens its item window, instead of searching
+  for it in Inventory.
+- "Changed recently" uses the `Recently changed` sort while it is on, and goes
+  back to your own sort when you turn it off.
+- Every page remembers its filters until you close HexDesk, also when you switch
+  to another tab or screen.
+- Sorting Items by platinum or ducats lists the items without a price last,
+  instead of hiding them.
+- The changelog lists every change of the last 7 days instead of the last 200,
+  and the changes of one scan by name.
+
+### Fixed
+
+- A changed mod is listed once per rank in the changelog, no longer a second
+  time for its total.
+- `Clear filters` clears filters you set after an earlier clear, instead of
+  bringing the old ones back.
+- Ranking a mod up no longer shows a red "−0" on its card.
+- "Changed recently" works for Rivens. The changelog counts rivens per type, so
+  it shows every riven of a type that changed.
+- Vendors and Market listings find words in any order and several searches
+  separated by commas, like the other pages.
+- An empty list in Syndicates, Labs, Vendors and Foundry gives the right reason.
+- The changelog, the modular window and Settings write numbers like the rest of
+  the app.
+- The clock format applies to vendor visits, the time your standing was read,
+  your warframe.market status and automatically updated listings.
+- Market listings says that you can list any tradeable item from Inventory.
+
 ## [2.1.0] - 2026-12-16
 
 ### Added

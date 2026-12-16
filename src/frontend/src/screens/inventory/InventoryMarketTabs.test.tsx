@@ -307,6 +307,16 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await expect.element(owned).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("keeps the filters of a tab, and shows what changed on a mod", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
+    await userEvent.fill(screen.getByRole("searchbox", { name: "Search mods and arcanes" }), "serr");
+    await expect.element(setCard("Serration").getByText(/^\+1 · /)).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Prime Sets" }));
+    await userEvent.click(screen.getByRole("tab", { name: "Mods & Arcanes" }));
+    await expect.element(screen.getByRole("searchbox", { name: "Search mods and arcanes" })).toHaveValue("serr");
+  });
+
   it("shows the empty state", async () => {
     const screen = await renderScreen("?scenario=empty");
     await expect.element(screen.getByText("No sets match.")).toBeVisible();

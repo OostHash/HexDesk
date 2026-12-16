@@ -1,7 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useWorldState } from "../../api/worldstate";
-import { NO_FISSURE_FILTER } from "../../domain/fissures";
+import { NO_FISSURE_FILTER, type FissureFilter } from "../../domain/fissures";
 import { TIMER_LABELS, type TimerId } from "../../domain/timers";
 import type { WorldState } from "../../domain/worldstate.types";
 import { ScreenTabBar } from "../../patterns/ScreenTabBar";
@@ -10,6 +10,7 @@ import { Button } from "../../primitives/actions";
 import { Alert, Card, Skeleton, Spinner } from "../../primitives/display";
 import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
 import { useView, type TimersTab } from "../../state/history";
+import { createFilterStore } from "../../state/filterStore";
 import { useNow } from "../../state/useNow";
 import { NewsButton } from "./components/NewsButton";
 import { DailyWeeklyTab } from "./DailyWeeklyTab";
@@ -21,6 +22,8 @@ import { FissuresTab } from "./FissuresTab";
 import type { Disclosure } from "./tabs.types";
 import { useTimerPreferences } from "./useTimerPreferences";
 import { WorldTab } from "./WorldTab";
+
+const fissureFilters = createFilterStore<FissureFilter>(NO_FISSURE_FILTER);
 
 type Props = {
   /** False while the screen is hidden: countdowns pause. */
@@ -47,7 +50,7 @@ function LoadingState() {
 /** Timers: the open worlds, void fissures, what follows a reset, Duviri, Nightwave, invasions, and events. */
 export function TimersScreen({ active = true }: Props) {
   const [tab, setTab] = useView("timers", "tab");
-  const [fissureFilter, setFissureFilter] = useState(NO_FISSURE_FILTER);
+  const [fissureFilter, setFissureFilter] = fissureFilters.useFilters();
   const now = useNow(active);
   const worldstate = useWorldState();
   const prefs = useTimerPreferences();

@@ -98,16 +98,36 @@ describe("visibleItems", () => {
     expect(toggleRank([10, "unranked"], 3)).toEqual(["unranked", 3, 10]);
     expect(toggleRank([3, 10], 3)).toEqual([10]);
   });
-  it("price sorts hide unpriced items and fall back while prices load", () => {
-    expect(names({ sortMode: "plat-desc" })).toEqual(["Ash Prime Systems"]);
+  it("price sorts list unpriced items last and fall back while prices load", () => {
+    const all = ["Ash Prime Systems", "Braton", "Ferrite", "Serration"];
+    for (const sortMode of ["plat-desc", "plat-asc", "ducat-desc", "ducat-asc"] as const) expect(names({ sortMode })).toEqual(all);
     expect(names({ sortMode: "plat-desc" }, ctx({ pricesReady: false }))).toEqual(["Ferrite", "Ash Prime Systems", "Braton", "Serration"]);
   });
   it("sorts by the ducats per platinum the backend gives", () => {
     const priced = (name: string, plat: number, ratio: number) =>
       summary({ unique_name: `/${name}`, name, category: "Parts", ducats: 45, plat, ducats_per_plat: ratio });
+    const unpriced = ["Braton", "Ferrite", "Serration"];
     const withRatios = ctx({ items: [...items, priced("Lex Prime Barrel", 9, 5), priced("Ember Prime Blueprint", 3, 15)] });
-    expect(names({ sortMode: "ducat-ratio-desc" }, withRatios)).toEqual(["Ember Prime Blueprint", "Ash Prime Systems", "Lex Prime Barrel"]);
-    expect(names({ sortMode: "ducat-ratio-asc" }, withRatios)).toEqual(["Ash Prime Systems", "Lex Prime Barrel", "Ember Prime Blueprint"]);
+    expect(names({ sortMode: "ducat-ratio-desc" }, withRatios)).toEqual([
+      "Ember Prime Blueprint",
+      "Ash Prime Systems",
+      "Lex Prime Barrel",
+      ...unpriced,
+    ]);
+    expect(names({ sortMode: "ducat-ratio-asc" }, withRatios)).toEqual([
+      "Ash Prime Systems",
+      "Lex Prime Barrel",
+      "Ember Prime Blueprint",
+      ...unpriced,
+    ]);
+  });
+  it("sorts by the latest change, also for an item that is gone", () => {
+    const recent = new Map([
+      ["/c", { delta: 50, last_changed: 1000 }],
+      ["/b", { delta: -1, last_changed: 2000 }],
+      ["/a", { delta: 1, last_changed: 1000 }],
+    ]);
+    expect(names({ filterRecent: true, sortMode: "recent" }, ctx({ recent }))).toEqual(["Braton", "Ash Prime Systems", "Ferrite"]);
   });
 });
 

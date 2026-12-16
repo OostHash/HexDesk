@@ -62,7 +62,7 @@ export async function saveChangelogGeometry(): Promise<void> {
   });
 }
 
-/** Brings the main window forward (the pop-out opened Inventory there). */
+/** Brings the main window forward (a pop-out opened something there). */
 export async function focusMainWindow(): Promise<void> {
   const win = getCurrentWindow();
   await win.unminimize().catch(() => undefined);

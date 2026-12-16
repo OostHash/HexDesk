@@ -312,6 +312,11 @@ describe("mods", () => {
     expect(names({ owned: true })).toEqual(["Serration"]);
     expect(names({ incomplete: true })).toEqual(["Arcane Grace"]);
     expect(names({ sort: "plat" })).toEqual(["Arcane Grace", "Serration"]);
+    const recent = new Map([["/grace", { delta: 0, last_changed: 100 }]]);
+    expect(visibleMods(summaries, { ...DEFAULT_MOD_FILTERS, sort: "recent" }, { ...ctx, recent }).map((i) => i.name)).toEqual([
+      "Arcane Grace",
+      "Serration",
+    ]);
   });
 
   it("filters by rarity, polarity, traits and owned rank", () => {

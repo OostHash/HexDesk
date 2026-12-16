@@ -1,6 +1,6 @@
 import { decodeFields, isBool, isString, listOf, oneOf, type PresetCodec } from "./filterPresets.ts";
 import { matchesConcept, selectionFromBooleans } from "./filterVocabulary.ts";
-import type { ItemSummary, ModRankFilter } from "./inventory.ts";
+import { byLatestChange, type ItemSummary, type ModRankFilter, type RecentChange } from "./inventory.ts";
 import { matchMod } from "./modSearch.ts";
 import { modDisplayName, type CardMeta } from "./items.ts";
 import type { CatalogItem } from "./relics.ts";
@@ -386,7 +386,7 @@ export type ModFilters = {
   tradeable: boolean;
   notTradeable: boolean;
   recent: boolean;
-  sort: "qty" | "plat" | "az" | "za";
+  sort: "qty" | "plat" | "recent" | "az" | "za";
   /** Rarities to show (any of them); empty shows every rarity. */
   rarity: readonly string[];
   /** Polarities to show, lower case as WFCD writes them; empty shows all. */
@@ -430,7 +430,7 @@ export const modPresetCodec: PresetCodec<ModFilters> = {
       tradeable: isBool,
       notTradeable: isBool,
       recent: isBool,
-      sort: oneOf(["qty", "plat", "az", "za"]),
+      sort: oneOf(["qty", "plat", "recent", "az", "za"]),
       rarity: listOf(isString),
       polarity: listOf(isString),
       traits: listOf(oneOf(["augment", "exilus"])),
@@ -458,7 +458,7 @@ export const isModOrArcane = (i: CatalogItem) => i.category === "Mods" || i.cate
 export function visibleMods(
   catalog: readonly ItemSummary[],
   f: ModFilters,
-  ctx: { prices: PriceMap; meta: Readonly<Record<string, CardMeta>>; recent?: ReadonlySet<string> },
+  ctx: { prices: PriceMap; meta: Readonly<Record<string, CardMeta>>; recent?: ReadonlyMap<string, RecentChange> },
 ): ItemSummary[] {
   const q = f.search.trim().toLowerCase();
   const price = (i: ItemSummary) => priceOf(ctx.prices, i.market_slug) ?? 0;
@@ -486,6 +486,7 @@ export function visibleMods(
     .sort((a, b) => {
       if (f.sort === "qty") return count(b) - count(a) || a.name.localeCompare(b.name);
       if (f.sort === "plat") return price(b) - price(a) || a.name.localeCompare(b.name);
+      if (f.sort === "recent") return byLatestChange(ctx.recent, a.unique_name, b.unique_name) || a.name.localeCompare(b.name);
       if (f.sort === "za") return b.name.localeCompare(a.name);
       return a.name.localeCompare(b.name);
     });

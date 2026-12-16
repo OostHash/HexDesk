@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { FissureRelics } from "../../../domain/fissures";
 import { REFINEMENT_LABEL } from "../../../domain/relics";
 import { Badge, Card, domainTone } from "../../../primitives/display";
+import { ItemLink } from "../../../patterns/ItemLink";
 
 /** The player's relics worth most in a fissure, with the copies owned and the expected platinum. */
 export function BestRelics({ relics }: { relics: FissureRelics }) {
@@ -25,7 +26,9 @@ export function BestRelics({ relics }: { relics: FissureRelics }) {
               key={`${relic.unique_name}-${relic.refinement}`}
               className="flex items-center gap-2 border-b border-border/60 py-1.5 text-sm last:border-b-0"
             >
-              <span className="min-w-0 truncate">{relic.name}</span>
+              <ItemLink uniqueName={relic.unique_name} className="truncate">
+                {relic.name}
+              </ItemLink>
               <Badge>{REFINEMENT_LABEL[relic.refinement]}</Badge>
               <span className="ms-auto shrink-0 text-xs text-muted tabular-nums">{relic.owned.toLocaleString("en-US")} owned</span>
               <span className="w-16 shrink-0 text-end font-semibold text-tone tabular-nums" style={domainTone("price-platinum")}>

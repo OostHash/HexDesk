@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react";
-import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useGameState } from "../api/app";
 import { closeChangelogPopout, focusMainWindow, openChangelogPopout, useChangelogPopout } from "../api/changelogPopout";
 import { isTauri } from "../api/env";
@@ -21,6 +22,7 @@ import {
   formatClockTime,
   latestBatch,
   LOG_HEIGHT,
+  logEntries,
   maxLogHeight,
   startsBatch,
   type LogItem,
@@ -38,10 +40,15 @@ import { cn } from "../primitives/cn";
 import { Badge } from "../primitives/display";
 import { SearchInput } from "../primitives/forms";
 import { toast } from "../primitives/overlay";
-import { showItem, showRecent } from "../state/inventoryFilters";
+import { showRecent } from "../state/inventoryFilters";
+import { ItemLink } from "../patterns/ItemLink";
+import { fmt } from "../patterns/MarketBadges";
 
 const EMPTY: readonly ChangeEntry[] = [];
 const NO_KEYS: ReadonlySet<string> = new Set();
+/** Longer lists only draw the rows in view. */
+const VIRTUALIZE_ABOVE = 100;
+const ESTIMATED_ROW_HEIGHT = 33;
 
 function subscribeResize(listener: () => void) {
   window.addEventListener("resize", listener);
@@ -56,7 +63,6 @@ export type RowContext = {
   baseUrl: string | undefined;
   clock: ClockFormat;
   locale: string;
-  onItem: (name: string) => void;
   onCategory: (category: string) => void;
 };
 
@@ -85,16 +91,9 @@ export function ChangeRow({ change, ctx, feed = false }: { change: ChangeEntry; 
         {formatChangeTime(change.timestamp, ctx.clock, ctx.locale)}
       </span>
       <ItemImage size="sm" sources={imageSources(change.unique_name, ctx.baseUrl)} name={name} />
-      <button
-        type="button"
-        title={`Show ${name} in Inventory`}
-        className="pointer-events-auto min-w-0 truncate text-start font-medium hover:text-accent hover:underline"
-        onClick={() => {
-          ctx.onItem(name);
-        }}
-      >
+      <ItemLink uniqueName={change.unique_name} className="pointer-events-auto truncate font-medium">
         {name}
-      </button>
+      </ItemLink>
       {change.rank != null && <Badge tone="accent">R{change.rank}</Badge>}
       <button
         type="button"
@@ -109,7 +108,7 @@ export function ChangeRow({ change, ctx, feed = false }: { change: ChangeEntry; 
       <span className="ms-auto flex min-w-40 shrink-0 items-center justify-end gap-1.5 tabular-nums">
         {change.old_qty !== undefined && change.new_qty !== undefined && (
           <span className="text-xs text-muted">
-            {change.old_qty.toLocaleString()} → {change.new_qty.toLocaleString()}
+            {fmt(change.old_qty)} → {fmt(change.new_qty)}
           </span>
         )}
         <span className={cn("flex items-center gap-1 font-semibold", up ? "text-success" : "text-danger")}>
@@ -117,7 +116,7 @@ export function ChangeRow({ change, ctx, feed = false }: { change: ChangeEntry; 
           <span aria-hidden="true" className="text-base leading-none">
             {up ? "↑" : "↓"}
           </span>
-          <span className="text-xs">{Math.abs(change.delta).toLocaleString()}</span>
+          <span className="text-xs">{fmt(Math.abs(change.delta))}</span>
         </span>
       </span>
       {!feed && (
@@ -133,12 +132,20 @@ export function ChangeRow({ change, ctx, feed = false }: { change: ChangeEntry; 
   );
 }
 
-/** Row context: catalogue lookup, images, clock, and what a click on a name or category does. */
-export function useRowContext(onItem: (name: string) => void, onCategory: (category: string) => void): RowContext {
+/** Row context: catalogue lookup, images, clock, and what a click on a category does. */
+export function useRowContext(onCategory: (category: string) => void): RowContext {
   const catalog = useCatalogByUniqueName();
   const baseUrl = useImageBaseUrl();
   const { clock, locale } = useClock();
-  return { lookup: (uniqueName) => catalog.get(uniqueName), baseUrl, clock, locale, onItem, onCategory };
+  return { lookup: (uniqueName) => catalog.get(uniqueName), baseUrl, clock, locale, onCategory };
+}
+
+/** The changelog as it is listed, and whether it has loaded. */
+export function useLogEntries(): { changes: readonly ChangeEntry[]; loaded: boolean } {
+  const { data, isSuccess } = useChangeLog();
+  const catalog = useCatalogByUniqueName();
+  const changes = useMemo(() => logEntries(data ?? EMPTY, (uniqueName) => catalog.get(uniqueName)), [data, catalog]);
+  return { changes, loaded: isSuccess };
 }
 
 /** Keys that stay with their change when new changes arrive above it; repeats get a counter. */
@@ -170,6 +177,20 @@ export function ChangeLogList({
   const [search, setSearch] = useState("");
   const visible = filterChanges(changes, ctx.lookup, search);
   const keys = rowKeys(visible);
+  const virtual = visible.length > VIRTUALIZE_ABOVE;
+  const scrollRef = useRef<HTMLUListElement>(null);
+  // TanStack Virtual returns non-memoizable functions; we do not use the React Compiler.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const virtualizer = useVirtualizer({
+    count: virtual ? visible.length : 0,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => ESTIMATED_ROW_HEIGHT,
+    overscan: 10,
+  });
+  const virtualItems = virtualizer.getVirtualItems();
+  const rows = virtual ? virtualItems.map((item) => item.index) : visible.map((_, index) => index);
+  const padTop = virtual ? (virtualItems[0]?.start ?? 0) : 0;
+  const padBottom = virtual ? virtualizer.getTotalSize() - (virtualItems.at(-1)?.end ?? 0) : 0;
   return (
     <div id={id} className={cn("flex min-h-0 flex-1 flex-col", className)}>
       <div className="border-b border-border px-3 py-1.5">
@@ -178,20 +199,31 @@ export function ChangeLogList({
       {visible.length === 0 ? (
         <p className="px-4 py-3 text-sm text-muted">{search ? "No matching changes." : "No changes recorded yet."}</p>
       ) : (
-        <ul aria-label="Changes" className="min-h-0 flex-1 overflow-y-auto">
-          {visible.map((change, index) => (
-            <li
-              key={keys[index]}
-              className={cn(
-                // Alternate row shading so a time and its item read as one line.
-                "overflow-hidden border-b border-border/40 px-3 py-1 even:bg-surface-sunken/40",
-                startsBatch(visible, index) && "border-t-2 border-t-border",
-                arriving.has(changeKey(change)) && "motion-safe:animate-row-arrive",
-              )}
-            >
-              <ChangeRow change={change} ctx={ctx} />
-            </li>
-          ))}
+        <ul ref={scrollRef} aria-label="Changes" className="min-h-0 flex-1 overflow-y-auto">
+          {padTop > 0 && <li aria-hidden="true" style={{ height: padTop }} />}
+          {rows.map((index) => {
+            const change = visible[index];
+            if (!change) return null;
+            return (
+              <li
+                key={keys[index]}
+                ref={virtual ? virtualizer.measureElement : undefined}
+                data-index={index}
+                aria-setsize={visible.length}
+                aria-posinset={index + 1}
+                className={cn(
+                  "overflow-hidden border-b border-border/40 px-3 py-1",
+                  // Alternate row shading so a time and its item read as one line.
+                  index % 2 === 1 && "bg-surface-sunken/40",
+                  startsBatch(visible, index) && "border-t-2 border-t-border",
+                  arriving.has(changeKey(change)) && "motion-safe:animate-row-arrive",
+                )}
+              >
+                <ChangeRow change={change} ctx={ctx} />
+              </li>
+            );
+          })}
+          {padBottom > 0 && <li aria-hidden="true" style={{ height: padBottom }} />}
         </ul>
       )}
     </div>
@@ -206,11 +238,11 @@ type Props = {
 /**
  * The changelog along the bottom of the main window. The whole bar opens and
  * closes it. Collapsed it shows the newest batch as a feed, open it lists
- * every change with search, and each name or category opens Inventory on it.
+ * every change with search. A name opens its item window, a category the
+ * recent changes in Inventory.
  */
 export function ChangeLogDock({ onOpenInventory }: Props) {
-  const changeQuery = useChangeLog();
-  const changes = changeQuery.data ?? EMPTY;
+  const { changes, loaded: logLoaded } = useLogEntries();
   const { popout, loaded, setPopout } = useChangelogPopout();
   const { data: settings } = useSettings();
   const { scannedAt } = useGameState();
@@ -222,12 +254,13 @@ export function ChangeLogDock({ onOpenInventory }: Props) {
   const [height, setHeight] = useState<number>(LOG_HEIGHT.initial);
 
   const batch = useMemo(() => latestBatch(changes), [changes]);
-  const batchKey = batch.map(changeKey).join("|");
+  // Sorted, so the same batch keeps its key when names load and reorder it.
+  const batchKey = batch.map(changeKey).sort().join("|");
   const counts = batchCounts(batch);
 
   // The batch present when the log first loads is history, not an arrival.
   const [baseline, setBaseline] = useState<string | null>(null);
-  if (changeQuery.isSuccess && baseline === null) setBaseline(batchKey);
+  if (logLoaded && baseline === null) setBaseline(batchKey);
   const arrived = baseline !== null && batchKey !== "" && batchKey !== baseline;
 
   // A new batch runs as a feed while collapsed (one change per step) and
@@ -252,16 +285,10 @@ export function ChangeLogDock({ onOpenInventory }: Props) {
   const feedIndex = !expanded && feed?.key === batchKey ? feed.index : undefined;
   const feedChange = feedIndex === undefined ? undefined : batch[feedIndex];
 
-  const ctx = useRowContext(
-    (name) => {
-      showItem(name);
-      onOpenInventory();
-    },
-    (category) => {
-      showRecent(category);
-      onOpenInventory();
-    },
-  );
+  const ctx = useRowContext((category) => {
+    showRecent(category);
+    onOpenInventory();
+  });
   const { clock, locale } = ctx;
 
   // In its own window (changelogPopout): this dock opens and closes it, like the modular window.
@@ -282,14 +309,13 @@ export function ChangeLogDock({ onOpenInventory }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [popout, loaded]);
 
-  // Names and categories clicked in the pop-out open Inventory here.
+  // A category clicked in the pop-out opens Inventory here.
   useEffect(() => {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
     let disposed = false;
-    void onEvent("changelog-open-inventory", ({ item, category }) => {
-      if (item !== undefined) showItem(item);
-      else showRecent(category);
+    void onEvent("changelog-open-inventory", ({ category }) => {
+      showRecent(category);
       onOpenInventory();
       void focusMainWindow().catch(() => undefined);
     }).then((fn) => {

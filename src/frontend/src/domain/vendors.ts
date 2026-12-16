@@ -5,7 +5,8 @@
  */
 
 import { decodeStoreFilters, type ItemStatus, type ShopAvailability, type StoreStanding } from "./completionist.ts";
-import { CREDITS, matchesCredits } from "./credits.ts";
+import { CREDITS, CREDITS_NAMES } from "./credits.ts";
+import { matchSearch } from "./search.ts";
 import { decodeFields, isBool, isString, isStringOrNull, oneOf, type PresetCodec, type PresetSettings } from "./filterPresets.ts";
 import type { CardRow } from "./items.ts";
 
@@ -180,24 +181,25 @@ export const vendorPresetCodec: PresetCodec<VendorFilters> = {
   encode: (f) => f,
 };
 
+/** Whether a search finds an offer by its name, category or a currency, and why. */
+export const vendorItemSearchMatch = (item: VendorItem, search: string) =>
+  matchSearch(search, [
+    { label: "Name", values: [item.name], primary: true },
+    { label: "Category", values: [item.category] },
+    { label: "Currency", values: item.prices.flatMap((p) => (p.currency === CREDITS ? CREDITS_NAMES : p.name ? [p.name] : [])) },
+  ]);
+
 /**
  * The items of a store the filters leave: offers without a rank first, then
  * by the rank they need, then by name. Search matches the name, category or a
  * currency.
  */
 export function filterVendorItems(store: Pick<VendorStore, "items">, filters: Omit<VendorFilters, "vendor" | "sort">): VendorItem[] {
-  const q = filters.search.trim().toLowerCase();
   return store.items
     .filter((item) => filters.category === null || item.category === filters.category)
     .filter((item) => !(filters.missingOnly && item.status === "complete"))
     .filter((item) => !filters.affordableOnly || item.can_afford === true)
-    .filter(
-      (item) =>
-        !q ||
-        item.name.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q) ||
-        item.prices.some((p) => p.name?.toLowerCase().includes(q) || (p.currency === CREDITS && matchesCredits(q))),
-    )
+    .filter((item) => vendorItemSearchMatch(item, filters.search).matched)
     .sort((a, b) => (a.rank_number ?? -1) - (b.rank_number ?? -1) || a.name.localeCompare(b.name));
 }
 
@@ -234,12 +236,8 @@ export function priceRows(item: Pick<VendorItem, "prices" | "random_price" | "qu
   return prices;
 }
 
-/** "Wed 12 Mar, 14:00" in the user's time zone. */
-const when = (ms: number) =>
-  new Date(ms).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-
-/** The line above a rotating trader's cards: where and until when it is, or when it comes back, and whose offers these are. */
-export function visitSummary(visit: VendorVisit, nowMs: number, permanent = false): string {
+/** The line above a rotating trader's cards: where and until when it is, or when it comes back, and whose offers these are. `when` writes a time in milliseconds. */
+export function visitSummary(visit: VendorVisit, nowMs: number, when: (ms: number) => string, permanent = false): string {
   const here = visit.activation_ms <= nowMs && nowMs < visit.expiry_ms;
   const where = permanent
     ? here

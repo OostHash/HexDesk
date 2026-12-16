@@ -33,6 +33,11 @@ import { Badge, domainTone } from "../../../primitives/display";
 import { ConfirmDialog, toast } from "../../../primitives/overlay";
 import { fmt, type MarketTarget } from "../shared";
 import { AuctionEditModal } from "./AuctionEditModal";
+import { createFilterStore } from "../../../state/filterStore";
+import { useClock } from "../../../api/statistics";
+import { formatClockTime } from "../../../domain/changelog";
+import { matchSearch } from "../../../domain/search";
+import { MarketItemLink } from "../../../patterns/ItemLink";
 
 type Row = { kind: "order"; order: WfmManagedOrder; name: string } | { kind: "auction"; auction: WfmAuction };
 
@@ -66,6 +71,8 @@ const TYPE_BADGE = {
   ),
 };
 
+const filterStore = createFilterStore<ListingFilters>(DEFAULT_LISTING_FILTERS);
+
 /** My warframe.market listings, riven auctions and automatic updates after trades. */
 export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => void }) {
   const queryClient = useQueryClient();
@@ -73,7 +80,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
   const auctions = useMyAuctions(true);
   const changes = useListingChanges();
   const action = useTradingAction();
-  const [filters, setFilters] = useState<ListingFilters>(DEFAULT_LISTING_FILTERS);
+  const [filters, setFilters] = filterStore.useFilters();
   const { search } = filters;
   const presets = useFilterPresets(listingPresetCodec, filters, setFilters, DEFAULT_LISTING_FILTERS);
   const [tableScale, setTableScale] = useTableScale("listings");
@@ -83,8 +90,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
   const all = useMemo(() => orders.data ?? [], [orders.data]);
   const regular = all.filter((o) => !o.riven);
   const rivenOrders = all.filter((o) => o.riven);
-  const q = search.trim().toLowerCase();
-  const shown = q ? regular.filter((o) => o.name.toLowerCase().includes(q)) : regular;
+  const shown = regular.filter((o) => matchSearch(search, [{ label: "Name", values: [o.name], primary: true }]).matched);
   const rivenRows: Row[] = [
     ...rivenOrders.map((order): Row => ({ kind: "order", order, name: order.name })),
     ...(auctions.data ?? []).map((auction): Row => ({ kind: "auction", auction })),
@@ -133,7 +139,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
       header: "Item",
       cell: (o) => (
         <span className={o.visible ? "" : "text-muted"}>
-          {o.name}
+          <MarketItemLink slug={o.slug} name={o.name} rank={o.rank} />
           {o.visible ? "" : " (hidden)"}
         </span>
       ),
@@ -203,7 +209,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
       id: "name",
       header: "Riven",
       cell: (r) => {
-        if (r.kind === "order") return r.name;
+        if (r.kind === "order") return <MarketItemLink slug={r.order.slug} name={r.name} rank={r.order.rank} />;
         const { weapon, mod } = auctionName(r.auction);
         return (
           <span>
@@ -308,7 +314,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
             </>
           }
         >
-          <p className="text-xs text-muted">To post a new listing, open a set or part in the Prime Sets tab.</p>
+          <p className="text-xs text-muted">To post a new listing, open a tradeable item in Inventory and choose its Market tab.</p>
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <FilterSearch
@@ -332,7 +338,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
             data={shown}
             getRowId={(o) => o.id}
             loading={orders.isPending}
-            empty={q ? "No listings match." : orders.isError ? "Could not load your listings." : "No active listings."}
+            empty={search.trim() ? "No listings match." : orders.isError ? "Could not load your listings." : "No active listings."}
           />
         </Section>
 
@@ -398,6 +404,7 @@ function ChangesSection({ changes }: { changes: readonly ListingChange[] }) {
   const queryClient = useQueryClient();
   const action = useTradingAction();
   const [busy, setBusy] = useState<string | null>(null);
+  const { clock, locale } = useClock();
   return (
     <Section title="Auto-updated listings" count={changes.length}>
       <ul className="flex flex-col divide-y divide-border text-sm">
@@ -418,7 +425,7 @@ function ChangesSection({ changes }: { changes: readonly ListingChange[] }) {
               <span className="text-muted"> · {c.withPlayer}</span>
             </span>
             <time className="text-xs text-muted" dateTime={new Date(c.timestamp).toISOString()}>
-              {new Date(c.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              {formatClockTime(c.timestamp / 1000, clock, locale)}
             </time>
             {c.reverted ? (
               <span className="text-xs text-muted italic">Reverted</span>

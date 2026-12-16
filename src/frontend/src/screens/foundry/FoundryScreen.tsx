@@ -1,29 +1,31 @@
 import { RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useMemo } from "react";
 import { useFoundryProgress } from "../../api/foundry";
 import { useQuantities } from "../../api/inventory";
 import { DEFAULT_FOUNDRY_FILTERS, foundryCategories, patchFilters, type FoundryFilters } from "../../domain/foundry";
 import { InventorySidebar } from "../../patterns/InventorySidebar";
 import { Button } from "../../primitives/actions";
 import { Alert } from "../../primitives/display";
+import { createFilterStore } from "../../state/filterStore";
 import { openItemInfo } from "../../state/itemInfo";
 import { EquipmentPanel } from "./EquipmentPanel";
 
 const allCategory = DEFAULT_FOUNDRY_FILTERS.activeCat;
+const filterStore = createFilterStore<FoundryFilters>(DEFAULT_FOUNDRY_FILTERS);
 
 /**
  * Foundry: what you can build and what it takes. The navigator picks the
  * equipment type; every item opens its recipe in the shared item window.
  */
 export function FoundryScreen() {
-  const [filters, setFilters] = useState<FoundryFilters>(DEFAULT_FOUNDRY_FILTERS);
+  const [stored, setFilters] = filterStore.useFilters();
   const { isError, refetch } = useQuantities();
   const equipment = useFoundryProgress();
   const categories = foundryCategories(equipment);
 
-  if (equipment[allCategory] && filters.activeCat !== allCategory && !categories.includes(filters.activeCat)) {
-    setFilters({ ...filters, activeCat: allCategory });
-  }
+  // A category without items is not in the navigator, so all categories show instead.
+  const gone = equipment[allCategory] !== undefined && stored.activeCat !== allCategory && !categories.includes(stored.activeCat);
+  const filters = useMemo(() => (gone ? { ...stored, activeCat: allCategory } : stored), [gone, stored]);
 
   const categoryRow = (category: string) => {
     const progress = equipment[category];

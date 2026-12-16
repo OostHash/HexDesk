@@ -22,12 +22,15 @@ export function ModFiltersPopover({
   filters,
   ranks,
   onChange,
+  onRecentChange,
 }: {
   screen: PageSizeScreen;
   filters: ModFilters;
   /** Ranks above 0 that any owned mod has. */
   ranks: readonly number[];
   onChange: (patch: Partial<ModFilters>) => void;
+  /** Switches "Changed recently", which also changes the sort. */
+  onRecentChange: (on: boolean) => void;
 }) {
   const active = activeModFilterCount(filters);
   const groups: ToolbarFilterGroup[] = [
@@ -84,15 +87,7 @@ export function ModFiltersPopover({
         {
           id: "recent",
           label: "Recent",
-          content: (
-            <ConceptChip
-              concept="recent"
-              active={filters.recent}
-              onActiveChange={(recent) => {
-                onChange({ recent });
-              }}
-            />
-          ),
+          content: <ConceptChip concept="recent" active={filters.recent} onActiveChange={onRecentChange} />,
         },
       ],
     },

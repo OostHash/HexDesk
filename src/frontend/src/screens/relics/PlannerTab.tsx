@@ -20,10 +20,12 @@ import { FilterSearch, ConceptBadge, ConceptChip } from "../../patterns/FilterCo
 import { TableScaleProvider, TableScaleStepper, useTableScale } from "../../patterns/TableScale";
 import { Button } from "../../primitives/actions";
 import { Table, type SortingState, type TableColumn } from "../../primitives/data";
-import { Badge, Chip, EmptyState, Skeleton, domainTone } from "../../primitives/display";
+import { Chip, EmptyState, Skeleton } from "../../primitives/display";
 import { RadioGroup } from "../../primitives/forms";
 import { Modal } from "../../primitives/overlay";
-import { RARITY_TONE } from "./RelicCard";
+import { ItemLink } from "../../patterns/ItemLink";
+import { RarityBadge } from "../../patterns/RarityBadge";
+import { createFilterStore } from "../../state/filterStore";
 
 const PLANNER_ERAS = ERAS.filter((e) => e !== "Requiem");
 
@@ -70,11 +72,11 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
             <tbody>
               {row.drop.rewards.map((reward, i) => (
                 <tr key={reward.itemName} className="border-t border-border">
-                  <td className="py-1">{reward.itemName}</td>
                   <td className="py-1">
-                    <Badge tone="domain" style={domainTone(RARITY_TONE[reward.rarity])} variant="outline">
-                      {reward.rarity}
-                    </Badge>
+                    <ItemLink uniqueName={reward.uniqueName}>{reward.itemName}</ItemLink>
+                  </td>
+                  <td className="py-1">
+                    <RarityBadge rarity={reward.rarity} />
                   </td>
                   <td className="py-1 text-end tabular-nums">{percent(rates?.[row.best][reward.rarity], 2)}</td>
                   <td className="py-1 text-end tabular-nums">{formatValue(row.values[i] ?? 0, metric)}</td>
@@ -88,12 +90,14 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
   );
 }
 
+const filterStore = createFilterStore<PlannerFilters>(DEFAULT_PLANNER_FILTERS);
+
 type Props = { values: ReadonlyMap<string, RelicValue> };
 
 /** Expected value per refinement, for deciding what to refine and run. */
 export function PlannerTab({ values }: Props) {
   const drops = useDropData();
-  const [filters, setFilters] = useState<PlannerFilters>(DEFAULT_PLANNER_FILTERS);
+  const [filters, setFilters] = filterStore.useFilters();
   // The filters are the planner's options plus the table sort.
   const options: PlannerOptions = filters;
   const sorting: SortingState = filters.sort ? [filters.sort] : [];
