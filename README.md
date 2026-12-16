@@ -58,8 +58,9 @@ You do not need to write code to be useful. If you can help, reply in the
   whispers, and record completed trades.
 - **Relics and Overlays** — compare relic value and show reward information
   in-game using Windows OCR.
-- **Timers** — follow world cycles, resets, fissures, alerts, invasions, Baro,
-  Nightwave, and other live events.
+- **Timers** — see what is in the game right now: world cycles and bounties, void
+  fissures, daily and weekly activities, Duviri and The Circuit, Nightwave,
+  invasions, arbitrations, and events, with the rewards you miss marked.
 - **Rivens** — analyse rolls and compare stat quality.
 - **Statistics** — review trade history, platinum activity, and inventory changes.
 
