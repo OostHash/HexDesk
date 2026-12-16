@@ -9,7 +9,7 @@ use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Message, WebSocket};
 
 use crate::error::strip_query;
-use crate::NetError;
+use crate::{tls, NetError};
 
 /// An open WebSocket connection. Reads and writes give up after the timeout
 /// the connection was opened with.
@@ -87,8 +87,10 @@ impl Socket {
         let config = WebSocketConfig::default()
             .max_message_size(Some(max))
             .max_frame_size(Some(max));
-        let (ws, _) = tungstenite::client_tls_with_config(request, tcp, Some(config), None)
-            .map_err(|e| fail("handshake failed", &e))?;
+        let connector = tls::for_sockets().map_err(|e| fail("TLS could not be set up", &e))?;
+        let (ws, _) =
+            tungstenite::client_tls_with_config(request, tcp, Some(config), Some(connector))
+                .map_err(|e| fail("handshake failed", &e))?;
         Ok(Socket {
             url: strip_query(url).to_string(),
             ws,
@@ -136,7 +138,7 @@ impl Socket {
     pub(crate) fn set_read_timeout(&mut self, timeout: Duration) -> Result<(), NetError> {
         let set = match self.ws.get_ref() {
             MaybeTlsStream::Plain(tcp) => tcp.set_read_timeout(Some(timeout)),
-            MaybeTlsStream::NativeTls(tls) => tls.get_ref().set_read_timeout(Some(timeout)),
+            MaybeTlsStream::Rustls(tls) => tls.get_ref().set_read_timeout(Some(timeout)),
             _ => Ok(()),
         };
         set.map_err(|e| NetError::Transport {

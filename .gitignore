@@ -30,6 +30,9 @@ src/frontend/src/_backup/
 # Tauri build output
 /target/
 
+# Written by the desktop build (scripts/third-party-licences.mjs)
+/src/backend/resources/THIRD-PARTY-LICENCES.txt
+
 # Editor directories and files
 .vscode/
 .idea

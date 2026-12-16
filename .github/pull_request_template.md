@@ -8,7 +8,7 @@
 For a feature or fix PR targeting release/*:
 - Name the issue with `Closes #123` below; it is closed when this PR merges.
 - Link the issue using the Development section in the GitHub sidebar.
-- Confirm that the issue has the correct Target Version.
+- Confirm that the issue has the correct milestone.
 
 For a release/* PR targeting master:
 - List every delivered issue below without closing keywords, for example

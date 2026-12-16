@@ -9,6 +9,13 @@ updates:
       time: "06:00"
       timezone: Etc/UTC
     open-pull-requests-limit: 5
+    # Tauri decides these versions: a newer one adds a second copy to the app.
+    # Raise the limits when Tauri moves.
+    ignore:
+      - dependency-name: windows
+        versions: [">=0.63"]
+      - dependency-name: windows-sys
+        versions: [">=0.62"]
     groups:
       rust-patch-and-minor:
         patterns:

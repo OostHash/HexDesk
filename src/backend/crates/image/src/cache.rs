@@ -48,6 +48,17 @@ impl ImageCache {
             .map_err(|error| format!("{name} could not be cached: {error}"))
     }
 
+    /// Removes every stored image. Each is downloaded again when it is asked
+    /// for.
+    pub fn clear(&self) -> Result<(), String> {
+        for entry in std::fs::read_dir(&self.dir).map_err(|error| error.to_string())? {
+            let path = entry.map_err(|error| error.to_string())?.path();
+            std::fs::remove_file(&path)
+                .map_err(|error| format!("{} could not be removed: {error}", path.display()))?;
+        }
+        Ok(())
+    }
+
     /// Where the image `name` is stored: a file directly in the cache
     /// folder, or `None` for a name that is not plain.
     pub fn path_of(&self, name: &str) -> Option<PathBuf> {
@@ -107,6 +118,18 @@ mod tests {
         cache.store("A.png", &png()).unwrap();
         assert!(cache.has("A.png"));
         assert_eq!(std::fs::read(dir.join("A.png")).unwrap(), png());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_cleared_cache_is_empty_and_can_be_filled_again() {
+        let dir = temp_dir("clear");
+        let cache = ImageCache::new(&dir);
+        cache.store("A.png", &png()).unwrap();
+        cache.clear().unwrap();
+        assert!(!cache.has("A.png"));
+        cache.store("A.png", &png()).unwrap();
+        assert!(cache.has("A.png"));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

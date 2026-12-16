@@ -1,8 +1,8 @@
 //! The daily log files and how long they are kept.
 //!
-//! Retention is applied in two places. The appender keeps at most
-//! `retention_days` files whenever it rolls over to a new day, because it can
-//! only count files. [`LogFiles::prune`] removes files older than
+//! Retention is applied in two places. The appender keeps today's file and
+//! `retention_days` older ones, because it can only count files.
+//! [`LogFiles::prune`] removes files older than
 //! `retention_days` by age, at start-up and when the retention changes, so
 //! files left from days the app did not run do not linger until the next
 //! rollover.
@@ -106,11 +106,16 @@ impl LogFiles {
     }
 
     fn writer(&mut self) -> Result<NonBlocking, String> {
+        // The appender makes room for a new file each time it opens, also when
+        // today's file exists. The extra place keeps it from removing that one.
+        let max_files = usize::try_from(self.retention_days)
+            .unwrap_or(usize::MAX)
+            .saturating_add(1);
         let appender = Builder::new()
             .rotation(Rotation::DAILY)
             .filename_prefix(PREFIX)
             .filename_suffix(SUFFIX)
-            .max_log_files(self.retention_days as usize)
+            .max_log_files(max_files)
             .build(&self.dir)
             .map_err(|error| error.to_string())?;
         // Non-blocking so the scanner and OCR hot loops never stall on disk I/O.
@@ -194,6 +199,35 @@ mod tests {
         assert!(!log.exists());
         assert!(unrelated.exists());
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn opening_again_on_the_same_day_keeps_what_was_logged() {
+        use std::io::Write;
+
+        for retention_days in 1..=5 {
+            let dir = scratch(&format!("restart-{retention_days}"));
+            for day in 1..=retention_days {
+                std::fs::write(dir.join(format!("hexdesk.2000-01-0{day}.log")), "old")
+                    .expect("scratch file is writable");
+            }
+            for run in ["first", "second"] {
+                let (mut files, mut writer) =
+                    LogFiles::open(dir.clone(), retention_days).expect("log files open");
+                writeln!(writer, "{run}").expect("the log accepts lines");
+                files.close();
+            }
+            let today = log_files(&dir)
+                .into_iter()
+                .max()
+                .expect("today's file is there");
+            assert_eq!(
+                std::fs::read_to_string(today).expect("today's file is readable"),
+                "first\nsecond\n",
+                "with {retention_days} days kept"
+            );
+            let _ = std::fs::remove_dir_all(dir);
+        }
     }
 
     #[test]

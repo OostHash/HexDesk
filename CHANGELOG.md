@@ -7,6 +7,25 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-16
+
+### Added
+
+- `Clear images` in Settings → Data removes the stored item images. Each one is
+  downloaded again when you see it.
+- `Third-party licences` on the HexDesk page lists the open-source libraries in
+  the app with their licences.
+
+### Changed
+
+- Updated Tauri and other third-party packages, and removed packages HexDesk no
+  longer needs.
+
+### Fixed
+
+- Downloads no longer fail when a virus scanner checks your internet traffic.
+- The log is no longer emptied every time HexDesk starts.
+
 ## [2.1.1] - 2026-12-16
 
 ### Added

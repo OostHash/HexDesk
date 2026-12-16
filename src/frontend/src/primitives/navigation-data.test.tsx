@@ -115,6 +115,10 @@ describe("Table", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ducats" }));
     await expect.element(screen.getByRole("columnheader", { name: "Ducats" })).toHaveAttribute("aria-sort", "descending");
     await expect.element(firstCell()).toHaveTextContent("Corinth Prime");
+    // A third click goes back to the order of the data.
+    await userEvent.click(screen.getByRole("button", { name: "Ducats" }));
+    await expect.element(screen.getByRole("columnheader", { name: "Ducats" })).toHaveAttribute("aria-sort", "none");
+    await expect.element(firstCell()).toHaveTextContent("Akstiletto Prime");
   });
 
   it("virtualizes 5000 rows: few rows in the DOM, the last one reachable by scrolling", async () => {

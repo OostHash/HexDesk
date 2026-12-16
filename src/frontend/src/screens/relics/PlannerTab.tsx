@@ -19,7 +19,7 @@ import { PresetBar } from "../../patterns/PresetBar";
 import { FilterSearch, ConceptBadge, ConceptChip } from "../../patterns/FilterControls";
 import { TableScaleProvider, TableScaleStepper, useTableScale } from "../../patterns/TableScale";
 import { Button } from "../../primitives/actions";
-import { Table, type SortingState, type TableColumn } from "../../primitives/data";
+import { Table, type TableColumn } from "../../primitives/data";
 import { Chip, EmptyState, Skeleton } from "../../primitives/display";
 import { RadioGroup } from "../../primitives/forms";
 import { Modal } from "../../primitives/overlay";
@@ -100,7 +100,6 @@ export function PlannerTab({ values }: Props) {
   const [filters, setFilters] = filterStore.useFilters();
   // The filters are the planner's options plus the table sort.
   const options: PlannerOptions = filters;
-  const sorting: SortingState = filters.sort ? [filters.sort] : [];
   const presets = useFilterPresets(plannerPresetCodec, filters, setFilters, DEFAULT_PLANNER_FILTERS);
   const [detail, setDetail] = useState<PlannerRow | null>(null);
   const [tableScale, setTableScale] = useTableScale("planner");
@@ -345,10 +344,9 @@ export function PlannerTab({ values }: Props) {
           columns={columns}
           data={rows}
           getRowId={(r) => r.drop.fullName}
-          sorting={sorting}
-          onSortingChange={(next) => {
-            const [first] = next;
-            setFilters({ ...filters, sort: first ? { id: first.id, desc: first.desc } : null });
+          sort={filters.sort}
+          onSortChange={(sort) => {
+            setFilters({ ...filters, sort });
           }}
           className="min-h-0 flex-1 rounded-none border-0"
           empty={<EmptyState title="No relics match." description="Change the search or filters." />}

@@ -15,6 +15,7 @@
     "desktop:dev": "pnpm --filter @hexdesk/backend tauri:dev",
     "format": "pnpm --filter @hexdesk/frontend format && cargo fmt --all",
     "format:check": "pnpm --filter @hexdesk/frontend format:check",
+    "licences": "node scripts/third-party-licences.mjs",
     "lint": "pnpm --filter @hexdesk/frontend lint",
     "test": "pnpm test:frontend && pnpm test:backend",
     "test:a11y": "pnpm --filter @hexdesk/frontend test:a11y",

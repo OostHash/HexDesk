@@ -386,8 +386,18 @@ struct IconRequest {
     origin: Option<String>,
 }
 
-/// Parses "GET /icon/{uniqueName}[?ink=rrggbb] HTTP/1.x" plus a Connection
-/// header.
+/// `path` without the `/v{number}` it may start with. The app raises the
+/// number when the cache is cleared, so the browser asks for every icon again
+/// instead of showing the one it remembers.
+fn without_version(path: &str) -> &str {
+    path.strip_prefix("/v")
+        .map(|rest| rest.trim_start_matches(|c: char| c.is_ascii_digit()))
+        .filter(|rest| rest.starts_with('/'))
+        .unwrap_or(path)
+}
+
+/// Parses "GET [/v{number}]/icon/{uniqueName}[?ink=rrggbb] HTTP/1.x" plus a
+/// Connection header.
 /// HTTP/1.1 keeps the connection open unless it says close; HTTP/1.0 only
 /// with keep-alive.
 fn parse_head(head: &[u8]) -> Option<IconRequest> {
@@ -412,7 +422,7 @@ fn parse_head(head: &[u8]) -> Option<IconRequest> {
         _ => version == "HTTP/1.1",
     };
     let (path, query) = path.split_once('?').unwrap_or((path, ""));
-    let item = path
+    let item = without_version(path)
         .strip_prefix("/icon")
         .filter(|name| method == "GET" && is_unique_name(name));
     let ink = query.strip_prefix("ink=").and_then(parse_ink);
@@ -836,6 +846,8 @@ mod tests {
         let ok = parse_head(b"GET /icon/Lotus/Types/A_b1 HTTP/1.1\r\nHost: x\r\n\r\n").unwrap();
         assert_eq!(ok.item.as_deref(), Some("/Lotus/Types/A_b1"));
         assert!(ok.keep_alive);
+        let versioned = parse_head(b"GET /v12/icon/Lotus/A HTTP/1.1\r\n\r\n").unwrap();
+        assert_eq!(versioned.item.as_deref(), Some("/Lotus/A"));
         assert_eq!(
             parse_head(b"GET /icon/_currency/Endo HTTP/1.1\r\n\r\n")
                 .unwrap()

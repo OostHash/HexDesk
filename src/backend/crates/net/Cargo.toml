@@ -11,13 +11,17 @@ publish = false
 [lib]
 name = "hexdesk_net"
 
-# Same versions and features as the backend crate, so the lock file gains no
-# new packages.
 [dependencies]
 hexdesk-model = { path = "../model" }
 tracing = "0.1"
-tungstenite = { version = "0.30", features = ["native-tls"] }
-ureq = "3"
+tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
+ureq = { version = "3", default-features = false, features = ["gzip", "platform-verifier", "rustls-no-provider"] }
+
+# The TLS of every connection, set up in src/backend/crates/net/src/tls.rs.
+# `ring` is what the Tauri updater uses; rustls' default provider would add a
+# second cryptography library to the app.
+rustls = { version = "0.23", default-features = false, features = ["logging", "ring", "std", "tls12"] }
+rustls-platform-verifier = "0.7"
 
 # A gzip body for the test that the size limit counts decompressed bytes;
 # the same version ureq already uses.

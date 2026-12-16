@@ -63,6 +63,8 @@ export interface EventMap {
   "diag-entry": LogEntry;
   /** All data cache statuses, after any cache changed. */
   "cache-status": CacheStatuses;
+  /** The item images were removed, so they have a new address. */
+  "images-cleared": unknown;
   /** How much of the OCR models is downloaded, at most once per percent. */
   "ocr-model-progress": OcrModelProgress;
   "bulk-prices-updated": unknown;
