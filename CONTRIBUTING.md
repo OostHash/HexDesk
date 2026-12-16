@@ -17,6 +17,7 @@ Requirements (versions are pinned in the repository):
 - Rust 1.97.0 with the MSVC toolchain (see `rust-toolchain.toml`)
 - The [Tauri 2 prerequisites](https://tauri.app/start/prerequisites/) for
   Windows
+- Only to build an installer: `cargo install --locked cargo-about@0.9.3 --features cli`
 
 ```bash
 pnpm install

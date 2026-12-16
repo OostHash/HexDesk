@@ -9,8 +9,8 @@
     },
     "devUrl": "http://localhost:1420",
     "beforeBuildCommand": {
-      "cwd": "../frontend",
-      "script": "pnpm build"
+      "cwd": "../..",
+      "script": "pnpm build && pnpm licences"
     },
     "frontendDist": "../frontend/dist"
   },
@@ -62,6 +62,11 @@
     "category": "Utility",
     "shortDescription": "A free, open-source desktop companion for Warframe.",
     "longDescription": "The Origin System, connected: inventory, market, trading, timer, relic, and riven tools for Warframe.",
+    "resources": {
+      "../../LICENSE": "LICENSE.txt",
+      "../../NOTICE": "NOTICE.txt",
+      "resources/THIRD-PARTY-LICENCES.txt": "THIRD-PARTY-LICENCES.txt"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

@@ -27,6 +27,9 @@ export default defineConfig({
     // 500 kB default does not apply. The limit still flags a bundle that
     // suddenly grows.
     chunkSizeWarningLimit: 2000,
+    // The packages in the bundle with their licence texts, which
+    // scripts/third-party-licences.mjs adds to the list the app ships.
+    license: { fileName: "third-party-licences.json" },
   },
 
   // Crawl all sources (dynamic imports included) so every dependency is

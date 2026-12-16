@@ -1,7 +1,9 @@
-//! System commands: the user's locale, the Tauri updater and the hard exit.
+//! System commands: the user's locale, the Tauri updater, the licences of
+//! third-party libraries and the hard exit.
 
 use hexdesk_diag::{info, DiagError, Kind, Source};
 use hexdesk_platform::{LocaleProvider, Platform};
+use tauri::Manager;
 use tauri_plugin_updater::UpdaterExt;
 
 /// The user's locale as the operating system reports it, such as `en-US`.
@@ -80,6 +82,20 @@ pub(crate) async fn install_update(app: tauri::AppHandle) -> Result<(), DiagErro
     hexdesk_diag::flush();
     crate::app::single_instance::release();
     app.restart();
+}
+
+/// Opens the list of third-party libraries and their licences, which is
+/// installed next to the app, in the user's text editor.
+#[tauri::command]
+pub(crate) fn open_third_party_licences(app: tauri::AppHandle) -> Result<(), String> {
+    let path = app
+        .path()
+        .resolve(
+            "THIRD-PARTY-LICENCES.txt",
+            tauri::path::BaseDirectory::Resource,
+        )
+        .map_err(|error| error.to_string())?;
+    tauri_plugin_opener::open_path(path, None::<&str>).map_err(|error| error.to_string())
 }
 
 /// Quits HexDesk: goes invisible on warframe.market first when the setting

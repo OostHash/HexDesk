@@ -245,6 +245,8 @@ export interface CommandMap {
   check_for_update: { args: undefined; result: string | null };
   /** Downloads and installs the update, then restarts the app. */
   install_update: { args: undefined; result: null };
+  /** Opens the installed list of third-party libraries and their licences in the user's text editor. */
+  open_third_party_licences: { args: undefined; result: null };
   /** Ends the process at once (std::process::exit). */
   force_quit: { args: undefined; result: null };
   /** Hides the main window in the tray; the app keeps running. */

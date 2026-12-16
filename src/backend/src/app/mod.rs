@@ -90,6 +90,7 @@ pub(crate) fn run() {
             commands::system::check_for_update,
             commands::system::install_update,
             commands::reset::factory_reset,
+            commands::system::open_third_party_licences,
             commands::market::wfm_set_status,
             commands::market::wfm_set_keep_status,
             commands::rivens::save_riven_roll,

@@ -5,6 +5,7 @@ description = "HexDesk desktop backend"
 authors = ["HexDesk contributors"]
 edition = "2021"
 license = "GPL-3.0-only"
+publish = false
 repository = "https://github.com/OostHash/HexDesk"
 
 [lib]

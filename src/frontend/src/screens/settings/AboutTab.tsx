@@ -1,5 +1,5 @@
 import { Bug, Code } from "lucide-react";
-import { useAppVersion, useCheckForUpdate, useInstallUpdate, usePendingUpdate } from "../../api/app";
+import { openThirdPartyLicences, useAppVersion, useCheckForUpdate, useInstallUpdate, usePendingUpdate } from "../../api/app";
 import { BUG_REPORT_URL, CREDITS_URL, DISCORD_INVITE_URL, LICENSE_URL, openExternal, SOURCE_URL } from "../../api/links";
 import { DiscordMark } from "../../patterns/DiscordMark";
 import { HexDeskMark } from "../../patterns/HexDeskMark";
@@ -94,6 +94,15 @@ function Legal() {
       <div className="flex flex-wrap justify-center gap-2">
         <Button size="sm" variant="ghost" onClick={open(LICENSE_URL)}>
           Licence
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => {
+            void openThirdPartyLicences().catch(() => undefined);
+          }}
+        >
+          Third-party licences
         </Button>
         <Button size="sm" variant="ghost" onClick={open(CREDITS_URL)}>
           Credits and data sources

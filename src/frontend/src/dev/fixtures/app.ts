@@ -53,4 +53,5 @@ export const appFixtures = {
   clear_cache: noResult(),
   clear_images: noResult(),
   factory_reset: noResult(),
+  open_third_party_licences: noResult(),
 };

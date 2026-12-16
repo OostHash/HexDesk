@@ -165,6 +165,9 @@ export function useAppVersion(): string | undefined {
   return useQuery({ queryKey: appKeys.version, queryFn: () => getVersion(), staleTime: Infinity, gcTime: Infinity }).data;
 }
 
+/** Opens the list of third-party libraries and their licences in the user's text editor. */
+export const openThirdPartyLicences = () => invoke("open_third_party_licences");
+
 /** Deletes everything and restarts the app (backend). */
 export const factoryReset = () => invoke("factory_reset");
 

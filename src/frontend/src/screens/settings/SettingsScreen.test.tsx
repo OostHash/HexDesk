@@ -146,6 +146,8 @@ it("opens the HexDesk page from the block below the categories", async () => {
   await expect.element(block).toHaveAttribute("aria-current", "page");
   await expect.element(page.getByRole("heading", { name: "About HexDesk", level: 2 })).toBeInTheDocument();
   await expect.element(page.getByText("derived from FrameForge", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Third-party licences" }).click();
+  expect(calls.some((c) => c.cmd === "open_third_party_licences")).toBe(true);
   await page.getByRole("button", { name: "Credits and data sources" }).click();
   await vi.waitFor(() => {
     expect(calls.find((c) => c.cmd === "plugin:opener|open_url")?.args).toMatchObject({
