@@ -74,7 +74,7 @@ export function NewsButton({ ws, now }: { ws: WorldState | undefined; now: numbe
       }}
       trigger={(props) => (
         <Button size="sm" variant="ghost" leadingIcon={Newspaper} disabled={!ws} {...props}>
-          News
+          <span className="sr-only @3xl:not-sr-only">News</span>
           {unseen > 0 && (
             <Badge tone="accent">
               {unseen}

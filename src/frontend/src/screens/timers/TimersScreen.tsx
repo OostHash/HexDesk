@@ -97,7 +97,7 @@ export function TimersScreen({ active = true }: Props) {
   return (
     <Tabs selectedKey={tab} onSelectionChange={setTab} className="flex min-h-0 flex-1 flex-col gap-0">
       <ScreenTabBar>
-        <TabList label="Timers" className="border-b-0">
+        <TabList label="Timers" appearance="screen">
           <Tab id="world">World</Tab>
           <Tab id="fissures">Fissures</Tab>
           <Tab id="resets">Daily &amp; Weekly</Tab>
@@ -106,7 +106,7 @@ export function TimersScreen({ active = true }: Props) {
           <Tab id="invasions">Invasions</Tab>
           <Tab id="events">Events</Tab>
         </TabList>
-        <div className="ms-auto self-center">
+        <div className="ms-auto shrink-0 self-center">
           <NewsButton ws={worldstate.data} now={now} />
         </div>
       </ScreenTabBar>

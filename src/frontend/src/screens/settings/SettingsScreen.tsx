@@ -69,7 +69,6 @@ export function SettingsScreen({ tab, onTabChange }: Props) {
         <div className="mt-auto border-t border-border pt-2">
           <button
             type="button"
-            aria-label={update ? `${ABOUT_TAB.label}, update available` : ABOUT_TAB.label}
             aria-current={onAbout ? "page" : undefined}
             className={cn("flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-start text-text hover:bg-hover", onAbout && "bg-selected")}
             onClick={() => {
@@ -78,10 +77,16 @@ export function SettingsScreen({ tab, onTabChange }: Props) {
           >
             <HexDeskMark className="size-8" />
             <span className="flex flex-1 flex-col leading-tight">
-              <span className="text-base font-semibold">HexDesk</span>
+              <span className="text-base font-semibold">
+                <span className="sr-only">About </span>HexDesk
+              </span>
               <span className="text-sm tabular-nums">{version ? `Version ${version}` : "Version unknown"}</span>
             </span>
-            {update && <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-danger" />}
+            {update && (
+              <span className="size-2 shrink-0 rounded-full bg-danger">
+                <span className="sr-only">Update available</span>
+              </span>
+            )}
             <Icon icon={ChevronRight} size="sm" className="shrink-0 text-muted" />
           </button>
         </div>

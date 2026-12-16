@@ -18,7 +18,7 @@ export function MarketScreen() {
   return (
     <Tabs selectedKey={tab} onSelectionChange={setTab} className="flex min-h-0 flex-1 flex-col gap-0">
       <ScreenTabBar>
-        <TabList label="Market" className="border-b-0">
+        <TabList label="Market" appearance="screen">
           <Tab id="trading">{unread > 0 ? `Trading (${String(unread)} new)` : "Trading"}</Tab>
           <Tab id="trade-report">Trade report</Tab>
           <Tab id="item-report">Item report</Tab>

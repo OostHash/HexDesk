@@ -111,7 +111,7 @@ it("checks for updates on demand and says when HexDesk is up to date", async () 
   await mount(client, "about");
   await page.getByRole("button", { name: "Check for updates" }).click();
   await expect.element(page.getByRole("status")).toHaveTextContent("HexDesk is up to date.");
-  await expect.element(page.getByRole("button", { name: "About HexDesk", exact: true })).toBeVisible();
+  await expect.element(page.getByRole("button", { name: /^About HexDesk ?Version unknown$/ })).toBeVisible();
 });
 
 it("offers to install a found update and marks the HexDesk block until then", async () => {
@@ -120,7 +120,7 @@ it("offers to install a found update and marks the HexDesk block until then", as
   await page.getByRole("button", { name: "Check for updates" }).click();
   await expect.element(page.getByRole("status")).toHaveTextContent("Version 2.4.0 is available.");
   await expect
-    .element(page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "About HexDesk, update available" }))
+    .element(page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: /^About HexDesk.*Update available$/ }))
     .toBeVisible();
   await page.getByRole("button", { name: "Install and restart" }).click();
   await vi.waitFor(() => {
@@ -141,7 +141,7 @@ it("turns the memory scanner on in the settings file", async () => {
 it("opens the HexDesk page from the block below the categories", async () => {
   const { client, calls } = setup();
   await mount(client);
-  const block = page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "About HexDesk" });
+  const block = page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: /^About HexDesk/ });
   await block.click();
   await expect.element(block).toHaveAttribute("aria-current", "page");
   await expect.element(page.getByRole("heading", { name: "About HexDesk", level: 2 })).toBeInTheDocument();
@@ -226,7 +226,7 @@ it("stores testing choices and can start the welcome flow again", async () => {
 
   await page.getByRole("switch", { name: "Help test HexDesk" }).click();
   await page.getByRole("combobox", { name: "Ask for feedback" }).selectOptions("every-3-flows");
-  await page.getByRole("button", { name: "About HexDesk" }).click();
+  await page.getByRole("button", { name: /^About HexDesk/ }).click();
   await page.getByRole("button", { name: "Show welcome screen again" }).click();
 
   await vi.waitFor(() => {
