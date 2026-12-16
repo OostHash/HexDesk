@@ -135,15 +135,16 @@ the backend worked out.
 
 - Work is tracked in GitHub issues. Every change starts with an issue; use the
   bug report or feature request template and assign the appropriate issue type.
-- The `Target Version` project field records the release an issue is planned
-  for (`1.1`, `1.2`, …). New and unplanned work defaults to `Unscheduled`.
+- The milestone of an issue is the minor version it is planned for (`v2.1.0`,
+  `v2.2.0`, …), also for a fix in a patch release. Work that is not planned yet
+  has no milestone.
 - Issues carry an `area:` label for the part of the app they touch.
 - The [HexDesk Roadmap](https://github.com/users/OostHash/projects/2) project
   shows progress with the statuses Backlog, Ready, In progress and Done. Its
-  Release Roadmap groups work by `Target Version`; the Bug Tracker shows open
+  Release Roadmap groups work by milestone; the Bug Tracker shows open
   issues with the Bug issue type.
 - Versions are large minor releases (1.1, 1.2, …) without deadlines. A version
-  is released when the planned work for its `Target Version` is done.
+  is released when the planned work of its milestone is done.
 
 ## Branches
 
@@ -185,14 +186,16 @@ Types in use: `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `ci`,
 A feature or fix pull request targeting `release/x.y` names its issues with
 `Closes #…` in the description and links them in GitHub's Development sidebar,
 so the project workflows move linked work to In progress. The Close issues
-workflow closes the named issues when the pull request merges. Reopen an issue
-when testing the release shows that it is not done. Confirm that the issue has
-the correct `Target Version`.
+workflow closes the named issues when the pull request merges, and gives an
+issue without a milestone that of the release branch. Reopen an issue when
+testing the release shows that it is not done. Confirm that the issue has the
+correct milestone.
 
 The final `release/x.y` pull request targeting `master` lists the delivered
 issues without closing keywords (`Delivered: #165, #166`). They are closed
 already, and a closing keyword would link them again and move them back to In
-progress. A hotfix pull request targeting `master` uses `Closes #…`.
+progress. A hotfix pull request targeting `master` uses `Closes #…`; its issues
+get the milestone of the minor version it fixes when they have none.
 
 Before opening a pull request:
 
@@ -287,8 +290,8 @@ Write entries for users: what changed for them, not how the code changed.
 
 Releases are made by the maintainer.
 
-1. Make sure the planned work for the `Target Version` is complete and the
-   release branch is green.
+1. Make sure the planned work of the milestone is complete and the release
+   branch is green.
 2. Set the new version once in `[workspace.package]` in the root `Cargo.toml`.
    The backend crates inherit it, Tauri uses it for the app package and the
    frontend reads it from the running app.
@@ -300,9 +303,10 @@ Releases are made by the maintainer.
 5. Tag the merge commit `vx.y.z` and push the tag. The release workflow checks
    that the tag matches the app version, runs `pnpm check`, and builds a signed
    draft release.
-6. Review the draft release on GitHub and publish it.
-7. Create the next `release/x.y` branch and move newly planned work from
-   `Unscheduled` to the appropriate `Target Version`.
+6. Review the draft release on GitHub and publish it. Close the milestone after a
+   minor release.
+7. Create the next `release/x.y` branch and its milestone, and give newly planned
+   work that milestone.
 
 ## License
 
