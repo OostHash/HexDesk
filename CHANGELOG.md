@@ -7,28 +7,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-16
+
 ### Added
 
-- The reset time of the Cavia bounties in Timers → World. It can be pinned like
-  the others.
-- Nightwave has its own tab in Timers with the season, when it ends, and the
-  daily and weekly challenges with their task, standing and the time left. Your
-  rank and standing in the season, the challenges you have done and how far you
-  are in the others show once the inventory scan has read them. A button opens
-  the Nightwave shop in Inventory → Vendors.
-- Deep Archimedea and Temporal Archimedea open to their missions with the
-  deviation and risks of each, the risks of the elite version marked, the
-  personal modifiers and the silver, gold and legendary rewards. Every condition
-  comes with what it does.
-- The 1999 calendar of this week in Daily & Weekly, with per day the challenge,
-  the upgrades and the rewards to choose from.
-- The Descendia of this week in Daily & Weekly, with the mission type of each
-  floor and what it can give, also on the Steel Path. Rewards you miss are
-  marked.
-- The Steel Path Incursions of today in Daily & Weekly, with the node, mission
-  type and faction of each.
-- The Sortie and the Archon Hunt open to their missions and what they can give,
-  with the chance of each reward and what you miss marked.
+- The back and forward buttons of a mouse, and `Alt+Left` and `Alt+Right`, go
+  back and forward in the main window: through its screens and tabs, the details
+  of a location, a fissure or an activity, and the items you opened. From a part
+  in the item window, back returns to the item before it. Going back also closes
+  a dialog.
+- Cambion Drift shows Fass or Vome and when it changes, in Timers and in the
+  modular window.
 - The bounties of Cetus, Orb Vallis and Cambion Drift in the details of the
   location, with their levels, reward rotation and standing or Mother Tokens. The
   card of a location shows its rotation, or that the bounties differ. Select a
@@ -37,21 +26,38 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - The current bounties of the Zariman, Cavia and the Hex in the details of the
   location, with their levels, mission, task, rewards and the ally who comes
   along. The card of the Zariman shows the faction of the cycle.
+- Bounty rewards you miss are marked: mods and arcanes you have no copy of, and
+  blueprints and parts of items you neither own nor have mastered.
+- The reset time of the Cavia bounties in Timers → World. It can be pinned like
+  the others.
+- Select a void fissure for its details. `Notify me next time` saves a watch for
+  its tier, mission and mode.
+- The details of a void fissure list your five best relics for it, with how many
+  you have and the platinum you can expect.
+- The Sortie and the Archon Hunt open to their missions and what they can give,
+  with the chance of each reward and what you miss marked.
+- Deep Archimedea and Temporal Archimedea open to their missions with the
+  deviation and risks of each, the risks of the elite version marked, the
+  personal modifiers and the silver, gold and legendary rewards. Every condition
+  comes with what it does.
+- The Steel Path Incursions of today in Daily & Weekly, with the node, mission
+  type and faction of each.
+- The 1999 calendar of this week in Daily & Weekly, with per day the challenge,
+  the upgrades and the rewards to choose from.
+- The Descendia of this week in Daily & Weekly, with the mission type of each
+  floor and what it can give, also on the Steel Path. Rewards you miss are
+  marked.
 - Duviri has its own tab in Timers with the mood of the Spiral, when the next
   moods begin, and the tiers of both tracks of The Circuit with the progress they
   take and what they can give. Warframes of this week you miss are marked.
 - The Circuit shows your own track once you have made a choice: your progress to
   the next tier, the tiers you have reached and the reward you get at each. It
   comes from the inventory scan.
-- Bounty rewards you miss are marked: mods and arcanes you have no copy of, and
-  blueprints and parts of items you neither own nor have mastered.
-- Cambion Drift shows Fass or Vome and when it changes, in Timers and in the
-  modular window.
-- Select a void fissure for its details. `Notify me next time` saves a watch for
-  its tier, mission and mode.
-- The details of a void fissure list your five best relics for it, with how many
-  you have and the platinum you can expect.
-- Alerts in Timers → Events show their location, enemy levels and credits.
+- Nightwave has its own tab in Timers with the season, when it ends, and the
+  daily and weekly challenges with their task, standing and the time left. Your
+  rank and standing in the season, the challenges you have done and how far you
+  are in the others show once the inventory scan has read them. A button opens
+  the Nightwave shop in Inventory → Vendors.
 - Invasions have their own tab in Timers with one card per planet, as in the
   game: both factions with their share, and the nodes with their own share and
   rewards. Rewards you miss are marked. The tab also shows how far the Balor
@@ -61,13 +67,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   from the game.
 - The alerts of Gift From The Lotus have their own heading in Timers → Events,
   with the warframe they are for and the parts you miss marked.
+- Alerts in Timers → Events show their location, enemy levels and credits.
 - Events and Darvo's deal open to show more: what an event is about, where it is
   and its rewards, and the regular price and stock of the deal.
-- The back and forward buttons of a mouse, and `Alt+Left` and `Alt+Right`, go
-  back and forward in the main window: through its screens and tabs, the details
-  of a location, a fissure or an activity, and the items you opened. From a part
-  in the item window, back returns to the item before it. Going back also closes
-  a dialog.
 
 ### Changed
 
@@ -76,8 +78,6 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - World has one card per location with its cycle, its bounties and the time
   left. Select a card to open its details. The cycle and the bounties keep
   their own pin.
-- Daily & Weekly groups the activities under the reset they follow. Each
-  heading shows the countdown and the time of the reset on your clock.
 - Void fissures are shown per relic tier, all modes together, with the one that
   ends first at the top. Filter them by mode and mission type. A filter that
   hides a watched fissure says so.
@@ -90,6 +90,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   Watches for Lith to Axi still match Omnia fissures.
 - A new watch notifies you about fissures that start after you add it, not about
   the ones that already run.
+- Daily & Weekly groups the activities under the reset they follow. Each
+  heading shows the countdown and the time of the reset on your clock.
 - News is a button at the end of the Timers tabs. It shows how many items are
   new since you last opened the list.
 - The tabs of a screen stay on one line in a narrow window. Tabs that do not fit
@@ -99,23 +101,23 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Fixed
 
+- The Sortie shows the right boss, conditions and locations. Several were
+  unknown or had a code instead of a name.
+- The Archon Hunt shows its missions and the name of the archon.
+- Deep Archimedea takes its reset time from its own entry instead of that of
+  another activity.
+- Duviri shows the right mood. HexDesk counted a sixth mood that the game does not
+  have.
+- Weapons in The Circuit have spaces in their name, such as Dual Toxocyst.
 - The Zariman and Hex bounties no longer show `0 jobs`.
-- A screen reader names the HexDesk button in Settings with its version, as it
-  is on the screen.
+- The progress of an invasion starts at an even fight, as in the game, and that
+  of the Infestation at 100%.
+- Invasion rewards show their amount.
 - Events, Darvo's deal and the rewards of alerts and invasions show their name in
   the game, such as Fieldron instead of Energy Component.
 - Alerts that give a blueprint show that reward.
-- Weapons in The Circuit have spaces in their name, such as Dual Toxocyst.
-- Duviri shows the right mood. HexDesk counted a sixth mood that the game does not
-  have.
-- Deep Archimedea takes its reset time from its own entry instead of that of
-  another activity.
-- Invasion rewards show their amount.
-- The progress of an invasion starts at an even fight, as in the game, and that
-  of the Infestation at 100%.
-- The Archon Hunt shows its missions and the name of the archon.
-- The Sortie shows the right boss, conditions and locations. Several were
-  unknown or had a code instead of a name.
+- A screen reader names the HexDesk button in Settings with its version, as it
+  is on the screen.
 
 ## [2.0.3] - 2026-12-13
 
