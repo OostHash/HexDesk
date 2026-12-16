@@ -57,6 +57,26 @@ describe("InventoryScreen", () => {
     expect(bounds("navigation", "Pagination").top).toBeGreaterThan(bounds("button", "View settings").bottom);
   });
 
+  it("sorts the whole list by a column, not only the page on screen", async () => {
+    localStorage.setItem("ff-view-inventory", "list");
+    localStorage.setItem("ff-page-size-inventory", "60");
+    const screen = await renderScreen();
+    const table = screen.getByRole("table", { name: "Inventory" });
+    const firstItem = () => table.getByRole("row").nth(1).getByRole("button", { name: /./ }).nth(1).element().textContent;
+    const header = table.getByRole("columnheader", { name: "Item" });
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+    await userEvent.click(header.getByRole("button"));
+    await userEvent.click(header.getByRole("button"));
+    await expect.element(header).toHaveAttribute("aria-sort", "descending");
+    await expect.element(screen.getByText(/Page 1 of 4/)).toBeVisible();
+    const last = firstItem();
+
+    // The Sort list takes over again, and gives the same item first for the same order.
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Sort" }), "name-desc");
+    await expect.element(header).toHaveAttribute("aria-sort", "none");
+    expect(firstItem()).toBe(last);
+  });
+
   it("pages long lists, remembers the page size and starts over on new filters", async () => {
     const screen = await renderScreen();
     await expect.element(screen.getByText("Page 1 of 2 · 239 items")).toBeVisible();

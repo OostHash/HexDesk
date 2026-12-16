@@ -52,6 +52,9 @@ function PriceChart({ history }: { history: readonly WfmStatPoint[] }) {
 
 const STATUS_CLASS: Record<string, string> = { ingame: "text-success", online: "text-info", offline: "text-muted" };
 
+/** Players you can trade with now come first. */
+const STATUS_ORDER: Readonly<Record<string, number>> = { ingame: 0, online: 1, offline: 2 };
+
 function OrderTable({
   side,
   itemName,
@@ -78,15 +81,35 @@ function OrderTable({
       .catch(() => toast({ title: "Could not copy the whisper", tone: "danger" }));
   };
   const columns: Array<TableColumn<WfmPublicOrder>> = [
-    { id: "price", header: "Price", width: "sm", align: "end", cell: (o) => <span className="font-semibold tabular-nums">{fmt(o.platinum)}p</span> },
-    { id: "qty", header: "Qty", width: "xs", align: "end", cell: (o) => <span className="tabular-nums">{o.quantity}</span> },
+    {
+      id: "price",
+      header: "Price",
+      width: "sm",
+      align: "end",
+      sortValue: (o) => o.platinum,
+      cell: (o) => <span className="font-semibold tabular-nums">{fmt(o.platinum)}p</span>,
+    },
+    {
+      id: "qty",
+      header: "Qty",
+      width: "xs",
+      align: "end",
+      sortValue: (o) => o.quantity,
+      cell: (o) => <span className="tabular-nums">{o.quantity}</span>,
+    },
     {
       id: "status",
       header: "Status",
       width: "md",
+      sortValue: (o) => STATUS_ORDER[o.user.status] ?? null,
       cell: (o) => <span className={STATUS_CLASS[o.user.status] ?? "text-muted"}>{statusLabel(o.user.status)}</span>,
     },
-    { id: "player", header: "Player", cell: (o) => <span className="block max-w-32 truncate">{o.user.ingameName}</span> },
+    {
+      id: "player",
+      header: "Player",
+      sortValue: (o) => o.user.ingameName,
+      cell: (o) => <span className="block max-w-32 truncate">{o.user.ingameName}</span>,
+    },
     ...(showRank
       ? [
           {
@@ -94,6 +117,7 @@ function OrderTable({
             header: "Rank",
             width: "sm" as const,
             align: "end" as const,
+            sortValue: (o: WfmPublicOrder) => o.rank,
             cell: (o: WfmPublicOrder) => <span className="tabular-nums">{o.rank ?? "—"}</span>,
           },
         ]

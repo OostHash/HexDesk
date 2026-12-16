@@ -133,10 +133,11 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
         />
       ),
     },
-    { id: "type", header: "Type", width: "sm", cell: (o) => TYPE_BADGE[o.type] },
+    { id: "type", header: "Type", width: "sm", sortValue: (o) => o.type, cell: (o) => TYPE_BADGE[o.type] },
     {
       id: "name",
       header: "Item",
+      sortValue: (o) => o.name,
       cell: (o) => (
         <span className={o.visible ? "" : "text-muted"}>
           <MarketItemLink slug={o.slug} name={o.name} rank={o.rank} />
@@ -144,8 +145,22 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
         </span>
       ),
     },
-    { id: "price", header: "Price", width: "sm", align: "end", cell: (o) => <span className="font-semibold tabular-nums">{fmt(o.platinum)}p</span> },
-    { id: "qty", header: "Qty", width: "xs", align: "end", cell: (o) => <span className="tabular-nums">{o.quantity}</span> },
+    {
+      id: "price",
+      header: "Price",
+      width: "sm",
+      align: "end",
+      sortValue: (o) => o.platinum,
+      cell: (o) => <span className="font-semibold tabular-nums">{fmt(o.platinum)}p</span>,
+    },
+    {
+      id: "qty",
+      header: "Qty",
+      width: "xs",
+      align: "end",
+      sortValue: (o) => o.quantity,
+      cell: (o) => <span className="tabular-nums">{o.quantity}</span>,
+    },
     {
       id: "actions",
       header: "Actions",
@@ -203,11 +218,13 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
       id: "type",
       header: "Type",
       width: "sm",
+      sortValue: (r) => (r.kind === "order" ? r.order.type : r.auction.is_direct_sell ? "direct" : "auction"),
       cell: (r) => (r.kind === "order" ? TYPE_BADGE[r.order.type] : r.auction.is_direct_sell ? TYPE_BADGE.direct : TYPE_BADGE.auction),
     },
     {
       id: "name",
       header: "Riven",
+      sortValue: rowName,
       cell: (r) => {
         if (r.kind === "order") return <MarketItemLink slug={r.order.slug} name={r.name} rank={r.order.rank} />;
         const { weapon, mod } = auctionName(r.auction);
@@ -223,12 +240,14 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
       header: "Price",
       width: "sm",
       align: "end",
+      sortValue: (r) => (r.kind === "order" ? r.order.platinum : auctionPrice(r.auction)),
       cell: (r) => <span className="font-semibold tabular-nums">{fmt(r.kind === "order" ? r.order.platinum : auctionPrice(r.auction))}p</span>,
     },
     {
       id: "detail",
       header: "Buyout / bids",
       width: "md",
+      sortValue: (r) => (r.kind === "order" || r.auction.is_direct_sell ? null : r.auction.buyout_price),
       cell: (r) =>
         r.kind === "order" ? (
           <span className="tabular-nums">×{r.order.quantity}</span>

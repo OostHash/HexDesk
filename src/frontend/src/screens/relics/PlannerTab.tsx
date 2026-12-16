@@ -2,6 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useDropData, useDropRates } from "../../api/relics";
 import {
+  RARITIES,
   DEFAULT_PLANNER_FILTERS,
   ERAS,
   plannerPresetCodec,
@@ -51,39 +52,35 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
               </span>
             ))}
           </p>
-          <table className="w-full text-sm">
-            <caption className="sr-only">Rewards of {row.drop.fullName}</caption>
-            <thead>
-              <tr className="text-xs text-muted">
-                <th scope="col" className="py-1 text-start font-medium">
-                  Reward
-                </th>
-                <th scope="col" className="py-1 text-start font-medium">
-                  Rarity
-                </th>
-                <th scope="col" className="py-1 text-end font-medium">
-                  Chance
-                </th>
-                <th scope="col" className="py-1 text-end font-medium">
-                  Value
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {row.drop.rewards.map((reward, i) => (
-                <tr key={reward.itemName} className="border-t border-border">
-                  <td className="py-1">
-                    <ItemLink uniqueName={reward.uniqueName}>{reward.itemName}</ItemLink>
-                  </td>
-                  <td className="py-1">
-                    <RarityBadge rarity={reward.rarity} />
-                  </td>
-                  <td className="py-1 text-end tabular-nums">{percent(rates?.[row.best][reward.rarity], 2)}</td>
-                  <td className="py-1 text-end tabular-nums">{formatValue(row.values[i] ?? 0, metric)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Table
+            label={`Rewards of ${row.drop.fullName}`}
+            columns={[
+              {
+                id: "reward",
+                header: "Reward",
+                sortValue: (r) => r.itemName,
+                cell: (r) => <ItemLink uniqueName={r.uniqueName}>{r.itemName}</ItemLink>,
+              },
+              {
+                id: "rarity",
+                header: "Rarity",
+                width: "md",
+                sortValue: (r) => RARITIES.indexOf(r.rarity),
+                cell: (r) => <RarityBadge rarity={r.rarity} />,
+              },
+              {
+                id: "chance",
+                header: "Chance",
+                width: "sm",
+                align: "end",
+                sortValue: (r) => rates?.[row.best][r.rarity] ?? null,
+                cell: (r) => percent(rates?.[row.best][r.rarity], 2),
+              },
+              { id: "value", header: "Value", width: "sm", align: "end", sortValue: (r) => r.value, cell: (r) => formatValue(r.value, metric) },
+            ]}
+            data={row.drop.rewards.map((reward, i) => ({ ...reward, value: row.values[i] ?? 0 }))}
+            getRowId={(r) => r.itemName}
+          />
         </div>
       )}
     </Modal>

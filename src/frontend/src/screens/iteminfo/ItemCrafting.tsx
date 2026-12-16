@@ -6,7 +6,7 @@ import { defaultExpanded, recipeTree, type Need, type Recipe, type RecipeTreeNod
 import { craftingOf, formatDuration, type ComponentView, type FoundryView } from "../../domain/items";
 import { FactList } from "../../patterns/InfoBlocks";
 import { TrackButton } from "../../patterns/TrackButton";
-import { Tree, type TreeNode } from "../../primitives/data";
+import { Table, Tree, type TableColumn, type TreeNode } from "../../primitives/data";
 import { Alert, Badge, EmptyState } from "../../primitives/display";
 import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
 import type { SectionContext } from "../../state/itemInfo";
@@ -29,39 +29,29 @@ const toTreeNodes = (nodes: readonly RecipeTreeNode[]): TreeNode[] =>
     ...(node.children ? { children: toTreeNodes(node.children) } : {}),
   }));
 
+const NEED_COLUMNS: ReadonlyArray<TableColumn<Need>> = [
+  { id: "name", header: "Item", sortValue: (n) => n.name, cell: (n) => <ItemLink uniqueName={n.unique_name}>{n.name}</ItemLink> },
+  {
+    id: "owned",
+    header: "Owned / needed",
+    width: "md",
+    align: "end",
+    sortValue: (n) => n.owned / n.needed,
+    cell: (n) => `${fmt(n.owned)} / ${fmt(n.needed)}`,
+  },
+  {
+    id: "short",
+    header: "Short",
+    width: "sm",
+    align: "end",
+    sortValue: (n) => n.short,
+    cell: (n) => <span className="text-danger">−{fmt(n.short)}</span>,
+  },
+];
+
 function MissingMaterials({ name, needs }: { name: string; needs: readonly Need[] }) {
   if (needs.length === 0) return <EmptyState icon={CircleCheck} title="You have everything needed." />;
-  return (
-    <table className="w-full text-sm">
-      <caption className="sr-only">Missing for {name}</caption>
-      <thead className="text-xs text-muted">
-        <tr>
-          <th scope="col" className="py-1 text-start font-medium">
-            Item
-          </th>
-          <th scope="col" className="py-1 text-end font-medium">
-            Owned / needed
-          </th>
-          <th scope="col" className="py-1 text-end font-medium">
-            Short
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {needs.map((need) => (
-          <tr key={need.unique_name} className="border-t border-border">
-            <td className="py-1.5">
-              <ItemLink uniqueName={need.unique_name}>{need.name}</ItemLink>
-            </td>
-            <td className="py-1.5 text-end tabular-nums">
-              {fmt(need.owned)} / {fmt(need.needed)}
-            </td>
-            <td className="py-1.5 text-end text-danger tabular-nums">−{fmt(need.short)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
+  return <Table label={`Missing for ${name}`} columns={NEED_COLUMNS} data={needs} getRowId={(need) => need.unique_name} />;
 }
 
 type Mode = "tree" | "needs" | "components";

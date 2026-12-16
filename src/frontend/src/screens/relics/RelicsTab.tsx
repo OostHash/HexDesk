@@ -20,7 +20,7 @@ import {
 import { PresetBar } from "../../patterns/PresetBar";
 import { TileGrid } from "../../patterns/TileGrid";
 import { Button } from "../../primitives/actions";
-import { Table, type TableColumn } from "../../primitives/data";
+import { sortByColumn, Table, type Sort, type TableColumn } from "../../primitives/data";
 import { Alert, Card, EmptyState, Skeleton } from "../../primitives/display";
 import { toast } from "../../primitives/overlay";
 import { Select } from "../../primitives/forms";
@@ -59,6 +59,7 @@ export function RelicsTab({ values }: Props) {
   const [filters, setFilters] = filterStore.useFilters();
   const [page, setPage] = useState(0);
   const [view, setView] = useState<View>(readView);
+  const [columnSort, setColumnSort] = useState<Sort | null>(null);
   const [pageSize, setPageSize] = usePageSize("relics");
   const [cardScale, setCardScale] = useCardScale("relics");
   const [tableScale, setTableScale] = useTableScale("relics");
@@ -82,7 +83,18 @@ export function RelicsTab({ values }: Props) {
   const pageCount = Math.ceil(visible.length / pageSize);
   const current = Math.min(page, Math.max(0, pageCount - 1));
   const scroller = useScrollTopOn(current);
-  const paged = visible.slice(current * pageSize, (current + 1) * pageSize);
+  // What the list view sorts each column by; refinements by how many relics are refined.
+  const columnValues = useMemo(
+    () => ({
+      name: (d: RelicDrop) => d.fullName,
+      owned: (d: RelicDrop) => d.owned.total,
+      refinements: (d: RelicDrop) => d.owned.total - d.owned.intact,
+      status: (d: RelicDrop) => Number(relicDone(d, filters.ignoreFormaKuva)),
+    }),
+    [filters.ignoreFormaKuva],
+  );
+  const ordered = useMemo(() => sortByColumn(visible, columnValues, view === "list" ? columnSort : null), [visible, columnValues, view, columnSort]);
+  const paged = ordered.slice(current * pageSize, (current + 1) * pageSize);
   const rates = useDropRates();
   const shared: RelicCardShared = { baseUrl, ignoreFormaKuva: filters.ignoreFormaKuva, rates, highlight };
 
@@ -91,6 +103,7 @@ export function RelicsTab({ values }: Props) {
       {
         id: "name",
         header: "Relic",
+        sortValue: columnValues.name,
         cell: (d) => {
           const reason = relicSearchMatch(d, filters.search).reason;
           return (
@@ -104,11 +117,12 @@ export function RelicsTab({ values }: Props) {
           );
         },
       },
-      { id: "owned", header: "Owned", width: "sm", cell: (d) => d.owned.total, align: "end" },
+      { id: "owned", header: "Owned", width: "sm", sortValue: columnValues.owned, cell: (d) => d.owned.total, align: "end" },
       {
         id: "refinements",
         header: "Refinements",
         width: "lg",
+        sortValue: columnValues.refinements,
         cell: (d) => {
           const c = d.owned;
           return REFINEMENTS.filter((r) => c[r] > 0)
@@ -120,10 +134,11 @@ export function RelicsTab({ values }: Props) {
         id: "status",
         header: "Status",
         width: "md",
+        sortValue: columnValues.status,
         cell: (d) => (relicDone(d, filters.ignoreFormaKuva) ? <ConceptBadge concept="complete" /> : null),
       },
     ],
-    [filters.ignoreFormaKuva, filters.search],
+    [columnValues, filters.ignoreFormaKuva, filters.search],
   );
 
   if (drops.isPending) {
@@ -198,6 +213,7 @@ export function RelicsTab({ values }: Props) {
                   size="sm"
                   value={filters.sort}
                   onChange={(event) => {
+                    setColumnSort(null);
                     update({ sort: event.target.value as RelicFilters["sort"] });
                   }}
                   className="w-40 min-w-0"
@@ -272,6 +288,11 @@ export function RelicsTab({ values }: Props) {
                 scrollTopKey={current}
                 columns={columns}
                 data={paged}
+                sort={columnSort}
+                onSortChange={(next) => {
+                  setColumnSort(next);
+                  setPage(0);
+                }}
                 getRowId={(d) => d.fullName}
               />
             </TableScaleProvider>

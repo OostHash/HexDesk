@@ -22,7 +22,7 @@ import {
 } from "../../domain/inventory";
 import { ItemImage } from "../../patterns/ItemImage";
 import { PresetBar } from "../../patterns/PresetBar";
-import { Table, type TableColumn } from "../../primitives/data";
+import { sortByColumn, Table, type Sort, type TableColumn } from "../../primitives/data";
 import { Card, EmptyState, Skeleton } from "../../primitives/display";
 import { Select } from "../../primitives/forms";
 import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale";
@@ -62,6 +62,14 @@ const SORT_LABEL: Readonly<Record<SortMode, string>> = {
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
+/** What the list view sorts each column by. */
+const COLUMN_VALUES = {
+  name: (r: InventoryRow) => r.item.name,
+  category: (r: InventoryRow) => r.item.category,
+  values: (r: InventoryRow) => r.plat,
+  qty: (r: InventoryRow) => r.qty,
+};
+
 /** The Items tab of Inventory: every catalogue item with your quantity, by category. */
 export function ItemsTab() {
   const summaries = useListedItems();
@@ -79,6 +87,7 @@ export function ItemsTab() {
   const [filters, setFilters] = useInventoryFilters();
   const [fallbackSort, setFallbackSort] = useState<SortMode>("qty-desc");
   const [view, setView] = useState<View>(readView);
+  const [columnSort, setColumnSort] = useState<Sort | null>(null);
   const [cardScale, setCardScale] = useCardScale("inventory");
   const [tableScale, setTableScale] = useTableScale("inventory");
   const [showImages, setShowImages] = useShowImages("inventory");
@@ -96,10 +105,11 @@ export function ItemsTab() {
   const pricesReady = useMemo(() => items.some((i) => i.plat !== null), [items]);
   const buildingByItem = useMemo(() => new Map(crafting.map((c) => [c.unique_name, c.item_name])), [crafting]);
   const building = useMemo(() => new Set(buildingByItem.keys()), [buildingByItem]);
-  const { rows } = useMemo(
+  const { rows: filtered } = useMemo(
     () => visibleItems(filters, { items, pricesReady, recent, building }, fallbackSort),
     [filters, items, pricesReady, recent, building, fallbackSort],
   );
+  const rows = useMemo(() => sortByColumn(filtered, COLUMN_VALUES, view === "list" ? columnSort : null), [filtered, view, columnSort]);
   // Pages of the size chosen in the toolbar; new filters start at page 1 again.
   const [pageSize, setPageSize] = usePageSize("inventory");
   const pager = usePage(rows.length, pageSize, filters);
@@ -180,6 +190,7 @@ export function ItemsTab() {
     {
       id: "name",
       header: "Item",
+      sortValue: COLUMN_VALUES.name,
       cell: (r) => (
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="flex items-center gap-2">
@@ -205,12 +216,14 @@ export function ItemsTab() {
       id: "category",
       header: "Category",
       width: "md",
+      sortValue: COLUMN_VALUES.category,
       cell: (r) => <span className="text-muted">{r.item.category}</span>,
     },
     {
       id: "values",
       header: "Value",
       width: "sm",
+      sortValue: COLUMN_VALUES.values,
       cell: (r) => (
         <span className="flex gap-1">
           <PriceBadges plat={r.plat} ducats={r.ducats} />
@@ -222,6 +235,7 @@ export function ItemsTab() {
       header: "Quantity",
       width: "md",
       align: "end",
+      sortValue: COLUMN_VALUES.qty,
       cell: (r) => (
         <span className="inline-flex items-center gap-2">
           <ChangeBadge recent={recentOf(r.item.unique_name)} />
@@ -323,6 +337,7 @@ export function ItemsTab() {
                     size="sm"
                     value={filters.sortMode}
                     onChange={(e) => {
+                      setColumnSort(null);
                       set({ sortMode: e.target.value as SortMode });
                     }}
                     className="w-56 min-w-0"
@@ -391,6 +406,11 @@ export function ItemsTab() {
                   scrollTopKey={pager.page}
                   columns={columns}
                   data={pageRows}
+                  sort={columnSort}
+                  onSortChange={(next) => {
+                    setColumnSort(next);
+                    pager.setPage(0);
+                  }}
                   getRowId={(r) => r.item.unique_name}
                 />
               </TableScaleProvider>
