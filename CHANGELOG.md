@@ -25,6 +25,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 - Downloads no longer fail when a virus scanner checks your internet traffic.
 - The log is no longer emptied every time HexDesk starts.
+- The connection to warframe.market should no longer stay on connecting, which
+  made it hard to change your status.
 
 ## [2.1.1] - 2026-12-16
 
