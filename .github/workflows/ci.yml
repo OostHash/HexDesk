@@ -148,6 +148,12 @@ jobs:
     needs: changes
     if: ${{ always() }}
     runs-on: windows-latest
+    # The tests take seconds and compiling them takes minutes, so they are built
+    # without optimization and debug info. release.yml sets the same profile: the
+    # values are part of the cache key.
+    env:
+      CARGO_PROFILE_DEV_OPT_LEVEL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       # Checked out before anything else, so the report can be written even
       # when the checks are skipped or an early step fails.
@@ -169,12 +175,14 @@ jobs:
           targets: x86_64-pc-windows-msvc
       - if: needs.changes.outputs.backend == 'true'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # Pull requests and releases read the cache of master; a cache they
+          # save is of no use to any other branch or tag.
+          shared-key: backend
+          save-if: ${{ github.ref == 'refs/heads/master' }}
       - id: fmt
         if: needs.changes.outputs.backend == 'true'
         run: cargo fmt --all -- --check
-      - id: check
-        if: needs.changes.outputs.backend == 'true'
-        run: cargo check --workspace --all-targets
       - id: clippy
         if: needs.changes.outputs.backend == 'true'
         run: cargo clippy --workspace --all-targets -- -D warnings
@@ -195,7 +203,6 @@ jobs:
           REPORT_STEPS: >-
             [
             {"name": "Format", "outcome": "${{ steps.fmt.outcome }}"},
-            {"name": "Check", "outcome": "${{ steps.check.outcome }}"},
             {"name": "Clippy", "outcome": "${{ steps.clippy.outcome }}"},
             {"name": "Tests", "outcome": "${{ steps.test.outcome }}",
              "source": {"kind": "cargo-test", "file": "cargo-test.log"}}

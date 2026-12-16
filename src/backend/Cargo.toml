@@ -9,7 +9,6 @@ repository = "https://github.com/OostHash/HexDesk"
 
 [lib]
 name = "hexdesk_backend"
-crate-type = ["staticlib", "cdylib", "rlib"]
 
 [[bin]]
 name = "hexdesk"

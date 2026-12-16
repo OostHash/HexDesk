@@ -200,7 +200,7 @@ Before opening a pull request:
       A release pull request to `master` lists the delivered issues without
       closing keywords.
 - [ ] For code changes, `pnpm check` passes locally (format, lint, typecheck,
-      all tests, `cargo fmt --check`, `cargo check`, `cargo clippy`).
+      all tests, `cargo fmt --check`, `cargo clippy`).
       Documentation-only pull requests retain the required CI checks but skip
       the heavy test suites.
 - [ ] Behaviour changes have tests; UI changes were checked in the running
