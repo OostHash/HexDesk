@@ -33,27 +33,22 @@ analysis in one local app. Built by Tenno, for Tenno.
 
 ## Linux Support
 
-HexDesk runs on Windows today. The next release focuses on Linux, and I want to
-get it right instead of shipping something that only works on my machine.
+HexDesk runs on Windows only. Linux support is planned but has no release yet:
+I develop on Windows and cannot try HexDesk next to Warframe on Linux, and I do
+not want to ship something nobody has tested.
 
-Two kinds of help make the difference:
+Two kinds of help get it going:
 
+- **Testers** who play Warframe through Proton, to run test builds and report
+  what breaks. Reading the inventory and showing overlays over the game are the
+  parts that most need a real setup, on Wayland and on different distributions.
 - **A Linux maintainer** who wants to help develop: platform-specific code,
   packaging, and the Linux build in CI.
-- **Testers** on different distributions and setups: X11 and Wayland, NVIDIA
-  and AMD, Warframe through Proton or native, with and without the OCR and
-  overlay features.
 
-You do not need to write code to be useful. Running a build, trying your usual
-workflow, and reporting what breaks is exactly what this needs. I develop on
-Windows, and while WSL, dual-boot and a VM get me part of the way, they cannot
-cover the range of Linux setups this should support.
-
-If you can help, reply in the
+You do not need to write code to be useful. If you can help, reply in the
 [Linux discussion](https://github.com/OostHash/HexDesk/discussions/22) or in
 [#19](https://github.com/OostHash/HexDesk/issues/19), or say hello in the
-[HexDesk Discord](https://discord.gg/GTCrhPMPQY). Even a few test runs are
-welcome.
+[HexDesk Discord](https://discord.gg/GTCrhPMPQY).
 
 ## Highlights
 
