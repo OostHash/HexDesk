@@ -20,6 +20,7 @@ import { cn } from "../../primitives/cn";
 import { openItemInfo, type InfoSection, type ItemInfoTarget } from "../../state/itemInfo";
 import { Table, type TableColumn } from "../../primitives/data";
 import { Badge, domainTone, Icon } from "../../primitives/display";
+import { ItemLink } from "../../patterns/ItemLink";
 
 const NO_SETS: readonly PrimeSet[] = [];
 
@@ -303,7 +304,7 @@ const SET_RELIC_COLUMNS: ReadonlyArray<TableColumn<SetRelic>> = [
     sortValue: (r) => r.source.relic.fullName,
     cell: ({ source }) => (
       <>
-        {source.relic.fullName}
+        <ItemLink uniqueName={source.relic.uniqueName}>{source.relic.fullName}</ItemLink>
         {source.vaulted === true && (
           <Badge className="ms-2" size="sm">
             Vaulted

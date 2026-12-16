@@ -108,6 +108,16 @@ describe("riven cards", () => {
     expect(shown({ traits: ["augment"] })).toEqual([]);
   });
 
+  it("shows the rivens of a type that changed recently, latest first", () => {
+    const recent = new Map([
+      [`${BASE}LotusRifleRandomModRare`, { delta: 1, last_changed: 100 }],
+      [`${BASE}RawShotgunRandomMod`, { delta: -1, last_changed: 200 }],
+    ]);
+    const labels = visibleRivens(CATALOG, cards, veiled, f({ recent: true, sort: "recent" }), { ...ctx, recent }).map(label);
+    expect(labels).toEqual(["Shotgun Riven Mod (Veiled) ×3", "Soma Acri-visitis"]);
+    expect(shown({ recent: true })).toEqual([]);
+  });
+
   it("sorts by count, platinum and name", () => {
     expect(shown({ sort: "qty" })[0]).toBe("Shotgun Riven Mod (Veiled) ×3");
     expect(shown({ sort: "plat" })[0]).toBe("Rifle Riven Mod (Veiled) ×0");

@@ -137,8 +137,10 @@ export interface EventMap {
   "status-preview-close": unknown;
   /** One item's new quantity after a relic reward was picked up. */
   "inventory-reward": { path: string; qty: number };
-  /** The changelog pop-out asks the main window to open Inventory on an item, or on recent changes (in a category). */
-  "changelog-open-inventory": { item?: string; category?: string };
+  /** The changelog pop-out asks the main window to open Inventory on recent changes (in a category). */
+  "changelog-open-inventory": { category?: string };
+  /** A pop-out window asks the main window to open the item window on an item, on a tab or (null) the one it picks. */
+  "open-item": { uniqueName: string; name: string; category: string; tab: "crafting" | "rewards" | null };
 }
 
 export type EventName = keyof EventMap;
@@ -195,6 +197,9 @@ export function emitEvent(
 }
 
 /** Window-to-window events that carry data. */
-export function emitWith<E extends "relic-screen" | "changelog-open-inventory" | "status-line">(event: E, payload: EventMap[E]): Promise<void> {
+export function emitWith<E extends "relic-screen" | "changelog-open-inventory" | "open-item" | "status-line">(
+  event: E,
+  payload: EventMap[E],
+): Promise<void> {
   return emit(event, payload);
 }

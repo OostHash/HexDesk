@@ -1,4 +1,5 @@
 import { ChevronRight, CircleCheck, CircleDashed, CircleDot, Hammer, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { Button as AriaButton, Collection, Tree as AriaTree, TreeItem as AriaTreeItem, TreeItemContent, type Key } from "react-aria-components";
 import { cn } from "../cn";
 import { Icon } from "../display/Icon";
@@ -9,6 +10,8 @@ export type TreeStatus = "owned" | "missing" | "craftable" | "partial";
 export type TreeNode = {
   key: string;
   label: string;
+  /** Shown in place of the label, such as a link; typeahead still uses the label. */
+  content?: ReactNode;
   count?: number;
   /** Short trailing text instead of the count, e.g. "830 / 900". */
   detail?: string;
@@ -76,7 +79,7 @@ export function Tree({ label, nodes, expandedKeys, onExpandedChange, defaultExpa
                 <span aria-hidden="true" className="size-5" />
               )}
               {status && <Icon icon={status.icon} size="xs" className={status.className} />}
-              <span className="min-w-0 flex-1 truncate">{item.label}</span>
+              <span className="flex min-w-0 flex-1">{item.content ?? <span className="truncate">{item.label}</span>}</span>
               {item.detail !== undefined ? (
                 <span className="text-xs text-muted tabular-nums">{item.detail}</span>
               ) : (

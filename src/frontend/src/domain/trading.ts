@@ -2,7 +2,9 @@
  * warframe.market trading (Market part 2).
  */
 
+import { formatClockTime } from "./changelog.ts";
 import { decodeFields, isString, type PresetCodec } from "./filterPresets.ts";
+import type { ClockFormat } from "./statistics.ts";
 
 export type WfmStatus = "online" | "ingame" | "invisible" | "offline";
 export const SETTABLE_STATUSES = ["online", "ingame", "invisible"] as const;
@@ -34,8 +36,8 @@ export const KEEP_STATUS_CHOICES: ReadonlyArray<{ minutes: number | null; label:
 ];
 
 /** When a status ends, as the local time of day, or null while it lasts as long as a client is connected. */
-export function statusUntil(untilMs: number | null): string | null {
-  return untilMs == null ? null : new Date(untilMs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+export function statusUntil(untilMs: number | null, clock: ClockFormat, locale: string): string | null {
+  return untilMs == null ? null : formatClockTime(untilMs / 1000, clock, locale);
 }
 
 /**

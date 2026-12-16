@@ -7,7 +7,6 @@ import "../../theme/index.css";
 import { liveKeys } from "../../api/inventory";
 import { CRAFTING } from "../../dev/fixtures/inventory";
 import { installMocks } from "../../dev/installMocks";
-import { resetInventoryFilters } from "../../state/inventoryFilters";
 import { InventoryScreen } from "./InventoryScreen";
 
 async function renderScreen(search = "") {
@@ -26,8 +25,6 @@ const search = () => page.getByRole("searchbox", { name: "Search items" });
 
 describe("InventoryScreen", () => {
   beforeEach(() => {
-    // Filters live in a window-wide store now; every test starts clean.
-    resetInventoryFilters();
     localStorage.removeItem("ff-view-inventory");
     localStorage.removeItem("ff-page-size-inventory");
     localStorage.removeItem("ff-toolbar-filters-inventory");
@@ -145,6 +142,31 @@ describe("InventoryScreen", () => {
     await expect.element(primeChip()).toHaveAttribute("aria-pressed", "false");
     await userEvent.keyboard("{Escape}");
     await expect.element(screen.getByRole("button", { name: "Restore filters" })).toBeVisible();
+
+    // New filters after a clear are cleared, not replaced by the old ones.
+    const search = screen.getByRole("searchbox", { name: "Search items" });
+    await userEvent.fill(search, "fer");
+    await userEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await expect.element(search).toHaveValue("");
+  });
+
+  it("sorts by the latest change while Changed recently is on", async () => {
+    const screen = await renderScreen();
+    const sort = screen.getByRole("combobox", { name: "Sort" });
+    const recentChip = page.getByRole("dialog", { name: "Filters" }).getByRole("button", { name: "Changed recently" });
+    const names = () =>
+      screen
+        .getByRole("article")
+        .getByRole("heading")
+        .elements()
+        .map((heading) => heading.textContent);
+    await userEvent.selectOptions(sort, "name-asc");
+    await userEvent.click(screen.getByRole("button", { name: /^Filters/ }));
+    await userEvent.click(recentChip);
+    await expect.element(sort).toHaveValue("recent");
+    await expect.poll(names).toEqual(["Ferrite", "Orokin Cell", "Serration", "Plastids"]);
+    await userEvent.click(recentChip);
+    await expect.element(sort).toHaveValue("name-asc");
   });
 
   it("turns an active preset off with a second click", async () => {

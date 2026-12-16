@@ -6,7 +6,9 @@ import {
   filterChanges,
   formatChangeTime,
   formatClockTime,
+  formatDayTime,
   latestBatch,
+  logEntries,
   maxLogHeight,
   startsBatch,
 } from "../../src/domain/changelog";
@@ -21,6 +23,23 @@ const change = (unique_name: string, delta: number, timestamp: number, extra: Pa
 });
 
 const LOG = [change("/a", 5, 1000), change("/b", -2, 995), change("/c", 1, 992), change("/d", 3, 900)];
+
+describe("logEntries", () => {
+  const none = () => undefined;
+  it("leaves out a mod's total when the same scan logged its ranks", () => {
+    const total = change("/mod", 1, 1000);
+    const rank = change("/mod", 1, 1000, { rank: 0 });
+    const earlier = change("/mod", 2, 900);
+    expect(logEntries([rank, total, earlier], none)).toEqual([rank, earlier]);
+  });
+  it("gives the same order for a live batch and the stored one: by scan, name and rank", () => {
+    const log = [change("/z", 1, 1000), change("/m", 1, 1000, { rank: 3 }), change("/m", -1, 1000, { rank: 2 }), change("/a", 1, 2000)];
+    const order = [log[3], log[2], log[1], log[0]];
+    expect(logEntries(log, none)).toEqual(order);
+    expect(logEntries([...log].reverse(), none)).toEqual(order);
+    expect(logEntries(log, (id) => (id === "/z" ? { name: "Aa", category: "x" } : undefined))[1]).toBe(log[0]);
+  });
+});
 
 describe("latestBatch", () => {
   it("takes changes until a gap of more than 8 seconds", () => {
@@ -67,6 +86,12 @@ it("formats hours and minutes in the clock setting", () => {
 it("shows the day and month with the time of a change", () => {
   const t = Date.UTC(2026, 10, 19, 12, 4) / 1000;
   expect(formatChangeTime(t, "24h", "en-GB")).toMatch(/^(18|19|20) Nov · \d{2}:04$/);
+});
+
+it("shows weekday, day and time in the clock setting", () => {
+  const t = Date.UTC(2026, 10, 19, 12, 4);
+  expect(formatDayTime(t, "24h", "en-GB")).toMatch(/^\w{3},? 1[89] Nov, \d{2}:04$/);
+  expect(formatDayTime(t, "12h", "en-US")).toMatch(/:04 (AM|PM)$/);
 });
 
 it("caps the dock at 800 px or 80 % of the window, never below 100", () => {

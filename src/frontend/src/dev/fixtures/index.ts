@@ -564,7 +564,7 @@ function mockSetValues(): Record<string, SetValue> {
 function mockRecentChanges(): Record<string, RecentChange> {
   const since = Math.floor(Date.now() / 1000) - 86_400;
   const out: Record<string, { whole: number | null; ranks: number; last: number }> = {};
-  for (const c of changeLog.default({ limit: 200 })) {
+  for (const c of changeLog.default(undefined)) {
     if (c.timestamp < since) continue;
     const sum = (out[c.unique_name] ??= { whole: null, ranks: 0, last: 0 });
     if (c.rank === undefined || c.rank === null) sum.whole = (sum.whole ?? 0) + c.delta;

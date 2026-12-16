@@ -13,12 +13,15 @@ export function ItemFiltersPopover({
   filters,
   syndicates,
   onChange,
+  onRecentChange,
   afterFilters,
 }: {
   screen: PageSizeScreen;
   filters: InventoryFilters;
   syndicates: readonly string[];
   onChange: (patch: Partial<InventoryFilters>) => void;
+  /** Switches "Changed recently", which also changes the sort. */
+  onRecentChange: (on: boolean) => void;
   afterFilters?: ReactNode;
 }) {
   const active =
@@ -106,15 +109,7 @@ export function ItemFiltersPopover({
         {
           id: "recent",
           label: "Recent",
-          content: (
-            <ConceptChip
-              concept="recent"
-              active={filters.filterRecent}
-              onActiveChange={(filterRecent) => {
-                onChange({ filterRecent });
-              }}
-            />
-          ),
+          content: <ConceptChip concept="recent" active={filters.filterRecent} onActiveChange={onRecentChange} />,
         },
       ],
     },

@@ -4,34 +4,26 @@ import { saveChangelogGeometry } from "../api/changelogPopout";
 import { useInventorySource } from "../api/inventorySource";
 import { isTauri } from "../api/env";
 import { emitWith } from "../api/events";
-import { useChangeLog } from "../api/inventory";
 import { formatClockTime } from "../domain/changelog";
-import type { ChangeEntry } from "../domain/inventory";
 import { lastScanText } from "../domain/status";
 import { Button } from "../primitives/actions";
-import { ChangeLogList, useRowContext } from "./ChangeLogDock";
+import { ChangeLogList, useLogEntries, useRowContext } from "./ChangeLogDock";
 
-const EMPTY: readonly ChangeEntry[] = [];
 const GEOMETRY_DEBOUNCE_MS = 400;
 
-/** Opens Inventory in the main window: on an item, or on recent changes (in a category). */
-const openInventory = (payload: { item?: string; category?: string }) => {
+/** Opens Inventory in the main window on recent changes (in a category). */
+const openInventory = (payload: { category?: string }) => {
   void emitWith("changelog-open-inventory", payload).catch(() => undefined);
 };
 
 /** The changelog in its own window: the full list with search; remembers where you put it. */
 export function ChangeLogPopoutPage() {
-  const changes = useChangeLog().data ?? EMPTY;
+  const { changes } = useLogEntries();
   const { scannedAt } = useGameState();
   const source = useInventorySource();
-  const ctx = useRowContext(
-    (item) => {
-      openInventory({ item });
-    },
-    (category) => {
-      openInventory({ category });
-    },
-  );
+  const ctx = useRowContext((category) => {
+    openInventory({ category });
+  });
 
   useEffect(() => {
     if (!isTauri()) return;

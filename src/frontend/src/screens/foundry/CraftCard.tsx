@@ -8,6 +8,7 @@ import { TrackButton } from "../../patterns/TrackButton";
 import { WikiMenu } from "../../patterns/WikiMenu";
 import { cn } from "../../primitives/cn";
 import { Badge, Card, domainTone, Icon } from "../../primitives/display";
+import { ItemLink } from "../../patterns/ItemLink";
 
 /** Everything one card or row shows, derived once per item by the screen. */
 export type CraftInfo = {
@@ -102,9 +103,11 @@ function Parts({ info }: { info: CraftInfo }) {
         return (
           <li key={c.unique_name} className="flex items-center gap-1.5 py-1">
             <Icon icon={status.icon} size="xs" className={status.className} />
-            <span className="min-w-0 flex-1 truncate">
-              {c.count > 1 && <span className="text-muted tabular-nums">{c.count}× </span>}
-              {c.name}
+            <span className="flex min-w-0 flex-1 gap-1">
+              {c.count > 1 && <span className="text-muted tabular-nums">{c.count}×</span>}
+              <ItemLink uniqueName={c.unique_name} className="truncate">
+                {c.name}
+              </ItemLink>
             </span>
             {relics.length > 0 && (
               <Badge size="sm" tone="domain" style={domainTone("relic-highlight")} title={relics.join("\n")}>

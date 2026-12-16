@@ -8,6 +8,7 @@ import { Button } from "../primitives/actions";
 import { Alert } from "../primitives/display";
 import { RadioGroup, Select } from "../primitives/forms";
 import { Popover } from "../primitives/overlay";
+import { useClock } from "../api/statistics";
 
 type Props = {
   /** Opens Market, which opens on Trading. */
@@ -57,10 +58,11 @@ function StatusPanel({ session, onOpenTrading }: { session: NonNullable<Session>
   const setStatus = useSetStatus();
   const setKeep = useSetKeepStatus();
   const logout = useLogout();
+  const { clock, locale } = useClock();
   const blocked = wfmStatusBlocked(session.connection);
   const invisible = session.status === "invisible";
   const error = setStatus.error ?? setKeep.error;
-  const until = session.connection === "connected" ? statusUntil(session.untilMs) : null;
+  const until = session.connection === "connected" ? statusUntil(session.untilMs, clock, locale) : null;
 
   return (
     <div className="flex flex-col gap-3">

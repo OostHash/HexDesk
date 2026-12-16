@@ -15,7 +15,7 @@ import type { CatalogItem } from "../../domain/relics";
 import { openRiven } from "../../state/navigation";
 import { useSaveSettings, useSettings } from "../../api/settings";
 import { openItemInfo } from "../../state/itemInfo";
-import { ItemCard } from "./ItemCard";
+import { ChangeBadge, ItemCard, recentChangeOf } from "./ItemCard";
 import { ModFiltersPopover } from "./ModFiltersPopover";
 import { type ItemSummary, type ModGroupCounts } from "../../domain/inventory";
 import { matchMod } from "../../domain/modSearch";
@@ -30,6 +30,12 @@ import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/Pag
 import { fmt } from "../../patterns/MarketBadges";
 import type { MarketTarget } from "../../domain/market";
 import { useRecentChanges } from "../../api/inventory";
+import { createFilterStore } from "../../state/filterStore";
+import { createRecentSort } from "../../state/recentSort";
+import { useMinuteNow } from "../../state/useNow";
+
+const filterStore = createFilterStore<ModFilters>(DEFAULT_MOD_FILTERS);
+const recentSort = createRecentSort<ModFilters["sort"]>();
 
 const NO_RIVENS: OwnedRivens = { rivens: [], veiled: {}, counts: { owned: 0, total: 0 }, unrevealed: 0 };
 
@@ -43,18 +49,19 @@ type Entry = { kind: "mod"; item: ItemSummary } | RivenEntry;
 const SORT_LABEL: Readonly<Record<ModFilters["sort"], string>> = {
   qty: "Most owned",
   plat: "Most platinum",
+  recent: "Recently changed",
   az: "Name, A–Z",
   za: "Name, Z–A",
 };
 
-/** Mods and arcanes with copies per rank and prices. Filters are local. */
+/** Mods and arcanes with copies per rank and prices. */
 export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) {
   const summaries = useItemSummaries();
   const { prices } = useLivePrices();
   const baseUrl = useImageBaseUrl();
   const cardMeta = useCardMeta();
-  const recentChanges = useRecentChanges();
-  const recent = useMemo(() => new Set(recentChanges.keys()), [recentChanges]);
+  const recent = useRecentChanges();
+  const nowSec = Math.floor(useMinuteNow() / 1000);
   const { data: settings } = useSettings();
   const saveSettings = useSaveSettings();
   const favoriteList = settings?.favorites;
@@ -63,7 +70,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
     const next = favorites.has(id) ? [...favorites].filter((f) => f !== id) : [...favorites, id];
     saveSettings.mutate({ favorites: next });
   };
-  const [filters, setFilters] = useState<ModFilters>(DEFAULT_MOD_FILTERS);
+  const [filters, setFilters] = filterStore.useFilters();
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = usePageSize("mods");
   const [cardScale, setCardScale] = useCardScale("mods");
@@ -86,8 +93,9 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
     () => ({
       meta: cardMeta,
       price: (i: CatalogItem) => priceOf(prices, byId.get(i.unique_name)?.market_slug ?? null) ?? 0,
+      recent,
     }),
-    [cardMeta, prices, byId],
+    [cardMeta, prices, byId, recent],
   );
   const isRivens = filters.group === RIVEN_GROUP;
   // Rivens are listed from the inventory, not the catalogue: see src/frontend/src/domain/rivenCards.ts.
@@ -185,7 +193,15 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                 size="sm"
                 className="w-64"
               />
-              <ModFiltersPopover screen="mods" filters={filters} ranks={ranks} onChange={set} />
+              <ModFiltersPopover
+                screen="mods"
+                filters={filters}
+                ranks={ranks}
+                onChange={set}
+                onRecentChange={(recent) => {
+                  set({ recent, sort: recent ? recentSort.on(filters.sort) : recentSort.off(filters.sort) });
+                }}
+              />
               <ViewControls
                 screen="mods"
                 scale={cardScale}
@@ -275,6 +291,7 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                   const price = priceOf(prices, slug);
                   const count = entry.kind === "veiled" ? entry.count : (summary?.owned ?? 0);
                   const meta = cardMeta[item.unique_name];
+                  const change = recentChangeOf(recent.get(item.unique_name), nowSec);
                   return (
                     <ItemCard
                       key={item.unique_name}
@@ -303,6 +320,8 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
                       onToggleFavorite={() => {
                         toggleFavorite(item.unique_name);
                       }}
+                      badges={change ? <ChangeBadge recent={change} /> : undefined}
+                      recent={change}
                       rows={limitRows(rankRows(summary?.copies?.by_rank, meta?.max_rank))}
                     />
                   );

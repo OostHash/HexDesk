@@ -401,13 +401,14 @@ impl Database {
         Ok(rows)
     }
 
-    pub fn quantity_changes(&self, limit: i64) -> rusqlite::Result<Vec<QuantityChange>> {
+    /// The whole change log, newest first.
+    pub fn quantity_changes(&self) -> rusqlite::Result<Vec<QuantityChange>> {
         let mut statement = self.connection.prepare(
             "SELECT id, unique_name, item_name, old_qty, new_qty, delta, timestamp, rank
-             FROM quantity_changes ORDER BY id DESC LIMIT ?1",
+             FROM quantity_changes ORDER BY id DESC",
         )?;
         let rows = statement
-            .query_map([limit], |row| {
+            .query_map([], |row| {
                 Ok(QuantityChange {
                     id: row.get(0)?,
                     unique_name: row.get(1)?,
@@ -477,7 +478,7 @@ mod tests {
 
         assert_eq!(database.tracked_items().unwrap()[0].unique_name, "/Item");
         assert_eq!(database.snapshots("/Item", None).unwrap()[1].change, 3);
-        assert_eq!(database.quantity_changes(10).unwrap()[0].delta, 3);
+        assert_eq!(database.quantity_changes().unwrap()[0].delta, 3);
         assert_eq!(database.trades().unwrap()[0].session_id, "session");
     }
 

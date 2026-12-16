@@ -37,9 +37,9 @@ export function useRecentChanges(): ReadonlyMap<string, RecentChange> {
 
 const NO_RECENT: ReadonlyMap<string, RecentChange> = new Map();
 
-/** Up to 200 recent quantity changes (newest first). */
+/** Every stored quantity change, newest scan first; `logEntries` (src/frontend/src/domain/changelog.ts) makes the list that is shown. */
 export function useChangeLog() {
-  return useQuery({ queryKey: changeKeys.all, queryFn: () => invoke("get_change_log", { limit: 200 }) });
+  return useQuery({ queryKey: changeKeys.all, queryFn: () => invoke("get_change_log") });
 }
 
 const pushedOnly = <T>(key: readonly unknown[], empty: T) =>
@@ -80,7 +80,7 @@ export function applyInventoryUpdate(queryClient: QueryClient, payload: Inventor
   queryClient.setQueryData(liveKeys.crafting, payload.crafting);
   queryClient.setQueryData<ItemUpgrades>(upgradesKeys.all, { socketed_shards: payload.socketed_shards, forma_counts: payload.forma_counts });
   if (payload.changes.length > 0) {
-    queryClient.setQueryData<ChangeEntry[]>(changeKeys.all, (previous) => [...payload.changes, ...(previous ?? [])].slice(0, 200));
+    queryClient.setQueryData<ChangeEntry[]>(changeKeys.all, (previous) => [...payload.changes, ...(previous ?? [])]);
   }
 }
 

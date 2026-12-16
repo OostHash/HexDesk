@@ -9,6 +9,8 @@ import { openVendor } from "../../state/navigation";
 import { DetailsCard } from "./components/DetailsCard";
 import { ResetSection } from "./components/ResetSection";
 import type { TimersTabProps } from "./tabs.types";
+import { useClock } from "../../api/statistics";
+import { formatDayTime } from "../../domain/changelog";
 
 type ListProps = {
   title: string;
@@ -75,10 +77,10 @@ function ChallengeList({ title, label, challenges, now, sharedExpiry }: ListProp
 /** The player's rank and standing in this season as the last scan read it; nothing without a scan. */
 function OwnStanding({ now }: { now: number }) {
   const standing = useNightwaveStanding();
+  const { clock, locale } = useClock();
   if (!standing) return null;
-  const readAt = standing.read_at === null ? null : new Date(standing.read_at);
   return (
-    <p className="text-sm tabular-nums" title={readAt ? `Read ${readAt.toLocaleString()}` : undefined}>
+    <p className="text-sm tabular-nums" title={standing.read_at === null ? undefined : `Read ${formatDayTime(standing.read_at, clock, locale)}`}>
       <span className="font-semibold">Rank {standing.rank}</span>
       <span className="text-muted"> · {standing.standing.toLocaleString("en-US")} standing</span>
       {standing.read_at !== null && <span className="text-xs text-muted"> · scanned {cacheAge(Math.floor(standing.read_at / 1000), now)}</span>}

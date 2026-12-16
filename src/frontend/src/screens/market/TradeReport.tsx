@@ -10,6 +10,7 @@ import { cn } from "../../primitives/cn";
 import { Table, type TableColumn } from "../../primitives/data";
 import { Alert, Badge, Card, EmptyState, ProgressBar, Spinner, type Tone } from "../../primitives/display";
 import { RadioGroup } from "../../primitives/forms";
+import { MarketItemLink } from "../../patterns/ItemLink";
 
 const NO_TOTALS = { revenue: 0, expenses: 0, profit: 0 };
 
@@ -53,7 +54,7 @@ function TopItems() {
         nameWithBar(
           <span className="flex items-center gap-2">
             <ItemImage size="sm" sources={imageSources(i.unique_name, baseUrl)} name={i.name} />
-            {i.name}
+            <MarketItemLink slug={i.url_name} name={i.name} />
           </span>,
           i.total_value_7d,
           max,

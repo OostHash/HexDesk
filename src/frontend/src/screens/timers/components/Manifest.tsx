@@ -1,5 +1,6 @@
 import { Badge, domainTone } from "../../../primitives/display";
 import type { WsManifestItem } from "../../../domain/worldstate.types";
+import { ItemLink } from "../../../patterns/ItemLink";
 
 type Props = {
   label: string;
@@ -18,7 +19,11 @@ export function Manifest({ label, items, quantities, currency }: Props) {
     <ul aria-label={label} className="flex max-h-64 flex-col overflow-y-auto">
       {items.map((item) => (
         <li key={item.uniqueName ?? item.name} className="flex items-center gap-2 border-b border-border/60 py-1 text-sm last:border-b-0">
-          <span className="min-w-0 flex-1 truncate">{item.name}</span>
+          <span className="flex min-w-0 flex-1">
+            <ItemLink uniqueName={item.uniqueName} className="truncate">
+              {item.name}
+            </ItemLink>
+          </span>
           {owned(item, quantities) && <Badge tone="success">Owned</Badge>}
           {currency === "baro" ? (
             <>

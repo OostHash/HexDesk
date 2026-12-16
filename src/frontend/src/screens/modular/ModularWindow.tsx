@@ -14,6 +14,8 @@ import { cn } from "../../primitives/cn";
 import { Badge, domainTone, Icon } from "../../primitives/display";
 import { RadioGroup } from "../../primitives/forms";
 import { useNow } from "../../state/useNow";
+import { fmt } from "../../patterns/MarketBadges";
+import { ItemLink } from "../../patterns/ItemLink";
 
 type ListProps<T> = { items: readonly T[]; index: number; name: string; onMove: (next: T[]) => void };
 
@@ -79,33 +81,26 @@ function Tracking({ view }: { view: "missing" | "all" }) {
           <li key={id} className="border-b-2 border-border/70 last:border-b-0">
             <div className="flex items-center gap-1 px-1 py-0.5 hover:bg-hover">
               <MoveButtons items={prefs.tracked} index={index} name={name} onMove={setTracked} />
-              {needs.length > 0 ? (
-                <button
-                  type="button"
+              {needs.length > 0 && (
+                <IconButton
+                  size="sm"
+                  icon={open ? ChevronDown : ChevronRight}
+                  label={`What ${name} needs`}
                   aria-expanded={open}
                   aria-controls={listId}
-                  className="flex min-w-0 flex-1 items-center gap-1 text-start text-sm"
                   onClick={() => {
                     const next = new Set(collapsed);
                     if (next.has(id)) next.delete(id);
                     else next.add(id);
                     setCollapsed(next);
                   }}
-                >
-                  {open ? (
-                    <ChevronDown aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
-                  ) : (
-                    <ChevronRight aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
-                  )}
-                  <span className="truncate" title={name}>
-                    {name}
-                  </span>
-                </button>
-              ) : (
-                <span className="min-w-0 flex-1 truncate text-sm" title={name}>
-                  {name}
-                </span>
+                />
               )}
+              <span className="flex min-w-0 flex-1 text-sm" title={name}>
+                <ItemLink uniqueName={id} tab="crafting" className="truncate">
+                  {name}
+                </ItemLink>
+              </span>
               {status !== "none" && (
                 <Badge tone={STATUS[status].tone} title={STATUS[status].title}>
                   {STATUS[status].label}
@@ -128,13 +123,17 @@ function Tracking({ view }: { view: "missing" | "all" }) {
                 ) : (
                   rows.map((r) => (
                     <li key={r.unique_name} className="flex items-center justify-between gap-1.5 py-0.5 text-xs">
-                      <span className={cn("min-w-0 flex-1 truncate", r.short > 0 ? "text-text" : "text-muted")}>{r.name}</span>
+                      <span className={cn("flex min-w-0 flex-1", r.short > 0 ? "text-text" : "text-muted")}>
+                        <ItemLink uniqueName={r.unique_name} className="truncate">
+                          {r.name}
+                        </ItemLink>
+                      </span>
                       <span className="flex shrink-0 items-center gap-1 tabular-nums">
-                        <span className={r.short === 0 ? "text-success" : "text-danger"}>{r.owned.toLocaleString()}</span>
-                        <span className="text-muted">/ {r.needed.toLocaleString()}</span>
+                        <span className={r.short === 0 ? "text-success" : "text-danger"}>{fmt(r.owned)}</span>
+                        <span className="text-muted">/ {fmt(r.needed)}</span>
                         {r.short > 0 && (
                           <Badge tone="danger">
-                            <span className="sr-only">short </span>−{r.short.toLocaleString()}
+                            <span className="sr-only">short </span>−{fmt(r.short)}
                           </Badge>
                         )}
                       </span>
@@ -163,10 +162,12 @@ function Favorites() {
         return (
           <li key={id} className="flex items-center gap-1 border-b border-border/35 px-1 py-0.5 last:border-b-0 hover:bg-hover">
             <MoveButtons items={prefs.favorites} index={index} name={item.name} onMove={setFavorites} />
-            <span className="min-w-0 flex-1 truncate text-sm" title={item.name}>
-              {item.name}
+            <span className="flex min-w-0 flex-1 text-sm" title={item.name}>
+              <ItemLink uniqueName={id} className="truncate">
+                {item.name}
+              </ItemLink>
             </span>
-            <span className="shrink-0 text-sm font-semibold text-text tabular-nums">{item.owned.toLocaleString()}</span>
+            <span className="shrink-0 text-sm font-semibold text-text tabular-nums">{fmt(item.owned)}</span>
             <IconButton
               size="sm"
               icon={Star}

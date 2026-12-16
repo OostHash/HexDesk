@@ -10,6 +10,21 @@ export const LOG_HEIGHT = { min: 100, max: 800, initial: 270, maxShare: 0.8 } as
 
 export type LogItem = { name: string; category: string };
 
+/**
+ * The changes as the changelog lists them: newest scan first, and by name and
+ * rank within a scan. A scan logs a changed mod once for its total and once
+ * per rank; the total is left out when its ranks are there.
+ */
+export function logEntries(changes: readonly ChangeEntry[], lookup: (uniqueName: string) => LogItem | undefined): ChangeEntry[] {
+  const inScan = (c: ChangeEntry) => `${String(c.timestamp)}:${c.unique_name}`;
+  const ranked = new Set(changes.filter((c) => c.rank != null).map(inScan));
+  return changes
+    .filter((c) => c.rank != null || !ranked.has(inScan(c)))
+    .map((change) => ({ change, name: describeChange(change, lookup(change.unique_name)).name }))
+    .sort((a, b) => b.change.timestamp - a.change.timestamp || a.name.localeCompare(b.name) || (a.change.rank ?? 0) - (b.change.rank ?? 0))
+    .map(({ change }) => change);
+}
+
 /** Newest batch: changes from the top until a gap of more than 8 s. */
 export function latestBatch(changes: readonly ChangeEntry[]): ChangeEntry[] {
   const first = changes[0];
@@ -78,6 +93,12 @@ export function formatClockTime(unixSeconds: number, clock: ClockFormat, locale:
 export function formatChangeTime(unixSeconds: number, clock: ClockFormat, locale: string): string {
   const date = new Date(unixSeconds * 1000);
   return `${date.toLocaleDateString(locale, { day: "numeric", month: "short" })} · ${formatClockTime(unixSeconds, clock, locale)}`;
+}
+
+/** Weekday, day, month and time in the user's time zone, e.g. "Wed, 12 Mar, 14:00". */
+export function formatDayTime(ms: number, clock: ClockFormat, locale: string): string {
+  const day = new Date(ms).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
+  return `${day}, ${formatClockTime(ms / 1000, clock, locale)}`;
 }
 
 /** Largest height the dock may take in a window of this height. */

@@ -22,6 +22,8 @@ import { Table, type TableColumn } from "../../primitives/data";
 import { FactList, InfoText } from "../../patterns/InfoBlocks";
 import { Badge } from "../../primitives/display";
 import { openItemInfo, type InfoSection } from "../../state/itemInfo";
+import { ItemLink } from "../../patterns/ItemLink";
+import { RelicRewards } from "./RelicRewards";
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
@@ -365,6 +367,15 @@ function ownedText(owned: RelicSource["owned"]): string {
     .join(" · ");
 }
 
+const relicRewards: InfoSection = {
+  id: "relic-rewards",
+  title: "Rewards",
+  tab: "rewards",
+  wide: true,
+  appliesTo: ({ target }) => target.category === "Relics",
+  render: ({ target }) => <RelicRewards uniqueName={target.uniqueName} />,
+};
+
 const relicColumns: Array<TableColumn<RelicSource>> = [
   {
     id: "relic",
@@ -372,7 +383,7 @@ const relicColumns: Array<TableColumn<RelicSource>> = [
     sortValue: (s) => s.relic.fullName,
     cell: (s) => (
       <>
-        {s.relic.fullName}
+        <ItemLink uniqueName={s.relic.uniqueName}>{s.relic.fullName}</ItemLink>
         {s.vaulted === true && (
           <Badge className="ms-2" size="sm">
             Vaulted
@@ -415,6 +426,7 @@ export const SECTIONS: readonly InfoSection[] = [
   about,
   abilities,
   usedIn,
+  relicRewards,
   relics,
   drops,
 ];

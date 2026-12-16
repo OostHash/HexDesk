@@ -96,6 +96,7 @@ export function useItemInfo(target: ItemInfoTarget, extraSections: readonly Info
     byTab: {
       market: of("market", ctx),
       info: of("info", infoCtx),
+      rewards: of("rewards", ctx),
       relics: of("relics", ctx),
       drops: of("drops", ctx),
     },

@@ -99,7 +99,7 @@ export interface CommandMap {
   /** url_name to cached platinum price (null when unknown). */
   wfm_get_cached_prices: { args: undefined; result: Record<string, number | null> };
   /** Daily platinum prices by lowercase item name. */
-  get_change_log: { args: { limit: number }; result: ChangeEntry[] };
+  get_change_log: { args: undefined; result: ChangeEntry[] };
   /** Items that changed within the "Changed recently" window, by uniqueName. */
   get_recent_changes: { args: undefined; result: Record<string, RecentChange> };
   get_item_list_status: { args: undefined; result: { count: number; recipe_count: number } };

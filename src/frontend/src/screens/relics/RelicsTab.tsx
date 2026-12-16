@@ -34,6 +34,8 @@ import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/Pag
 import { RelicCard, type RelicCardShared } from "./RelicCard";
 import { RelicFiltersPopover } from "./RelicFiltersPopover";
 import { FilterSearch, ConceptBadge } from "../../patterns/FilterControls";
+import { createFilterStore } from "../../state/filterStore";
+import { ItemLink } from "../../patterns/ItemLink";
 
 const VIEW_KEY = "ff-view-relic";
 
@@ -47,12 +49,14 @@ const SORTS: ReadonlyArray<{ value: RelicFilters["sort"]; label: string }> = [
   { value: "za", label: "Z–A" },
 ];
 
+const filterStore = createFilterStore<RelicFilters>(DEFAULT_RELIC_FILTERS);
+
 type Props = { values: ReadonlyMap<string, RelicValue> };
 
 export function RelicsTab({ values }: Props) {
   const drops = useDropData();
   const baseUrl = useImageBaseUrl();
-  const [filters, setFilters] = useState<RelicFilters>(DEFAULT_RELIC_FILTERS);
+  const [filters, setFilters] = filterStore.useFilters();
   const [page, setPage] = useState(0);
   const [view, setView] = useState<View>(readView);
   const [pageSize, setPageSize] = usePageSize("relics");
@@ -92,7 +96,7 @@ export function RelicsTab({ values }: Props) {
           return (
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="flex items-center gap-2">
-                {d.fullName}
+                <ItemLink uniqueName={d.uniqueName}>{d.fullName}</ItemLink>
                 {d.vaulted === true && <ConceptBadge concept="vaulted" />}
               </span>
               {reason && <span className="truncate text-xs text-muted">{reason}</span>}

@@ -1,5 +1,5 @@
 import { Copy as CopyIcon, PackageOpen } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { imageSources, useImageBaseUrl } from "../../api/catalog";
 import { useCrafting } from "../../api/inventory";
 import { useQueueSetPrices, useSetCounts } from "../../api/market";
@@ -30,6 +30,7 @@ import { PresetBar } from "../../patterns/PresetBar";
 import { SetFiltersPopover } from "./SetFiltersPopover";
 import { FilterSearch, ConceptBadge } from "../../patterns/FilterControls";
 import { openPartInfo, openSetInfo, SetPartsTable, SetValueLine, useSetData } from "./SetParts";
+import { createFilterStore } from "../../state/filterStore";
 
 const SORT_LABEL: Readonly<Record<SetFilters["sort"], string>> = {
   value: "Most platinum",
@@ -106,12 +107,14 @@ function SetCard({
   );
 }
 
-/** Prime sets: completion, duplicates and what selling them is worth. Filters are local. */
+const filterStore = createFilterStore<SetFilters>(DEFAULT_SET_FILTERS);
+
+/** Prime sets: completion, duplicates and what selling them is worth. */
 export function SetsTab() {
   const { sets, ctx, isPending } = useSetData();
   const crafting = useCrafting();
   const baseUrl = useImageBaseUrl();
-  const [filters, setFilters] = useState<SetFilters>(DEFAULT_SET_FILTERS);
+  const [filters, setFilters] = filterStore.useFilters();
   const presets = useFilterPresets(setPresetCodec, filters, setFilters, DEFAULT_SET_FILTERS);
 
   // Queues again when which sets have parts owned changes, as that changes the order.
