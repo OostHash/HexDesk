@@ -1,7 +1,7 @@
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { applyGameState, setCacheStatuses, setPlayerName } from "../../api/app";
-import { catalogKeys } from "../../api/catalog";
+import { catalogKeys, imageKeys } from "../../api/catalog";
 import { isTauri } from "../../api/env";
 import { onEvent, type EventName } from "../../api/events";
 import { applyInventoryUpdate, quantitiesKeys, recentKeys } from "../../api/inventory";
@@ -38,6 +38,7 @@ export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>
   "trades-updated": [["trades"]],
   "settings-updated": [["settings"], marketKeys.setValues, recentKeys.all, ["worldstate", "watched"]],
   "riven-roll-saved": [["rivens", "saved"]],
+  "images-cleared": [imageKeys.baseUrl],
   "test-report-flows": [["testing", "flows"]],
 };
 

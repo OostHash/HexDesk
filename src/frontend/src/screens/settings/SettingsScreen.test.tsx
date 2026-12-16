@@ -419,6 +419,15 @@ it("clears the inventory cache only after confirming", async () => {
   expect(client.getQueryState(upgradesKeys.all)?.isInvalidated).toBe(true);
 });
 
+it("clears the images and leaves the inventory alone", async () => {
+  const { client, calls } = setup();
+  await mount(client, "data");
+  await page.getByRole("button", { name: "Clear images" }).click();
+  await expect.element(page.getByText("Images removed.")).toBeVisible();
+  expect(calls.some((c) => c.cmd === "clear_images")).toBe(true);
+  expect(calls.some((c) => c.cmd === "clear_cache")).toBe(false);
+});
+
 it("refreshes the catalogue and reports the result", async () => {
   const { client } = setup();
   mockIPC((cmd) => {

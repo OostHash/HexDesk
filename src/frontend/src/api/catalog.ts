@@ -29,10 +29,12 @@ export function useVendorStores() {
   });
 }
 
+export const imageKeys = { baseUrl: ["image-base-url"] as const };
+
 /** Base URL of the local image server; until it is known, items show their fallback. */
 export function useImageBaseUrl(): string | undefined {
   return useQuery({
-    queryKey: ["image-base-url"] as const,
+    queryKey: imageKeys.baseUrl,
     queryFn: () => invoke("get_img_cache_dir"),
     staleTime: Infinity,
   }).data;
@@ -46,3 +48,6 @@ export function useImageBaseUrl(): string | undefined {
 export function imageSources(uniqueName: string | null | undefined, baseUrl: string | undefined): string[] {
   return uniqueName && baseUrl ? [`${baseUrl}/icon${uniqueName}`] : [];
 }
+
+/** Removes every stored item image; `images-cleared` then has each window load them again. */
+export const clearImages = () => invoke("clear_images");

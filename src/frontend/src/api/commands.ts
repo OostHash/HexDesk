@@ -64,6 +64,8 @@ export interface CommandMap {
   get_vendor_stores: { args: undefined; result: VendorStore[] };
   /** Base URL of the local image server, e.g. "http://127.0.0.1:51234". */
   get_img_cache_dir: { args: undefined; result: string };
+  /** Removes every stored item image; each is downloaded again when it is next shown. */
+  clear_images: { args: undefined; result: null };
   get_all_items: { args: undefined; result: CatalogItem[] };
   /** Card facts (rarity, polarity, compatibility, max rank) of every mod and arcane, by uniqueName. */
   get_card_meta: { args: undefined; result: Record<string, CardMeta> };

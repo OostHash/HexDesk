@@ -43,6 +43,8 @@ pub const BLOB_STATUS: &str = "blob-status";
 /// One new log entry for the activity console (main window only).
 pub const DIAG_ENTRY: &str = "diag-entry";
 pub const CACHE_STATUS: &str = "cache-status";
+/// The item images were removed, so they have a new address.
+pub const IMAGES_CLEARED: &str = "images-cleared";
 pub const STATUS_LINE: &str = "status-line";
 /// A Page Up/Page Down testing prompt shown over the game.
 pub const TESTING_FEEDBACK: &str = "testing-feedback";

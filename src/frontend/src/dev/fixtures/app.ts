@@ -51,5 +51,6 @@ export const appFixtures = {
   refresh_all_caches: noResult(),
   refresh_bulk_prices: noResult(),
   clear_cache: noResult(),
+  clear_images: noResult(),
   factory_reset: noResult(),
 };

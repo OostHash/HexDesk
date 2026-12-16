@@ -1,6 +1,7 @@
 //! The state the application shares between its commands, workers and windows.
 
 use std::path::PathBuf;
+use std::sync::atomic::AtomicU32;
 use std::sync::{Arc, Mutex};
 
 use crate::runtime::catalogue::Catalogues;
@@ -33,4 +34,6 @@ pub struct Images {
     pub dir: PathBuf,
     /// Port of the local image server; zero until application setup.
     pub port: Mutex<u16>,
+    /// How often the cache was cleared in this run.
+    pub version: AtomicU32,
 }

@@ -116,6 +116,7 @@ pub(super) fn state() -> AppState {
         images: Images {
             dir: img_cache_dir,
             port: Mutex::new(0),
+            version: Default::default(),
         },
     }
 }

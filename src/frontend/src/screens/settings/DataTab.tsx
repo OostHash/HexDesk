@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { factoryReset, refreshCatalogue } from "../../api/app";
+import { clearImages } from "../../api/catalog";
 import { clearInventoryCache, useItemListStatus } from "../../api/inventory";
 import { Button } from "../../primitives/actions";
 import { ConfirmDialog } from "../../primitives/overlay";
@@ -41,6 +42,41 @@ function CatalogueRefresh() {
         }}
       >
         {busy ? "Fetching…" : "Refresh catalogue"}
+      </Button>
+    </SettingRow>
+  );
+}
+
+function ClearImages() {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Result>(null);
+  return (
+    <SettingRow
+      label="Images"
+      description="Remove the stored item images. Each one is downloaded again when you see it."
+      result={result && <ResultText tone={result.ok ? "success" : "danger"}>{result.text}</ResultText>}
+    >
+      <Button
+        size="sm"
+        loading={busy}
+        onClick={() => {
+          setBusy(true);
+          setResult(null);
+          clearImages()
+            .then(
+              () => {
+                setResult({ ok: true, text: "Images removed." });
+              },
+              (error: unknown) => {
+                setResult({ ok: false, text: `Error: ${String(error)}` });
+              },
+            )
+            .finally(() => {
+              setBusy(false);
+            });
+        }}
+      >
+        Clear images
       </Button>
     </SettingRow>
   );
@@ -147,6 +183,7 @@ export function DataTab() {
     <>
       <SettingsGroup title="Cache">
         <CatalogueRefresh />
+        <ClearImages />
         <ClearCache />
       </SettingsGroup>
       <SettingsGroup title="Reset">
