@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-16
+
 ### Added
 
 - Sort Items and Mods & Arcanes by `Recently changed`: the latest change first,
