@@ -16,7 +16,6 @@ export default mergeConfig(
         "react/jsx-dev-runtime",
         "react-aria-components",
         "@tanstack/react-query",
-        "@tanstack/react-table",
         "@tanstack/react-virtual",
         "lucide-react",
         "clsx",

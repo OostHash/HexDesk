@@ -1,4 +1,3 @@
-import { createSortedRowModel, rowSortingFeature, tableFeatures, useTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -6,13 +5,11 @@ import { cn } from "../cn";
 import { Icon } from "../display/Icon";
 import { Skeleton } from "../display/Skeleton";
 import { strings } from "../strings";
+import { nextSort, sortRows, type Sort } from "./sort";
 
-export type { SortingState };
+export type { Sort };
 
-/**
- * Column description for Table. Screens describe columns with this small
- * type; TanStack Table stays an implementation detail of the primitive.
- */
+/** Column description for Table. */
 export type TableColumn<T> = {
   id: string;
   header: string;
@@ -49,9 +46,9 @@ type Props<T> = {
   columns: ReadonlyArray<TableColumn<T>>;
   data: readonly T[];
   getRowId: (row: T) => string;
-  /** Controlled sorting (optional). */
-  sorting?: SortingState;
-  onSortingChange?: (sorting: SortingState) => void;
+  /** Controlled sort (optional); null leaves the rows in the order of `data`. */
+  sort?: Sort | null;
+  onSortChange?: (sort: Sort | null) => void;
   /** Virtualize rows above this count (default 100). The table then needs a height via className. */
   virtualizeAbove?: number;
   /** Shown instead of rows when data is empty. */
@@ -65,8 +62,6 @@ type Props<T> = {
 /** The size of table text in percent; screens set it with patterns/TableScale.tsx. */
 export const TableScaleContext = createContext(100);
 
-const features = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel() });
-type Row = object;
 const ESTIMATED_ROW_HEIGHT = 32;
 
 /**
@@ -82,8 +77,8 @@ export function Table<T>({
   columns,
   data,
   getRowId,
-  sorting: controlledSorting,
-  onSortingChange,
+  sort: controlledSort,
+  onSortChange,
   virtualizeAbove = 100,
   empty,
   loading = false,
@@ -91,38 +86,17 @@ export function Table<T>({
   className,
 }: Props<T>) {
   const scale = useContext(TableScaleContext);
-  const [ownSorting, setOwnSorting] = useState<SortingState>([]);
-  const sorting = controlledSorting ?? ownSorting;
-  const setSorting = (next: SortingState) => {
-    if (onSortingChange) onSortingChange(next);
-    else setOwnSorting(next);
+  const [ownSort, setOwnSort] = useState<Sort | null>(null);
+  const sort = controlledSort === undefined ? ownSort : controlledSort;
+  const setSort = (next: Sort | null) => {
+    if (onSortChange) onSortChange(next);
+    else setOwnSort(next);
   };
 
-  const tableColumns = useMemo(
-    (): Array<ColumnDef<typeof features, Row>> =>
-      columns.map((column) => ({
-        id: column.id,
-        header: column.header,
-        accessorFn: (row: Row) => (column.sortValue ? column.sortValue(row as T) : ""),
-        enableSorting: column.sortValue !== undefined,
-        // TanStack sorts numbers descending first by default; always start ascending.
-        sortDescFirst: false,
-      })),
-    [columns],
-  );
-
-  const table = useTable({
-    features,
-    columns: tableColumns,
-    data: data as readonly Row[],
-    getRowId: (row) => getRowId(row as T),
-    state: { sorting },
-    onSortingChange: (updater) => {
-      setSorting(typeof updater === "function" ? updater(sorting) : updater);
-    },
-  });
-
-  const rows = table.getRowModel().rows;
+  const rows = useMemo(() => {
+    const value = sort && columns.find((column) => column.id === sort.id)?.sortValue;
+    return value ? sortRows(data, value, sort.desc) : data;
+  }, [data, columns, sort]);
   const virtual = rows.length > virtualizeAbove;
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -141,7 +115,6 @@ export function Table<T>({
   const visible = virtual ? virtualItems.map((item) => ({ row: rows[item.index], index: item.index })) : rows.map((row, index) => ({ row, index }));
   const padTop = virtual ? (virtualItems[0]?.start ?? 0) : 0;
   const padBottom = virtual ? virtualizer.getTotalSize() - (virtualItems.at(-1)?.end ?? 0) : 0;
-  const columnById = new Map(columns.map((column) => [column.id, column]));
 
   return (
     // The wrapper scrolls (narrow windows, long lists), so keyboard users must
@@ -170,46 +143,45 @@ export function Table<T>({
           ))}
         </colgroup>
         <thead className="sticky top-0 z-(--hex-z-sticky) bg-surface-sunken">
-          {table.getHeaderGroups().map((group) => (
-            <tr key={group.id} aria-rowindex={1}>
-              {group.headers.map((header) => {
-                const column = columnById.get(header.column.id);
-                const sorted = header.column.getIsSorted();
-                const ariaSort = sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined;
-                const alignEnd = column?.align === "end";
-                return (
-                  <th
-                    key={header.id}
-                    scope="col"
-                    aria-sort={header.column.getCanSort() ? (ariaSort ?? "none") : undefined}
-                    className={cn(
-                      "truncate border-b border-border px-cell-x py-cell-y text-xs font-semibold text-muted",
-                      alignEnd ? "text-end" : "text-start",
-                    )}
-                  >
-                    {column?.hideHeader ? (
-                      <span className="sr-only">{column.header}</span>
-                    ) : header.column.getCanSort() ? (
-                      <button
-                        type="button"
-                        onClick={header.column.getToggleSortingHandler()}
-                        className={cn("inline-flex items-center gap-1 rounded-sm hover:text-text", alignEnd && "flex-row-reverse")}
-                      >
-                        {column?.header}
-                        <Icon
-                          icon={sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUpDown}
-                          size="xs"
-                          className={sorted ? "text-text" : "text-faint"}
-                        />
-                      </button>
-                    ) : (
-                      column?.header
-                    )}
-                  </th>
-                );
-              })}
-            </tr>
-          ))}
+          <tr aria-rowindex={1}>
+            {columns.map((column) => {
+              const sorted = sort?.id === column.id ? (sort.desc ? "descending" : "ascending") : undefined;
+              const sortable = column.sortValue !== undefined;
+              const alignEnd = column.align === "end";
+              return (
+                <th
+                  key={column.id}
+                  scope="col"
+                  aria-sort={sortable ? (sorted ?? "none") : undefined}
+                  className={cn(
+                    "truncate border-b border-border px-cell-x py-cell-y text-xs font-semibold text-muted",
+                    alignEnd ? "text-end" : "text-start",
+                  )}
+                >
+                  {column.hideHeader ? (
+                    <span className="sr-only">{column.header}</span>
+                  ) : sortable ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSort(nextSort(sort, column.id));
+                      }}
+                      className={cn("inline-flex items-center gap-1 rounded-sm hover:text-text", alignEnd && "flex-row-reverse")}
+                    >
+                      {column.header}
+                      <Icon
+                        icon={sorted === "ascending" ? ArrowUp : sorted === "descending" ? ArrowDown : ArrowUpDown}
+                        size="xs"
+                        className={sorted ? "text-text" : "text-faint"}
+                      />
+                    </button>
+                  ) : (
+                    column.header
+                  )}
+                </th>
+              );
+            })}
+          </tr>
         </thead>
         <tbody>
           {loading ? (
@@ -231,13 +203,13 @@ export function Table<T>({
               )}
               {visible.map(({ row, index }) =>
                 row ? (
-                  <tr key={row.id} aria-rowindex={index + 2} className="border-b border-border last:border-b-0 hover:bg-hover">
+                  <tr key={getRowId(row)} aria-rowindex={index + 2} className="border-b border-border last:border-b-0 hover:bg-hover">
                     {columns.map((column) => (
                       <td
                         key={column.id}
                         className={cn("px-cell-x py-cell-y break-words", column.align === "end" ? "text-end tabular-nums" : "text-start")}
                       >
-                        {column.cell(row.original as T)}
+                        {column.cell(row)}
                       </td>
                     ))}
                   </tr>
