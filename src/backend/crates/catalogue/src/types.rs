@@ -146,6 +146,27 @@ pub struct VendorOffer {
     pub rank_number: Option<u32>,
 }
 
+/// One reward of a mission's reward table.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct TableReward {
+    pub unique_name: String,
+    pub name: String,
+    /// The category of the catalogue item; `None` when the catalogue does not
+    /// list it.
+    pub category: Option<String>,
+    pub count: u32,
+    /// The chance of this reward, 0 to 1.
+    pub chance: f64,
+}
+
+/// What a bundle of credits or Endo gives.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct CurrencyBundle {
+    /// "Credits" or "Endo".
+    pub currency: String,
+    pub amount: u32,
+}
+
 /// One part of a price.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct VendorPrice {
@@ -187,4 +208,20 @@ pub struct FetchResult {
     /// weapon unique_name → omegaAttenuation (riven disposition), from the
     /// WFCD item data.
     pub weapon_dispositions: HashMap<String, f32>,
+    /// challenge path → its name, task and standing, from ExportNightwave.
+    #[serde(default)]
+    pub nightwave_challenges: HashMap<String, hexdesk_model::NightwaveChallenge>,
+    /// reward table path → the rewards of each of its parts. The tables of
+    /// The Descendia have the title of the official drop tables instead.
+    /// From ExportRewards and the WFCD drop data.
+    #[serde(default)]
+    pub reward_tables: HashMap<String, Vec<Vec<TableReward>>>,
+    /// bundle path → the credits or Endo it gives, from ExportCreditBundles and
+    /// the WFCD item data.
+    #[serde(default)]
+    pub currency_bundles: HashMap<String, CurrencyBundle>,
+    /// challenge path → its name and task, for the Zariman, Cavia and Hex
+    /// bounties, from ExportChallenges.
+    #[serde(default)]
+    pub bounty_challenges: HashMap<String, hexdesk_model::BountyChallenge>,
 }

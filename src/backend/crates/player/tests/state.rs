@@ -3,8 +3,8 @@
 use std::collections::{HashMap, HashSet};
 
 use hexdesk_blob::{
-    BlobInventory, BlobRead, BlobStackableEntry, BlobStanding, BlobUniqueEntry, ModCount,
-    SectionContent, SectionRead, SectionState, SECTIONS,
+    BlobCircuitTier, BlobCircuitTrack, BlobInventory, BlobRead, BlobStackableEntry, BlobStanding,
+    BlobUniqueEntry, ModCount, SectionContent, SectionRead, SectionState, SECTIONS,
 };
 use hexdesk_model::{ItemId, SyndicateStanding};
 use hexdesk_player::{OwnedItem, PlayerState, ScanState};
@@ -202,6 +202,54 @@ fn a_scan_gives_standing_per_syndicate_with_its_time() {
     assert_eq!(standing.read_at, Some(10));
     assert_eq!(standing.daily_left["DailyAffiliationCetus"], 18_500);
     assert_eq!(standing.daily_read_at, Some(10));
+}
+
+#[test]
+fn a_scan_gives_the_tracks_of_the_circuit() {
+    let track = BlobCircuitTrack {
+        steel_path: true,
+        choices: vec!["Boar".into(), "Angstrum".into()],
+        earned: 300,
+        expiry_ms: 5000,
+        tiers: vec![BlobCircuitTier {
+            progress: 285,
+            rewards: vec![("/Lotus/StoreItems/Types/Forma".into(), 2)],
+        }],
+    };
+    let content = SectionContent::Circuit {
+        tracks: vec![track],
+        left_out: Vec::new(),
+    };
+    let mut scan = ScanState::default();
+    scan.apply(&blob_with(true, vec![("EndlessXP", content)]), 10);
+    let circuit = player(&scan).circuit;
+    assert_eq!(circuit.len(), 1);
+    assert!(circuit[0].steel_path);
+    assert_eq!((circuit[0].earned, circuit[0].expiry_ms), (300, 5000));
+    assert_eq!(
+        circuit[0].tiers[0].rewards,
+        [(ItemId::from_path("/Lotus/Types/Forma"), 2)]
+    );
+}
+
+#[test]
+fn a_scan_keeps_the_progress_of_the_nightwave_challenges_only() {
+    let progress = SectionContent::Progress {
+        progress: [
+            ("SeasonDailyArtist", 1),
+            ("EarnCreditsHidden", 9_000_000_000),
+        ]
+        .map(|(name, n)| (name.to_string(), n))
+        .into(),
+        left_out: Vec::new(),
+    };
+    let mut scan = ScanState::default();
+    scan.apply(&blob_with(true, vec![("ChallengeProgress", progress)]), 10);
+    let kept = player(&scan).nightwave_progress;
+    assert_eq!(
+        kept.into_iter().collect::<Vec<_>>(),
+        [("SeasonDailyArtist".to_string(), 1)]
+    );
 }
 
 #[test]

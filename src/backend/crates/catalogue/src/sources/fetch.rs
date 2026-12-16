@@ -358,6 +358,11 @@ fn fetch_checked(
         ducat_exceptions: bodies.get(DUCAT_EXCEPTIONS),
         vendors: bodies.get(EXPORT_VENDORS),
         bundles: bodies.get(super::EXPORT_BUNDLES),
+        nightwave: bodies.get(super::EXPORT_NIGHTWAVE),
+        rewards: bodies.get(super::EXPORT_REWARDS),
+        drop_tables: bodies.get(super::DROP_TABLES),
+        challenges: bodies.get(super::EXPORT_CHALLENGES),
+        credit_bundles: bodies.get(super::EXPORT_CREDIT_BUNDLES),
         vendor_name_tables: &vendor_name_tables,
     })?;
     if let Err(e) = limits.check(&result, bodies.contains_key(EXPORT_RECIPES)) {
@@ -372,6 +377,9 @@ fn fetch_checked(
         syndicates = result.syndicate_catalog.len(),
         vendors = result.vendors.len(),
         dispositions = result.weapon_dispositions.len(),
+        nightwave_challenges = result.nightwave_challenges.len(),
+        reward_tables = result.reward_tables.len(),
+        bounty_challenges = result.bounty_challenges.len(),
         "catalogue rebuilt"
     );
 

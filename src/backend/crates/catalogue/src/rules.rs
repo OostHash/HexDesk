@@ -362,6 +362,15 @@ pub fn patch_item_name(unique_name: &str, name: &str) -> String {
         "/Lotus/Types/Recipes/Weapons/WeaponParts/ArchHeavyPistolsReceiver" => {
             "Dual Decurion Receiver".into()
         }
+        "/Lotus/Types/StoreItems/Boosters/AffinityBoosterStoreItem" => {
+            "3 Day Affinity Booster".into()
+        }
+        "/Lotus/Types/StoreItems/Boosters/ModDropChanceBoosterStoreItem" => {
+            "3 Day Mod Drop Chance Booster".into()
+        }
+        "/Lotus/Types/StoreItems/Boosters/ResourceDropChanceBoosterStoreItem" => {
+            "3 Day Resource Drop Chance Booster".into()
+        }
         _ => name.to_string(),
     }
 }

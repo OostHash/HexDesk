@@ -21,6 +21,9 @@ pub struct Node {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Names {
     languages: HashMap<String, String>,
+    /// The explanation of a language entry, such as what a risk of an
+    /// Archimedea does, by the same key as `languages`.
+    descriptions: HashMap<String, String>,
     nodes: HashMap<String, Node>,
     /// Nodes the node file lacks, named from another source. Kept apart so
     /// they never make a missing node file look complete.
@@ -31,7 +34,8 @@ impl Names {
     /// The names of a WFCD `languages.json` and `solNodes.json`.
     pub fn new(languages: &Value, sol_nodes: &Value) -> Names {
         Names {
-            languages: parse_languages(languages),
+            languages: parse_languages(languages, "value"),
+            descriptions: parse_languages(languages, "desc"),
             nodes: parse_nodes(sol_nodes),
             filled: HashMap::new(),
         }
@@ -45,10 +49,22 @@ impl Names {
     /// The English text of a `/Lotus/Language/...` path, or the path's last
     /// part spelled out when it is unknown.
     pub fn text(&self, path: &str) -> String {
-        match self.languages.get(path) {
-            Some(text) => text.clone(),
+        match self.known_text(path) {
+            Some(text) => text.to_string(),
             None => path_display_name(path),
         }
+    }
+
+    /// The English text of a `/Lotus/Language/...` path, when it is known.
+    pub fn known_text(&self, path: &str) -> Option<&str> {
+        self.languages.get(&path.to_lowercase()).map(String::as_str)
+    }
+
+    /// The explanation of a language entry, when it has one.
+    pub fn description(&self, key: &str) -> Option<&str> {
+        self.descriptions
+            .get(&key.to_lowercase())
+            .map(String::as_str)
     }
 
     /// Adds the nodes `names` names that the node file lacks, such as the
@@ -98,14 +114,16 @@ impl Names {
     }
 }
 
-/// The path to English text map of WFCD `languages.json`.
-fn parse_languages(v: &Value) -> HashMap<String, String> {
+/// The path to English text map of WFCD `languages.json`, from the field
+/// `field` of each entry. Its paths are kept in lower case: the file writes
+/// most of them that way, the worldstate does not.
+fn parse_languages(v: &Value, field: &str) -> HashMap<String, String> {
     v.as_object()
         .map(|obj| {
             obj.iter()
                 .filter_map(|(k, val)| {
-                    let text = val.get("value")?.as_str()?;
-                    Some((k.clone(), text.to_string()))
+                    let text = val.get(field)?.as_str()?;
+                    Some((k.to_lowercase(), text.to_string()))
                 })
                 .collect()
         })

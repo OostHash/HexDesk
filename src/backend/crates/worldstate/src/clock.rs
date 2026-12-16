@@ -5,7 +5,7 @@ const HOUR_MS: i64 = 3_600_000;
 const DAY_MS: i64 = 24 * HOUR_MS;
 
 /// The Spiral's moods in the order they follow each other.
-const DUVIRI_MOODS: [&str; 6] = ["Joy", "Anger", "Envy", "Sorrow", "Fear", "Neutral"];
+const DUVIRI_MOODS: [&str; 5] = ["Joy", "Anger", "Envy", "Sorrow", "Fear"];
 
 /// A Joy mood began at 2023-03-22T02:00:00Z; every mood lasts two hours.
 const DUVIRI_EPOCH_MS: i64 = 1_679_450_400_000;
@@ -21,15 +21,28 @@ pub struct DuviriCycle {
     pub expiry_ms: i64,
 }
 
+/// The mood the Spiral has `step` moods after the epoch.
+fn duviri_mood(step: i64) -> &'static str {
+    DUVIRI_MOODS[step.rem_euclid(DUVIRI_MOODS.len() as i64) as usize]
+}
+
 /// The Spiral's mood at `now_ms`.
 pub fn duviri_cycle(now_ms: i64) -> DuviriCycle {
     let step = (now_ms - DUVIRI_EPOCH_MS).div_euclid(DUVIRI_MOOD_MS);
-    let index = step.rem_euclid(DUVIRI_MOODS.len() as i64) as usize;
     DuviriCycle {
-        mood: DUVIRI_MOODS[index],
-        next: DUVIRI_MOODS[(index + 1) % DUVIRI_MOODS.len()],
+        mood: duviri_mood(step),
+        next: duviri_mood(step + 1),
         expiry_ms: DUVIRI_EPOCH_MS + (step + 1) * DUVIRI_MOOD_MS,
     }
+}
+
+/// The moods after the current one, with when each begins, until the Spiral is
+/// back at the mood it has at `now_ms`.
+pub fn duviri_upcoming(now_ms: i64) -> Vec<(&'static str, i64)> {
+    let step = (now_ms - DUVIRI_EPOCH_MS).div_euclid(DUVIRI_MOOD_MS);
+    (step + 1..step + DUVIRI_MOODS.len() as i64)
+        .map(|step| (duviri_mood(step), DUVIRI_EPOCH_MS + step * DUVIRI_MOOD_MS))
+        .collect()
 }
 
 /// The next daily reset after `now_ms`: 00:00 UTC.
@@ -73,7 +86,7 @@ mod tests {
     }
 
     #[test]
-    fn the_spiral_cycles_through_six_moods_of_two_hours() {
+    fn the_spiral_cycles_through_five_moods_of_two_hours() {
         let start = duviri_cycle(DUVIRI_EPOCH_MS);
         assert_eq!(
             start,
@@ -83,22 +96,33 @@ mod tests {
                 expiry_ms: DUVIRI_EPOCH_MS + DUVIRI_MOOD_MS,
             }
         );
+        let last = duviri_cycle(DUVIRI_EPOCH_MS + 4 * DUVIRI_MOOD_MS);
+        assert_eq!((last.mood, last.next), ("Fear", "Joy"));
         assert_eq!(
             duviri_cycle(DUVIRI_EPOCH_MS + 5 * DUVIRI_MOOD_MS).mood,
-            "Neutral"
-        );
-        assert_eq!(
-            duviri_cycle(DUVIRI_EPOCH_MS + 5 * DUVIRI_MOOD_MS).next,
-            "Joy"
-        );
-        assert_eq!(
-            duviri_cycle(DUVIRI_EPOCH_MS + 6 * DUVIRI_MOOD_MS).mood,
             "Joy"
         );
         assert_eq!(
             duviri_cycle(DUVIRI_EPOCH_MS - 1).mood,
-            "Neutral",
+            "Fear",
             "before the epoch"
         );
+    }
+
+    #[test]
+    fn the_upcoming_moods_are_the_other_four_with_their_start() {
+        let upcoming = duviri_upcoming(DUVIRI_EPOCH_MS + 1);
+        let moods: Vec<_> = upcoming.iter().map(|(mood, _)| *mood).collect();
+        assert_eq!(moods, ["Anger", "Envy", "Sorrow", "Fear"]);
+        assert_eq!(upcoming[0].1, duviri_cycle(DUVIRI_EPOCH_MS + 1).expiry_ms);
+        assert_eq!(upcoming[3].1, DUVIRI_EPOCH_MS + 4 * DUVIRI_MOOD_MS);
+    }
+
+    #[test]
+    fn the_spiral_has_the_mood_the_game_shows() {
+        // WFCD and browse.wf both gave Joy until 2026-12-14T22:00:00Z.
+        let cycle = duviri_cycle(1_797_284_000_000);
+        assert_eq!((cycle.mood, cycle.next), ("Joy", "Anger"));
+        assert_eq!(cycle.expiry_ms, 1_797_285_600_000);
     }
 }

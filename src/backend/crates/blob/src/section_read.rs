@@ -1,8 +1,8 @@
 use crate::{
-    BlobInventory, BlobPendingRecipe, BlobRivenEntry, BlobStackableEntry, BlobStanding,
-    BlobUniqueEntry, LeftOutStanding, ModCount, Scalar, Section, SectionKind,
+    BlobCircuitTrack, BlobInventory, BlobPendingRecipe, BlobRivenEntry, BlobStackableEntry,
+    BlobStanding, BlobUniqueEntry, LeftOutEntry, ModCount, Scalar, Section, SectionKind,
 };
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 /// Everything read from one blob, section by section.
 #[derive(Debug, Clone, PartialEq)]
@@ -59,7 +59,17 @@ pub enum SectionContent {
     /// Standing per syndicate, with the entries that were left out.
     Standing {
         entries: Vec<BlobStanding>,
-        left_out: Vec<LeftOutStanding>,
+        left_out: Vec<LeftOutEntry>,
+    },
+    /// Progress per challenge name, with the entries that were left out.
+    Progress {
+        progress: BTreeMap<String, u64>,
+        left_out: Vec<LeftOutEntry>,
+    },
+    /// The tracks of The Circuit, with the entries that were left out.
+    Circuit {
+        tracks: Vec<BlobCircuitTrack>,
+        left_out: Vec<LeftOutEntry>,
     },
 }
 
@@ -82,6 +92,14 @@ impl SectionContent {
             SectionKind::Helminth => SectionContent::ConsumedSuits(Vec::new()),
             SectionKind::Affiliations => SectionContent::Standing {
                 entries: Vec::new(),
+                left_out: Vec::new(),
+            },
+            SectionKind::ChallengeProgress => SectionContent::Progress {
+                progress: BTreeMap::new(),
+                left_out: Vec::new(),
+            },
+            SectionKind::Circuit => SectionContent::Circuit {
+                tracks: Vec::new(),
                 left_out: Vec::new(),
             },
         }
@@ -200,5 +218,9 @@ fn add_to_inventory(section: Section, content: &SectionContent, inv: &mut BlobIn
         }
         SectionContent::ConsumedSuits(suits) => inv.consumed_suits.extend(suits.iter().cloned()),
         SectionContent::Standing { entries, .. } => inv.standing.extend(entries.iter().cloned()),
+        SectionContent::Circuit { tracks, .. } => inv.circuit.extend(tracks.iter().cloned()),
+        SectionContent::Progress { progress, .. } => inv
+            .challenge_progress
+            .extend(progress.iter().map(|(name, n)| (name.clone(), *n))),
     }
 }

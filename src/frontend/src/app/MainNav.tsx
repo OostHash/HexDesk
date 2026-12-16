@@ -9,11 +9,12 @@ import { SidebarItem } from "../primitives/navigation";
 import { Tooltip, type TooltipTriggerProps } from "../primitives/overlay";
 import { HexDeskMark } from "../patterns/HexDeskMark";
 import { FOOTER_ICONS } from "../patterns/navIcons";
+import type { ScreenId } from "../state/history";
 import { usePreferences } from "../state/preferences";
 import { navFitHeight } from "./navFitHeight";
 import { useNavCollapsed } from "./navCollapsed";
 
-export type NavScreen = { id: string; label: string; icon: LucideIcon };
+export type NavScreen = { id: ScreenId; label: string; icon: LucideIcon };
 
 // Narrow windows always get icons only; the collapse toggle decides for wider ones.
 const ICON_ONLY_ITEM = "justify-center gap-3 px-0 [&>span]:hidden";
@@ -59,7 +60,7 @@ function NavItem({ label, icon, kind, collapsed, ...rest }: ItemProps) {
 type Props = {
   screens: readonly NavScreen[];
   current: string;
-  onSelect: (id: string) => void;
+  onSelect: (id: ScreenId) => void;
   settingsOpen: boolean;
   onOpenSettings: () => void;
   /** Opens the HexDesk page of Settings: version, updates and credits. */

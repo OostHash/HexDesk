@@ -3,6 +3,7 @@ import type { ItemUpgrades } from "../domain/foundry";
 import type { ChangeEntry, RecentChange } from "../domain/inventory";
 import type { InventoryUpdatePayload } from "./events";
 import { invoke } from "./invoke";
+import { relicKeys } from "./relics";
 import { itemKeys } from "./items";
 
 export const quantitiesKeys = { all: ["inventory", "quantities"] as const };
@@ -90,6 +91,8 @@ export async function refreshBulkPrices(queryClient: QueryClient): Promise<void>
   // The item lists carry each item's price.
   await queryClient.invalidateQueries({ queryKey: itemKeys.listed });
   await queryClient.invalidateQueries({ queryKey: itemKeys.summaries });
+  // The best relics are ranked by price.
+  await queryClient.invalidateQueries({ queryKey: relicKeys.fissures });
 }
 
 /**

@@ -4,9 +4,9 @@
 use crate::section_read::{SectionContent, SectionState};
 use crate::sections::{Scalar, Section, SectionKind};
 use crate::{
-    compute_riven_mod_name, xp_to_rank, ArchonShard, BlobPendingRecipe, BlobRivenEntry,
-    BlobRivenStat, BlobStackableEntry, BlobStanding, BlobUniqueEntry, LeftOutStanding, ModCount,
-    RivenState,
+    compute_riven_mod_name, xp_to_rank, ArchonShard, BlobCircuitTier, BlobCircuitTrack,
+    BlobPendingRecipe, BlobRivenEntry, BlobRivenStat, BlobStackableEntry, BlobStanding,
+    BlobUniqueEntry, LeftOutEntry, ModCount, RivenState,
 };
 use serde_json::Value;
 use std::collections::HashMap;
@@ -26,7 +26,21 @@ const RANK_RANGE: std::ops::RangeInclusive<i64> = -10..=1000;
 /// stay below 50,000.
 const MAX_DAILY_STANDING: u64 = 1_000_000;
 
-/// The longest syndicate tag that is accepted.
+/// The most progress a track of The Circuit can plausibly hold. The last tier
+/// repeats without end, but takes 900 or 1,400 each time.
+const MAX_CIRCUIT_PROGRESS: u64 = 10_000_000;
+
+/// The most choices, tiers, and rewards of one tier a track of The Circuit can
+/// plausibly have. The game has 2 choices, 10 tiers and 1 reward.
+const MAX_CIRCUIT_LIST: usize = 50;
+
+/// The most of one item a tier of The Circuit can plausibly give.
+const MAX_CIRCUIT_COUNT: u64 = 1_000_000;
+
+/// The longest item path that is accepted in a track of The Circuit.
+const MAX_PATH_LEN: usize = 300;
+
+/// The longest syndicate tag or internal name that is accepted.
 const MAX_TAG_LEN: usize = 64;
 
 /// Reads one section. `value` is `None` when the blob does not have it.
@@ -126,6 +140,18 @@ pub(crate) fn read_section(section: &Section, value: Option<&Value>) -> SectionS
             };
             read_affiliations(arr)
         }
+        SectionKind::ChallengeProgress => {
+            let Some(arr) = value.as_array() else {
+                return unreadable(ARRAY);
+            };
+            read_challenge_progress(arr)
+        }
+        SectionKind::Circuit => {
+            let Some(arr) = value.as_array() else {
+                return unreadable(ARRAY);
+            };
+            read_circuit(arr)
+        }
     };
     SectionState::Read(content)
 }
@@ -145,7 +171,7 @@ fn read_affiliations(arr: &[Value]) -> SectionContent {
             .filter(|t| is_valid_tag(t))
             .map(String::from);
         let mut leave_out = |reason: &str| {
-            left_out.push(LeftOutStanding {
+            left_out.push(LeftOutEntry {
                 index,
                 tag: tag.clone(),
                 reason: reason.to_string(),
@@ -198,6 +224,147 @@ fn read_affiliations(arr: &[Value]) -> SectionContent {
         });
     }
     SectionContent::Standing { entries, left_out }
+}
+
+/// The most progress a challenge can plausibly hold. Hidden counters such as
+/// the credits earned reach millions.
+const MAX_CHALLENGE_PROGRESS: u64 = 1_000_000_000_000;
+
+/// Reads `ChallengeProgress`: one entry per challenge with a `Name` and a
+/// `Progress`, which the game leaves out when it is 0. An entry without a valid
+/// name, with an implausible progress, or with a name seen before is left out
+/// with its reason; the other entries are still read.
+fn read_challenge_progress(arr: &[Value]) -> SectionContent {
+    let mut progress = std::collections::BTreeMap::new();
+    let mut left_out = Vec::new();
+    for (index, e) in arr.iter().enumerate() {
+        let name = e["Name"].as_str().filter(|n| is_valid_tag(n));
+        let mut leave_out = |reason: &str| {
+            left_out.push(LeftOutEntry {
+                index,
+                tag: name.map(String::from),
+                reason: reason.to_string(),
+            });
+        };
+        let Some(name) = name else {
+            leave_out("no valid Name");
+            continue;
+        };
+        let count = match e.get("Progress") {
+            None => 0,
+            Some(v) => match v.as_u64().filter(|n| *n <= MAX_CHALLENGE_PROGRESS) {
+                Some(n) => n,
+                None => {
+                    leave_out("Progress is not a plausible whole number");
+                    continue;
+                }
+            },
+        };
+        if progress.contains_key(name) {
+            leave_out("Name seen before");
+            continue;
+        }
+        progress.insert(name.to_string(), count);
+    }
+    SectionContent::Progress { progress, left_out }
+}
+
+/// Reads `EndlessXP`: one entry per track of The Circuit the player chose
+/// something for, also when its week has ended. An entry that is not complete
+/// or has an implausible field is left out with its reason; the other entries
+/// are still read.
+fn read_circuit(arr: &[Value]) -> SectionContent {
+    let mut tracks = Vec::new();
+    let mut left_out = Vec::new();
+    for (index, e) in arr.iter().enumerate() {
+        match circuit_track(e) {
+            Ok(track) => tracks.push(track),
+            Err(reason) => left_out.push(LeftOutEntry {
+                index,
+                tag: e["Category"]
+                    .as_str()
+                    .filter(|t| is_valid_tag(t))
+                    .map(String::from),
+                reason: reason.to_string(),
+            }),
+        }
+    }
+    SectionContent::Circuit { tracks, left_out }
+}
+
+fn circuit_track(e: &Value) -> Result<BlobCircuitTrack, &'static str> {
+    let steel_path = match e["Category"].as_str() {
+        Some("EXC_NORMAL") => false,
+        Some("EXC_HARD") => true,
+        _ => return Err("Category is not a known track"),
+    };
+    let choices = short_list(&e["Choices"])
+        .filter(|choices| !choices.is_empty())
+        .ok_or("no valid Choices")?
+        .iter()
+        .map(|c| c.as_str().filter(|c| is_valid_tag(c)).map(String::from))
+        .collect::<Option<Vec<_>>>()
+        .ok_or("no valid Choices")?;
+    let earned = match e.get("Earn") {
+        // The game leaves out numbers that are 0.
+        None => 0,
+        Some(v) => whole_number(v, MAX_CIRCUIT_PROGRESS).ok_or("Earn is not a valid number")?,
+    };
+    let expiry_ms = date_ms(&e["Expiry"])
+        .filter(|ms| *ms > 0)
+        .ok_or("no valid Expiry")?;
+    let tiers = match e.get("PendingRewards") {
+        None => Vec::new(),
+        Some(list) => short_list(list)
+            .and_then(|list| list.iter().map(circuit_tier).collect())
+            .ok_or("no valid PendingRewards")?,
+    };
+    Ok(BlobCircuitTrack {
+        steel_path,
+        choices,
+        earned,
+        expiry_ms,
+        tiers,
+    })
+}
+
+fn circuit_tier(tier: &Value) -> Option<BlobCircuitTier> {
+    let rewards = short_list(&tier["Rewards"])?
+        .iter()
+        .map(|reward| {
+            let path = reward["StoreItem"]
+                .as_str()
+                .filter(|p| p.starts_with("/Lotus/") && p.len() <= MAX_PATH_LEN)?;
+            let count = whole_number(&reward["ItemCount"], MAX_CIRCUIT_COUNT).filter(|n| *n > 0)?;
+            Some((path.to_string(), count))
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some(BlobCircuitTier {
+        progress: whole_number(&tier["RequiredTotalXp"], MAX_CIRCUIT_PROGRESS)?,
+        rewards,
+    })
+}
+
+/// An array of at most [`MAX_CIRCUIT_LIST`] entries.
+fn short_list(value: &Value) -> Option<&Vec<Value>> {
+    value.as_array().filter(|l| l.len() <= MAX_CIRCUIT_LIST)
+}
+
+/// A whole number from 0 to `max`, which has to fit in a `u32`.
+fn whole_number(value: &Value, max: u64) -> Option<u32> {
+    value
+        .as_u64()
+        .filter(|v| *v <= max)
+        .and_then(|v| u32::try_from(v).ok())
+}
+
+/// A time in milliseconds since the Unix epoch. The game writes it as a string
+/// or as a number.
+fn date_ms(value: &Value) -> Option<i64> {
+    let date = &value["$date"]["$numberLong"];
+    date.as_str()
+        .and_then(|s| s.parse::<i64>().ok())
+        .or_else(|| date.as_i64())
 }
 
 /// A tag is a short game identifier such as `CetusSyndicate`.
@@ -451,13 +618,7 @@ fn read_pending_recipes(arr: &[Value], out: &mut Vec<BlobPendingRecipe>) {
         let Some(it) = e["ItemType"].as_str() else {
             continue;
         };
-        // The game writes the time as a string or as a number.
-        let date = &e["CompletionDate"]["$date"]["$numberLong"];
-        let completion_ms = date
-            .as_str()
-            .and_then(|s| s.parse::<i64>().ok())
-            .or_else(|| date.as_i64())
-            .unwrap_or(0);
+        let completion_ms = date_ms(&e["CompletionDate"]).unwrap_or(0);
         out.push(BlobPendingRecipe {
             item_type: it.to_string(),
             completion_ms,

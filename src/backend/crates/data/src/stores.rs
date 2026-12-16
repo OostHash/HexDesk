@@ -894,6 +894,27 @@ pub(crate) fn standing_for(store: &str, standing: &Standing, now: i64) -> Option
     })
 }
 
+/// The player's rank and standing in the Nightwave season with the tag
+/// `season`, such as `RadioLegionIntermission16Syndicate`, as the scans last
+/// read it. A scan that read the standing without the season means rank 0;
+/// without such a scan it is `None`. Nightwave has no daily pool and no rank
+/// names.
+pub fn nightwave_standing(standing: &Standing, season: &str) -> Option<StoreStanding> {
+    let own = standing.syndicates.get(season).copied().or_else(|| {
+        standing.read_at.map(|_| SyndicateStanding {
+            standing: 0,
+            rank: 0,
+        })
+    })?;
+    Some(StoreStanding {
+        standing: own.standing,
+        rank: own.rank,
+        rank_title: None,
+        daily_left: None,
+        read_at: standing.read_at,
+    })
+}
+
 /// The name of standing rank `rank` in a store. Rank 0 is "Neutral" in
 /// every store with ranks.
 pub(crate) fn rank_title(store: &str, rank: i32) -> Option<String> {
@@ -1797,5 +1818,36 @@ mod tests {
         assert!(STORE_TAGS
             .iter()
             .all(|(store, ..)| SYNDICATE_ORDER.contains(store)));
+    }
+
+    #[test]
+    fn nightwave_standing_is_that_of_the_season() {
+        const SEASON: &str = "RadioLegionIntermission16Syndicate";
+        let read = |syndicates: &[(&str, i64, i32)]| Standing {
+            syndicates: syndicates
+                .iter()
+                .map(|&(tag, standing, rank)| {
+                    (tag.to_string(), SyndicateStanding { standing, rank })
+                })
+                .collect(),
+            read_at: Some(1_000),
+            ..Standing::default()
+        };
+        let own = nightwave_standing(
+            &read(&[
+                ("RadioLegionIntermission15Syndicate", 90_000, 30),
+                (SEASON, 4_500, 12),
+            ]),
+            SEASON,
+        )
+        .unwrap();
+        assert_eq!(
+            (own.standing, own.rank, own.read_at),
+            (4_500, 12, Some(1_000))
+        );
+        // A scan without the season: nothing earned in it yet.
+        let none = nightwave_standing(&read(&[("CetusSyndicate", 1, 1)]), SEASON).unwrap();
+        assert_eq!((none.standing, none.rank), (0, 0));
+        assert_eq!(nightwave_standing(&Standing::default(), SEASON), None);
     }
 }

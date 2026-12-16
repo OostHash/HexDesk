@@ -4,14 +4,18 @@
 use std::collections::{HashMap, HashSet};
 
 use hexdesk_items::Index;
-use hexdesk_model::{ItemIndex, NameMatch};
+use hexdesk_model::{BountyChallenge, ItemIndex, NameMatch, NightwaveChallenge};
 use serde_json::Value;
 
 use crate::build::{build, Bodies};
 use crate::corrections::CorrectionEntry;
 use crate::list::{acquired_foundry_weapon, build_list, craftable_list, weapon_list, CatalogItem};
 use crate::rules::patch_items;
-use crate::types::{FetchResult, RecipeComponent, RelicReward, SyndicateOffer, Vendor, WfcdItem};
+use crate::sources::rewards::{currency_reward, spelled};
+use crate::types::{
+    CurrencyBundle, FetchResult, RecipeComponent, RelicReward, SyndicateOffer, TableReward, Vendor,
+    WfcdItem,
+};
 
 /// The WFCD category files the details index is built from: mods, arcanes,
 /// gear, and the other items the item window shows.
@@ -61,6 +65,15 @@ pub struct Catalogue {
     pub vendors: Vec<Vendor>,
     /// weapon unique_name → riven disposition.
     pub weapon_dispositions: HashMap<String, f32>,
+    /// challenge path → its name, task and standing.
+    pub nightwave_challenges: HashMap<String, NightwaveChallenge>,
+    /// reward table path → the rewards of each of its parts. The tables of
+    /// The Descendia have the title of the official drop tables instead.
+    pub reward_tables: HashMap<String, Vec<Vec<TableReward>>>,
+    /// bundle path → the credits or Endo it gives.
+    pub currency_bundles: HashMap<String, CurrencyBundle>,
+    /// challenge path → its name and task, for the mission bounties.
+    pub bounty_challenges: HashMap<String, BountyChallenge>,
     /// Details of the items of [`DETAIL_CATEGORIES`].
     pub details: Index,
     /// The corrections the lists were built with.
@@ -101,6 +114,10 @@ impl Catalogue {
             syndicate_catalog: result.syndicate_catalog,
             vendors: result.vendors,
             weapon_dispositions: result.weapon_dispositions,
+            nightwave_challenges: result.nightwave_challenges,
+            reward_tables: result.reward_tables,
+            currency_bundles: result.currency_bundles,
+            bounty_challenges: result.bounty_challenges,
             details,
             corrections,
         }
@@ -121,7 +138,24 @@ impl Catalogue {
             syndicate_catalog: self.syndicate_catalog.clone(),
             vendors: self.vendors.clone(),
             weapon_dispositions: self.weapon_dispositions.clone(),
+            nightwave_challenges: self.nightwave_challenges.clone(),
+            reward_tables: self.reward_tables.clone(),
+            currency_bundles: self.currency_bundles.clone(),
+            bounty_challenges: self.bounty_challenges.clone(),
         }
+    }
+
+    /// `count` times the item or bundle `path` as a certain reward. A bundle
+    /// becomes the credits or Endo it gives. Anything else is named after its
+    /// path; [`Catalogue::items`] can have a better name.
+    pub fn certain_reward(&self, path: &str, count: u32) -> TableReward {
+        currency_reward(path, count, 1.0, &self.currency_bundles).unwrap_or_else(|| TableReward {
+            unique_name: path.to_string(),
+            name: spelled(path),
+            category: None,
+            count,
+            chance: 1.0,
+        })
     }
 
     /// See [`crate::relic_list`].

@@ -33,27 +33,22 @@ analysis in one local app. Built by Tenno, for Tenno.
 
 ## Linux Support
 
-HexDesk runs on Windows today. The next release focuses on Linux, and I want to
-get it right instead of shipping something that only works on my machine.
+HexDesk runs on Windows only. Linux support is planned but has no release yet:
+I develop on Windows and cannot try HexDesk next to Warframe on Linux, and I do
+not want to ship something nobody has tested.
 
-Two kinds of help make the difference:
+Two kinds of help get it going:
 
+- **Testers** who play Warframe through Proton, to run test builds and report
+  what breaks. Reading the inventory and showing overlays over the game are the
+  parts that most need a real setup, on Wayland and on different distributions.
 - **A Linux maintainer** who wants to help develop: platform-specific code,
   packaging, and the Linux build in CI.
-- **Testers** on different distributions and setups: X11 and Wayland, NVIDIA
-  and AMD, Warframe through Proton or native, with and without the OCR and
-  overlay features.
 
-You do not need to write code to be useful. Running a build, trying your usual
-workflow, and reporting what breaks is exactly what this needs. I develop on
-Windows, and while WSL, dual-boot and a VM get me part of the way, they cannot
-cover the range of Linux setups this should support.
-
-If you can help, reply in the
+You do not need to write code to be useful. If you can help, reply in the
 [Linux discussion](https://github.com/OostHash/HexDesk/discussions/22) or in
 [#19](https://github.com/OostHash/HexDesk/issues/19), or say hello in the
-[HexDesk Discord](https://discord.gg/GTCrhPMPQY). Even a few test runs are
-welcome.
+[HexDesk Discord](https://discord.gg/GTCrhPMPQY).
 
 ## Highlights
 
@@ -63,8 +58,9 @@ welcome.
   whispers, and record completed trades.
 - **Relics and Overlays** — compare relic value and show reward information
   in-game using Windows OCR.
-- **Timers** — follow world cycles, resets, fissures, alerts, invasions, Baro,
-  Nightwave, and other live events.
+- **Timers** — see what is in the game right now: world cycles and bounties, void
+  fissures, daily and weekly activities, Duviri and The Circuit, Nightwave,
+  invasions, arbitrations, and events, with the rewards you miss marked.
 - **Rivens** — analyse rolls and compare stat quality.
 - **Statistics** — review trade history, platinum activity, and inventory changes.
 
@@ -136,8 +132,11 @@ test builds and suggest improvements.
   [warframe-worldstate-data](https://github.com/WFCD/warframe-worldstate-data),
   which provide the item catalogue, drop tables, names and node data.
 - **[warframe-public-export-plus](https://github.com/calamity-inc/warframe-public-export-plus)**
-  by Calamity Inc — recipes, resources, the name table and vendor data from
-  Digital Extremes' Public Export.
+  by Calamity Inc — recipes, resources, the name table, vendor data,
+  challenges and reward tables from Digital Extremes' Public Export.
+- **[browse.wf](https://browse.wf)** by Calamity Inc — the current bounties of
+  the Zariman, Cavia and the Hex, the Steel Path Incursions of each day and the
+  arbitration of each hour.
 - **[warframe.market](https://warframe.market)** by 42bytes — the item
   catalogue, orders, prices, player status and the API and WebSocket
   [documentation](https://docs.warframe.market).

@@ -1,7 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "../primitives/cn";
 
-const MIN = { sm: "grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]", md: "grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]" } as const;
+const MIN = {
+  sm: "grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]",
+  md: "grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]",
+  lg: "grid-cols-[repeat(auto-fill,minmax(16rem,1fr))]",
+} as const;
 
 type Props = {
   /** Minimum tile width before the grid wraps. */

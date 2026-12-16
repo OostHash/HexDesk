@@ -595,11 +595,15 @@ fn log_scan_outcome(
         );
     }
 
-    if outcome
-        .named(|o| *o == SectionOutcome::Updated)
-        .contains(&"Affiliations")
-    {
+    let updated = outcome.named(|o| *o == SectionOutcome::Updated);
+    if updated.contains(&"Affiliations") {
         log_left_out_standing(read);
+    }
+    if updated.contains(&"EndlessXP") {
+        log_left_out_circuit(read);
+    }
+    if updated.contains(&"ChallengeProgress") {
+        log_left_out_progress(read);
     }
 
     let unread: Vec<String> = read.unread_keys().into_iter().map(String::from).collect();
@@ -649,5 +653,50 @@ fn log_left_out_standing(read: &hexdesk_blob::BlobRead) {
             tags = %without_store.join(","),
             "Syndicate standing not shown: no store uses these tags"
         );
+    }
+}
+
+/// Logs the tracks of The Circuit that were left out, without what they hold.
+fn log_left_out_circuit(read: &hexdesk_blob::BlobRead) {
+    let left_out = read.sections.iter().filter_map(|s| match &s.state {
+        hexdesk_blob::SectionState::Read(hexdesk_blob::SectionContent::Circuit {
+            left_out,
+            ..
+        }) => Some(left_out),
+        _ => None,
+    });
+    for entry in left_out.flatten() {
+        let _ = DiagError::new(
+            Source::Scanner,
+            Kind::Invalid,
+            "Track of The Circuit left out: the entry is not valid",
+        )
+        .with("index", entry.index)
+        .with("track", entry.tag.as_deref().unwrap_or("-"))
+        .with("reason", &entry.reason)
+        .log();
+    }
+}
+
+/// Logs the `ChallengeProgress` entries that were left out, without their
+/// progress.
+fn log_left_out_progress(read: &hexdesk_blob::BlobRead) {
+    let left_out = read.sections.iter().filter_map(|s| match &s.state {
+        hexdesk_blob::SectionState::Read(hexdesk_blob::SectionContent::Progress {
+            left_out,
+            ..
+        }) => Some(left_out),
+        _ => None,
+    });
+    for entry in left_out.flatten() {
+        let _ = DiagError::new(
+            Source::Scanner,
+            Kind::Invalid,
+            "Challenge progress left out: the entry is not valid",
+        )
+        .with("index", entry.index)
+        .with("challenge", entry.tag.as_deref().unwrap_or("-"))
+        .with("reason", &entry.reason)
+        .log();
     }
 }

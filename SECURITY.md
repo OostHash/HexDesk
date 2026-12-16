@@ -109,13 +109,13 @@ Every source is reached over HTTPS from an approved origin, with a size limit
 server answered, not that the content is what its author published. What can
 be proven differs per class of source:
 
-| Class               | Sources                                                                                              | Authenticity                                                                                                          |
-| ------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Application updates | GitHub releases                                                                                      | Signed. Tauri verifies each update with the public key in `src/backend/tauri.conf.json`.                              |
-| OCR models          | ocrs model files                                                                                     | Pinned. Size and SHA-256 are in `src/backend/crates/capture/src/engine/ocrs.rs`.                                      |
-| Structured data     | WFCD, Public Export Plus, HexDeskPricing, worldstate, Steam news, the Riven sheet, the Warframe Wiki | HTTPS origin only. The main datasets are checked for form and plausible size before they replace the last valid copy. |
-| Media               | WarframeStat item images                                                                             | HTTPS origin only. Images are decoded and checked before they are stored.                                             |
-| Authenticated API   | warframe.market, over HTTP and WebSocket                                                             | HTTPS or WSS origin only. Credentials go to that origin only.                                                         |
+| Class               | Sources                                                                                                                                                                  | Authenticity                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Application updates | GitHub releases                                                                                                                                                          | Signed. Tauri verifies each update with the public key in `src/backend/tauri.conf.json`.                              |
+| OCR models          | ocrs model files                                                                                                                                                         | Pinned. Size and SHA-256 are in `src/backend/crates/capture/src/engine/ocrs.rs`.                                      |
+| Structured data     | WFCD, Public Export Plus, HexDeskPricing, worldstate, the browse.wf bounty cycle, Steel Path Incursions and arbitrations, Steam news, the Riven sheet, the Warframe Wiki | HTTPS origin only. The main datasets are checked for form and plausible size before they replace the last valid copy. |
+| Media               | WarframeStat item images                                                                                                                                                 | HTTPS origin only. Images are decoded and checked before they are stored.                                             |
+| Authenticated API   | warframe.market, over HTTP and WebSocket                                                                                                                                 | HTTPS or WSS origin only. Credentials go to that origin only.                                                         |
 
 Rules for new downloads:
 

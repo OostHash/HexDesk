@@ -6,6 +6,8 @@ use std::fmt;
 use hexdesk_model::{Bounds, Implausible};
 use serde_json::{Map, Value};
 
+use super::drops::DESCENDIA;
+
 /// The shape a source body must have.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shape {
@@ -27,6 +29,14 @@ pub enum Shape {
     Bundles,
     /// Public Export Plus syndicates by affiliation tag.
     ExportSyndicates,
+    /// Public Export Plus Nightwave challenges by path.
+    Nightwave,
+    /// Public Export Plus challenges by path.
+    Challenges,
+    /// Public Export Plus reward tables by path.
+    Rewards,
+    /// WFCD drop tables of activities without a mission node.
+    DropTables,
     /// Public Export Plus vendor manifests by path.
     Vendors,
     /// Ducat values by item name.
@@ -65,6 +75,11 @@ impl fmt::Display for BodyError {
 const MAX_DUCATS: u64 = 1000;
 /// The most of one component a recipe can plausibly ask for or make.
 const MAX_COUNT: u64 = 10_000_000;
+/// The most parts a reward table and rewards one part can plausibly have.
+const MAX_TABLE_PARTS: usize = 32;
+const MAX_PART_REWARDS: usize = 1_000;
+/// The most standing a Nightwave challenge can plausibly give.
+const MAX_CHALLENGE_STANDING: u64 = 100_000;
 
 fn is_path(text: &str) -> bool {
     text.starts_with('/')
@@ -85,6 +100,34 @@ fn is_recipe(recipe: &Value) -> bool {
             list.iter().all(|part| {
                 part["ItemType"].as_str().is_some_and(is_path) && is_count(&part["ItemCount"])
             })
+        })
+}
+
+/// Whether a reward has an item, an amount, and a chance or a rarity.
+fn is_table_reward(reward: &Value) -> bool {
+    let chance = reward["probability"].as_f64();
+    reward["type"].as_str().is_some_and(is_path)
+        && reward["itemCount"]
+            .as_u64()
+            .is_some_and(|n| (1..=MAX_COUNT).contains(&n))
+        && match chance {
+            Some(chance) => (0.0..=1.0).contains(&chance),
+            None => is_text(reward, "rarity"),
+        }
+}
+
+/// Whether a drop table has a title and rewards with a name and a chance in
+/// percent.
+fn is_drop_table(table: &Value) -> bool {
+    is_text(table, "objectiveName")
+        && table["rewards"].as_array().is_some_and(|rewards| {
+            (1..=MAX_PART_REWARDS).contains(&rewards.len())
+                && rewards.iter().all(|reward| {
+                    is_text(reward, "itemName")
+                        && reward["chance"]
+                            .as_f64()
+                            .is_some_and(|chance| (0.0..=100.0).contains(&chance))
+                })
         })
 }
 
@@ -224,6 +267,58 @@ pub(crate) fn parse(shape: Shape, bounds: Bounds, body: &str) -> Result<Value, B
                     })
             })?
         }
+        Shape::Nightwave => {
+            let challenges = object(&json["challenges"], "Nightwave challenges by path")?;
+            let is_key = |value: &Value| {
+                value
+                    .as_str()
+                    .is_some_and(|s| s.starts_with("/Lotus/Language/"))
+            };
+            count_entries(challenges, |path, entry| {
+                path.starts_with("/Lotus/")
+                    && is_key(&entry["name"])
+                    && is_key(&entry["description"])
+                    && entry["standing"]
+                        .as_u64()
+                        .is_some_and(|n| n <= MAX_CHALLENGE_STANDING)
+                    && entry["required"].as_u64().is_some_and(|n| n <= MAX_COUNT)
+            })?
+        }
+        // Title challenges have no text, and only some challenges count.
+        Shape::Challenges => count_entries(object(&json, "challenges by path")?, |path, entry| {
+            let is_key = |value: &Value| value.is_null() || value.as_str().is_some_and(is_path);
+            path.starts_with("/Lotus/")
+                && entry.is_object()
+                && is_key(&entry["name"])
+                && is_key(&entry["description"])
+                && is_count(&entry["requiredCount"])
+        })?,
+        Shape::Rewards => count_entries(object(&json, "reward tables by path")?, |path, table| {
+            is_path(path)
+                && table.as_array().is_some_and(|parts| {
+                    (1..=MAX_TABLE_PARTS).contains(&parts.len())
+                        && parts.iter().all(|part| {
+                            part.as_array().is_some_and(|rewards| {
+                                rewards.len() <= MAX_PART_REWARDS
+                                    && rewards.iter().all(is_table_reward)
+                            })
+                        })
+                })
+        })?,
+        Shape::DropTables => {
+            let tables = json["transientRewards"]
+                .as_array()
+                .ok_or(BodyError::Shape("a list of drop tables"))?;
+            let is_listed = |title: &str| {
+                tables
+                    .iter()
+                    .any(|table| table["objectiveName"].as_str() == Some(title))
+            };
+            if !DESCENDIA.iter().all(|(title, _)| is_listed(title)) {
+                return Err(BodyError::Shape("drop tables with those of The Descendia"));
+            }
+            count_valid(tables.len(), tables.iter().map(is_drop_table))?
+        }
         Shape::Vendors => count_entries(object(&json, "vendor manifests by path")?, |path, v| {
             is_path(path)
                 && v["items"].as_array().is_some_and(|items| {
@@ -291,6 +386,9 @@ mod tests {
             Shape::Resources,
             Shape::Dictionary,
             Shape::Syndicates,
+            Shape::Nightwave,
+            Shape::Challenges,
+            Shape::Rewards,
             Shape::Vendors,
             Shape::DucatExceptions,
         ] {
@@ -363,6 +461,131 @@ mod tests {
             assert!(
                 matches!(refused(Shape::Vendors, &manifests(n)), BodyError::Count(_)),
                 "{n} manifests"
+            );
+        }
+    }
+
+    #[test]
+    fn challenges_can_lack_texts_but_not_have_wrong_ones() {
+        let body = |second: Value| {
+            json!({ "/Lotus/A": { "countedRewards": [] }, "/Lotus/B": second }).to_string()
+        };
+        let whole = json!({ "name": "/Lotus/Language/A", "description": "/Lotus/Language/B", "requiredCount": 5 });
+        assert!(parse(Shape::Challenges, FEW, &body(whole)).is_ok());
+        for wrong in [
+            json!([]),
+            json!({ "name": "Artist" }),
+            json!({ "description": 5 }),
+            json!({ "requiredCount": -1 }),
+            json!({ "requiredCount": "5" }),
+        ] {
+            assert!(
+                matches!(
+                    refused(Shape::Challenges, &body(wrong.clone())),
+                    BodyError::Records { .. }
+                ),
+                "{wrong}"
+            );
+        }
+    }
+
+    #[test]
+    fn reward_tables_need_items_amounts_and_plausible_chances() {
+        let body = |second: Value| {
+            let reward = json!({ "type": "/Lotus/A", "itemCount": 1, "probability": 0.25 });
+            json!({ "/Lotus/A": [[reward]], "/Lotus/B": second }).to_string()
+        };
+        for accepted in [
+            json!([[{ "type": "/Lotus/B", "itemCount": 3, "rarity": "RARE" }], []]),
+            json!([[{ "type": "/Lotus/B", "itemCount": 3, "probability": 1.0 }]]),
+        ] {
+            assert!(
+                parse(Shape::Rewards, FEW, &body(accepted.clone())).is_ok(),
+                "{accepted}"
+            );
+        }
+        for wrong in [
+            json!([]),
+            json!({}),
+            json!([{}]),
+            json!([[{ "type": "B", "itemCount": 1, "probability": 0.5 }]]),
+            json!([[{ "type": "/Lotus/B", "itemCount": 0, "probability": 0.5 }]]),
+            json!([[{ "type": "/Lotus/B", "itemCount": 1, "probability": 1.5 }]]),
+            json!([[{ "type": "/Lotus/B", "itemCount": 1 }]]),
+        ] {
+            assert!(
+                matches!(
+                    refused(Shape::Rewards, &body(wrong.clone())),
+                    BodyError::Records { .. }
+                ),
+                "{wrong}"
+            );
+        }
+    }
+
+    #[test]
+    fn drop_tables_need_the_descendia_and_plausible_chances() {
+        let body = |change: &dyn Fn(&mut Vec<Value>)| {
+            let reward = json!([{ "itemName": "3X Arcane Ice", "rarity": "Rare", "chance": 3.7 }]);
+            let mut tables: Vec<Value> = DESCENDIA
+                .iter()
+                .map(|(title, _)| json!({ "objectiveName": title, "rewards": reward }))
+                .collect();
+            change(&mut tables);
+            json!({ "transientRewards": tables }).to_string()
+        };
+        let parse = |body: &str| parse(Shape::DropTables, Bounds::new(2, 20), body);
+        assert!(parse(&body(&|_| {})).is_ok());
+        assert!(matches!(
+            parse(&body(&|tables| {
+                tables.pop();
+            })),
+            Err(BodyError::Shape(_))
+        ));
+        for (field, value) in [
+            ("chance", json!(101)),
+            ("chance", json!("3.7")),
+            ("itemName", json!(" ")),
+        ] {
+            let body = body(&|tables| tables[0]["rewards"][0][field] = value.clone());
+            assert!(
+                matches!(parse(&body), Err(BodyError::Records { .. })),
+                "{field}"
+            );
+        }
+        assert!(matches!(
+            parse(&body(&|tables| tables[0]["rewards"] = json!([]))),
+            Err(BodyError::Records { .. })
+        ));
+        assert!(matches!(parse("[]"), Err(BodyError::Shape(_))));
+        assert!(matches!(parse("<html>"), Err(BodyError::Syntax(_))));
+    }
+
+    #[test]
+    fn nightwave_challenges_need_text_keys_and_plausible_numbers() {
+        let body = |field: &str, value: Value| {
+            let challenge = json!({
+                "name": "/Lotus/Language/A_Name", "description": "/Lotus/Language/A_Description",
+                "standing": 1000, "required": 15,
+            });
+            let mut changed = challenge.clone();
+            changed[field] = value;
+            json!({ "challenges": { "/Lotus/A": challenge, "/Lotus/B": changed } }).to_string()
+        };
+        assert!(parse(Shape::Nightwave, FEW, &body("standing", json!(7000))).is_ok());
+        for (field, value) in [
+            ("name", json!("Artist")),
+            ("description", Value::Null),
+            ("standing", json!(-1)),
+            ("standing", json!(1_000_000)),
+            ("required", json!("15")),
+        ] {
+            assert!(
+                matches!(
+                    refused(Shape::Nightwave, &body(field, value.clone())),
+                    BodyError::Records { .. }
+                ),
+                "{field}: {value}"
             );
         }
     }

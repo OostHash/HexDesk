@@ -1,24 +1,40 @@
 import { useSyncExternalStore } from "react";
+import { openScreen } from "./history";
 
 /**
- * Lets a screen send the main window to another screen. The app shell
- * listens and switches; the target screen reads what to show when it mounts.
+ * Opens a screen of the main window on one thing in it. The target screen
+ * reads what to show when it mounts.
  */
 
-type ScreenListener = (screen: string) => void;
-const screenListeners = new Set<ScreenListener>();
+let vendorFocus: string | null = null;
+const vendorListeners = new Set<() => void>();
 
-/** Shows a screen of the main window by its id ("rivens", "foundry"…). */
-export function openScreen(screen: string) {
-  for (const listener of screenListeners) listener(screen);
+const setVendorFocus = (id: string | null) => {
+  vendorFocus = id;
+  for (const listener of vendorListeners) listener();
+};
+
+/** Opens Inventory → Vendors on the vendor with this id ("nightwave"). */
+export function openVendor(id: string) {
+  setVendorFocus(id);
+  openScreen("inventory", { tab: "vendors" });
 }
 
-/** Calls `listener` for every `openScreen`; returns the unsubscribe function. */
-export function onOpenScreen(listener: ScreenListener): () => void {
-  screenListeners.add(listener);
+/** Forgets the vendor to open, once Vendors shows it. */
+export const clearVendorFocus = () => {
+  setVendorFocus(null);
+};
+
+function subscribeVendor(listener: () => void) {
+  vendorListeners.add(listener);
   return () => {
-    screenListeners.delete(listener);
+    vendorListeners.delete(listener);
   };
+}
+
+/** The id of the vendor to open, or null. */
+export function useVendorFocus(): string | null {
+  return useSyncExternalStore(subscribeVendor, () => vendorFocus);
 }
 
 let rivenFocus: string | null = null;
@@ -32,7 +48,7 @@ const setRivenFocus = (id: string | null) => {
 /** Opens the Rivens screen on My rivens at the riven with this item id. */
 export function openRiven(itemId: string) {
   setRivenFocus(itemId);
-  openScreen("rivens");
+  openScreen("rivens", { tab: "owned" });
 }
 
 /** Forgets the riven to open, so the Rivens screen opens as usual next time. */

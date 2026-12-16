@@ -29,12 +29,12 @@ fn preferences(state: &AppState) -> (Vec<FissureWatch>, bool) {
     (watches, enabled)
 }
 
-/// Starts with the watches saved now, which announce nothing until they see
-/// a new fissure, and checks again whenever the watches or the switch change.
+/// Starts announcing, and checks again whenever the watches or the switch
+/// change. A new watch has its first look then, so a fissure that starts after
+/// it is announced.
 pub(crate) fn start(app: &tauri::AppHandle) {
     let state = app.state::<AppState>();
-    let (saved, _) = preferences(&state);
-    *ALERTS.lock().unwrap_or_else(|e| e.into_inner()) = Some(FissureAlerts::new(&saved));
+    *ALERTS.lock().unwrap_or_else(|e| e.into_inner()) = Some(FissureAlerts::default());
     let handle = app.clone();
     state.settings.on_change(move |changes, _| {
         if changes.contains(WATCHES) || changes.contains(NOTIFICATIONS) {

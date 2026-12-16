@@ -4,7 +4,8 @@ import { useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { page } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
-import { SettingsScreen, type SettingsTab } from "./SettingsScreen";
+import type { SettingsTab } from "../../state/history";
+import { SettingsScreen } from "./SettingsScreen";
 
 type Call = { cmd: string; args: unknown };
 
@@ -128,10 +129,12 @@ it("simulates an available update and clears it again", async () => {
   await mount(client);
   await row("Simulate update").getByRole("button", { name: "Simulate" }).click();
   await expect
-    .element(page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "About HexDesk, update available" }))
+    .element(page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: /^About HexDesk.*Update available$/ }))
     .toBeVisible();
   await row("Simulate update").getByRole("button", { name: "Clear" }).click();
-  await expect.element(page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: "About HexDesk", exact: true })).toBeVisible();
+  await expect
+    .element(page.getByRole("navigation", { name: "Settings" }).getByRole("button", { name: /^About HexDesk ?Version unknown$/ }))
+    .toBeVisible();
 });
 
 it("lists owned items whose icon is missing", async () => {

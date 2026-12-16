@@ -113,6 +113,11 @@ fn build_catalogue() -> Catalogue {
             ducat_exceptions: Some(&ducat_exceptions),
             vendors: None,
             bundles: None,
+            nightwave: None,
+            rewards: None,
+            drop_tables: None,
+            challenges: None,
+            credit_bundles: None,
             vendor_name_tables: &[],
         },
         wiki_reward_names(),
@@ -203,7 +208,7 @@ fn worldstate() {
         .collect();
     assert_snapshot(
         "worldstate",
-        &hexdesk_worldstate::parse(&raw, now_ms, &lookups, &names),
+        &hexdesk_worldstate::parse(&raw, now_ms, &lookups, &names, &HashMap::new(), None),
     );
     assert_snapshot(
         "worldstate-news",

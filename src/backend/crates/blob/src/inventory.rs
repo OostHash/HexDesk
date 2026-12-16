@@ -107,6 +107,35 @@ pub struct BlobInventory {
     /// Standing that can still be earned today, per daily pool such as
     /// `DailyAffiliationCetus`.
     pub daily_standing: HashMap<String, i64>,
+    /// The player's tracks of The Circuit, from `EndlessXP`. Tracks of weeks
+    /// that have ended can be among them.
+    pub circuit: Vec<BlobCircuitTrack>,
+    /// How far the player is in each challenge, by its name, such as
+    /// `SeasonDailyArtist`, from `ChallengeProgress`.
+    pub challenge_progress: HashMap<String, u64>,
+}
+
+/// A track of The Circuit the player made a choice for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BlobCircuitTrack {
+    /// Whether it is the Steel Path track, or else the Normal one.
+    pub steel_path: bool,
+    /// The chosen warframe or weapons, by the game's internal names.
+    pub choices: Vec<String>,
+    /// The progress made.
+    pub earned: u32,
+    /// When the week of the track ends, in milliseconds since the Unix epoch.
+    pub expiry_ms: i64,
+    pub tiers: Vec<BlobCircuitTier>,
+}
+
+/// What the player gets at a tier of The Circuit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BlobCircuitTier {
+    /// The progress the tier takes in all.
+    pub progress: u32,
+    /// Item path and amount per reward.
+    pub rewards: Vec<(String, u32)>,
 }
 
 /// The player's standing with one syndicate.
@@ -120,12 +149,13 @@ pub struct BlobStanding {
     pub rank: i32,
 }
 
-/// An `Affiliations` entry that was left out, and why.
+/// An `Affiliations`, `EndlessXP` or `ChallengeProgress` entry that was left
+/// out, and why.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LeftOutStanding {
+pub struct LeftOutEntry {
     /// Where the entry stands in the section, from 0.
     pub index: usize,
-    /// The entry's tag, when it has a valid one.
+    /// The entry's `Tag`, `Category` or `Name`, when it has a valid one.
     pub tag: Option<String>,
     pub reason: String,
 }

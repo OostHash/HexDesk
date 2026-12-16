@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState, type ComponentType } from "react";
+import type { ComponentType } from "react";
 import { useSettings } from "../api/settings";
 import { cn } from "../primitives/cn";
-import { onOpenScreen } from "../state/navigation";
+import { openScreen, useCurrentScreen, useView, type SettingsTab } from "../state/history";
 import { FoundryScreen } from "../screens/foundry/FoundryScreen";
 import { SET_INFO_SECTIONS } from "../screens/inventory/SetParts";
 import { ItemWindowHost } from "./ItemWindowHost";
 import { MarketScreen } from "../screens/market/MarketScreen";
 import { RivensScreen } from "../screens/rivens/RivensScreen";
-import { SettingsScreen, type SettingsTab } from "../screens/settings/SettingsScreen";
+import { SettingsScreen } from "../screens/settings/SettingsScreen";
 import { InventoryScreen } from "../screens/inventory/InventoryScreen";
 import { RelicsScreen } from "../screens/relics/RelicsScreen";
 import { TimersScreen } from "../screens/timers/TimersScreen";
@@ -23,6 +23,7 @@ import { RelicOverlayController } from "./RelicOverlayController";
 import { TestReportNotices } from "./TestReportNotices";
 import { ScreenBoundary } from "./ScreenBoundary";
 import { TradeWatcher } from "./TradeWatcher";
+import { useWindowHistory } from "./useWindowHistory";
 import { WindowTitleBar } from "./WindowTitleBar";
 
 type ScreenDef = NavScreen & {
@@ -41,26 +42,27 @@ const SCREENS: readonly ScreenDef[] = [
   { id: "market", label: "Market", icon: NAV_ICONS.market, Screen: MarketScreen },
 ];
 
+// The changelog sets the filters of the Items tab first.
+const openInventory = () => {
+  openScreen("inventory", { tab: "items" });
+};
+
+const openSettings = (tab?: SettingsTab) => {
+  openScreen("settings", tab && { tab });
+};
+
+const openScannerSettings = () => {
+  openSettings("general");
+};
+
 /** Main window: navigation on the left, the active screen on the right. */
 export function AppShell() {
+  const main = useWindowHistory();
   const { data: settings, isPending: settingsPending } = useSettings();
-  const [screen, setScreen] = useState("inventory");
-  // Kept while the app runs, so Settings reopens on the category used last.
-  const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
+  const screen = useCurrentScreen();
+  const [settingsTab, setSettingsTab] = useView("settings", "tab");
   const onSettings = screen === "settings";
   const current = SCREENS.find((s) => s.id === screen) ?? SCREENS[0];
-  // Stable: the changelog dock listens for the pop-out's requests with it.
-  const openInventory = useCallback(() => {
-    setScreen("inventory");
-  }, []);
-  useEffect(() => onOpenScreen(setScreen), []);
-  const openSettings = (tab?: SettingsTab) => {
-    if (tab) setSettingsTab(tab);
-    setScreen("settings");
-  };
-  const openScannerSettings = () => {
-    openSettings("general");
-  };
   // Until settings load it is unknown whether this is a fresh install; showing
   // the app first would flash it before the welcome screen.
   if (settingsPending || settings?.onboardingCompleted === false) {
@@ -83,7 +85,7 @@ export function AppShell() {
         <MainNav
           screens={SCREENS}
           current={screen}
-          onSelect={setScreen}
+          onSelect={openScreen}
           settingsOpen={onSettings}
           onOpenSettings={() => {
             openSettings();
@@ -93,10 +95,10 @@ export function AppShell() {
           }}
         />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Header onOpenScreen={setScreen} onOpenSettings={openScannerSettings} />
+          <Header onOpenScreen={openScreen} onOpenSettings={openScannerSettings} />
           <div className="flex min-h-0 flex-1">
             <div className="flex min-w-0 flex-1 flex-col">
-              <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+              <main ref={main} tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-y-auto outline-none">
                 <h1 className="sr-only">{onSettings ? "Settings" : current?.label}</h1>
                 {!onSettings && current?.usesInventory && <InventoryNotice onOpenSettings={openScannerSettings} />}
                 {/* A screen keeps room for its toolbar and some of its list; in a lower window the panel scrolls as a whole. */}

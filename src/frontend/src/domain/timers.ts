@@ -14,6 +14,7 @@ export const TIMER_LABELS = {
   "bounty-vallis": "Vallis Bounties",
   "bounty-cambion": "Cambion Bounties",
   "bounty-zariman": "Zariman Bounties",
+  "bounty-cavia": "Cavia Bounties",
   "bounty-hex": "Hex Bounties",
   sortie: "Sortie",
   "archon-hunt": "Archon Hunt",
@@ -25,6 +26,11 @@ export const TIMER_LABELS = {
   circuit: "The Circuit",
   kahl: "Kahl / Break Narmer",
   "deep-archimedea": "Deep Archimedea",
+  "temporal-archimedea": "Temporal Archimedea",
+  "calendar-1999": "1999 Calendar",
+  descendia: "The Descendia",
+  incursions: "Steel Path Incursions",
+  arbitration: "Arbitration",
 } as const;
 
 export type TimerId = keyof typeof TIMER_LABELS;
@@ -50,35 +56,45 @@ export function normalizeFavorites(ids: readonly string[]): TimerId[] {
   return out;
 }
 
+/**
+ * Where the bounties of a timer are in the worldstate. Zariman, Cavia and Hex
+ * have only a reset time while their bounty cycle is not known.
+ */
+export const BOUNTY_KEYS = {
+  "bounty-cetus": "cetus",
+  "bounty-vallis": "vallis",
+  "bounty-cambion": "cambion",
+  "bounty-zariman": "zariman",
+  "bounty-cavia": "entrati-lab",
+  "bounty-hex": "hex",
+} as const satisfies Partial<Record<TimerId, string>>;
+
+export type BountyTimerId = keyof typeof BOUNTY_KEYS;
+
 export type TimerInfo = { state: string; expiry: string };
 
 /** State text and expiry for a timer id, or null when the worldstate has no data for it. */
 export function getTimerInfo(id: TimerId, ws: WorldState): TimerInfo | null {
-  const bounty = (key: string): TimerInfo | null => {
-    const b = ws.bounties?.[key];
-    return b ? { state: `${String(b.jobCount)} jobs`, expiry: b.expiry } : null;
-  };
   switch (id) {
     case "cetus-cycle":
       return ws.cetus ? { state: ws.cetus.isDay ? "Day" : "Night", expiry: ws.cetus.expiry } : null;
     case "vallis-cycle":
       return ws.vallis ? { state: ws.vallis.isWarm ? "Warm" : "Cold", expiry: ws.vallis.expiry } : null;
     case "cambion-cycle":
-      return ws.cambion ? { state: "Active", expiry: ws.cambion.expiry } : null;
+      return ws.cambion ? { state: ws.cambion.active === "fass" ? "Fass" : "Vome", expiry: ws.cambion.expiry } : null;
     case "zariman-cycle":
-      return ws.zariman ? { state: "Active", expiry: ws.zariman.expiry } : null;
+      return ws.zariman ? { state: ws.zariman.faction ?? "Active", expiry: ws.zariman.expiry } : null;
     case "duviri-spiral":
       return ws.duviri ? { state: ws.duviri.mood, expiry: ws.duviri.expiry } : null;
     case "bounty-cetus":
-      return bounty("cetus");
     case "bounty-vallis":
-      return bounty("vallis");
     case "bounty-cambion":
-      return bounty("cambion");
     case "bounty-zariman":
-      return bounty("zariman");
-    case "bounty-hex":
-      return bounty("hex");
+    case "bounty-cavia":
+    case "bounty-hex": {
+      const bounty = ws.bounties?.[BOUNTY_KEYS[id]];
+      return bounty ? { state: bounty.jobCount > 0 ? `${String(bounty.jobCount)} jobs` : "Active", expiry: bounty.expiry } : null;
+    }
     case "sortie":
       return ws.sortie ? { state: ws.sortie.faction, expiry: ws.sortie.expiry } : null;
     case "archon-hunt":
@@ -101,5 +117,15 @@ export function getTimerInfo(id: TimerId, ws: WorldState): TimerInfo | null {
       return ws.kahl ? { state: "Weekly", expiry: ws.kahl.expiry } : null;
     case "deep-archimedea":
       return ws.deepArchimedea ? { state: "Weekly", expiry: ws.deepArchimedea.expiry } : null;
+    case "temporal-archimedea":
+      return ws.temporalArchimedea ? { state: "Weekly", expiry: ws.temporalArchimedea.expiry } : null;
+    case "calendar-1999":
+      return ws.calendar ? { state: ws.calendar.season, expiry: ws.calendar.expiry } : null;
+    case "descendia":
+      return ws.descendia ? { state: "Weekly", expiry: ws.descendia.expiry } : null;
+    case "arbitration":
+      return ws.arbitration ? { state: ws.arbitration.current.type ?? ws.arbitration.current.node, expiry: ws.arbitration.expiry } : null;
+    case "incursions":
+      return ws.incursions ? { state: "Steel Path", expiry: ws.incursions.expiry } : null;
   }
 }

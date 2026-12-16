@@ -6,8 +6,10 @@ use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use hexdesk_data::{Fetched, Source};
+use hexdesk_model::Request;
 use hexdesk_worldstate::{
-    check_names, check_news, check_worldstate, Names, NamesKind, TraderMemory,
+    check_names, check_news, check_worldstate, AnswerError, Arbitrations, BountyCycle, CycleNames,
+    Incursions, Names, NamesKind, TraderMemory,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -24,6 +26,12 @@ pub(crate) struct Worldstate {
     raw: RwLock<Option<Arc<serde_json::Value>>>,
     names: RwLock<Arc<Names>>,
     news: RwLock<Option<Arc<serde_json::Value>>>,
+    /// The bounties of the Zariman, Cavia and the Hex. It can have ended.
+    cycle: RwLock<Option<Arc<BountyCycle>>>,
+    /// The Steel Path Incursions per day. It can lack today.
+    incursions: RwLock<Option<Arc<Incursions>>>,
+    /// The arbitration of every hour. It can lack the current one.
+    arbitrations: RwLock<Option<Arc<Arbitrations>>>,
     /// The last valid offers of Baro Ki'Teer and Varzia.
     traders: RwLock<Arc<TraderMemory>>,
 }
@@ -32,6 +40,20 @@ pub(crate) struct Worldstate {
 /// derived from a build, so a version change leaves it in place.
 const TRADERS_FILE: &str = "trader_offers.json";
 
+/// The last bounty cycle as it was answered, so a restart during the cycle
+/// needs no request.
+const CYCLE_FILE: &str = "bounty_cycle.json";
+
+/// The last schedule of the Steel Path Incursions as it was answered. It holds
+/// years, so it is fetched again only once it lacks the current day.
+const INCURSIONS_FILE: &str = "sp_incursions.txt";
+
+/// The last schedule of the arbitrations as it was answered.
+const ARBITRATIONS_FILE: &str = "arbitrations.txt";
+/// How old the stored schedule of the arbitrations may be before it is fetched
+/// again. It holds years, but can be corrected.
+const ARBITRATIONS_AGE: Duration = Duration::from_secs(24 * 60 * 60);
+
 impl Worldstate {
     /// Starts with the stored names and trader offers; the worldstate and
     /// news come with the first refresh.
@@ -39,7 +61,20 @@ impl Worldstate {
         let traders = std::fs::read(cache_dir.join(TRADERS_FILE))
             .map(|bytes| TraderMemory::from_stored(&bytes))
             .unwrap_or_default();
+        // One that has ended is refused, like an answer.
+        let cycle = std::fs::read(cache_dir.join(CYCLE_FILE))
+            .ok()
+            .and_then(|bytes| BountyCycle::from_answer(&bytes, clock::now_millis()).ok());
+        let incursions = std::fs::read(cache_dir.join(INCURSIONS_FILE))
+            .ok()
+            .and_then(|bytes| Incursions::from_answer(&bytes, clock::now_millis()).ok());
+        let arbitrations = std::fs::read(cache_dir.join(ARBITRATIONS_FILE))
+            .ok()
+            .and_then(|bytes| Arbitrations::from_answer(&bytes, clock::now_millis()).ok());
         Worldstate {
+            cycle: RwLock::new(cycle.map(Arc::new)),
+            incursions: RwLock::new(incursions.map(Arc::new)),
+            arbitrations: RwLock::new(arbitrations.map(Arc::new)),
             names: RwLock::new(Arc::new(stored_names(cache_dir))),
             traders: RwLock::new(Arc::new(traders)),
             ..Worldstate::default()
@@ -83,6 +118,42 @@ impl Worldstate {
 
     pub(crate) fn news(&self) -> Option<Arc<serde_json::Value>> {
         self.news.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// The last bounty cycle, whether or not it still runs.
+    pub(crate) fn cycle(&self) -> Option<Arc<BountyCycle>> {
+        self.cycle.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// The last schedule of the Steel Path Incursions, whether or not it has
+    /// today.
+    pub(crate) fn incursions(&self) -> Option<Arc<Incursions>> {
+        self.incursions
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    fn publish_incursions(&self, incursions: Incursions) {
+        *self.incursions.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(incursions));
+    }
+
+    /// The last schedule of the arbitrations, whether or not it has the
+    /// current hour.
+    pub(crate) fn arbitrations(&self) -> Option<Arc<Arbitrations>> {
+        self.arbitrations
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+
+    fn publish_arbitrations(&self, arbitrations: Arbitrations) {
+        *self.arbitrations.write().unwrap_or_else(|e| e.into_inner()) =
+            Some(Arc::new(arbitrations));
+    }
+
+    fn publish_cycle(&self, cycle: BountyCycle) {
+        *self.cycle.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(cycle));
     }
 
     pub(crate) fn publish_raw(&self, raw: serde_json::Value) {
@@ -174,6 +245,8 @@ fn reject(source: &str, reason: &dyn std::fmt::Display, bytes: usize) {
 /// DE's worldstate is about 1 MB.
 const WORLDSTATE_TIMEOUT: Duration = Duration::from_secs(20);
 const NEWS_TIMEOUT: Duration = Duration::from_secs(10);
+/// The bounty cycle is about 2 KB.
+const BROWSE_TIMEOUT: Duration = Duration::from_secs(10);
 const NAMES_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// Fetches `url` as JSON, with its body.
@@ -251,14 +324,28 @@ pub(crate) fn parsed_worldstate(state: &AppState) -> Option<Value> {
         &raw,
         &state.worldstate.names(),
         &state.catalogue.current(),
+        state.worldstate.cycle().as_deref(),
     ))
 }
 
-/// `raw` in the shape the frontend reads, with the catalogue's item names.
+/// `cycle` with the catalogue's challenge names.
+pub(crate) fn cycle_names<'a>(
+    cycle: &'a BountyCycle,
+    catalogue: &'a hexdesk_catalogue::Catalogue,
+) -> CycleNames<'a> {
+    CycleNames {
+        cycle,
+        challenges: &catalogue.bounty_challenges,
+    }
+}
+
+/// `raw` in the shape the frontend reads, with the catalogue's item and
+/// challenge names.
 pub(crate) fn parse_worldstate(
     raw: &Value,
     names: &Names,
     catalogue: &hexdesk_catalogue::Catalogue,
+    cycle: Option<&BountyCycle>,
 ) -> Value {
     let catalog: std::collections::HashMap<String, String> = catalogue
         .items
@@ -266,7 +353,128 @@ pub(crate) fn parse_worldstate(
         .map(|i| (i.unique_name.clone(), i.name.clone()))
         .collect();
     let now_ms = jiff::Timestamp::now().as_millisecond();
-    hexdesk_worldstate::parse(raw, now_ms, names, &catalog)
+    hexdesk_worldstate::parse(
+        raw,
+        now_ms,
+        names,
+        &catalog,
+        &catalogue.nightwave_challenges,
+        cycle.map(|cycle| cycle_names(cycle, catalogue)),
+    )
+}
+
+/// A source of browse.wf: one small file that is checked as a whole and used
+/// for as long as it covers the current time.
+struct BrowseSource<T> {
+    /// The name its status and provenance are kept under.
+    name: &'static str,
+    request: fn() -> Request,
+    /// The file in the cache folder that keeps the last valid answer.
+    file: &'static str,
+    read: fn(&[u8], i64) -> Result<T, AnswerError>,
+    publish: fn(&Worldstate, T),
+}
+
+impl<T> BrowseSource<T> {
+    /// Fetches the source, checks it, publishes it and stores the answer.
+    /// `current` says whether the published copy still covers the current time;
+    /// it stays in use when this fails.
+    fn refresh(&self, app: &tauri::AppHandle, current: bool) -> Result<(), String> {
+        let state = app.state::<AppState>();
+        let options = hexdesk_net::Options {
+            timeout: Some(BROWSE_TIMEOUT),
+            ..hexdesk_net::Options::default()
+        };
+        let answer = crate::app::net::client()
+            .send_with(&(self.request)(), &options)
+            .map_err(|error| error.to_string())
+            .and_then(|response| {
+                if response.is_success() {
+                    Ok(response.body)
+                } else {
+                    Err(format!("{}: HTTP {}", self.name, response.status))
+                }
+            })
+            .and_then(|body| match (self.read)(&body, clock::now_millis()) {
+                Ok(data) => Ok((data, body)),
+                Err(error) => {
+                    reject(self.name, &error, body.len());
+                    Err(error.to_string())
+                }
+            });
+        let (data, body) = match answer {
+            Ok(answer) => answer,
+            Err(error) => return failed(&state, self.name, current, error),
+        };
+        provenance::record_live(self.name, &body);
+        let path = crate::app::paths::cache_dir().join(self.file);
+        if let Err(error) = hexdesk_persist::atomic_write(&path, &body) {
+            warn!(target: "hexdesk::worldstate", source = self.name, %error, "Source could not be stored");
+        }
+        (self.publish)(&state.worldstate, data);
+        set_status(&state, self.name, Source::Refreshed, None);
+        let _ = app.emit(events::WORLDSTATE_UPDATED, ());
+        Ok(())
+    }
+}
+
+/// Once the bounty cycle has ended: fetches the next one. While one runs
+/// nothing is requested, unless `force` asks for it. On a failure the cards
+/// keep their reset time from the worldstate.
+pub(crate) fn refresh_bounty_cycle(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
+    let cycle = app.state::<AppState>().worldstate.cycle();
+    let current = cycle.is_some_and(|cycle| cycle.is_current(clock::now_millis()));
+    if current && !force {
+        return Ok(());
+    }
+    BrowseSource {
+        name: "bounty-cycle",
+        request: hexdesk_worldstate::api::bounty_cycle,
+        file: CYCLE_FILE,
+        read: BountyCycle::from_answer,
+        publish: Worldstate::publish_cycle,
+    }
+    .refresh(app, current)
+}
+
+/// Once the stored schedule of the Steel Path Incursions lacks today: fetches
+/// it again. Otherwise nothing is requested, unless `force` asks for it.
+pub(crate) fn refresh_incursions(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
+    let incursions = app.state::<AppState>().worldstate.incursions();
+    let current = incursions.is_some_and(|incursions| incursions.covers(clock::now_millis()));
+    if current && !force {
+        return Ok(());
+    }
+    BrowseSource {
+        name: "incursions",
+        request: hexdesk_worldstate::api::incursions,
+        file: INCURSIONS_FILE,
+        read: Incursions::from_answer,
+        publish: Worldstate::publish_incursions,
+    }
+    .refresh(app, current)
+}
+
+/// Once the stored schedule of the arbitrations is a day old or lacks the
+/// current hour: fetches it again. Otherwise nothing is requested, unless
+/// `force` asks for it.
+pub(crate) fn refresh_arbitrations(app: &tauri::AppHandle, force: bool) -> Result<(), String> {
+    let arbitrations = app.state::<AppState>().worldstate.arbitrations();
+    let current = arbitrations.is_some_and(|hours| hours.covers(clock::now_millis()));
+    let fresh = std::fs::metadata(crate::app::paths::cache_dir().join(ARBITRATIONS_FILE))
+        .and_then(|file| file.modified())
+        .is_ok_and(|at| at.elapsed().is_ok_and(|age| age < ARBITRATIONS_AGE));
+    if current && fresh && !force {
+        return Ok(());
+    }
+    BrowseSource {
+        name: "arbitrations",
+        request: hexdesk_worldstate::api::arbitrations,
+        file: ARBITRATIONS_FILE,
+        read: Arbitrations::from_answer,
+        publish: Worldstate::publish_arbitrations,
+    }
+    .refresh(app, current)
 }
 
 /// Every 30 minutes: fetches the Steam news and publishes it.

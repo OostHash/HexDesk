@@ -1,5 +1,5 @@
 import type { InvokeArgs } from "@tauri-apps/api/core";
-import type { SyndicateStore } from "../domain/completionist";
+import type { StoreStanding, SyndicateStore } from "../domain/completionist";
 import type { FoundryItem, ItemUpgrades, Progress, Recipe } from "../domain/foundry";
 import type { CacheStatuses } from "../domain/cache";
 import type { LogEntry } from "../domain/console";
@@ -10,13 +10,14 @@ import type { ItemMarket, MarketEntry, PrimeSet, SetCounts, SetValue, WfmItemInf
 import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
 import type { BackendCard, OverlayPriority, RewardPick } from "../domain/relicReward";
-import type { WatchedFissure } from "../domain/fissures";
+import type { CircuitTrack, GiftAlerts, InvasionRewards, RewardGroup } from "../domain/rewards";
+import type { FissureRelics, WatchedFissure } from "../domain/fissures";
 import type { SnapshotReport, TopItem, TrackedItem, TradeReport } from "../domain/statistics";
 import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven, WfmRivenAttribute } from "../domain/rivens";
 import type { OcrModelStatus } from "../domain/settings";
 import type { RevertInfo, WfmAuction, WfmManagedOrder, WfmSessionData, Whisper } from "../domain/trading";
 import type { VendorStore } from "../domain/vendors";
-import type { WorldState } from "../domain/worldstate.types";
+import type { ChallengeProgress, WorldState } from "../domain/worldstate.types";
 
 type CommandSpec = { args: InvokeArgs | undefined; result: unknown };
 
@@ -27,6 +28,20 @@ type CommandSpec = { args: InvokeArgs | undefined; result: unknown };
  */
 export interface CommandMap {
   fetch_worldstate: { args: undefined; result: WorldState };
+  /** Both tracks of The Circuit with the choices of this week; empty when they are not known. */
+  get_circuit: { args: undefined; result: CircuitTrack[] };
+  /** What the Sortie, the Archon Hunt and the like can give, by their timer id; an activity without a known table is left out. */
+  get_activity_rewards: { args: undefined; result: Record<string, RewardGroup[]> };
+  /** The rewards per stage of every open-world bounty, by the bounty's id; a bounty without a known table is left out. */
+  get_bounty_rewards: { args: undefined; result: Record<string, RewardGroup[]> };
+  /** The rank and standing in the current Nightwave season; null without a season or a scan that read standing. */
+  get_nightwave_standing: { args: undefined; result: StoreStanding | null };
+  /** How far the player is in each Nightwave challenge the scan has progress for, by its path. */
+  get_nightwave_progress: { args: undefined; result: Record<string, ChallengeProgress> };
+  /** What the alerts of Gift From The Lotus give, by alert id, and the item they are all for. */
+  get_gift_alerts: { args: undefined; result: GiftAlerts };
+  /** What each side of every invasion node gives, by the id of the node. */
+  get_invasion_rewards: { args: undefined; result: Record<string, InvasionRewards> };
   /** Active fissures the saved watches match, Lith first. */
   get_watched_fissures: { args: undefined; result: WatchedFissure[] };
   /** Whole settings file as JSON text; "" when there is none yet. */
@@ -61,6 +76,8 @@ export interface CommandMap {
   get_inventory_counts: { args: undefined; result: InventoryCounts };
   /** How many relics there are and how many the player owns in any refinement. */
   get_relic_counts: { args: undefined; result: { owned: number; total: number } };
+  /** The player's relics per fissure tier; null without inventory data. */
+  get_fissure_relics: { args: undefined; result: FissureRelics[] | null };
   /** Owned and total items per Mods & Arcanes navigator entry; the Rivens entry comes from get_rivens. */
   get_mod_group_counts: { args: undefined; result: ModGroupCounts };
   get_relic_sources: { args: { uniqueNames: string[] }; result: Record<string, RelicSource[]> };

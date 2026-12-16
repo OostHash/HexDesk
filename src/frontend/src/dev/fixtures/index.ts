@@ -24,8 +24,8 @@ import { overlayFixtures } from "./overlays";
 import { debugFixtures } from "./debug";
 import { currentMockSettings, loadSettings, ocrModelStatus, redownloadOcrModels, removeOcrModels, saveSettings, setOcrModels } from "./settings";
 import { vendorStores } from "./vendors";
-import { worldstate } from "./worldstate";
-import { watchesFrom, type WatchedFissure } from "../../domain/fissures";
+import { activityRewards, bountyRewards, circuit, giftAlerts, invasionRewards, nightwaveProgress, nightwaveStanding, worldstate } from "./worldstate";
+import { FISSURE_TIERS, watchesFrom, type FissureRelics, type WatchedFissure } from "../../domain/fissures";
 import { modInfo } from "./modInfo";
 import type { FissureVariant, WsFissure, WsStorm } from "../../domain/worldstate.types";
 import {
@@ -574,6 +574,30 @@ function mockRecentChanges(): Record<string, RecentChange> {
   return Object.fromEntries(Object.entries(out).map(([id, s]) => [id, { delta: s.whole ?? s.ranks, last_changed: s.last }]));
 }
 
+/** The mock relics per fissure tier, as the backend counts and ranks them (`hexdesk-data`). */
+function mockFissureRelics(): FissureRelics[] {
+  const accepts = (tier: string, relic: string) => tier === relic || (tier === "Omnia" && relic !== "Requiem");
+  const views = relicViews();
+  const values = mockRelicValues();
+  return FISSURE_TIERS.map((tier) => {
+    const relics = views.filter((view) => accepts(tier, view.tier));
+    const best = relics
+      .flatMap((view) =>
+        REFINEMENTS.map((refinement) => ({
+          unique_name: view.uniqueName,
+          name: view.fullName,
+          refinement,
+          owned: view.owned[refinement],
+          value: values[view.uniqueName]?.plat.squads[0].ev[refinement] ?? 0,
+        })),
+      )
+      .filter((relic) => relic.owned > 0 && relic.value > 0)
+      .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name))
+      .slice(0, 5);
+    return { tier, owned: relics.reduce((sum, view) => sum + view.owned.total, 0), best };
+  });
+}
+
 /**
  * The fissures the mock watches match, as the backend works them out
  * (`hexdesk-worldstate`), over the fixture worldstate.
@@ -581,8 +605,7 @@ function mockRecentChanges(): Record<string, RecentChange> {
 function mockWatchedFissures(): WatchedFissure[] {
   const ws = worldstate.default(undefined);
   const watches = watchesFrom(currentMockSettings().fissureWatches);
-  const tierMatches = (watch: string, tier: string) =>
-    watch === "Any" || (watch === "Omnia" ? tier !== "Requiem" : tier === "Omnia" ? watch !== "Requiem" : watch === tier);
+  const tierMatches = (watch: string, tier: string) => watch === "Any" || watch === tier || (tier === "Omnia" && watch !== "Requiem");
   const lists: Array<[ReadonlyArray<WsFissure | WsStorm>, FissureVariant]> = [
     [ws.fissures ?? [], "normal"],
     [ws.spFissures ?? [], "hard"],
@@ -615,6 +638,13 @@ function mockWatchedFissures(): WatchedFissure[] {
 
 export const fixtures: Fixtures = {
   fetch_worldstate: worldstate,
+  get_bounty_rewards: bountyRewards,
+  get_circuit: circuit,
+  get_activity_rewards: activityRewards,
+  get_nightwave_standing: nightwaveStanding,
+  get_nightwave_progress: nightwaveProgress,
+  get_gift_alerts: giftAlerts,
+  get_invasion_rewards: invasionRewards,
   get_watched_fissures: { default: () => mockWatchedFissures(), empty: () => [] },
   load_settings: loadSettings,
   save_settings: saveSettings,
@@ -653,6 +683,7 @@ export const fixtures: Fixtures = {
     },
     empty: () => ({ owned: 0, total: 0 }),
   },
+  get_fissure_relics: { default: () => mockFissureRelics(), empty: () => null },
   get_relic_values: { default: () => mockRelicValues(), empty: () => ({}) },
   get_drop_rates: { default: () => DROP_RATES },
   get_set_values: { default: () => mockSetValues(), empty: () => ({}) },

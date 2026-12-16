@@ -24,6 +24,9 @@ fn refresh_of(task: Task) -> Refresh {
     match task {
         Task::Worldstate => crate::runtime::worldstate::refresh,
         Task::WorldstateNames => crate::runtime::worldstate::refresh_names,
+        Task::BountyCycle => crate::runtime::worldstate::refresh_bounty_cycle,
+        Task::Incursions => crate::runtime::worldstate::refresh_incursions,
+        Task::Arbitrations => crate::runtime::worldstate::refresh_arbitrations,
         Task::News => crate::runtime::worldstate::refresh_news,
         Task::BulkPrices => crate::runtime::market::bulk::refresh,
         Task::Catalogue => crate::runtime::catalogue::refresh,

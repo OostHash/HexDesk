@@ -34,6 +34,10 @@ pub enum SectionKind {
     Helminth,
     /// Standing and rank per syndicate.
     Affiliations,
+    /// The player's tracks of The Circuit.
+    Circuit,
+    /// How far the player is in each challenge, by its name.
+    ChallengeProgress,
 }
 
 /// The numbers the blob holds as top-level fields.
@@ -97,6 +101,8 @@ pub const SECTIONS: &[Section] = &[
     section("PendingRecipes", SectionKind::PendingRecipes),
     section("InfestedFoundry", SectionKind::Helminth),
     section("Affiliations", SectionKind::Affiliations),
+    section("EndlessXP", SectionKind::Circuit),
+    section("ChallengeProgress", SectionKind::ChallengeProgress),
     // The six main syndicates share `DailyAffiliation`; every other pool
     // belongs to one syndicate.
     daily("DailyAffiliation"),

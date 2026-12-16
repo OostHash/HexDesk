@@ -218,7 +218,7 @@ export function ItemWindowHost({ extraSections = NO_SECTIONS }: { extraSections?
   const image = imageSources(item?.uniqueName, baseUrl);
   const [tableScale, setTableScale] = useTableScale("item-window");
   return (
-    <Modal open={request !== null} onClose={closeItemWindow} size="xl" placement="top" title={request && name}>
+    <Modal inHistory open={request !== null} onClose={closeItemWindow} size="xl" placement="top" title={request && name}>
       <TableScaleProvider scale={tableScale}>
         {request &&
           (item ? (

@@ -7,7 +7,7 @@ import { invoke } from "../api/invoke";
 import { settingsKeys, useSaveSettings, useSettings, type SettingsFile } from "../api/settings";
 import { closeActionFrom } from "../domain/settings";
 import { toast } from "../primitives/overlay";
-import { openScreen } from "../state/navigation";
+import { openScreen } from "../state/history";
 import { CloseDialog } from "./CloseDialog";
 
 /** How long "done" from the blob capture stays visible. */

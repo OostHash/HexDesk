@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
 import type { MarketTarget } from "../domain/market";
+import { openItem, useOpenItem } from "./history";
 import type { ItemInfoTarget } from "./itemInfo";
 
 /**
@@ -23,14 +23,8 @@ export type ItemWindowRequest = {
   tab: ItemWindowTab | null;
 };
 
-let current: ItemWindowRequest | null = null;
-const listeners = new Set<() => void>();
-
-/** Opens the window, or closes it with null. */
-export function showItem(request: ItemWindowRequest | null) {
-  current = request;
-  for (const listener of listeners) listener();
-}
+/** Opens the window, a step in the history of the main window, or closes it with null. */
+export const showItem = openItem;
 
 /** Opens the window on a warframe.market item, on the Market tab. */
 export function openItemWindow(target: MarketTarget | null) {
@@ -41,16 +35,7 @@ export const closeItemWindow = () => {
   showItem(null);
 };
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-export function useItemWindow(): ItemWindowRequest | null {
-  return useSyncExternalStore(subscribe, () => current);
-}
+export const useItemWindow = useOpenItem;
 
 const LAST_TAB_KEY = "hexdesk.itemWindow.tab";
 

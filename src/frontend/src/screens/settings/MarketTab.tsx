@@ -3,7 +3,7 @@ import { LogIn, LogOut } from "lucide-react";
 import { useEffect, useState } from "react";
 import { refreshBulkPrices } from "../../api/inventory";
 import { useLogout, useSession } from "../../api/trading";
-import { openScreen } from "../../state/navigation";
+import { openScreen } from "../../state/history";
 import { Button } from "../../primitives/actions";
 import { Alert } from "../../primitives/display";
 import { SettingRow, SettingsGroup, SwitchRow, useSettingsFile } from "./parts";

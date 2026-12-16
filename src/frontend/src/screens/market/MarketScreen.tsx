@@ -1,26 +1,24 @@
-import { useState } from "react";
 import { useUnread } from "../../api/trading";
 import { ScreenTabBar } from "../../patterns/ScreenTabBar";
 import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
+import { useView } from "../../state/history";
 import { openItemWindow } from "../../state/itemWindow";
 import { ItemReport } from "./ItemReport";
 import { TradeReport } from "./TradeReport";
 import { TradingTab } from "./trading/TradingTab";
-
-type MarketTab = "trading" | "trade-report" | "item-report";
 
 /**
  * Market: Trading and the statistics on it (trade report, item report).
  * Prime Sets and Mods & Arcanes live under Inventory.
  */
 export function MarketScreen() {
-  const [tab, setTab] = useState<MarketTab>("trading");
+  const [tab, setTab] = useView("market", "tab");
   const unread = useUnread();
 
   return (
     <Tabs selectedKey={tab} onSelectionChange={setTab} className="flex min-h-0 flex-1 flex-col gap-0">
       <ScreenTabBar>
-        <TabList label="Market" className="border-b-0">
+        <TabList label="Market" appearance="screen">
           <Tab id="trading">{unread > 0 ? `Trading (${String(unread)} new)` : "Trading"}</Tab>
           <Tab id="trade-report">Trade report</Tab>
           <Tab id="item-report">Item report</Tab>

@@ -1,5 +1,5 @@
 import { useSaveSettings, useSettings } from "../../api/settings";
-import { watchesFrom, type FissureWatch } from "../../domain/fissures";
+import { groupIds, watchesFrom, type NewWatch } from "../../domain/fissures";
 import { normalizeFavorites, type TimerId } from "../../domain/timers";
 
 /**
@@ -23,11 +23,13 @@ export function useTimerPreferences() {
       const next = favorites.includes(id) ? favorites.filter((f) => f !== id) : [...favorites, id];
       save.mutate({ timerFavorites: next });
     },
-    addWatch: (watch: Omit<FissureWatch, "id">) => {
-      save.mutate({ fissureWatches: [...watches, { ...watch, id: String(Date.now()) }] });
+    /** Saves watches that belong together, such as the combinations of one form. */
+    addWatches: (added: readonly NewWatch[]) => {
+      const ids = groupIds(added.length, Date.now());
+      save.mutate({ fissureWatches: [...watches, ...added.map((watch, i) => ({ ...watch, id: ids[i] }))] });
     },
-    removeWatch: (id: string) => {
-      save.mutate({ fissureWatches: watches.filter((w) => w.id !== id) });
+    removeWatches: (ids: readonly string[]) => {
+      save.mutate({ fissureWatches: watches.filter((w) => !ids.includes(w.id)) });
     },
     setNotificationsEnabled: (enabled: boolean) => {
       save.mutate({ fissureNotifications: enabled });

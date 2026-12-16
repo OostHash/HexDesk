@@ -3,22 +3,23 @@
 //!
 //! The state holds only ownership: counts, ranks, mastery, subsumed
 //! warframes, shards, forma, modular builds and rivens, keyed by item
-//! identity, and the player's syndicate standing. Names, categories, prices and every other fact about an item
-//! come from the catalogue or the market when they are needed, so a stored
-//! state never disagrees with them.
+//! identity, the player's syndicate standing and the progress in The Circuit.
+//! Names, categories, prices and every other fact about an item come from the
+//! catalogue or the market when they are needed, so a stored state never
+//! disagrees with them.
 //!
 //! The serialized form is the app's inventory state file. Fields a stored
 //! file holds that the state no longer has are ignored when it is read, and
 //! [`PlayerState::normalized`] moves keys to their identity, so a file from
 //! an earlier version reads into the current shape.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use hexdesk_blob::{
     ArchonShard, BlobInventory, BlobRivenEntry, BlobUniqueEntry, ModCount, Scalar, SectionKind,
     SECTIONS,
 };
-use hexdesk_model::{ItemId, Standing, SyndicateStanding};
+use hexdesk_model::{CircuitRun, CircuitRunTier, ItemId, Standing, SyndicateStanding};
 use serde::{Deserialize, Serialize};
 
 /// The rank items are capped at for mastery. Raw XP can go past it.
@@ -39,6 +40,14 @@ pub struct PlayerState {
     /// Standing and rank per syndicate, and what is left of each daily pool.
     #[serde(default, skip_serializing_if = "Standing::is_empty")]
     pub standing: Standing,
+    /// The tracks of The Circuit the player made a choice for. Tracks of weeks
+    /// that have ended can be among them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub circuit: Vec<CircuitRun>,
+    /// How far the player is in each Nightwave challenge, by its name, such
+    /// as `SeasonDailyArtist`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub nightwave_progress: BTreeMap<String, u32>,
 }
 
 /// What the player owns of one item.
@@ -331,6 +340,36 @@ impl PlayerState {
                     .collect(),
                 daily_read_at: None,
             },
+            circuit: blob
+                .circuit
+                .iter()
+                .map(|track| CircuitRun {
+                    steel_path: track.steel_path,
+                    choices: track.choices.clone(),
+                    earned: track.earned,
+                    expiry_ms: track.expiry_ms,
+                    tiers: track
+                        .tiers
+                        .iter()
+                        .map(|tier| CircuitRunTier {
+                            progress: tier.progress,
+                            rewards: tier
+                                .rewards
+                                .iter()
+                                .map(|(path, count)| (ItemId::from_path(path), *count))
+                                .collect(),
+                        })
+                        .collect(),
+                })
+                .collect(),
+            // The section also counts credits, play time and other challenges;
+            // the names of Nightwave challenges begin with `Season`.
+            nightwave_progress: blob
+                .challenge_progress
+                .iter()
+                .filter(|(name, _)| name.starts_with("Season"))
+                .map(|(name, &n)| (name.clone(), u32::try_from(n).unwrap_or(u32::MAX)))
+                .collect(),
         }
     }
 

@@ -1,11 +1,15 @@
 //! The upstream files the catalogue is built from, and one parser module per
 //! source.
 
+pub(crate) mod challenges;
 mod check;
+pub mod drops;
 pub(crate) mod ducats;
 pub(crate) mod export_plus;
 mod fetch;
+pub(crate) mod nightwave;
 pub(crate) mod relics;
+pub(crate) mod rewards;
 mod shop_metadata;
 pub(crate) mod syndicates;
 pub(crate) mod vendors;
@@ -75,13 +79,25 @@ pub(super) const VENDOR_NAME_TABLES: &[(&str, &str, Shape, usize)] = &[
     ("ExportFlavour", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportFlavour.json", Shape::Flavour, 2630),
     ("ExportBoosterPacks", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportBoosterPacks.json", Shape::Resources, 38),
     ("ExportKeys", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportKeys.json", Shape::Keys, 578),
-    ("ExportCreditBundles", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportCreditBundles.json", Shape::Resources, 26),
+    (EXPORT_CREDIT_BUNDLES, "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportCreditBundles.json", Shape::Resources, 26),
     ("ExportArcanes", "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportArcanes.json", Shape::Resources, 177),
 ];
 const EXPORT_BUNDLES_URL: &str =
     "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportBundles.json";
 const EXPORT_SYNDICATES_URL: &str =
     "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportSyndicates.json";
+/// The Nightwave challenges the worldstate refers to by path.
+const EXPORT_NIGHTWAVE_URL: &str =
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportNightwave.json";
+/// The challenges the bounty cycle refers to by path.
+const EXPORT_CHALLENGES_URL: &str =
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportChallenges.json";
+/// The reward tables of every mission, with the chance of each reward.
+const EXPORT_REWARDS_URL: &str =
+    "https://raw.githubusercontent.com/calamity-inc/warframe-public-export-plus/master/ExportRewards.json";
+/// The official drop tables of activities without a mission node.
+const DROP_TABLES_URL: &str =
+    "https://raw.githubusercontent.com/WFCD/warframe-drop-data/gh-pages/data/transientRewards.json";
 const SYNDICATES_URL: &str =
     "https://raw.githubusercontent.com/WFCD/warframe-drop-data/gh-pages/data/syndicates.json";
 /// HexDesk's own mirror, so the ducat exceptions table can be corrected
@@ -108,11 +124,39 @@ pub fn source_policies() -> Vec<hexdesk_model::SourcePolicy> {
             Some("/WFCD/warframe-drop-data/"),
             8 * MIB,
         ),
+        // About 95 KB.
+        SourcePolicy::new(
+            "WFCD transient rewards",
+            RAW,
+            Some("/WFCD/warframe-drop-data/gh-pages/data/transientRewards.json"),
+            MIB,
+        ),
         SourcePolicy::new(
             "Public Export Plus",
             RAW,
             Some("/calamity-inc/warframe-public-export-plus/"),
             32 * MIB,
+        ),
+        // About 0.2 MB.
+        SourcePolicy::new(
+            "Public Export Plus Nightwave",
+            RAW,
+            Some("/calamity-inc/warframe-public-export-plus/master/ExportNightwave.json"),
+            2 * MIB,
+        ),
+        // About 0.25 MB.
+        SourcePolicy::new(
+            "Public Export Plus challenges",
+            RAW,
+            Some("/calamity-inc/warframe-public-export-plus/master/ExportChallenges.json"),
+            2 * MIB,
+        ),
+        // About 2.4 MB.
+        SourcePolicy::new(
+            "Public Export Plus rewards",
+            RAW,
+            Some("/calamity-inc/warframe-public-export-plus/master/ExportRewards.json"),
+            10 * MIB,
         ),
         SourcePolicy::new(
             "HexDeskPricing ducat exceptions",
@@ -135,6 +179,11 @@ pub const DICT_EN: &str = "dict_en";
 pub const EXPORT_VENDORS: &str = "ExportVendors";
 pub const EXPORT_BUNDLES: &str = "ExportBundles";
 pub const EXPORT_SYNDICATES: &str = "ExportSyndicates";
+pub const EXPORT_NIGHTWAVE: &str = "ExportNightwave";
+pub const EXPORT_CREDIT_BUNDLES: &str = "ExportCreditBundles";
+pub const EXPORT_CHALLENGES: &str = "ExportChallenges";
+pub const EXPORT_REWARDS: &str = "ExportRewards";
+pub const DROP_TABLES: &str = "transientRewards";
 pub const SYNDICATES: &str = "syndicates";
 pub const DUCAT_EXCEPTIONS: &str = "DucatExceptions";
 
@@ -246,6 +295,30 @@ pub fn sources() -> Vec<Source> {
         Bounds::new(36, 200),
     ));
     specs.push(extra(
+        EXPORT_NIGHTWAVE,
+        &[EXPORT_NIGHTWAVE_URL],
+        Shape::Nightwave,
+        Bounds::around(226),
+    ));
+    specs.push(extra(
+        EXPORT_CHALLENGES,
+        &[EXPORT_CHALLENGES_URL],
+        Shape::Challenges,
+        Bounds::around(631),
+    ));
+    specs.push(extra(
+        EXPORT_REWARDS,
+        &[EXPORT_REWARDS_URL],
+        Shape::Rewards,
+        Bounds::around(1133),
+    ));
+    specs.push(extra(
+        DROP_TABLES,
+        &[DROP_TABLES_URL],
+        Shape::DropTables,
+        Bounds::around(53),
+    ));
+    specs.push(extra(
         SYNDICATES,
         &[SYNDICATES_URL],
         Shape::Syndicates,
@@ -289,6 +362,10 @@ mod tests {
         );
         urls.push(EXPORT_BUNDLES_URL.to_string());
         urls.push(EXPORT_SYNDICATES_URL.to_string());
+        urls.push(EXPORT_NIGHTWAVE_URL.to_string());
+        urls.push(EXPORT_CHALLENGES_URL.to_string());
+        urls.push(EXPORT_REWARDS_URL.to_string());
+        urls.push(DROP_TABLES_URL.to_string());
         urls.push(SYNDICATES_URL.to_string());
         urls.push(DUCAT_EXCEPTIONS_URL.to_string());
         urls.push(wiki::VOID_MODULE_URL.to_string());
