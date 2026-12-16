@@ -134,10 +134,26 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await userEvent.click(page.getByRole("dialog", { name: /Nova Prime Barrel/ }).getByRole("tab", { name: "Market" }));
     const sellers = page.getByRole("table", { name: "Sellers of Nova Prime Barrel" });
     await expect.element(sellers.getByRole("row").nth(1)).toBeVisible();
+    await expect.element(page.getByRole("dialog", { name: /Nova Prime Barrel/ }).getByRole("button", { name: "warframe.market" })).toBeVisible();
+    // The actions are the first column, so a narrow table does not scroll them out of view.
+    await expect
+      .element(
+        sellers
+          .getByRole("row")
+          .nth(1)
+          .getByRole("cell")
+          .first()
+          .getByRole("button", { name: /^Copy whisper/ }),
+      )
+      .toBeVisible();
     await userEvent.click(page.getByRole("button", { name: "Copy whisper to Ordis_Fan" }));
     await expect.element(page.getByText("Whisper to Ordis_Fan copied")).toBeVisible();
     expect(write).toHaveBeenCalledWith('/w Ordis_Fan Hi! I want to buy: "Nova Prime Barrel" for 16 platinum. (warframe.market)');
     write.mockRestore();
+
+    await userEvent.click(page.getByRole("tab", { name: "Buyers" }));
+    await expect.element(page.getByRole("table", { name: "Buyers of Nova Prime Barrel" })).toBeVisible();
+    await expect.element(sellers).not.toBeInTheDocument();
   });
 
   it("switches between a set and its parts and keeps the tab", async () => {

@@ -1,4 +1,4 @@
-import { Clipboard } from "lucide-react";
+import { MessageSquare, ShoppingCart } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useCreateOrder, useItemInfo, useItemMarket, useWfmUser } from "../../api/market";
 import { updateOrder, useTradingAction } from "../../api/trading";
@@ -7,6 +7,7 @@ import { Button, IconButton } from "../../primitives/actions";
 import { Table, type TableColumn } from "../../primitives/data";
 import { Alert } from "../../primitives/display";
 import { FormField, Input, RadioGroup } from "../../primitives/forms";
+import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
 import { toast } from "../../primitives/overlay";
 import { fmt, type MarketTarget } from "./shared";
 
@@ -77,10 +78,41 @@ function OrderTable({
   const copy = (o: WfmPublicOrder) => {
     navigator.clipboard
       .writeText(whisper(o, side, itemName))
-      .then(() => toast({ title: `Whisper to ${o.user.ingameName} copied`, tone: "success" }))
+      .then(() => toast({ title: `Whisper to ${o.user.ingameName} copied`, description: "Paste it in the chat of Warframe.", tone: "success" }))
       .catch(() => toast({ title: "Could not copy the whisper", tone: "danger" }));
   };
   const columns: Array<TableColumn<WfmPublicOrder>> = [
+    // First, so the buttons are in view however narrow the table is.
+    {
+      id: "actions",
+      header: "Actions",
+      width: "sm",
+      hideHeader: true,
+      cell: (o) => (
+        <span className="flex gap-1">
+          <IconButton
+            icon={MessageSquare}
+            size="sm"
+            variant="solid"
+            label={`Copy whisper to ${o.user.ingameName}`}
+            onClick={() => {
+              copy(o);
+            }}
+          />
+          {onMatch && (
+            <IconButton
+              icon={ShoppingCart}
+              size="sm"
+              variant="solid"
+              label={`Match ${fmt(o.platinum)} platinum in your own order`}
+              onClick={() => {
+                onMatch(o.platinum);
+              }}
+            />
+          )}
+        </span>
+      ),
+    },
     {
       id: "price",
       header: "Price",
@@ -122,49 +154,18 @@ function OrderTable({
           },
         ]
       : []),
-    {
-      id: "actions",
-      header: "Actions",
-      width: "md",
-      hideHeader: true,
-      cell: (o) => (
-        <span className="flex justify-end gap-1">
-          <IconButton
-            icon={Clipboard}
-            size="sm"
-            label={`Copy whisper to ${o.user.ingameName}`}
-            onClick={() => {
-              copy(o);
-            }}
-          />
-          {onMatch && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                onMatch(o.platinum);
-              }}
-              aria-label={`Match ${fmt(o.platinum)} platinum`}
-            >
-              Match
-            </Button>
-          )}
-        </span>
-      ),
-    },
   ];
   return (
-    <section aria-labelledby={`${side}-title`} className="flex min-w-0 flex-col gap-1">
-      <header className="flex items-baseline justify-between gap-2">
-        <h3 id={`${side}-title`} className="text-sm font-semibold">
-          {title} <span className="text-xs font-normal text-muted">{side === "sell" ? "you buy from" : "you sell to"}</span>
-        </h3>
+    <div className="flex min-w-0 flex-col gap-2">
+      <p className="text-sm text-muted">
+        {side === "sell" ? "You buy from these players." : "You sell to these players."}
         {best !== undefined && (
-          <span className="text-xs text-muted">
-            {side === "sell" ? "Cheapest" : "Best offer"} <span className="font-semibold text-text tabular-nums">{fmt(best)}p</span>
-          </span>
+          <>
+            {" "}
+            {side === "sell" ? "Cheapest" : "Best offer"} <span className="font-semibold text-text tabular-nums">{fmt(best)}p</span>.
+          </>
         )}
-      </header>
+      </p>
       {error ? (
         <p className="text-xs text-danger">Could not load the orders.</p>
       ) : (
@@ -177,7 +178,7 @@ function OrderTable({
           empty={side === "sell" ? "No sellers found." : "No buyers found."}
         />
       )}
-    </section>
+    </div>
   );
 }
 
@@ -393,6 +394,7 @@ export function MarketPanel({ target, onClose }: { target: MarketTarget; onClose
     };
   }, [rankInput]);
   const orders = useItemMarket(target.slug, maxRank !== null ? rank : null, !info.isPending);
+  const [shownSide, setShownSide] = useState<Side>("sell");
   const [form, setForm] = useState<{ side: Side; price: number } | null>(null);
   // While another rank loads, the previous answer is a placeholder: its history still holds, its book does not.
   const market = orders.isPlaceholderData ? undefined : orders.data;
@@ -428,38 +430,31 @@ export function MarketPanel({ target, onClose }: { target: MarketTarget; onClose
           <span className="pb-1.5 text-sm text-muted">of {maxRank}</span>
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-2">
-        <OrderTable
-          side="sell"
-          itemName={target.name}
-          orders={book.sell}
-          loading={loading}
-          error={orders.isError}
-          showRank={maxRank !== null}
-          onMatch={
-            user && !target.edit
-              ? (p) => {
-                  openForm("sell", p);
-                }
-              : null
-          }
-        />
-        <OrderTable
-          side="buy"
-          itemName={target.name}
-          orders={book.buy}
-          loading={loading}
-          error={orders.isError}
-          showRank={maxRank !== null}
-          onMatch={
-            user && !target.edit
-              ? (p) => {
-                  openForm("buy", p);
-                }
-              : null
-          }
-        />
-      </div>
+      <Tabs selectedKey={shownSide} onSelectionChange={setShownSide}>
+        <TabList label="Orders" appearance="pills">
+          <Tab id="sell">Sellers</Tab>
+          <Tab id="buy">Buyers</Tab>
+        </TabList>
+        {(["sell", "buy"] as const).map((side) => (
+          <TabPanel key={side} id={side}>
+            <OrderTable
+              side={side}
+              itemName={target.name}
+              orders={book[side]}
+              loading={loading}
+              error={orders.isError}
+              showRank={maxRank !== null}
+              onMatch={
+                user && !target.edit
+                  ? (p) => {
+                      openForm(side, p);
+                    }
+                  : null
+              }
+            />
+          </TabPanel>
+        ))}
+      </Tabs>
       {target.edit ? (
         <EditListingForm edit={target.edit} onDone={onClose} />
       ) : !user ? (
