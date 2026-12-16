@@ -19,7 +19,7 @@ export function InventoryScreen() {
   return (
     <Tabs selectedKey={tab} onSelectionChange={setTab} className="flex min-h-0 flex-1 flex-col gap-0">
       <ScreenTabBar>
-        <TabList label="Inventory" className="border-b-0">
+        <TabList label="Inventory" appearance="screen">
           <Tab id="items">Items</Tab>
           <Tab id="sets">Prime Sets</Tab>
           <Tab id="mods">Mods &amp; Arcanes</Tab>

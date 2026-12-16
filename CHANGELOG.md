@@ -92,12 +92,16 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   the ones that already run.
 - News is a button at the end of the Timers tabs. It shows how many items are
   new since you last opened the list.
+- The tabs of a screen stay on one line in a narrow window. Tabs that do not fit
+  scroll with the mouse wheel or the arrow keys.
 - A right-click no longer opens the browser menu with Refresh and Print. Text
   fields keep it, to cut, copy and paste, and the changelog keeps its own menu.
 
 ### Fixed
 
 - The Zariman and Hex bounties no longer show `0 jobs`.
+- A screen reader names the HexDesk button in Settings with its version, as it
+  is on the screen.
 - Events, Darvo's deal and the rewards of alerts and invasions show their name in
   the game, such as Fieldron instead of Energy Component.
 - Alerts that give a blueprint show that reward.

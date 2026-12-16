@@ -20,7 +20,7 @@ export function RivensScreen() {
   return (
     <Tabs selectedKey={tab} onSelectionChange={setTab} className="flex min-h-0 flex-1 flex-col gap-0">
       <ScreenTabBar>
-        <TabList label="Rivens" className="border-b-0">
+        <TabList label="Rivens" appearance="screen">
           <Tab id="analyzer">Analyzer</Tab>
           <Tab id="owned">My rivens</Tab>
         </TabList>

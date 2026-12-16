@@ -14,7 +14,7 @@ export function RelicsScreen() {
     <div className="flex min-h-0 flex-1 flex-col">
       <Tabs selectedKey={tab} onSelectionChange={setTab} className="min-h-0 flex-1 gap-0">
         <ScreenTabBar>
-          <TabList label="Relics" className="border-b-0">
+          <TabList label="Relics" appearance="screen">
             <Tab id="relics">Relics</Tab>
             <Tab id="planner">Planner</Tab>
           </TabList>

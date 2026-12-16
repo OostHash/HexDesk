@@ -333,6 +333,29 @@ describe("TimersScreen", () => {
     clearVendorFocus();
   });
 
+  it("keeps the tabs on one line in a narrow window, with the chosen one and the news in view", async () => {
+    await page.viewport(480, 600);
+    try {
+      const screen = await renderScreen();
+      const list = screen.getByRole("tablist", { name: "Timers" }).element();
+      const within = (element: Element) => {
+        const box = element.getBoundingClientRect();
+        const area = list.getBoundingClientRect();
+        return box.left >= area.left - 1 && box.right <= area.right + 1 && box.height <= area.height;
+      };
+      const events = screen.getByRole("tab", { name: "Events" });
+      expect(within(events.element())).toBe(false);
+      await openTab("Events");
+      await expect.element(events).toHaveAttribute("aria-selected", "true");
+      await expect.poll(() => within(events.element())).toBe(true);
+      const news = screen.getByRole("button", { name: /^News/ }).element().getBoundingClientRect();
+      expect(news.right).toBeLessThanOrEqual(480);
+      expect(news.left).toBeGreaterThanOrEqual(list.getBoundingClientRect().right);
+    } finally {
+      await page.viewport(414, 896);
+    }
+  });
+
   it("opens an Archimedea to its missions, conditions and rewards", async () => {
     const screen = await renderScreen();
     await openTab("Daily & Weekly");
