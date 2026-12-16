@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useDropData, useDropRates, useRelicValues } from "../../api/relics";
-import { REFINEMENT_LABEL, REFINEMENTS, type DropReward } from "../../domain/relics";
+import { RARITIES, REFINEMENT_LABEL, REFINEMENTS, type DropReward } from "../../domain/relics";
 import { ConceptBadge } from "../../patterns/FilterControls";
 import { FactList, InfoText } from "../../patterns/InfoBlocks";
 import { ItemLink } from "../../patterns/ItemLink";
@@ -10,6 +10,9 @@ import { Table, type TableColumn } from "../../primitives/data";
 import { Badge, Skeleton } from "../../primitives/display";
 
 type Row = DropReward & { plat: number };
+
+/** Best first: complete, owned, missing. */
+const haveOrder = (r: Row) => (r.parentComplete ? 0 : r.owned ? 1 : 2);
 
 /** What a relic gives: each reward with its rarity, chance per refinement, price and whether you have it. `uniqueName` is the relic in any refinement. */
 export function RelicRewards({ uniqueName }: { uniqueName: string }) {
@@ -23,20 +26,29 @@ export function RelicRewards({ uniqueName }: { uniqueName: string }) {
   }, [relic, values]);
   const columns = useMemo(
     (): Array<TableColumn<Row>> => [
-      { id: "reward", header: "Reward", cell: (r) => <ItemLink uniqueName={r.uniqueName}>{r.itemName}</ItemLink> },
-      { id: "rarity", header: "Rarity", width: "sm", cell: (r) => <RarityBadge rarity={r.rarity} /> },
+      { id: "reward", header: "Reward", sortValue: (r) => r.itemName, cell: (r) => <ItemLink uniqueName={r.uniqueName}>{r.itemName}</ItemLink> },
+      { id: "rarity", header: "Rarity", width: "sm", sortValue: (r) => RARITIES.indexOf(r.rarity), cell: (r) => <RarityBadge rarity={r.rarity} /> },
       ...REFINEMENTS.map((refinement): TableColumn<Row> => ({
         id: refinement,
         header: REFINEMENT_LABEL[refinement],
         width: "sm",
         align: "end",
+        sortValue: (r) => rates?.[refinement][r.rarity] ?? null,
         cell: (r) => (rates ? `${(rates[refinement][r.rarity] * 100).toFixed(1)}%` : "—"),
       })),
-      { id: "price", header: "Price", width: "xs", align: "end", cell: (r) => (r.plat > 0 ? `${fmt(r.plat)}p` : "—") },
+      {
+        id: "price",
+        header: "Price",
+        width: "xs",
+        align: "end",
+        sortValue: (r) => (r.plat > 0 ? r.plat : null),
+        cell: (r) => (r.plat > 0 ? `${fmt(r.plat)}p` : "—"),
+      },
       {
         id: "have",
         header: "Have",
         width: "sm",
+        sortValue: haveOrder,
         cell: (r) => (r.parentComplete ? <ConceptBadge concept="complete" /> : r.owned ? <ConceptBadge concept="owned" /> : <Badge>Missing</Badge>),
       },
     ],

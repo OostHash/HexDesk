@@ -50,6 +50,7 @@ function TopItems() {
     {
       id: "item",
       header: "Item",
+      sortValue: (i) => i.name,
       cell: (i) =>
         nameWithBar(
           <span className="flex items-center gap-2">
@@ -60,12 +61,20 @@ function TopItems() {
           max,
         ),
     },
-    { id: "unit", header: "Unit price", width: "sm", align: "end", cell: (i) => <span className="tabular-nums">{plat(i.unit_price)}</span> },
+    {
+      id: "unit",
+      header: "Unit price",
+      width: "sm",
+      align: "end",
+      sortValue: (i) => i.unit_price,
+      cell: (i) => <span className="tabular-nums">{plat(i.unit_price)}</span>,
+    },
     {
       id: "volume",
       header: "Volume per day",
       width: "md",
       align: "end",
+      sortValue: (i) => i.daily_volume,
       cell: (i) => <span className="tabular-nums">{Math.round(i.daily_volume).toLocaleString("en-US")}</span>,
     },
     {
@@ -73,6 +82,7 @@ function TopItems() {
       header: "Total value (7 days)",
       width: "md",
       align: "end",
+      sortValue: (i) => i.total_value_7d,
       cell: (i) => <span className="font-semibold tabular-nums">{plat(i.total_value_7d)}</span>,
     },
   ];
@@ -125,12 +135,13 @@ function Stat({ label, value, className, highlight = false }: { label: string; v
 function ItemTable({ label, rows, valueClass, emptyText }: { label: string; rows: ItemStat[]; valueClass: string; emptyText: string }) {
   const max = Math.max(0, ...rows.map((r) => r.total_plat));
   const columns: Array<TableColumn<ItemStat>> = [
-    { id: "item", header: "Item", cell: (r) => nameWithBar(r.item_name, r.total_plat, max) },
+    { id: "item", header: "Item", sortValue: (r) => r.item_name, cell: (r) => nameWithBar(r.item_name, r.total_plat, max) },
     {
       id: "qty",
       header: "Amount",
       width: "sm",
       align: "end",
+      sortValue: (r) => r.quantity,
       cell: (r) => <span className="tabular-nums">{r.quantity.toLocaleString("en-US")}</span>,
     },
     {
@@ -138,6 +149,7 @@ function ItemTable({ label, rows, valueClass, emptyText }: { label: string; rows
       header: "Total value",
       width: "md",
       align: "end",
+      sortValue: (r) => r.total_plat,
       cell: (r) => <span className={cn("font-semibold tabular-nums", valueClass)}>{plat(r.total_plat)}</span>,
     },
   ];
@@ -205,12 +217,13 @@ export function TradeReport() {
   const maxTraded = Math.max(0, ...traded.map((t) => t.total_plat));
 
   const categoryColumns: Array<TableColumn<(typeof categories)[number]>> = [
-    { id: "type", header: "Type", cell: (c) => nameWithBar(c.category, c.profit, maxProfit) },
+    { id: "type", header: "Type", sortValue: (c) => c.category, cell: (c) => nameWithBar(c.category, c.profit, maxProfit) },
     {
       id: "revenue",
       header: "Revenue",
       width: "sm",
       align: "end",
+      sortValue: (c) => c.revenue,
       cell: (c) => <span className="tabular-nums">{c.revenue > 0 ? plat(c.revenue) : "–"}</span>,
     },
     {
@@ -218,6 +231,7 @@ export function TradeReport() {
       header: "Expenses",
       width: "sm",
       align: "end",
+      sortValue: (c) => c.expenses,
       cell: (c) => <span className="tabular-nums">{c.expenses > 0 ? plat(c.expenses) : "–"}</span>,
     },
     {
@@ -225,16 +239,18 @@ export function TradeReport() {
       header: "Profit",
       width: "sm",
       align: "end",
+      sortValue: (c) => c.profit,
       cell: (c) => <span className={cn("font-semibold tabular-nums", tone(c.profit))}>{`${signed(c.profit)}\u202Fp`}</span>,
     },
   ];
   const tradedColumns: Array<TableColumn<ItemStat>> = [
-    { id: "item", header: "Item", cell: (t) => nameWithBar(t.item_name, t.total_plat, maxTraded) },
+    { id: "item", header: "Item", sortValue: (t) => t.item_name, cell: (t) => nameWithBar(t.item_name, t.total_plat, maxTraded) },
     {
       id: "value",
       header: "Total value",
       width: "md",
       align: "end",
+      sortValue: (t) => t.total_plat,
       cell: (t) => <span className="tabular-nums">{t.total_plat > 0 ? plat(t.total_plat) : `${t.quantity.toLocaleString("en-US")}×`}</span>,
     },
   ];

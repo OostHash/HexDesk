@@ -544,6 +544,9 @@ export function whisper(order: WfmPublicOrder, side: "sell" | "buy", itemName: s
   return `/w ${order.user.ingameName} Hi! I want to ${action}: "${itemName}" for ${String(order.platinum)} platinum. (warframe.market)`;
 }
 
+/** The page of an item or set on warframe.market. */
+export const marketUrl = (slug: string) => `https://warframe.market/items/${encodeURIComponent(slug)}`;
+
 /** What opens the item window: a set, a part, or a mod (optionally at a rank). */
 export type MarketTarget = {
   slug: string;

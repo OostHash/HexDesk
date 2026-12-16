@@ -60,7 +60,7 @@ describe("Item window", () => {
     const rewards = window.getByRole("table", { name: `Rewards of ${relic.fullName}` });
     await expect.element(rewards.getByRole("columnheader", { name: "Radiant" })).toBeVisible();
     expect(rewards.getByRole("row").all()).toHaveLength(relic.rewards.length + 1);
-    const first = rewards.getByRole("button").first();
+    const first = rewards.getByRole("row").nth(1).getByRole("button");
     const name = first.element().textContent;
     await userEvent.click(first);
     await expect.element(page.getByRole("dialog", { name: name.replace(/^\d+X /, "") })).toBeVisible();
@@ -137,6 +137,7 @@ describe("Item window", () => {
     openItemInfo({ uniqueName: "/Res/Unknown", name: "Unknown", category: "Resources" });
     const window = dialog("Unknown");
     await expect.element(window.getByRole("button", { name: "Wiki" })).toBeVisible();
+    await expect.element(window.getByRole("button", { name: "warframe.market" })).not.toBeInTheDocument();
     await expect.element(window.getByRole("region", { name: "About" })).not.toBeInTheDocument();
     await expect.element(window.getByRole("table", { name: "Used in" })).not.toBeInTheDocument();
   });

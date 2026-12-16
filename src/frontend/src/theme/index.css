@@ -173,6 +173,52 @@
   }
 
   /*
+   * The list of a select opens inside the page. A system list is a window of
+   * its own, which opens slowly while a game keeps the graphics card busy.
+   * A browser without base-select ignores it and opens the system list.
+   */
+  select {
+    appearance: none;
+  }
+
+  @supports (appearance: base-select) {
+    select,
+    ::picker(select) {
+      appearance: base-select;
+    }
+
+    select {
+      align-items: center;
+    }
+
+    /* The Select primitive draws its own chevron. */
+    select::picker-icon {
+      display: none;
+    }
+
+    ::picker(select) {
+      @apply my-1 max-h-80 rounded-lg border border-border bg-surface-raised p-1 text-text shadow-2;
+    }
+
+    option {
+      @apply min-h-control-sm rounded-md px-2 py-1;
+    }
+
+    option:hover,
+    option:focus-visible {
+      @apply bg-hover;
+    }
+
+    option:focus-visible {
+      outline-offset: -2px;
+    }
+
+    option:checked {
+      @apply text-accent;
+    }
+  }
+
+  /*
    * Windows High Contrast: Windows picks the colours and
    * drops backgrounds, so states that only had a background get system colours.
    */

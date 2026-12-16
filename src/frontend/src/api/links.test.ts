@@ -1,6 +1,7 @@
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, describe, expect, it } from "vitest";
 import { BUG_REPORT_URL, checkLink, DISCORD_INVITE_URL, openExternal } from "./links";
+import { marketUrl } from "../domain/market";
 
 afterEach(() => {
   clearMocks();
@@ -58,4 +59,9 @@ describe("openExternal", () => {
     await openExternal("javascript:alert(1)");
     expect(seen).toEqual([{ cmd: "log_refused_link", args: { link: "javascript:alert(1)", reason: "scheme" } }]);
   });
+});
+
+it("opens an item's page on warframe.market, and keeps a slug inside the path", () => {
+  expect(checkLink(marketUrl("nova_prime_set"))).toEqual({ href: "https://warframe.market/items/nova_prime_set" });
+  expect(checkLink(marketUrl("../x?y"))).toEqual({ href: "https://warframe.market/items/..%2Fx%3Fy" });
 });

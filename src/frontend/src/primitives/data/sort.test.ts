@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { nextSort, sortRows } from "./sort";
+import { nextSort, sortByColumn, sortRows } from "./sort";
 
 const sorted = (values: ReadonlyArray<string | number>, desc = false) => sortRows(values, (v) => v, desc);
 
@@ -23,6 +23,23 @@ it("keeps equal rows in their order in both directions, and leaves the data alon
   expect(names(false)).toEqual(["third", "first", "second"]);
   expect(names(true)).toEqual(["first", "second", "third"]);
   expect(rows.map((r) => r.name)).toEqual(["first", "second", "third"]);
+});
+
+it("puts rows without a value last in both directions", () => {
+  const values = [3, null, 1];
+  expect(sortRows(values, (v) => v, false)).toEqual([1, 3, null]);
+  expect(sortRows(values, (v) => v, true)).toEqual([3, 1, null]);
+});
+
+it("sorts by the chosen column, and leaves the rows alone without one", () => {
+  const rows = [
+    { name: "b", count: 1 },
+    { name: "a", count: 2 },
+  ];
+  const values = { name: (r: (typeof rows)[number]) => r.name };
+  expect(sortByColumn(rows, values, { id: "name", desc: false })).toEqual([rows[1], rows[0]]);
+  expect(sortByColumn(rows, values, { id: "count", desc: false })).toBe(rows);
+  expect(sortByColumn(rows, values, null)).toBe(rows);
 });
 
 it("goes from ascending to descending to none, and starts over on another column", () => {

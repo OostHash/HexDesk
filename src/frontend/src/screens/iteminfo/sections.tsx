@@ -16,7 +16,7 @@ import {
   type UseView,
   type WeaponDetails,
 } from "../../domain/items";
-import { REFINEMENT_LABEL, REFINEMENTS, type RelicSource } from "../../domain/relics";
+import { RARITIES, REFINEMENT_LABEL, REFINEMENTS, type RelicSource } from "../../domain/relics";
 import { Button } from "../../primitives/actions";
 import { Table, type TableColumn } from "../../primitives/data";
 import { FactList, InfoText } from "../../patterns/InfoBlocks";
@@ -276,6 +276,7 @@ export function CraftingTable({ components }: { components: readonly ComponentVi
     {
       id: "name",
       header: "Component",
+      sortValue: (r) => r.name,
       cell: (r) =>
         r.open ? (
           <button type="button" onClick={r.open} className="rounded-sm text-start hover:text-accent hover:underline">
@@ -285,12 +286,13 @@ export function CraftingTable({ components }: { components: readonly ComponentVi
           r.name
         ),
     },
-    { id: "count", header: "Needed", width: "sm", align: "end", cell: (r) => fmt(r.count) },
+    { id: "count", header: "Needed", width: "sm", align: "end", sortValue: (r) => r.count, cell: (r) => fmt(r.count) },
     {
       id: "owned",
       header: "Owned",
       width: "sm",
       align: "end",
+      sortValue: (r) => r.owned,
       cell: (r) => <span className={r.owned >= r.count ? "text-success" : "text-muted"}>{fmt(r.owned)}</span>,
     },
   ];
@@ -342,7 +344,7 @@ const dropColumns: Array<TableColumn<Drop & { key: string }>> = [
       </>
     ),
   },
-  { id: "rarity", header: "Rarity", width: "md", sortValue: (d) => d.rarity ?? "", cell: (d) => d.rarity ?? "—" },
+  { id: "rarity", header: "Rarity", width: "md", sortValue: (d) => d.rarity ?? null, cell: (d) => d.rarity ?? "—" },
   { id: "chance", header: "Chance", width: "sm", align: "end", sortValue: (d) => d.chance, cell: (d) => formatChance(d.chance) },
 ];
 
@@ -392,7 +394,7 @@ const relicColumns: Array<TableColumn<RelicSource>> = [
       </>
     ),
   },
-  { id: "rarity", header: "Rarity", width: "md", sortValue: (s) => s.rarity, cell: (s) => s.rarity },
+  { id: "rarity", header: "Rarity", width: "md", sortValue: (s) => RARITIES.indexOf(s.rarity), cell: (s) => s.rarity },
   {
     id: "owned",
     header: "Owned",

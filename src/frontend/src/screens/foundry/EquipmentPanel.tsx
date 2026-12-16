@@ -36,7 +36,7 @@ import { TrackButton } from "../../patterns/TrackButton";
 import { useShowImages, useShowRecipes, ViewControls, type View } from "../../patterns/ViewControls";
 import { Button } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
-import { Table, type TableColumn } from "../../primitives/data";
+import { sortByColumn, Table, type Sort, type TableColumn } from "../../primitives/data";
 import { Alert, Card, EmptyState, Skeleton } from "../../primitives/display";
 import { Select } from "../../primitives/forms";
 import { Pagination } from "../../primitives/navigation";
@@ -70,6 +70,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const [page, setPage] = useState(0);
   const [view, setView] = useState<View>(readView);
   const [sort, setSort] = useState<FoundrySort>(() => foundrySortFrom(localStorage.getItem(SORT_KEY)));
+  const [columnSort, setColumnSort] = useState<Sort | null>(null);
 
   // Any filter change (including presets and the navigator) starts at page 1; inventory updates do not.
   const [seenFilters, setSeenFilters] = useState(filters);
@@ -135,7 +136,23 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
   const pageCount = Math.ceil(visible.length / pageSize);
   const current = Math.min(page, Math.max(0, pageCount - 1));
   const scroller = useScrollTopOn(current);
-  const pageItems = useMemo(() => visible.slice(current * pageSize, (current + 1) * pageSize), [visible, current, pageSize]);
+  // What the list view sorts each column by. The whole list is sorted, so a recipe that is still loading has no value yet.
+  const columnValues = useMemo(
+    () => ({
+      name: (item: FoundryItem) => item.name,
+      category: (item: FoundryItem) => item.category,
+      status: (item: FoundryItem) => {
+        if (item.mastered) return 4;
+        if (item.owned > 0) return 3;
+        if (building.has(item.unique_name)) return 2;
+        return allRecipes?.get(item.unique_name)?.ready ? 1 : 0;
+      },
+      parts: (item: FoundryItem) => (item.source_type ? null : (allRecipes?.get(item.unique_name)?.components.length ?? null)),
+    }),
+    [building, allRecipes],
+  );
+  const ordered = useMemo(() => sortByColumn(visible, columnValues, view === "list" ? columnSort : null), [visible, columnValues, view, columnSort]);
+  const pageItems = useMemo(() => ordered.slice(current * pageSize, (current + 1) * pageSize), [ordered, current, pageSize]);
   const pageIds = useMemo(() => pageItems.map((i) => i.unique_name), [pageItems]);
   // The page's recipes come first while the recipes of every item still load.
   const pageRecipes = useRecipes(pageIds, allRecipes === null);
@@ -169,6 +186,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
     {
       id: "name",
       header: "Item",
+      sortValue: (r) => columnValues.name(r.item),
       cell: (r) => (
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-2">
@@ -179,11 +197,18 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
         </span>
       ),
     },
-    { id: "category", header: "Category", width: "md", cell: (r) => <span className="text-muted">{r.item.category}</span> },
+    {
+      id: "category",
+      header: "Category",
+      width: "md",
+      sortValue: (r) => columnValues.category(r.item),
+      cell: (r) => <span className="text-muted">{r.item.category}</span>,
+    },
     {
       id: "status",
       header: "Status",
       width: "md",
+      sortValue: (r) => columnValues.status(r.item),
       cell: (r) => (
         <span className="flex flex-wrap gap-1">
           <StatusBadges info={r} />
@@ -195,6 +220,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
       header: "Parts",
       width: "md",
       align: "end",
+      sortValue: (r) => columnValues.parts(r.item),
       cell: (r) =>
         r.item.source_type ? (
           <span className="text-muted italic">Acquired in-game</span>
@@ -285,6 +311,7 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
                   onChange={(e) => {
                     const next = foundrySortFrom(e.target.value);
                     setSort(next);
+                    setColumnSort(null);
                     setPage(0);
                     localStorage.setItem(SORT_KEY, next);
                   }}
@@ -352,6 +379,11 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
                 scrollTopKey={current}
                 columns={showRecipes ? columns : columns.filter((c) => c.id !== "parts")}
                 data={pageItems.map(info)}
+                sort={columnSort}
+                onSortChange={(next) => {
+                  setColumnSort(next);
+                  setPage(0);
+                }}
                 getRowId={(r) => r.item.unique_name}
               />
             </TableScaleProvider>

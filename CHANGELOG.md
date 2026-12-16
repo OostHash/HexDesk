@@ -7,6 +7,22 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-12-16
+
+### Added
+
+- `warframe.market` in the item window opens the page of the item or set.
+
+### Changed
+
+- Every table can be sorted by its columns.
+- The Market tab of an item shows sellers and buyers in tabs, with the buttons to
+  copy a whisper and match a price at the start of each row.
+
+### Fixed
+
+- Lists such as `Sort` no longer open slowly while Warframe runs.
+
 ## [2.1.2] - 2026-12-16
 
 ### Added

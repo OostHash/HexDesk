@@ -1,4 +1,4 @@
-import { BookOpen } from "lucide-react";
+import { BookOpen, Store } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { imageSources, useImageBaseUrl } from "../api/catalog";
 import { useCreditsStyle } from "../api/credits";
@@ -6,7 +6,7 @@ import { openExternal } from "../api/links";
 import { prioritisePrice, useCatalogList, useMarketItems } from "../api/market";
 import { CREDITS } from "../domain/credits";
 import { craftingOf } from "../domain/items";
-import type { MarketTarget } from "../domain/market";
+import { marketUrl, type MarketTarget } from "../domain/market";
 import { wikiUrl } from "../domain/wiki";
 import { ItemImage } from "../patterns/ItemImage";
 import { TableScaleProvider, TableScaleStepper, useTableScale } from "../patterns/TableScale";
@@ -151,15 +151,16 @@ type TableSize = { tableScale: number; onTableScaleChange: (scale: number) => vo
 /** The item at a glance: a large image (or its first letter), what it is, how many you own and whether it trades. */
 function Header({
   info,
+  market,
   name,
   image,
   tableScale,
   onTableScaleChange,
-}: { info: ItemInfoData | null; name: string; image: readonly string[] } & TableSize) {
+}: { info: ItemInfoData | null; market: MarketTarget | null; name: string; image: readonly string[] } & TableSize) {
   return (
-    <div className="flex items-start gap-4">
+    <div className="flex flex-wrap items-start gap-4">
       <ItemImage size="xl" sources={image} name={name} className="bg-surface-sunken p-1" />
-      <div className="flex min-w-0 flex-1 flex-col gap-2 text-sm">
+      <div className="flex min-w-40 flex-1 flex-col gap-2 text-sm">
         {info && <p className="text-muted">{info.kind}</p>}
         <div className="flex flex-wrap items-center gap-2">
           {info && info.owned !== null && (
@@ -168,10 +169,15 @@ function Header({
           {info && !info.tradable && <Badge>Not tradable</Badge>}
         </div>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {info?.ctx.target.uniqueName === CREDITS && <CreditsSelect />}
         <TableScaleStepper value={tableScale} onChange={onTableScaleChange} />
         {info?.foundry && <FoundryTrackingControl id={info.ctx.target.uniqueName} name={info.ctx.target.set ?? name} />}
+        {market && (info?.tradable ?? true) && (
+          <Button size="sm" variant="ghost" leadingIcon={Store} onClick={() => void openExternal(marketUrl(market.slug))}>
+            warframe.market
+          </Button>
+        )}
         <Button size="sm" variant="ghost" leadingIcon={BookOpen} onClick={() => void openExternal(info?.wikiUrl ?? wikiUrl(name))}>
           Wiki
         </Button>
@@ -200,7 +206,7 @@ function CatalogItemBody({
   const info = useItemInfo(item, extraSections, set ? { uniqueName: set.parent.unique_name, name: set.name } : null);
   return (
     <div className="flex flex-col gap-4">
-      <Header info={info} name={item.name} image={image} tableScale={tableScale} onTableScaleChange={onTableScaleChange} />
+      <Header info={info} market={market} name={item.name} image={image} tableScale={tableScale} onTableScaleChange={onTableScaleChange} />
       <SetPartStrip target={item} />
       <WindowTabs info={info} market={market} requested={requested} name={item.name} />
     </div>
@@ -241,7 +247,7 @@ export function ItemWindowHost({ extraSections = NO_SECTIONS }: { extraSections?
             />
           ) : (
             <div key={market?.slug} className="flex flex-col gap-4">
-              <Header info={null} name={name} image={image} tableScale={tableScale} onTableScaleChange={setTableScale} />
+              <Header info={null} market={market} name={name} image={image} tableScale={tableScale} onTableScaleChange={setTableScale} />
               <WindowTabs info={null} market={market} requested={request.tab} name={name} />
             </div>
           ))}

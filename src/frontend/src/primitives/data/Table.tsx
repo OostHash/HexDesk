@@ -5,17 +5,32 @@ import { cn } from "../cn";
 import { Icon } from "../display/Icon";
 import { Skeleton } from "../display/Skeleton";
 import { strings } from "../strings";
-import { nextSort, sortRows, type Sort } from "./sort";
+import { nextSort, sortRows, type Sort, type SortValue } from "./sort";
 
 export type { Sort };
 
-/** Column description for Table. */
-export type TableColumn<T> = {
+/**
+ * Column description for Table. A column with a visible header has to say what
+ * it sorts by, so every table sorts the same way.
+ */
+export type TableColumn<T> = ColumnBase<T> &
+  (
+    | {
+        /** The value the column sorts by. */
+        sortValue: (row: T) => SortValue;
+        hideHeader?: false;
+      }
+    | {
+        /** Header is visually hidden but stays the column's accessible name (e.g. an actions column). */
+        hideHeader: true;
+        sortValue?: undefined;
+      }
+  );
+
+type ColumnBase<T> = {
   id: string;
   header: string;
   cell: (row: T) => ReactNode;
-  /** Makes the column sortable by this value. */
-  sortValue?: (row: T) => string | number;
   align?: "start" | "end";
   /**
    * A fixed width: xs for an icon or a short number, sm for numbers and
@@ -23,8 +38,6 @@ export type TableColumn<T> = {
    * the rest of the width; give the main column (the name) none.
    */
   width?: ColumnWidth;
-  /** Header is visually hidden but stays the column's accessible name (e.g. an actions column). */
-  hideHeader?: boolean;
 };
 
 export type ColumnWidth = "xs" | "sm" | "md" | "lg";
@@ -146,13 +159,12 @@ export function Table<T>({
           <tr aria-rowindex={1}>
             {columns.map((column) => {
               const sorted = sort?.id === column.id ? (sort.desc ? "descending" : "ascending") : undefined;
-              const sortable = column.sortValue !== undefined;
               const alignEnd = column.align === "end";
               return (
                 <th
                   key={column.id}
                   scope="col"
-                  aria-sort={sortable ? (sorted ?? "none") : undefined}
+                  aria-sort={column.hideHeader ? undefined : (sorted ?? "none")}
                   className={cn(
                     "truncate border-b border-border px-cell-x py-cell-y text-xs font-semibold text-muted",
                     alignEnd ? "text-end" : "text-start",
@@ -160,7 +172,7 @@ export function Table<T>({
                 >
                   {column.hideHeader ? (
                     <span className="sr-only">{column.header}</span>
-                  ) : sortable ? (
+                  ) : (
                     <button
                       type="button"
                       onClick={() => {
@@ -175,8 +187,6 @@ export function Table<T>({
                         className={sorted ? "text-text" : "text-faint"}
                       />
                     </button>
-                  ) : (
-                    column.header
                   )}
                 </th>
               );
