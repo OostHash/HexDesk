@@ -9,7 +9,8 @@
 //! Every request must be covered by a [`SourcePolicy`] the client was given:
 //! it goes over HTTPS to the policy's host and path, reads no more than the
 //! policy's body limit, and follows a redirect only when the policy allows
-//! its target. Credentials are not sent to another host.
+//! its target. Credentials are not sent to another host. The server's
+//! certificate must be one the operating system trusts.
 //!
 //! [`Client::open_socket`] opens a WebSocket connection under the same
 //! policies, with the same user agent and a timeout on every read and write.
@@ -26,6 +27,7 @@ mod limit;
 mod live;
 mod policy;
 mod socket;
+mod tls;
 
 use std::io::Read;
 use std::sync::Arc;
@@ -134,6 +136,7 @@ impl Client {
             .max_redirects_will_error(false)
             .user_agent(config.user_agent.as_str())
             .timeout_global(Some(config.timeout))
+            .tls_config(tls::for_requests())
             .build()
             .into();
         Client {
