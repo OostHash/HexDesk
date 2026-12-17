@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NO_DETAILS } from "../../src/domain/market.ts";
 import { activeAuctions, auctionName, auctionPrice, inviteText, revertHint, soldText, type WfmAuction } from "../../src/domain/trading.ts";
 
 describe("auctions", () => {
@@ -30,7 +31,7 @@ describe("whispers", () => {
 });
 
 describe("undo hints", () => {
-  const revert = { orderId: "o", itemId: "i", platinum: 20, originalQty: 3, visible: true };
+  const revert = { orderId: "o", itemId: "i", platinum: 20, originalQty: 3, visible: true, ...NO_DETAILS };
   it("says what an undo puts back", () => {
     expect(revertHint({ ...revert, newQty: 2 })).toBe("WFM quantity 3 → 2");
     expect(revertHint({ ...revert, newQty: 0 })).toBe("WFM listing sold (was ×3)");

@@ -9,6 +9,7 @@ import { useRollActions } from "../../api/rivens";
 import {
   comboName,
   PREVIEW_VIEW,
+  ratingText,
   rivenSummary,
   savedRollLabel,
   STAT_LABEL,
@@ -19,7 +20,7 @@ import {
   type RollComparison as RollComparisonResult,
   type StatClass,
 } from "../../domain/rivenOverlay";
-import type { RollStat, VerdictLevel } from "../../domain/rivens";
+import { wantedNegatives, type RollStat, type VerdictLevel } from "../../domain/rivens";
 import { Button, IconButton } from "../../primitives/actions";
 import { cn } from "../../primitives/cn";
 import { Badge, Icon, ProgressBar, type Tone } from "../../primitives/display";
@@ -60,7 +61,7 @@ const COMPARISON: Readonly<Record<"better" | "same" | "worse", { icon: LucideIco
   worse: { icon: ArrowDown, className: "border-danger text-danger", text: "Original roll is better" },
 };
 
-/** New against original roll, counted in good stats, as the backend compared them. */
+/** New against original roll, as the backend rated and compared them. */
 function RollComparison({ comparison }: { comparison: RollComparisonResult }) {
   const look = COMPARISON[comparison.verdict];
   return (
@@ -70,7 +71,7 @@ function RollComparison({ comparison }: { comparison: RollComparisonResult }) {
         {look.text}
       </p>
       <p className="text-xs text-muted">
-        Good stats: new {comparison.new_wanted}, original {comparison.original_wanted}
+        New: {ratingText(comparison.rolled)}. Original: {ratingText(comparison.original)}.
       </p>
     </div>
   );
@@ -118,7 +119,7 @@ function Analysis({ analysis, weapon }: { analysis: OverlayAnalysis; weapon: str
   const [best, ...others] = analysis.alternatives;
   if (!best) return null;
   const pct = Math.round(best.score * 100);
-  const wantedCount = best.matched.length + best.missing.length;
+  const negatives = wantedNegatives(analysis);
   return (
     <section aria-label="Analysis" className="flex flex-col gap-1">
       <p className="flex items-baseline gap-2">
@@ -128,11 +129,12 @@ function Analysis({ analysis, weapon }: { analysis: OverlayAnalysis; weapon: str
       <ProgressBar
         value={pct}
         max={100}
-        label={`${String(best.matched.length)} of ${String(wantedCount)} good stats`}
+        label={`${String(best.matched.length)} of ${String(best.wanted)} good stats`}
         name="Score"
         tone={VERDICT_TONE[best.level]}
       />
       <GoodStats title={`Good roll for ${weapon}`} matched={best.matched} missing={best.missing} />
+      {negatives.length > 0 && <p className="text-xs text-muted">And a harmless negative: {negatives.join(", ")}.</p>}
       {others.length > 0 && (
         <div className="flex flex-col gap-0.5 border-t border-border pt-1.5">
           <h2 className={OVERLAY_HEADING}>Or instead</h2>
@@ -141,7 +143,7 @@ function Analysis({ analysis, weapon }: { analysis: OverlayAnalysis; weapon: str
               <li key={alt.label} className="grid grid-cols-[1fr_auto] items-baseline gap-2">
                 <span className="text-muted">{comboName(alt)}</span>
                 <span className="tabular-nums">
-                  {alt.matched.length} of {alt.matched.length + alt.missing.length}
+                  {alt.matched.length} of {alt.wanted}
                 </span>
               </li>
             ))}
@@ -266,14 +268,7 @@ export function RivenOverlay() {
             disabled={save.isPending}
             onClick={() => {
               save.mutate(
-                {
-                  replaceId: null,
-                  weapon,
-                  label: savedRollLabel(weapon, result.rollCount, new Date()),
-                  stats,
-                  verdict: analysis?.verdict ?? "",
-                  score: analysis?.score ?? 0,
-                },
+                { weapon, label: savedRollLabel(weapon, result.rollCount, new Date()), stats },
                 {
                   onSuccess: () => {
                     setSaved(true);

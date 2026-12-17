@@ -94,7 +94,7 @@ export function ItemsTab() {
   const presets = useFilterPresets(inventoryPresetCodec, filters, setFilters, DEFAULT_INVENTORY_FILTERS);
   const set = (patch: Partial<InventoryFilters>) => {
     if (patch.sortMode && !needsPrices(patch.sortMode)) setFallbackSort(patch.sortMode);
-    setFilters({ ...filters, ...patch });
+    setFilters((previous) => ({ ...previous, ...patch }));
   };
 
   const items = useMemo(() => summariesOf(summaries.data), [summaries.data]);

@@ -4,8 +4,8 @@ use hexdesk_diag::{DiagError, Kind, Source};
 use std::time::{Duration, Instant};
 
 use hexdesk_market::book::{self, ItemMarket, StatPoint};
-use hexdesk_market::orders::{self, MyOrder};
-use hexdesk_market::{api, parse, MarketIndex};
+use hexdesk_market::orders::{self, MyOrder, OrderDetails};
+use hexdesk_market::{api, parse, ItemOptions, MarketIndex};
 use tracing::warn;
 
 use super::http::{fail, send, unreadable, ReadBody};
@@ -21,6 +21,25 @@ const HISTORY_ITEMS: usize = 64;
 fn log_left_out(slug: &str, what: &str, rejected: &[String]) {
     if let Some(first) = rejected.first() {
         warn!(slug, count = rejected.len(), first = %first, "warframe.market {what} entries left out");
+    }
+}
+
+/// Why an auction could not be switched to another type.
+pub struct SwitchFailed {
+    pub error: DiagError,
+    /// The old listing is closed.
+    pub closed: bool,
+    /// The answer for the old listing made again.
+    pub restored: Option<serde_json::Value>,
+}
+
+impl From<DiagError> for SwitchFailed {
+    fn from(error: DiagError) -> SwitchFailed {
+        SwitchFailed {
+            error,
+            closed: false,
+            restored: None,
+        }
     }
 }
 
@@ -94,15 +113,23 @@ impl Wfm {
         history.points
     }
 
-    /// The internal WFM item detail for a slug (needed to create orders). The
-    /// caller enriches it further; `Wfm` returns only what the wire gives.
-    pub fn item_info(&self, url_name: &str) -> Result<serde_json::Value, DiagError> {
+    /// The id of an item and what an order for it has to name.
+    pub fn item_options(&self, url_name: &str) -> Result<ItemOptions, DiagError> {
         let auth = self.auth_opt().unwrap_or_default();
-        self.call(api::item_info(url_name, &auth))
+        let json: serde_json::Value = self
+            .call(api::item_info(url_name, &auth))
             .map_err(fail("Item info could not be loaded"))?
-            .into_json::<serde_json::Value>()
-            .map_err(unreadable)
-            .map(|j| j["data"].clone())
+            .into_json()
+            .map_err(unreadable)?;
+        ItemOptions::read(&json["data"]).ok_or_else(|| {
+            DiagError::new(
+                Source::Market,
+                Kind::Parse,
+                "Item info could not be loaded: warframe.market sent no item",
+            )
+            .with("slug", url_name)
+            .log()
+        })
     }
 
     /// The player's own buy and sell orders, named by `index`, under the
@@ -142,7 +169,7 @@ impl Wfm {
         Ok(read.orders)
     }
 
-    /// Create a buy or sell order. `mod_rank` must be set for mods — WFM 400s without it.
+    /// Create a buy or sell order, with the details its item needs.
     pub fn create_order(
         &self,
         item_id: &str,
@@ -150,11 +177,11 @@ impl Wfm {
         platinum: u32,
         quantity: u32,
         visible: bool,
-        mod_rank: Option<u32>,
+        details: &OrderDetails,
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth()?;
         self.call(api::create_order(
-            &auth, item_id, order_type, platinum, quantity, visible, mod_rank,
+            &auth, item_id, order_type, platinum, quantity, visible, details,
         ))
         .map_err(fail("Order could not be created"))?
         .into_json::<serde_json::Value>()
@@ -252,6 +279,7 @@ impl Wfm {
     /// (WFM's update endpoint won't change is_direct_sell). Fetches the full
     /// entry first so attributes and polarity carry over. Returns the new
     /// auction JSON; the caller already holds the now-closed id it passed in.
+    /// When the new listing cannot be made, the old one is made again.
     pub fn switch_riven_type(
         &self,
         auction_id: &str,
@@ -259,26 +287,56 @@ impl Wfm {
         starting_price: u32,
         buyout_price: Option<u32>,
         visible: bool,
-    ) -> Result<serde_json::Value, DiagError> {
+    ) -> Result<serde_json::Value, SwitchFailed> {
         let auth = self.v1_auth()?;
         let entry: serde_json::Value = self
             .call(api::auction_entry(&auth, auction_id))
             .map_err(fail("Riven auction could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
+        // Without the riven itself there is nothing to list again.
+        if !entry["payload"]["auction"]["item"].is_object() {
+            return Err(DiagError::new(
+                Source::Market,
+                Kind::Parse,
+                "Riven auction could not be loaded: warframe.market sent no riven",
+            )
+            .log()
+            .into());
+        }
         self.call(api::close_auction(&auth, auction_id))
             .map_err(fail("Riven auction could not be deleted"))?;
-        self.call(api::recreate_riven_auction(
-            &auth,
-            &entry,
-            starting_price,
-            buyout_price,
-            visible,
-            new_is_direct_sell,
-        ))
-        .map_err(fail("Riven auction could not be created"))?
-        .into_json()
-        .map_err(unreadable)
+        let created = self
+            .call(api::recreate_riven_auction(
+                &auth,
+                &entry,
+                starting_price,
+                buyout_price,
+                visible,
+                new_is_direct_sell,
+            ))
+            .map_err(fail("Riven auction could not be created"));
+        let error = match created {
+            // The listing exists, whatever the answer says about it.
+            Ok(response) => return Ok(response.into_json().unwrap_or_default()),
+            Err(error) => error,
+        };
+        let restored = self
+            .call(api::restore_riven_auction(&auth, &entry))
+            .map_err(fail("The old riven auction could not be listed again"));
+        let message = if restored.is_ok() {
+            "The type could not be changed. The old listing is back: open it again to retry."
+        } else {
+            "The type could not be changed and the old listing is gone. Post the riven again from the Rivens screen."
+        };
+        Err(SwitchFailed {
+            error: DiagError::new(Source::Market, Kind::Unavailable, message)
+                .caused_by_text(error.message()),
+            closed: true,
+            restored: restored
+                .ok()
+                .map(|response| response.into_json().unwrap_or_default()),
+        })
     }
 
     /// Close (delete) a riven auction.

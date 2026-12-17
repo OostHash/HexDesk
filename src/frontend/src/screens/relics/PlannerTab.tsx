@@ -64,7 +64,7 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
               {
                 id: "rarity",
                 header: "Rarity",
-                width: "md",
+                width: "sm",
                 sortValue: (r) => RARITIES.indexOf(r.rarity),
                 cell: (r) => <RarityBadge rarity={r.rarity} />,
               },
@@ -101,7 +101,7 @@ export function PlannerTab({ values }: Props) {
   const [detail, setDetail] = useState<PlannerRow | null>(null);
   const [tableScale, setTableScale] = useTableScale("planner");
   const set = (patch: Partial<PlannerOptions>) => {
-    setFilters({ ...filters, ...patch });
+    setFilters((previous) => ({ ...previous, ...patch }));
   };
 
   const rows = useMemo(() => plannerRows(drops.data ?? [], options, { values }), [drops.data, options, values]);
@@ -343,7 +343,7 @@ export function PlannerTab({ values }: Props) {
           getRowId={(r) => r.drop.fullName}
           sort={filters.sort}
           onSortChange={(sort) => {
-            setFilters({ ...filters, sort });
+            setFilters((previous) => ({ ...previous, sort }));
           }}
           className="min-h-0 flex-1 rounded-none border-0"
           empty={<EmptyState title="No relics match." description="Change the search or filters." />}

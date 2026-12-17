@@ -99,6 +99,10 @@ pub(crate) fn create(app: &AppHandle) -> tauri::Result<()> {
         .tooltip("HexDesk")
         .menu(&menu)
         .show_menu_on_left_click(false)
+        // Shown from the click below: by itself the menu opens at the cursor,
+        // over the taskbar. While a game fills the screen the taskbar is drawn
+        // on top of it and hides the last items.
+        .show_menu_on_right_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             MENU_OPEN => show_main(app),
             MENU_CHECK_UPDATE => {
@@ -109,13 +113,23 @@ pub(crate) fn create(app: &AppHandle) -> tauri::Result<()> {
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
+            let TrayIconEvent::Click {
+                button,
                 button_state: MouseButtonState::Up,
                 ..
             } = event
-            {
-                toggle_main(tray.app_handle());
+            else {
+                return;
+            };
+            match button {
+                MouseButton::Left => toggle_main(tray.app_handle()),
+                // Opens it upwards from the top of the icon.
+                MouseButton::Right => {
+                    if let Err(error) = tray.show_menu() {
+                        warn!(app, error = %error, "Tray menu could not be shown");
+                    }
+                }
+                MouseButton::Middle => {}
             }
         })
         .build(app)?;

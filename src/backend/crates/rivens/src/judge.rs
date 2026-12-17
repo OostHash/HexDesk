@@ -1,11 +1,10 @@
 //! What the riven overlay says about each stat of a read card, and whether a
-//! reroll beat the original roll, from the roll's [`RivenAnalysis`].
-
-use std::collections::BTreeSet;
+//! reroll beat the original roll, from the [`RivenAnalysis`] of each roll.
 
 use serde::Serialize;
 
-use crate::{AlternativeResult, RivenAnalysis};
+use crate::analysis::closer;
+use crate::{AlternativeResult, RivenAnalysis, VerdictLevel};
 
 /// What a stat means for the weapon.
 #[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,13 +20,9 @@ pub enum StatClass {
     Harmful,
 }
 
-/// A stat of the new roll: wanted when the best alternative matched it, safe
-/// or harmful when negative.
-pub fn rolled_stat_class(
-    analysis: Option<&RivenAnalysis>,
-    name: &str,
-    positive: bool,
-) -> StatClass {
+/// What a stat of the roll that `analysis` rated means: wanted when the best
+/// alternative matched it, safe or harmful when negative.
+pub fn stat_class(analysis: Option<&RivenAnalysis>, name: &str, positive: bool) -> StatClass {
     let Some(analysis) = analysis else {
         return StatClass::Neutral;
     };
@@ -45,48 +40,7 @@ pub fn rolled_stat_class(
     }
 }
 
-/// Every stat the best alternative wants: the matched ones and each name of
-/// a missing choice ("Multishot / Toxin").
-fn wanted_names(analysis: &RivenAnalysis) -> BTreeSet<&str> {
-    analysis
-        .matched_positives
-        .iter()
-        .map(String::as_str)
-        .chain(
-            analysis
-                .missing_positives
-                .iter()
-                .flat_map(|group| group.split(" / ").map(str::trim)),
-        )
-        .collect()
-}
-
-/// A stat of the original roll in a comparison. The analysis is of the new
-/// roll, so a positive is wanted when the recommendations want it at all,
-/// and a negative the new roll does not have is neutral rather than harmful.
-pub fn original_stat_class(
-    analysis: Option<&RivenAnalysis>,
-    name: &str,
-    positive: bool,
-) -> StatClass {
-    let Some(analysis) = analysis else {
-        return StatClass::Neutral;
-    };
-    if !positive {
-        return if analysis.safe_negatives_present.iter().any(|s| s == name) {
-            StatClass::Safe
-        } else {
-            StatClass::Neutral
-        };
-    }
-    if wanted_names(analysis).contains(name) {
-        StatClass::Wanted
-    } else {
-        StatClass::Neutral
-    }
-}
-
-/// Which of the two rolls of a comparison has more wanted stats.
+/// Whether the new roll of a comparison is the better one.
 #[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum RollVerdict {
@@ -95,55 +49,53 @@ pub enum RollVerdict {
     Worse,
 }
 
-/// The new roll against the original one, counted in wanted stats.
-#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RollComparison {
-    pub verdict: RollVerdict,
-    pub new_wanted: usize,
-    pub original_wanted: usize,
+/// How good one roll of a comparison is.
+#[derive(Serialize, Debug, Clone, Copy, PartialEq)]
+pub struct RollRating {
+    pub level: VerdictLevel,
+    pub score: f32,
 }
 
-/// Compares the new roll's stats with the original's; each stat is its name
-/// and whether it is positive.
-pub fn compare_rolls(
-    analysis: &RivenAnalysis,
-    rolled: &[(&str, bool)],
-    original: &[(&str, bool)],
-) -> RollComparison {
-    let count = |stats: &[(&str, bool)], class: &dyn Fn(&str, bool) -> StatClass| {
-        stats
-            .iter()
-            .filter(|(name, positive)| class(name, *positive) == StatClass::Wanted)
-            .count()
+/// The new roll against the original one.
+#[derive(Serialize, Debug, Clone, Copy, PartialEq)]
+pub struct RollComparison {
+    pub verdict: RollVerdict,
+    pub rolled: RollRating,
+    pub original: RollRating,
+}
+
+/// Compares the ratings of two rolls for the same weapon: the better verdict
+/// wins, and with the same verdict the higher score.
+pub fn compare_rolls(rolled: &RivenAnalysis, original: &RivenAnalysis) -> RollComparison {
+    let rating = |analysis: &RivenAnalysis| RollRating {
+        level: analysis.level,
+        score: analysis.score,
     };
-    let new_wanted = count(rolled, &|n, p| rolled_stat_class(Some(analysis), n, p));
-    let original_wanted = count(original, &|n, p| original_stat_class(Some(analysis), n, p));
-    let verdict = match new_wanted.cmp(&original_wanted) {
-        std::cmp::Ordering::Greater => RollVerdict::Better,
-        std::cmp::Ordering::Less => RollVerdict::Worse,
-        std::cmp::Ordering::Equal => RollVerdict::Same,
-    };
+    let (rolled, original) = (rating(rolled), rating(original));
+    let order = rolled
+        .level
+        .cmp(&original.level)
+        .then(rolled.score.total_cmp(&original.score));
     RollComparison {
-        verdict,
-        new_wanted,
-        original_wanted,
+        verdict: match order {
+            std::cmp::Ordering::Greater => RollVerdict::Better,
+            std::cmp::Ordering::Equal => RollVerdict::Same,
+            std::cmp::Ordering::Less => RollVerdict::Worse,
+        },
+        rolled,
+        original,
     }
 }
 
-/// Orders a weapon's stat alternatives best fit first; equal scores keep the
+/// Orders a weapon's stat alternatives best fit first; equals keep the
 /// database order. A roll only needs to fit one of them.
 pub fn rank_alternatives(alternatives: &mut [AlternativeResult]) {
-    alternatives.sort_by(|a, b| {
-        b.score
-            .partial_cmp(&a.score)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
+    alternatives.sort_by(|a, b| closer(b, a));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::VerdictLevel;
 
     fn analysis() -> RivenAnalysis {
         RivenAnalysis {
@@ -152,7 +104,7 @@ mod tests {
             missing_positives: vec!["Multishot / Toxin".into()],
             safe_negatives_present: vec!["Zoom".into()],
             harmful_negatives: vec!["Damage to Corpus".into()],
-            total_wanted: 2,
+            harmless_negatives: vec!["Zoom".into()],
             score: 0.5,
             verdict: VerdictLevel::Mediocre.text().into(),
             level: VerdictLevel::Mediocre,
@@ -165,60 +117,57 @@ mod tests {
     fn rolled_stats_are_wanted_safe_harmful_or_neutral() {
         let a = analysis();
         assert_eq!(
-            rolled_stat_class(Some(&a), "Critical Chance", true),
+            stat_class(Some(&a), "Critical Chance", true),
             StatClass::Wanted
         );
+        assert_eq!(stat_class(Some(&a), "Multi-shot", true), StatClass::Neutral);
+        assert_eq!(stat_class(Some(&a), "Zoom", false), StatClass::Safe);
         assert_eq!(
-            rolled_stat_class(Some(&a), "Multi-shot", true),
-            StatClass::Neutral
-        );
-        assert_eq!(rolled_stat_class(Some(&a), "Zoom", false), StatClass::Safe);
-        assert_eq!(
-            rolled_stat_class(Some(&a), "Damage to Corpus", false),
+            stat_class(Some(&a), "Damage to Corpus", false),
             StatClass::Harmful
         );
-        assert_eq!(rolled_stat_class(None, "Zoom", false), StatClass::Neutral);
+        assert_eq!(stat_class(None, "Zoom", false), StatClass::Neutral);
     }
 
     #[test]
-    fn the_original_roll_counts_every_wanted_choice() {
-        let a = analysis();
-        assert_eq!(
-            original_stat_class(Some(&a), "Toxin", true),
-            StatClass::Wanted
-        );
-        assert_eq!(
-            original_stat_class(Some(&a), "Multishot", true),
-            StatClass::Wanted
-        );
-        assert_eq!(
-            original_stat_class(Some(&a), "Multi-shot", true),
-            StatClass::Neutral
-        );
-        assert_eq!(
-            original_stat_class(Some(&a), "Zoom", false),
-            StatClass::Safe
-        );
-        assert_eq!(
-            original_stat_class(Some(&a), "Damage to Corpus", false),
-            StatClass::Neutral
-        );
-    }
-
-    #[test]
-    fn a_reroll_is_compared_in_wanted_stats() {
-        let a = analysis();
-        let compare = |rolled: &[(&str, bool)], original: &[(&str, bool)]| {
-            compare_rolls(&a, rolled, original)
+    fn the_better_rating_wins_a_comparison() {
+        let rated = |level, score| RivenAnalysis {
+            level,
+            score,
+            ..analysis()
         };
-        let better = compare(&[("Critical Chance", true)], &[("Zoom", false)]);
-        assert_eq!(better.verdict, RollVerdict::Better);
-        assert_eq!((better.new_wanted, better.original_wanted), (1, 0));
-        assert_eq!(
-            compare(&[("Critical Chance", true)], &[("Toxin", true)]).verdict,
-            RollVerdict::Same
-        );
-        assert_eq!(compare(&[], &[("Toxin", true)]).verdict, RollVerdict::Worse);
+        let verdict = |rolled: &RivenAnalysis, original: &RivenAnalysis| {
+            compare_rolls(rolled, original).verdict
+        };
+        let mediocre = rated(VerdictLevel::Mediocre, 1.0);
+        let good = rated(VerdictLevel::Good, 0.67);
+        assert_eq!(verdict(&good, &mediocre), RollVerdict::Better);
+        assert_eq!(verdict(&mediocre, &good), RollVerdict::Worse);
+        assert_eq!(verdict(&good, &good), RollVerdict::Same);
+        let lower = rated(VerdictLevel::Mediocre, 0.67);
+        assert_eq!(verdict(&mediocre, &lower), RollVerdict::Better);
+    }
+
+    /// Both rolls have the same wanted stats; only the negative differs.
+    #[test]
+    fn a_harmless_negative_beats_a_harmful_one() {
+        let entry = crate::RivenEntry {
+            weapon: "soma".into(),
+            rolls: vec![vec![
+                crate::Wanted::Must(vec!["Critical Chance".into()]),
+                crate::Wanted::Must(vec!["Critical Damage".into()]),
+            ]],
+            harmless_negatives: vec!["Zoom".into()],
+            notes: String::new(),
+        };
+        let roll = |negative: &str| {
+            let positives = ["Critical Chance".to_string(), "Critical Damage".to_string()];
+            crate::analyze(&entry, &positives, &[negative.to_string()])
+        };
+        let comparison = compare_rolls(&roll("Zoom"), &roll("Fire Rate"));
+        assert_eq!(comparison.verdict, RollVerdict::Better);
+        assert_eq!(comparison.rolled.level, VerdictLevel::Great);
+        assert_eq!(comparison.original.level, VerdictLevel::Mediocre);
     }
 
     #[test]
@@ -227,6 +176,8 @@ mod tests {
             label: label.into(),
             matched: Vec::new(),
             missing: Vec::new(),
+            unneeded: Vec::new(),
+            wanted: 2,
             score,
             verdict: String::new(),
             level: VerdictLevel::Bad,

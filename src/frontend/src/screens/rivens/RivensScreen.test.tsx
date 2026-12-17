@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { clearMocks } from "@tauri-apps/api/mocks";
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import "../../theme/index.css";
+import { handleCommand } from "../../dev/fixtures";
 import { resetMockRivens } from "../../dev/fixtures/rivens";
 import { resetMockTrading } from "../../dev/fixtures/trading";
 import { installMocks } from "../../dev/installMocks";
@@ -59,7 +60,14 @@ describe("RivensScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Critical Chance", exact: true }));
     await userEvent.click(screen.getByRole("button", { name: "Multishot", exact: true }));
     const analysis = screen.getByRole("region", { name: "Analysis" });
+    // Every wanted stat, but no negative: a harmless one is still to come.
+    await expect.element(analysis.getByText("MEDIOCRE — reroll").first()).toBeVisible();
+    await expect.element(analysis.getByText(/^A harmless negative: Zoom \/ Recoil \/ Impact/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Zoom", exact: true }));
+    await expect.element(analysis.getByText("Not needed").first()).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Zoom is positive; make it negative" }));
     await expect.element(analysis.getByText("GREAT — sell it")).toBeVisible();
+    await expect.element(analysis.getByText("Safe negative")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Multishot is positive; make it negative" }));
     await expect.element(analysis.getByText("Harmful").first()).toBeVisible();
   });
@@ -69,7 +77,7 @@ describe("RivensScreen", () => {
     await pick("Lato", "lat");
     await userEvent.click(screen.getByRole("button", { name: "Heat", exact: true }));
     await userEvent.click(screen.getByRole("button", { name: "Save roll" }));
-    await expect.element(page.getByText("Add stat values before saving.")).toBeVisible();
+    await expect.element(page.getByText("Add a value to every stat before saving.")).toBeVisible();
     await userEvent.fill(screen.getByRole("textbox", { name: "Heat value" }), "90");
     await userEvent.click(screen.getByRole("button", { name: "Save roll" }));
     await expect.element(page.getByText("Roll saved")).toBeVisible();
@@ -99,6 +107,41 @@ describe("RivensScreen", () => {
     await expect.element(screen.getByRole("region", { name: "Comparison" })).not.toBeInTheDocument();
   });
 
+  it("rates a saved roll again when a stat changes", async () => {
+    const screen = await renderScreen();
+    const card = page.getByRole("article").filter({ has: page.getByRole("button", { name: "Compare Soma · 2 Nov 2026" }) });
+    await expect.element(card.getByText("GOOD · 67%")).toBeVisible();
+    await expect.element(card.getByText("-34% Zoom")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit Soma · 2 Nov 2026" }));
+    await userEvent.click(screen.getByRole("button", { name: "Multishot is positive; make it negative" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await expect.element(card.getByText("-88% Multishot")).toBeVisible();
+    await expect.element(card.getByText("BAD · 33%")).toBeVisible();
+  });
+
+  it("keeps the saved roll when an edit fails", async () => {
+    const screen = await renderScreen();
+    const commands: string[] = [];
+    mockIPC(
+      (cmd, args) => {
+        commands.push(cmd);
+        if (cmd === "update_saved_riven_roll") throw new Error("disk full");
+        return handleCommand(cmd, args, "default");
+      },
+      { shouldMockEvents: true },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Edit Soma · 2 Nov 2026" }));
+    await userEvent.fill(screen.getByRole("textbox", { name: "Multishot value" }), "95");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await expect.element(page.getByText("Could not update the roll")).toBeVisible();
+    // What was typed stays in the form, and the saved roll is untouched.
+    await expect.element(screen.getByRole("textbox", { name: "Multishot value" })).toHaveValue("95");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await expect.element(screen.getByText("+88% Multishot")).toBeVisible();
+    expect(commands).not.toContain("delete_saved_riven_roll");
+  });
+
   it("lists owned rivens with computed stats and posts an auction", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("tab", { name: "My rivens" }));
@@ -110,6 +153,23 @@ describe("RivensScreen", () => {
     await userEvent.fill(dialog.getByRole("spinbutton", { name: "Selling price (platinum)" }), "250");
     await userEvent.click(dialog.getByRole("button", { name: "Post direct sale" }));
     await expect.element(page.getByText("Direct sale posted")).toBeVisible();
+  });
+
+  it("lists an unrevealed riven as unrevealed, under the name warframe.market uses", async () => {
+    const screen = await renderScreen();
+    const orders: unknown[] = [];
+    mockIPC(
+      (cmd, args) => {
+        if (cmd === "wfm_create_order") orders.push(args);
+        return handleCommand(cmd, args, "default");
+      },
+      { shouldMockEvents: true },
+    );
+    await userEvent.click(screen.getByRole("tab", { name: "My rivens" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sell unrevealed Shotgun riven" }));
+    await userEvent.click(page.getByRole("dialog").getByRole("button", { name: "Create sell order" }));
+    await expect.element(page.getByText("Sell order created")).toBeVisible();
+    expect(orders).toMatchObject([{ itemId: "shotgun_riven_mod_veiled", details: { subtype: "unrevealed", rank: null } }]);
   });
 
   it("asks to log in before selling", async () => {

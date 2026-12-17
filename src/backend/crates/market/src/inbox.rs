@@ -150,7 +150,7 @@ mod tests {
             original_qty: 2,
             new_qty: 1,
             visible: true,
-            mod_rank: None,
+            details: Default::default(),
         }
     }
 

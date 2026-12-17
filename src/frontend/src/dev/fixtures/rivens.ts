@@ -1,5 +1,14 @@
 import type { CommandArgs } from "../../api/commands";
-import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven } from "../../domain/rivens";
+import {
+  parseRollStats,
+  splitSigns,
+  type OwnedRivens,
+  type RivenAlternative,
+  type RivenAnalysis,
+  type RollStatInfo,
+  type SavedRiven,
+  type VerdictLevel,
+} from "../../domain/rivens";
 import type { Fixture } from "./scenario";
 
 /**
@@ -18,12 +27,24 @@ const HARMFUL = new Set(["Critical Damage", "Critical Chance", "Multishot", "Bas
 
 function analyze({ weapon, positives, negatives }: { weapon: string; positives: string[]; negatives: string[] }): RivenAnalysis {
   const wanted = WANTED[weapon] ?? ["Critical Chance", "Base Damage", "Status Chance"];
-  const alt = (label: string, list: readonly string[]) => {
+  const alt = (label: string, list: readonly string[]): RivenAlternative => {
     const matched = list.filter((w) => positives.includes(w));
-    const score = Math.min(1, matched.length / list.length - (negatives.some((n) => HARMFUL.has(n)) ? 0.25 : 0));
-    const level = score >= 0.8 ? "great" : score >= 0.6 ? "good" : score >= 0.3 ? "mediocre" : "bad";
+    const unneeded = positives.filter((p) => !list.includes(p));
+    // As the backend: two wanted stats, a harmless negative and no dead weight make a good roll.
+    const harmless = negatives.length > 0 && !negatives.some((n) => HARMFUL.has(n));
+    const level: VerdictLevel =
+      matched.length < 2 ? "bad" : !harmless || unneeded.length > 0 ? "mediocre" : matched.length === list.length ? "great" : "good";
     const verdict = { great: "GREAT — sell it", good: "GOOD — usable", mediocre: "MEDIOCRE — reroll", bad: "BAD — reroll" }[level];
-    return { label, matched, missing: list.filter((w) => !positives.includes(w)), score: Math.max(0, score), verdict, level } as const;
+    return {
+      label,
+      matched: [...matched],
+      missing: list.filter((w) => !positives.includes(w)),
+      unneeded,
+      wanted: list.length,
+      score: matched.length / list.length,
+      verdict,
+      level,
+    };
   };
   const alternatives =
     weapon.includes("prime") || weapon === "soma"
@@ -34,10 +55,11 @@ function analyze({ weapon, positives, negatives }: { weapon: string; positives: 
     weapon,
     safe_negatives_present: negatives.filter((n) => !HARMFUL.has(n)),
     harmful_negatives: negatives.filter((n) => HARMFUL.has(n)),
+    harmless_negatives: ["Zoom", "Recoil", "Impact"],
     score: first.score,
     verdict: first.verdict,
     level: first.level,
-    notes: negatives.length === 0 ? "A negative stat you do not use makes a roll better." : "",
+    notes: weapon === "soma" ? "Puncture helps." : "",
     alternatives,
   };
 }
@@ -89,30 +111,50 @@ const ROLL_STATS: RollStatInfo[] = [
   { name: "Base Damage", multiplier: false },
   { name: "Fire Rate", multiplier: false },
   { name: "Status Chance", multiplier: false },
+  { name: "Status Damage", multiplier: false },
+  { name: "Status Duration", multiplier: false },
   { name: "Toxicity", multiplier: false },
   { name: "Heat", multiplier: false },
   { name: "Electricity", multiplier: false },
   { name: "Cold", multiplier: false },
+  { name: "Corrosive", multiplier: false },
+  { name: "Viral", multiplier: false },
+  { name: "Blast", multiplier: false },
+  { name: "Gas", multiplier: false },
+  { name: "Magnetic", multiplier: false },
+  { name: "Radiation", multiplier: false },
+  { name: "Weak Point Damage", multiplier: false },
+  { name: "Weak Point Critical Chance", multiplier: false },
   { name: "Punch Through", multiplier: false },
   { name: "Reload Speed", multiplier: false },
+  { name: "Magazine Reloaded when Holstered", multiplier: false },
   { name: "Magazine Size", multiplier: false },
+  { name: "Ammo Maximum", multiplier: false },
+  { name: "Ammo Efficiency", multiplier: false },
   { name: "Projectile Flight Speed", multiplier: false },
-  { name: "Status Duration", multiplier: false },
   { name: "Damage to Infested", multiplier: true },
   { name: "Damage to Grineer", multiplier: true },
   { name: "Damage to Corpus", multiplier: true },
+  { name: "Damage to Orokin", multiplier: true },
+  { name: "Damage to Scaldra", multiplier: true },
+  { name: "Damage to Techrot", multiplier: true },
   { name: "Attack Speed", multiplier: false },
   { name: "Range", multiplier: false },
   { name: "Combo Count Chance", multiplier: false },
+  { name: "Combo Duration", multiplier: false },
   { name: "Initial Combo", multiplier: false },
   { name: "Heavy Attack Efficiency", multiplier: false },
+  { name: "Heavy Attack Damage", multiplier: false },
+  { name: "Heavy Attack Wind Up Speed", multiplier: false },
+  { name: "Slam Attack Damage", multiplier: false },
+  { name: "Finisher Damage", multiplier: false },
   { name: "Slide Critical Chance", multiplier: false },
+  { name: "Parry Angle", multiplier: false },
   { name: "Zoom", multiplier: false },
   { name: "Recoil", multiplier: false },
   { name: "Puncture", multiplier: false },
   { name: "Impact", multiplier: false },
   { name: "Slash", multiplier: false },
-  { name: "Ammo Maximum", multiplier: false },
 ];
 
 /** The rivens as get_rivens gives them; the stats as `hexdesk-rivens` works them out for these rolls. */
@@ -135,7 +177,6 @@ export const OWNED_RIVENS: OwnedRivens = {
       incomplete: false,
       rerolls: 14,
       count: 1,
-      disposition: 0.65,
       challenge: null,
       stats: [
         {
@@ -169,7 +210,7 @@ export const OWNED_RIVENS: OwnedRivens = {
         },
       ],
       unmapped: 0,
-      veiled_slug: "rifle_riven_mod",
+      veiled_slug: "rifle_riven_mod_veiled",
     },
     {
       item_id: "riv2",
@@ -188,7 +229,6 @@ export const OWNED_RIVENS: OwnedRivens = {
       incomplete: false,
       rerolls: 0,
       count: 1,
-      disposition: 1.45,
       challenge: null,
       stats: [
         {
@@ -222,7 +262,7 @@ export const OWNED_RIVENS: OwnedRivens = {
         },
       ],
       unmapped: 0,
-      veiled_slug: "pistol_riven_mod",
+      veiled_slug: "pistol_riven_mod_veiled",
     },
     {
       item_id: "riv3",
@@ -241,12 +281,11 @@ export const OWNED_RIVENS: OwnedRivens = {
       incomplete: true,
       rerolls: 0,
       count: 1,
-      disposition: 1.0,
       challenge: "Kill X enemies with Headshots, while sliding",
       stats: [],
       attributes: [],
       unmapped: 0,
-      veiled_slug: "melee_riven_mod",
+      veiled_slug: "melee_riven_mod_veiled",
     },
     {
       item_id: "",
@@ -265,12 +304,11 @@ export const OWNED_RIVENS: OwnedRivens = {
       incomplete: false,
       rerolls: 0,
       count: 3,
-      disposition: 1.0,
       challenge: null,
       stats: [],
       attributes: [],
       unmapped: 0,
-      veiled_slug: "shotgun_riven_mod",
+      veiled_slug: "shotgun_riven_mod_veiled",
     },
   ],
   veiled: {
@@ -282,6 +320,13 @@ export const OWNED_RIVENS: OwnedRivens = {
   unrevealed: 3,
 };
 
+/** Rated when asked for, as the backend does. */
+function rated(roll: SavedRiven): SavedRiven {
+  const { positives, negatives } = splitSigns(parseRollStats(roll.stats_json));
+  const { verdict, level, score } = analyze({ weapon: roll.weapon, positives, negatives });
+  return { ...roll, verdict, level, score };
+}
+
 export const rivenFixtures = {
   get_riven_weapons: { default: () => WEAPONS, empty: () => [] } satisfies Fixture<string[]>,
   get_riven_roll_stats: { default: () => ROLL_STATS, empty: () => [] } satisfies Fixture<RollStatInfo[]>,
@@ -290,17 +335,22 @@ export const rivenFixtures = {
     RivenAnalysis | null,
     { weapon: string; positives: string[]; negatives: string[] }
   >,
-  get_saved_riven_rolls: { default: () => saved, empty: () => [] } satisfies Fixture<SavedRiven[]>,
+  get_saved_riven_rolls: { default: () => saved.map(rated), empty: () => [] } satisfies Fixture<SavedRiven[]>,
   save_riven_roll: {
     alwaysDefault: true,
-    default: ({ weapon, label, statsJson, verdict, score }) => {
+    default: ({ weapon, label, statsJson }) => {
       const id = `r${String(seq++)}`;
-      // The backend reads the level back from the saved verdict text (`VerdictLevel::from_text`).
-      const level = verdict.startsWith("GREAT") ? "great" : verdict.startsWith("GOOD") ? "good" : verdict.startsWith("MED") ? "mediocre" : "bad";
-      saved = [...saved, { id, weapon, label, stats_json: statsJson, verdict, level, score, saved_at: "2026-11-12T12:00:00Z" }];
+      saved = [...saved, { id, weapon, label, stats_json: statsJson, verdict: "", level: "bad", score: 0, saved_at: "2026-11-12T12:00:00Z" }];
       return id;
     },
-  } satisfies Fixture<string, { weapon: string; label: string; statsJson: string; verdict: string; score: number }>,
+  } satisfies Fixture<string, { weapon: string; label: string; statsJson: string }>,
+  update_saved_riven_roll: {
+    alwaysDefault: true,
+    default: ({ id, label, statsJson }) => {
+      saved = saved.map((r) => (r.id === id ? { ...r, label, stats_json: statsJson } : r));
+      return null;
+    },
+  } satisfies Fixture<null, { id: string; label: string; statsJson: string }>,
   delete_saved_riven_roll: {
     alwaysDefault: true,
     default: ({ id }) => {

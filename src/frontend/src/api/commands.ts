@@ -6,7 +6,7 @@ import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
 import type { ChangeEntry, InventoryCounts, ItemSummary, ModGroupCounts, RecentChange } from "../domain/inventory";
 import type { CardMeta, ItemView } from "../domain/items";
-import type { ItemMarket, MarketEntry, PrimeSet, SetCounts, SetValue, WfmItemInfo } from "../domain/market";
+import type { ItemMarket, MarketEntry, OrderDetails, PrimeSet, SetCounts, SetValue, WfmItemInfo } from "../domain/market";
 import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
 import type { BackendCard, OverlayPriority, RewardPick } from "../domain/relicReward";
@@ -123,12 +123,12 @@ export interface CommandMap {
   wfm_queue_price_priority: { args: { urlName: string }; result: null };
   /** The warframe.market session, or null when logged out. */
   wfm_get_session: { args: undefined; result: WfmSessionData | null };
-  wfm_get_item_info: { args: { urlName: string }; result: WfmItemInfo | null };
+  wfm_get_item_info: { args: { urlName: string }; result: WfmItemInfo };
   /** The item window's market: order book (only `modRank` when set), history, 48h median and form prices. */
   wfm_get_item_market: { args: { urlName: string; modRank: number | null }; result: ItemMarket };
   /** Writes to warframe.market. */
   wfm_create_order: {
-    args: { itemId: string; orderType: "sell" | "buy"; platinum: number; quantity: number; visible: boolean; modRank: number | null };
+    args: { itemId: string; orderType: "sell" | "buy"; platinum: number; quantity: number; visible: boolean; details: OrderDetails };
     result: unknown;
   };
   wfm_refresh_token: { args: undefined; result: null };
@@ -169,7 +169,8 @@ export interface CommandMap {
   analyze_riven: { args: { weapon: string; positives: string[]; negatives: string[] }; result: RivenAnalysis | null };
   get_saved_riven_rolls: { args: undefined; result: SavedRiven[] };
   /** Returns the new id. */
-  save_riven_roll: { args: { weapon: string; label: string; statsJson: string; verdict: string; score: number }; result: string };
+  save_riven_roll: { args: { weapon: string; label: string; statsJson: string }; result: string };
+  update_saved_riven_roll: { args: { id: string; weapon: string; label: string; statsJson: string }; result: null };
   delete_saved_riven_roll: { args: { id: string }; result: null };
   rename_saved_riven_roll: { args: { id: string; label: string }; result: null };
   /** Rivens from the inventory blob. */
@@ -239,6 +240,8 @@ export interface CommandMap {
   poke_scan: { args: undefined; result: null };
   /** Loads the item catalogue (force re-downloads); returns the item count. Emits catalogue-updated. */
   fetch_item_list: { args: { force: boolean }; result: number };
+  /** Empties the catalogue and downloads all of it again. */
+  clear_catalogue: { args: undefined; result: number };
   /** Logged-in Warframe account from EE.log, or null. */
   get_player_name: { args: undefined; result: string | null };
   /** Version of a newer release, or null. */

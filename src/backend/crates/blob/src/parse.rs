@@ -388,8 +388,7 @@ mod tests {
                     "curses": [{"tag": "WeaponZoomFovMod", "value": 100}],
                     "mod_rank": 8,
                     "count": 1,
-                    "rerolls": 3,
-                    "mod_name": "critatis"
+                    "rerolls": 3
                 },
                 {
                     "item_id": "revealed1",

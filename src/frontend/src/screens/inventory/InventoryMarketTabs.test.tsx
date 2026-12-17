@@ -209,6 +209,33 @@ describe("Inventory: Prime Sets and Mods & Arcanes", () => {
     await expect.element(form).not.toBeInTheDocument();
   });
 
+  it("shows the market of the set for a built prime, which cannot be traded itself", async () => {
+    const screen = await renderScreen();
+    await userEvent.click(screen.getByRole("tab", { name: "Items", exact: true }));
+    await userEvent.fill(screen.getByRole("searchbox", { name: "Search items" }), "Braton Prime");
+    await userEvent.click(screen.getByRole("button", { name: "Braton Prime", exact: true }));
+    const dialog = page.getByRole("dialog", { name: "Braton Prime", exact: true });
+    await expect.element(dialog.getByText("Traded as a set")).toBeVisible();
+    await userEvent.click(dialog.getByRole("tab", { name: "Market" }));
+    await expect.element(dialog.getByText("Braton Prime itself cannot be traded. This is the market of Braton Prime Set.")).toBeVisible();
+    await expect.element(dialog.getByRole("table", { name: "Sellers of Braton Prime Set" })).toBeVisible();
+  });
+
+  it("shows your own listing of the item and edits it in place", async () => {
+    await renderScreen();
+    await userEvent.click(setCard("Nova Prime").getByRole("button", { name: "Nova Prime", exact: true }));
+    const dialog = page.getByRole("dialog", { name: /Nova Prime Set/ });
+    await userEvent.click(dialog.getByRole("tab", { name: "Market" }));
+    const listings = dialog.getByRole("region", { name: /^Your listing/ });
+    await expect.element(listings.getByText("180p")).toBeVisible();
+    await userEvent.click(listings.getByRole("button", { name: "Edit listing: Sell" }));
+    await userEvent.fill(listings.getByRole("spinbutton", { name: "Price (platinum)" }), "175");
+    await userEvent.click(listings.getByRole("button", { name: "Save listing" }));
+    await expect.element(listings.getByText("175p")).toBeVisible();
+    // The window stays open: it was not opened from Trading.
+    await expect.element(dialog).toBeVisible();
+  });
+
   it("starts a new order at the price the backend gives", async () => {
     await renderScreen();
     await userEvent.click(setCard("Nova Prime").getByRole("button", { name: "Nova Prime", exact: true }));

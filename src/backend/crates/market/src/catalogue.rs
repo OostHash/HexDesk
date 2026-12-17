@@ -131,9 +131,9 @@ mod tests {
                 .iter()
                 .map(|(b, r)| (b.to_string(), r.to_string()))
                 .collect(),
-            wiki_reward_names: Default::default(),
             syndicate_catalog: HashMap::new(),
             vendors: Vec::new(),
+            riven_stats: Default::default(),
             weapon_dispositions: HashMap::new(),
             nightwave_challenges: HashMap::new(),
             reward_tables: HashMap::new(),

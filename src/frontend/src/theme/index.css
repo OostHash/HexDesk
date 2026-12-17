@@ -187,8 +187,12 @@
       appearance: base-select;
     }
 
+    /* The chosen option stays on one line, and ends before the chevron. */
     select {
       align-items: center;
+      overflow: clip;
+      overflow-clip-margin: content-box;
+      white-space: nowrap;
     }
 
     /* The Select primitive draws its own chevron. */

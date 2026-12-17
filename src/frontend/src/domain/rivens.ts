@@ -16,7 +16,7 @@ export type RivenView = {
   item_id: string;
   item_type: string;
   stage: RivenStage;
-  /** "Rifle", "Pistol", "Melee", "Shotgun", "Arch-gun", "Zaw" or "Riven". */
+  /** "Rifle", "Pistol", "Melee", "Shotgun", "Arch-gun", "Kitgun", "Zaw", "Companion" or "Riven". */
   category: string;
   /** "Soma Critacron" for an unlocked riven, else "Rifle Riven Mod". */
   name: string;
@@ -37,7 +37,6 @@ export type RivenView = {
   incomplete: boolean;
   rerolls: number;
   count: number;
-  disposition: number;
   /** The challenge of a revealed riven. */
   challenge: string | null;
   /** Buffs first, then curses: "+85.3% Critical Chance". */
@@ -71,17 +70,36 @@ export type OwnedRivens = {
 /** How good a roll is (`VerdictLevel` in src/backend/crates/rivens/src/analysis.rs). */
 export type VerdictLevel = "great" | "good" | "mediocre" | "bad";
 
-export type RivenAlternative = { label: string; matched: string[]; missing: string[]; score: number; verdict: string; level: VerdictLevel };
+/** How a roll compares with one good roll for its weapon (`AlternativeResult` in src/backend/crates/rivens/src/analysis.rs). */
+export type RivenAlternative = {
+  label: string;
+  matched: string[];
+  /** Each a stat, a choice ("Multishot / Heat") or a number of choices ("2 of Multishot / Heat / Cold"). */
+  missing: string[];
+  /** Positives the good roll has no use for. */
+  unneeded: string[];
+  /** How many positives the good roll has. */
+  wanted: number;
+  score: number;
+  verdict: string;
+  level: VerdictLevel;
+};
 export type RivenAnalysis = {
   weapon: string;
   safe_negatives_present: string[];
   harmful_negatives: string[];
+  /** The negatives that do the weapon no harm, rolled or not. */
+  harmless_negatives: string[];
   score: number;
   verdict: string;
   level: VerdictLevel;
   notes: string;
   alternatives: RivenAlternative[];
 };
+
+/** The harmless negatives a roll without any negative can still get: a good riven has one. Empty when it has a negative. */
+export const wantedNegatives = (a: RivenAnalysis): readonly string[] =>
+  a.safe_negatives_present.length + a.harmful_negatives.length > 0 ? [] : a.harmless_negatives;
 
 export type SavedRiven = {
   id: string;
@@ -93,6 +111,7 @@ export type SavedRiven = {
   score: number;
   saved_at: string;
 };
+/** One stat of a roll. The analyzer keeps the bare number; the overlay has the text of the card: "+180%", "x1.29", or "x?" when it could not read it. */
 export type RollStat = { name: string; value: string; positive: boolean; useMultiplier?: boolean };
 // ── Analyzer ────────────────────────────────────────────────────────────────
 
@@ -127,10 +146,29 @@ export function rollLabel(weapon: string, now: Date): string {
   return `${titleCase(weapon)} · ${String(now.getDate())} ${now.toLocaleString("en", { month: "short" })} ${String(now.getFullYear())}`;
 }
 
+/** The stat with its value as a bare number and the unit apart; "?" for a value the overlay could not read. */
+function bareStat({ name, value, positive, useMultiplier = false }: RollStat): RollStat {
+  const text = value.trim();
+  const number = text.replace(/^[+\-−x×]\s*/i, "").replace(/\s*%$/, "");
+  return { name, value: text && !number ? "?" : number, positive, useMultiplier: useMultiplier || /^[x×]/i.test(text) };
+}
+
+/** The sign the game shows for a stat. Less recoil is what a weapon wants, so there a positive has a minus. */
+export const shownSign = ({ name, positive }: RollStat): "+" | "-" => (positive === (name !== "Recoil") ? "+" : "-");
+
+/** A stat the way the game shows it: "+112% Critical Damage", "-34% Zoom", "x1.29 Damage to Corpus". */
+export function rollStatText(stat: RollStat): string {
+  const { name, value, useMultiplier } = stat;
+  const sign = shownSign(stat);
+  if (!value) return `${sign}${name}`;
+  return useMultiplier ? `x${value} ${name}` : `${sign}${value}% ${name}`;
+}
+
+/** The stats of a saved roll, from the analyzer or the overlay, with bare values. */
 export function parseRollStats(json: string): RollStat[] {
   try {
     const v: unknown = JSON.parse(json);
-    return Array.isArray(v) ? (v as RollStat[]) : [];
+    return Array.isArray(v) ? (v as RollStat[]).map(bareStat) : [];
   } catch {
     return [];
   }

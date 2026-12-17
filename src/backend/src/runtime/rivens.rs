@@ -132,6 +132,14 @@ pub(crate) fn refresh_now(app: &tauri::AppHandle) -> Result<usize, String> {
     }
     let count = fresh.len();
     info!(riven, weapons = count, "Riven database refreshed");
+    let unknown = fresh.unknown_stats();
+    if !unknown.is_empty() {
+        warn!(
+            riven,
+            stats = %unknown.join(", "),
+            "The riven database names stats HexDesk does not know; no roll can match them"
+        );
+    }
     publish(fresh);
     state
         .cache

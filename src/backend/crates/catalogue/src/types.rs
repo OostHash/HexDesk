@@ -1,6 +1,6 @@
 //! The catalogue's value types.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 /// Diagnostic labels stored with offers whose localized name has not resolved.
 pub const UNIDENTIFIED_ITEM_PREFIX: &str = "Unidentified item · ";
@@ -196,15 +196,14 @@ pub struct FetchResult {
     /// ExportRecipes.
     #[serde(default)]
     pub blueprint_results: HashMap<String, String>,
-    /// Canonical relic reward display names from the Warframe Wiki Module:Void.
-    /// Lower-cased. Used as a name-based whitelist for the overlay catalog so that
-    /// path-mismatch issues between ExportRecipes and WFCD never exclude a valid reward.
-    pub wiki_reward_names: HashSet<String>,
     /// syndicate name → items available for purchase from that syndicate's store
     pub syndicate_catalog: HashMap<String, Vec<SyndicateOffer>>,
     /// The vendors HexDesk shows, from ExportVendors.
     #[serde(default)]
     pub vendors: Vec<Vendor>,
+    /// The stats each riven type can roll, from WFCD's `Mods.json`.
+    #[serde(default)]
+    pub riven_stats: hexdesk_model::RivenStats,
     /// weapon unique_name → omegaAttenuation (riven disposition), from the
     /// WFCD item data.
     pub weapon_dispositions: HashMap<String, f32>,

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../theme/index.css";
+import { NO_DETAILS } from "../../../domain/market";
 import { applyListingChanges, applyWhispers, handleTradeCompleted, whisperArrived } from "../../../api/trading";
 import { addMockOrder, patchMockSession, resetMockTrading, setMockWhispers } from "../../../dev/fixtures/trading";
 import type { WfmManagedOrder, WfmSessionData, Whisper } from "../../../domain/trading";
@@ -123,7 +124,7 @@ describe("Trading", () => {
       type: "sell",
       platinum: 5,
       quantity: 1,
-      rank: null,
+      ...NO_DETAILS,
       visible: true,
       name: "Unknown item",
       slug: null,
@@ -160,7 +161,12 @@ describe("Trading", () => {
   it("edits a listing in the item window", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("button", { name: "Edit Nova Prime Set" }));
-    const form = page.getByRole("form", { name: "Edit listing" });
+    const form = page.getByRole("form", { name: "Edit listing: Sell" });
+    // Above the order book, which fills the window, so it shows without scrolling.
+    const book = page.getByRole("table", { name: "Sellers of Nova Prime Set" });
+    await expect.element(book).toBeInTheDocument();
+    await expect.element(form).toBeVisible();
+    expect(form.element().compareDocumentPosition(book.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.fill(form.getByRole("spinbutton", { name: "Price (platinum)" }), "199");
     await userEvent.click(form.getByRole("button", { name: "Save listing" }));
     await expect.element(page.getByText("Listing saved")).toBeVisible();
@@ -206,7 +212,7 @@ describe("Trading", () => {
     handleTradeCompleted({ withPlayer: "buyer1", tradeType: "sale", offeredItems: [{ name: "Nova Prime Blueprint", qty: 1 }], whisper: answered });
     await expect.element(card.getByText("Completed in game · closes in 5 min")).toBeVisible();
     // What the backend reports after lowering the Nova Prime Set listing.
-    const revertInfo = { orderId: "o1", itemId: "nova_prime_set", platinum: 180, originalQty: 2, newQty: 1, visible: true };
+    const revertInfo = { orderId: "o1", itemId: "nova_prime_set", platinum: 180, originalQty: 2, newQty: 1, visible: true, ...NO_DETAILS };
     applyListingChanges(client, {
       withPlayer: "buyer1",
       changes: [

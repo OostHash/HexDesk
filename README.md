@@ -143,7 +143,8 @@ test builds and suggest improvements.
 - **[relics.run](https://relics.run)** — price history, mirrored by
   [HexDeskPricing](https://github.com/OostHash/HexDeskPricing) for the daily
   bulk prices.
-- **[Warframe Wiki](https://wiki.warframe.com)** — relic, void and reward data.
+- **[Warframe Wiki](https://wiki.warframe.com)** — shop locations, prices
+  and stock that the game data leaves out.
 - **[warframestat.us](https://warframestat.us)** — item images served from
   `cdn.warframestat.us`.
 - **[Digital Extremes](https://www.warframe.com)** — Warframe itself, the

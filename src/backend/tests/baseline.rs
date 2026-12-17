@@ -8,7 +8,7 @@
 //! `UPDATE_SNAPSHOTS=1` to write the current output instead, and review the
 //! diff before committing it.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
@@ -79,16 +79,8 @@ fn assert_snapshot(name: &str, value: &impl Serialize) {
     );
 }
 
-/// The relic reward names from the wiki fixtures.
-fn wiki_reward_names() -> HashSet<String> {
-    hexdesk_catalogue::sources::wiki::parse_reward_names(
-        Some(&fixture_text("wiki/void-module.json")),
-        Some(&fixture_text("wiki/by-relic.json")),
-    )
-}
-
-/// The catalogue built from the WFCD, Public Export Plus and wiki fixtures,
-/// with the bundled corrections.
+/// The catalogue built from the WFCD and Public Export Plus fixtures, with
+/// the bundled corrections.
 fn build_catalogue() -> Catalogue {
     let bodies: HashMap<&str, Value> = CATEGORIES
         .iter()
@@ -120,7 +112,6 @@ fn build_catalogue() -> Catalogue {
             credit_bundles: None,
             vendor_name_tables: &[],
         },
-        wiki_reward_names(),
         corrections,
     )
     .expect("the catalogue builds from the fixtures")
@@ -159,10 +150,6 @@ fn catalogue() {
         .collect();
     detailed.sort();
     assert_snapshot("catalogue-detailed-items", &detailed);
-
-    let mut wiki_names: Vec<String> = result.wiki_reward_names.into_iter().collect();
-    wiki_names.sort();
-    assert_snapshot("catalogue-wiki-reward-names", &wiki_names);
 }
 
 #[test]

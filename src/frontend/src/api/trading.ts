@@ -128,6 +128,18 @@ export function useTradingAction() {
   });
 }
 
+/** Posts an order on warframe.market. */
+export function useCreateOrder(slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (order: CommandArgs<"wfm_create_order">) => invokeWfm("wfm_create_order", order),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: marketKeys.item(slug) });
+      void queryClient.invalidateQueries({ queryKey: tradingKeys.orders });
+    },
+  });
+}
+
 export const updateOrder = (args: CommandArgs<"wfm_update_order">) => invokeWfm("wfm_update_order", args);
 export const deleteOrder = (orderId: string) => invokeWfm("wfm_delete_order", { orderId });
 export const setAuctionVisible = (auctionId: string, visible: boolean) => invokeWfm("wfm_set_auction_visible", { auctionId, visible });

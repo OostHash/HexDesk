@@ -24,7 +24,6 @@ const riven = (patch: Partial<RivenView>): RivenView => ({
   incomplete: false,
   rerolls: 0,
   count: 1,
-  disposition: 1,
   challenge: null,
   stats: [],
   attributes: [],

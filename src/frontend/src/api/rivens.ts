@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { defaultDetails } from "../domain/market";
 import type { RollStat, RollStatInfo } from "../domain/rivens";
 import type { CommandArgs } from "./commands";
 import { invoke } from "./invoke";
@@ -50,33 +51,23 @@ export function useSavedRolls() {
   return useQuery({ queryKey: rivenKeys.saved, queryFn: () => invoke("get_saved_riven_rolls"), staleTime: Infinity });
 }
 
-/** Save, update (delete + save), rename and delete saved rolls. */
+/** Save, update, rename and delete saved rolls. The backend rates a roll it saves or updates. */
 export function useRollActions() {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: rivenKeys.saved });
   const save = useMutation({
-    mutationFn: async (roll: {
-      replaceId: string | null;
-      weapon: string;
-      label: string;
-      stats: readonly RollStat[];
-      verdict: string;
-      score: number;
-    }) => {
-      if (roll.replaceId) await invoke("delete_saved_riven_roll", { id: roll.replaceId });
-      return invoke("save_riven_roll", {
-        weapon: roll.weapon,
-        label: roll.label,
-        statsJson: JSON.stringify(roll.stats),
-        verdict: roll.verdict,
-        score: roll.score,
-      });
-    },
+    mutationFn: ({ stats, ...roll }: { weapon: string; label: string; stats: readonly RollStat[] }) =>
+      invoke("save_riven_roll", { ...roll, statsJson: JSON.stringify(stats) }),
+    onSettled: refresh,
+  });
+  const update = useMutation({
+    mutationFn: ({ stats, ...roll }: { id: string; weapon: string; label: string; stats: readonly RollStat[] }) =>
+      invoke("update_saved_riven_roll", { ...roll, statsJson: JSON.stringify(stats) }),
     onSettled: refresh,
   });
   const rename = useMutation({ mutationFn: (r: { id: string; label: string }) => invoke("rename_saved_riven_roll", r), onSettled: refresh });
   const remove = useMutation({ mutationFn: (id: string) => invoke("delete_saved_riven_roll", { id }), onSettled: refresh });
-  return { save, rename, remove };
+  return { save, update, rename, remove };
 }
 
 export function useOwnedRivens() {
@@ -103,8 +94,8 @@ export function usePostVeiled() {
   return useMutation({
     mutationFn: async ({ slug, platinum, quantity, visible }: { slug: string; platinum: number; quantity: number; visible: boolean }) => {
       const info = await invoke("wfm_get_item_info", { urlName: slug });
-      if (!info?.id) throw new Error("Could not find the warframe.market item for this riven type.");
-      return invokeWfm("wfm_create_order", { itemId: info.id, orderType: "sell", platinum, quantity, visible, modRank: null });
+      const details = { ...defaultDetails(info), subtype: "unrevealed" };
+      return invokeWfm("wfm_create_order", { itemId: info.id, orderType: "sell", platinum, quantity, visible, details });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: tradingKeys.orders });

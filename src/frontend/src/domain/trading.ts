@@ -4,6 +4,7 @@
 
 import { formatClockTime } from "./changelog.ts";
 import { decodeFields, isString, type PresetCodec } from "./filterPresets.ts";
+import type { OrderDetails } from "./market.ts";
 import type { ClockFormat } from "./statistics.ts";
 
 export type WfmStatus = "online" | "ingame" | "invisible" | "offline";
@@ -50,7 +51,6 @@ export type WfmManagedOrder = {
   type: "sell" | "buy";
   platinum: number;
   quantity: number;
-  rank: number | null;
   visible: boolean;
   /** The item's name, or "Unknown item" when the backend does not know the item. */
   name: string;
@@ -58,7 +58,7 @@ export type WfmManagedOrder = {
   slug: string | null;
   /** Whether the item is a riven mod; riven orders are listed with the riven auctions. */
   riven: boolean;
-};
+} & OrderDetails;
 
 export type WfmAuction = {
   id: string;
@@ -79,8 +79,7 @@ export type RevertInfo = {
   originalQty: number;
   newQty: number;
   visible: boolean;
-  modRank?: number;
-};
+} & OrderDetails;
 
 /** One trade whisper in the backend's inbox (`TradeWhisper` in src/backend/crates/market/src/inbox.rs). */
 export type Whisper = {
@@ -136,6 +135,17 @@ export function auctionName(a: WfmAuction): { weapon: string; mod: string } {
   const mod = a.item.name ? a.item.name.charAt(0).toUpperCase() + a.item.name.slice(1) : "";
   return { weapon: titleCase(a.item.weapon_url_name), mod };
 }
+
+/** "Sell · Rank 5" and "Buy · Radiant": which listing of an item an order is. */
+export const orderSummary = (o: WfmManagedOrder): string =>
+  [
+    o.type === "sell" ? "Sell" : "Buy",
+    o.rank === null ? null : `Rank ${String(o.rank)}`,
+    o.subtype === null ? null : o.subtype.charAt(0).toUpperCase() + o.subtype.slice(1),
+    o.amberStars === null && o.cyanStars === null ? null : `${String(o.amberStars ?? 0)} amber, ${String(o.cyanStars ?? 0)} cyan stars`,
+  ]
+    .filter((part) => part !== null)
+    .join(" · ");
 
 /** Open auctions, visible first. */
 export const activeAuctions = (list: readonly WfmAuction[]) => list.filter((a) => !a.is_closed).sort((a, b) => Number(b.visible) - Number(a.visible));

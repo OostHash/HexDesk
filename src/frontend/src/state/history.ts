@@ -13,7 +13,7 @@ export type InventoryTab = "items" | "sets" | "mods" | "syndicates" | "labs" | "
 export type RelicsTab = "relics" | "planner";
 export type RivensTab = "analyzer" | "owned";
 export type TimersTab = "world" | "fissures" | "resets" | "duviri" | "nightwave" | "invasions" | "events";
-export type MarketTab = "trading" | "trade-report" | "item-report";
+export type MarketTab = "trading" | "trade-report";
 export type SettingsTab = "general" | "appearance" | "overlays" | "market" | "filters" | "data" | "debugging" | "console" | "about";
 
 /**

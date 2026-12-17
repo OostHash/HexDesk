@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDashed, ExternalLink, Info, RefreshCw, ScanSearch, ShieldCheck, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleMinus, ExternalLink, Info, RefreshCw, ScanSearch, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isTauri } from "../../api/env";
 import { onEvent } from "../../api/events";
@@ -8,9 +8,11 @@ import { useRivenAnalysis, useRivenWeapons, useRollActions, useRollStats } from 
 import {
   filledStats,
   rollLabel,
+  shownSign,
   splitSigns,
   titleCase,
   toggleRollStat,
+  wantedNegatives,
   weaponSuggestions,
   type RivenAnalysis,
   type RollStat,
@@ -36,7 +38,7 @@ function StatEditor({ stat, onChange }: { stat: RollStat; onChange: (s: RollStat
         }}
         className="w-8 justify-center"
       >
-        {stat.positive ? "+" : "−"}
+        {shownSign(stat)}
       </Button>
       <span className="min-w-40 flex-1 text-sm">{stat.name}</span>
       <Input
@@ -67,6 +69,7 @@ function StatEditor({ stat, onChange }: { stat: RollStat; onChange: (s: RollStat
 
 function AnalysisView({ analysis }: { analysis: RivenAnalysis }) {
   const several = analysis.alternatives.length > 1;
+  const negatives = wantedNegatives(analysis);
   return (
     <section aria-label="Analysis" className="flex flex-col gap-2">
       {analysis.alternatives.map((alt, i) => (
@@ -99,6 +102,19 @@ function AnalysisView({ analysis }: { analysis: RivenAnalysis }) {
                 <Badge className="ms-auto">Not rolled</Badge>
               </li>
             ))}
+            {alt.unneeded.map((s) => (
+              <li key={`u-${s}`} className="flex items-center gap-2 text-muted">
+                <CircleMinus aria-hidden="true" className="size-4" />
+                {s}
+                <Badge className="ms-auto">Not needed</Badge>
+              </li>
+            ))}
+            {i === 0 && negatives.length > 0 && (
+              <li className="flex items-center gap-2 text-muted">
+                <CircleDashed aria-hidden="true" className="size-4" />A harmless negative: {negatives.join(" / ")}
+                <Badge className="ms-auto">Not rolled</Badge>
+              </li>
+            )}
             {i === 0 &&
               analysis.safe_negatives_present.map((s) => (
                 <li key={`s-${s}`} className="flex items-center gap-2 text-info">
@@ -171,12 +187,12 @@ export function AnalyzerTab() {
 
   const save = () => {
     const filled = filledStats(stats);
-    if (filled.length === 0) {
-      toast({ title: "Add stat values before saving.", tone: "warning" });
+    if (filled.length < stats.length) {
+      toast({ title: "Add a value to every stat before saving.", tone: "warning" });
       return;
     }
     actions.save.mutate(
-      { replaceId: null, weapon, label: rollLabel(weapon, new Date()), stats: filled, verdict: result?.verdict ?? "", score: result?.score ?? 0 },
+      { weapon, label: rollLabel(weapon, new Date()), stats },
       {
         onSuccess: () => toast({ title: "Roll saved", tone: "success" }),
         onError: (e) => toast({ title: "Could not save the roll", description: e.message, tone: "danger" }),

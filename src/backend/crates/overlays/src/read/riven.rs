@@ -4,7 +4,7 @@
 //! the reroll on the left, the new roll on the right.
 
 /// One rolled stat: its full name, the value as shown ("+47.2%", "x1.29")
-/// and whether it is a positive.
+/// and whether it is a positive: good for the weapon, whatever sign it shows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct RivenStat {
     pub name: String,
@@ -32,8 +32,6 @@ pub struct RivenCard {
     /// The weapon in lower case, as the riven database names it; empty when
     /// none was read.
     pub weapon: String,
-    pub positives: Vec<String>,
-    pub negatives: Vec<String>,
     pub rolled_stats: Vec<RivenStat>,
     pub is_comparison: bool,
     /// The stats before the reroll, on the comparison screen.
@@ -157,122 +155,11 @@ pub fn read_riven_card(texts: &RivenTexts<'_>, known: &dyn Fn(&str) -> bool) -> 
         })
         .unwrap_or_default();
 
-    let joined = join_wrapped_stat_lines(parse_text);
-
-    // Parse stat lines and collect rolled_stats (name + formatted value for display).
-    let mut positives: Vec<String> = Vec::new();
-    let mut negatives: Vec<String> = Vec::new();
-    // Each entry: { "name": "Combo Count Chance", "value": "+47.2%", "positive": true }
-    let mut rolled_stats: Vec<RivenStat> = Vec::new();
-
-    for line in &joined {
-        let l = line.trim();
-
-        // Handle multiplier format "x1.62 Damage to Corpus"
-        // OCR may insert spaces inside the number ("x1 .62"), so collect everything
-        // before the first alphabetic char and join to remove those spaces.
-        if l.to_lowercase().starts_with('x')
-            && l.len() > 2
-            && l.chars()
-                .nth(1)
-                .is_some_and(|c| c.is_ascii_digit() || c == ' ')
-        {
-            let alpha_start = l
-                .find(|c: char| c.is_alphabetic() && c != 'x')
-                .unwrap_or(l.len());
-            let val_str = l[..alpha_start]
-                .split_whitespace()
-                .collect::<Vec<_>>()
-                .join(""); // e.g. "x1.62"
-            let stat_name = l[alpha_start..].trim();
-            let stat_name = stat_name.split(" (").next().unwrap_or(stat_name).trim();
-            if !stat_name.is_empty() {
-                let full = ocr_stat_to_full_with_condition(stat_name);
-                rolled_stats.push(RivenStat {
-                    name: full.clone(),
-                    value: val_str,
-                    positive: true,
-                });
-                positives.push(full);
-            }
-            continue;
-        }
-
-        let first_l = l.chars().next().unwrap_or(' ');
-        let (is_pos, stat_part) = if l.starts_with('+') {
-            (true, l.trim_start_matches('+'))
-        } else if l.starts_with('-') {
-            (false, l.trim_start_matches('-'))
-        } else if "•·○●◦".contains(first_l) {
-            // OCR misread '+' as a bullet/dot character — treat as positive stat
-            (true, l.trim_start_matches(|c: char| "•·○●◦".contains(c)))
-        } else {
-            continue;
-        };
-
-        // Extract the numeric value string.
-        // Must explicitly check for '%' first — split('%').next() returns Some(whole_string)
-        // even when no '%' is present, which would produce "+51 'Toxin%" for element stats.
-        let pct_val = if stat_part.starts_with("?%") {
-            // Synthesised from orphan stat — OCR dropped the x-multiplier value
-            "x?".to_string()
-        } else if stat_part.contains('%') {
-            let n = stat_part.split('%').next().unwrap_or("").trim();
-            format!("{}{}%", if is_pos { "+" } else { "-" }, n)
-        } else {
-            // No % sign (element stats, OCR dropped it) — extract leading digits only
-            let num_end = stat_part
-                .find(|c: char| !c.is_ascii_digit() && c != '.')
-                .unwrap_or(stat_part.len());
-            format!(
-                "{}{}%",
-                if is_pos { "+" } else { "-" },
-                &stat_part[..num_end]
-            )
-        };
-
-        // Extract stat name
-        let stat_name: &str = if let Some(after_pct) = stat_part.split_once('%').map(|x| x.1) {
-            after_pct.trim()
-        } else {
-            let num_end = stat_part.find(|c: char| c.is_alphabetic()).unwrap_or(0);
-            stat_part[num_end..].trim_start_matches(|c: char| !c.is_alphabetic())
-        };
-        if stat_name.is_empty() {
-            continue;
-        }
-
-        // Strip leading OCR icon artifacts: "61-leat" → "leat", " 🔥Heat" → "Heat"
-        let stat_name = stat_name.trim_start_matches(|c: char| !c.is_alphabetic());
-        if stat_name.is_empty() {
-            continue;
-        }
-
-        // Strip parenthetical qualifiers: "Critical Chance (x2 for Heavy Attacks)" → "Critical Chance"
-        let stat_name = stat_name.split(" (").next().unwrap_or(stat_name).trim();
-
-        // Try to match with the full conditional name first so "Critical Chance for Slide Attack"
-        // maps to "Slide Critical Chance" (not just "Critical Chance"). Fall back to stripped form.
-        let full = ocr_stat_to_full_with_condition(stat_name);
-        rolled_stats.push(RivenStat {
-            name: full.clone(),
-            value: pct_val,
-            positive: is_pos,
-        });
-        if is_pos {
-            positives.push(full);
-        } else {
-            negatives.push(full);
-        }
-    }
-
     RivenCard {
         weapon,
-        positives,
-        negatives,
-        rolled_stats,
+        rolled_stats: parse_stats(parse_text),
         is_comparison,
-        original_stats: parse_original_stats(original_parse_text),
+        original_stats: original_parse_text.map_or_else(Vec::new, parse_stats),
         raw: text.to_string(),
     }
 }
@@ -441,6 +328,9 @@ fn ocr_stat_to_full(ocr_name: &str) -> String {
         {
             "Slide Critical Chance"
         }
+        s if s.contains("weak point") && s.contains("critical chance") => {
+            "Weak Point Critical Chance"
+        }
         s if s.contains("critical chance") && s.contains("aerial") => "Aerial Critical Chance",
         s if s.contains("critical chance") && s.contains("wall") => "Wall Critical Chance",
         s if s.contains("critical damage")
@@ -458,6 +348,26 @@ fn ocr_stat_to_full(ocr_name: &str) -> String {
         s if s.contains("multishot") => "Multishot",
         s if s.contains("fire rate") => "Fire Rate",
         s if s.contains("status chance") => "Status Chance",
+        // Stats with "damage" or "reload" in their name, before the plain ones.
+        s if s.contains("weak point") => "Weak Point Damage",
+        s if s.contains("status damage") => "Status Damage",
+        s if s.contains("orokin") => "Damage to Orokin",
+        s if s.contains("scaldra") => "Damage to Scaldra",
+        s if s.contains("techrot") => "Damage to Techrot",
+        s if s.contains("slam") => "Slam Attack Damage",
+        s if s.contains("finisher") => "Finisher Damage",
+        s if s.contains("wind up") => "Heavy Attack Wind Up Speed",
+        s if s.contains("heavy attack") && s.contains("damage") => "Heavy Attack Damage",
+        s if s.contains("holstered") => "Magazine Reloaded when Holstered",
+        s if s.contains("ammo efficiency") => "Ammo Efficiency",
+        s if s.contains("parry angle") => "Parry Angle",
+        // Combined elements; their icon may eat the first letter.
+        s if s.contains("orrosive") => "Corrosive",
+        s if s.contains("iral") => "Viral",
+        s if s.contains("agnetic") => "Magnetic",
+        s if s.contains("adiation") => "Radiation",
+        s if s == "blast" || s == "last" => "Blast",
+        s if s == "gas" || s == "as" => "Gas",
         s if s.contains("base damage")
             || (s.contains("damage")
                 && !s.contains("critical")
@@ -511,7 +421,6 @@ fn ocr_stat_to_full(ocr_name: &str) -> String {
         s if s.contains("combo count") => "Combo Count Chance",
         s if s.contains("heavy attack") && s.contains("efficiency") => "Heavy Attack Efficiency",
         s if s.contains("heavy attack") => "Heavy Attack Damage",
-        s if s.contains("slam") => "Slam Attack",
         s if s.contains("slide") && s.contains("crit") => "Slide Critical Chance",
         s if s.contains("range") => "Range",
         _ => return ocr_name.to_string(),
@@ -519,14 +428,31 @@ fn ocr_stat_to_full(ocr_name: &str) -> String {
     .to_string()
 }
 
-/// The stats of the card before the reroll, from its OCR text.
-fn parse_original_stats(text: Option<&str>) -> Vec<RivenStat> {
-    let Some(text) = text else {
-        return vec![];
-    };
-    let mut out = Vec::new();
-    for line in text.lines() {
+/// Whether a multiplier ("x1.29") is a positive. The game writes a negative as
+/// a multiplier below one, so it starts with a zero, also when OCR drops the
+/// point ("x092").
+fn multiplier_is_positive(value: &str) -> bool {
+    !value[1..].starts_with('0')
+}
+
+/// Whether a stat with a plus or minus in front is a positive. Less recoil is
+/// what a weapon wants, so there the game shows the positive with a minus.
+fn signed_is_positive(name: &str, plus: bool) -> bool {
+    plus != (name == "Recoil")
+}
+
+/// The stats of one card, from its OCR text.
+fn parse_stats(text: &str) -> Vec<RivenStat> {
+    let joined = join_wrapped_stat_lines(text);
+
+    let mut stats: Vec<RivenStat> = Vec::new();
+
+    for line in &joined {
         let l = line.trim();
+
+        // Handle multiplier format "x1.62 Damage to Corpus"
+        // OCR may insert spaces inside the number ("x1 .62"), so collect everything
+        // before the first alphabetic char and join to remove those spaces.
         if l.to_lowercase().starts_with('x')
             && l.len() > 2
             && l.chars()
@@ -536,63 +462,86 @@ fn parse_original_stats(text: Option<&str>) -> Vec<RivenStat> {
             let alpha_start = l
                 .find(|c: char| c.is_alphabetic() && c != 'x')
                 .unwrap_or(l.len());
-            let val = l[..alpha_start]
+            let val_str = l[..alpha_start]
                 .split_whitespace()
                 .collect::<Vec<_>>()
-                .join("");
-            let name_part = l[alpha_start..]
-                .trim()
-                .split(" (")
-                .next()
-                .unwrap_or("")
-                .trim();
-            if !name_part.is_empty() {
-                out.push(RivenStat {
-                    name: ocr_stat_to_full_with_condition(name_part),
-                    value: val,
-                    positive: true,
+                .join(""); // e.g. "x1.62"
+            let stat_name = l[alpha_start..].trim();
+            let stat_name = stat_name.split(" (").next().unwrap_or(stat_name).trim();
+            if !stat_name.is_empty() {
+                let full = ocr_stat_to_full_with_condition(stat_name);
+                stats.push(RivenStat {
+                    name: full,
+                    positive: multiplier_is_positive(&val_str),
+                    value: val_str,
                 });
             }
             continue;
         }
-        let fc = l.chars().next().unwrap_or(' ');
-        let (is_pos, part) = if l.starts_with('+') {
+
+        let first_l = l.chars().next().unwrap_or(' ');
+        let (is_pos, stat_part) = if l.starts_with('+') {
             (true, l.trim_start_matches('+'))
         } else if l.starts_with('-') {
             (false, l.trim_start_matches('-'))
-        } else if "•·○●◦".contains(fc) {
+        } else if "•·○●◦".contains(first_l) {
+            // OCR misread '+' as a bullet/dot character — treat as positive stat
             (true, l.trim_start_matches(|c: char| "•·○●◦".contains(c)))
         } else {
             continue;
         };
-        let val = if part.contains('%') {
-            let n = part.split('%').next().unwrap_or("").trim();
+
+        // Extract the numeric value string.
+        // Must explicitly check for '%' first — split('%').next() returns Some(whole_string)
+        // even when no '%' is present, which would produce "+51 'Toxin%" for element stats.
+        let pct_val = if stat_part.starts_with("?%") {
+            // Synthesised from orphan stat — OCR dropped the x-multiplier value
+            "x?".to_string()
+        } else if stat_part.contains('%') {
+            let n = stat_part.split('%').next().unwrap_or("").trim();
             format!("{}{}%", if is_pos { "+" } else { "-" }, n)
         } else {
             // No % sign (element stats, OCR dropped it) — extract leading digits only
-            let num_end = part
+            let num_end = stat_part
                 .find(|c: char| !c.is_ascii_digit() && c != '.')
-                .unwrap_or(part.len());
-            format!("{}{}%", if is_pos { "+" } else { "-" }, &part[..num_end])
+                .unwrap_or(stat_part.len());
+            format!(
+                "{}{}%",
+                if is_pos { "+" } else { "-" },
+                &stat_part[..num_end]
+            )
         };
-        let sname: &str = if let Some(a) = part.split_once('%').map(|x| x.1) {
-            a.trim()
+
+        // Extract stat name
+        let stat_name: &str = if let Some(after_pct) = stat_part.split_once('%').map(|x| x.1) {
+            after_pct.trim()
         } else {
-            let e = part.find(|c: char| c.is_alphabetic()).unwrap_or(0);
-            part[e..].trim_start_matches(|c: char| !c.is_alphabetic())
+            let num_end = stat_part.find(|c: char| c.is_alphabetic()).unwrap_or(0);
+            stat_part[num_end..].trim_start_matches(|c: char| !c.is_alphabetic())
         };
-        if sname.is_empty() {
+        if stat_name.is_empty() {
             continue;
         }
-        let sname = sname.trim_start_matches(|c: char| !c.is_alphabetic());
-        let sname = sname.split(" (").next().unwrap_or(sname).trim();
-        out.push(RivenStat {
-            name: ocr_stat_to_full_with_condition(sname),
-            value: val,
-            positive: is_pos,
+
+        // Strip leading OCR icon artifacts: "61-leat" → "leat", " 🔥Heat" → "Heat"
+        let stat_name = stat_name.trim_start_matches(|c: char| !c.is_alphabetic());
+        if stat_name.is_empty() {
+            continue;
+        }
+
+        // Strip parenthetical qualifiers: "Critical Chance (x2 for Heavy Attacks)" → "Critical Chance"
+        let stat_name = stat_name.split(" (").next().unwrap_or(stat_name).trim();
+
+        // Try to match with the full conditional name first so "Critical Chance for Slide Attack"
+        // maps to "Slide Critical Chance" (not just "Critical Chance"). Fall back to stripped form.
+        let full = ocr_stat_to_full_with_condition(stat_name);
+        stats.push(RivenStat {
+            positive: signed_is_positive(&full, is_pos),
+            name: full,
+            value: pct_val,
         });
     }
-    out
+    stats
 }
 
 #[cfg(test)]
@@ -621,6 +570,116 @@ K Y
 S
 e
 ";
+
+    #[test]
+    fn spliced_stats_are_not_read_as_plain_damage() {
+        for (card, name) in [
+            ("Weak Point Damage", "Weak Point Damage"),
+            ("Weak Point Critical Chance", "Weak Point Critical Chance"),
+            ("Status Damage", "Status Damage"),
+            ("Damage to Orokin", "Damage to Orokin"),
+            ("Damage to Scaldra", "Damage to Scaldra"),
+            ("Damage to Techrot", "Damage to Techrot"),
+            ("Slam Attack Damage", "Slam Attack Damage"),
+            ("Melee Damage on Heavy Attack", "Heavy Attack Damage"),
+            ("Heavy Attack Wind Up Speed", "Heavy Attack Wind Up Speed"),
+            (
+                "Magazine Reloaded/s when Holstered",
+                "Magazine Reloaded when Holstered",
+            ),
+            ("Ammo Efficiency", "Ammo Efficiency"),
+            ("orrosive", "Corrosive"),
+            ("Viral", "Viral"),
+            ("last", "Blast"),
+            ("Gas", "Gas"),
+            // The plain ones stay as they are.
+            ("Damage", "Base Damage"),
+            ("Melee Damage", "Base Damage"),
+            ("Reload Speed", "Reload Speed"),
+            ("Critical Damage", "Critical Damage"),
+            ("Heavy Attack Efficiency", "Heavy Attack Efficiency"),
+        ] {
+            assert_eq!(ocr_stat_to_full_with_condition(card), name, "{card}");
+        }
+    }
+
+    /// The sign on the card is not always what the stat does for the weapon.
+    #[test]
+    fn a_low_multiplier_is_a_negative_and_less_recoil_a_positive() {
+        let card = "\
+Soma Zeti-pura
+-91.1% Weapon Recoil
+x1.29 Damage to Corpus
++60.8% Fire Rate
+x0.92 Damage to Grineer
+MR 11
+";
+        let stats = [
+            ("Recoil", "-91.1%", true),
+            ("Damage to Corpus", "x1.29", true),
+            ("Fire Rate", "+60.8%", true),
+            ("Damage to Grineer", "x0.92", false),
+        ]
+        .map(|(name, value, positive)| RivenStat {
+            name: name.into(),
+            value: value.into(),
+            positive,
+        });
+        let texts = RivenTexts {
+            card,
+            full: "",
+            panel: "",
+            left: "",
+            right: "",
+        };
+        let read = read_riven_card(&texts, &|name| name == "soma");
+        assert_eq!(read.rolled_stats, stats);
+
+        // More recoil is the negative, and OCR can split or lose the point.
+        for (line, positive) in [
+            ("+45% Weapon Recoil", false),
+            ("x0 .92 Damage to Grineer", false),
+            ("x092 Damage to Grineer", false),
+            ("x1 .62 Damage to Grineer", true),
+        ] {
+            let stats = parse_stats(line);
+            assert_eq!(stats[0].positive, positive, "{line}");
+        }
+    }
+
+    /// A reroll shows two cards, and a name that wraps reads whole on both.
+    #[test]
+    fn both_cards_of_a_reroll_read_the_same_way() {
+        let left = "+30.9% Magazine\nCapacity\nx0.92 Damage to Corpus\n-34.3% Critical Chance\n";
+        let right = "+76.6% Critical Chance\n+43.3% Status Chance\n-74.7% Damage\n";
+        let card = format!("{left}{right}");
+        let read = |left: &str, right: &str| {
+            let texts = RivenTexts {
+                card: &card,
+                full: "",
+                panel: "",
+                left,
+                right,
+            };
+            read_riven_card(&texts, &|_| false)
+        };
+        let reroll = read(left, right);
+        assert!(reroll.is_comparison);
+        let names = |stats: &[RivenStat]| -> Vec<(String, bool)> {
+            stats.iter().map(|s| (s.name.clone(), s.positive)).collect()
+        };
+        assert_eq!(
+            names(&reroll.original_stats),
+            [
+                ("Magazine Size".to_string(), true),
+                ("Damage to Corpus".to_string(), false),
+                ("Critical Chance".to_string(), false),
+            ]
+        );
+        let swapped = read(right, left);
+        assert_eq!(swapped.rolled_stats, reroll.original_stats);
+        assert_eq!(swapped.original_stats, reroll.rolled_stats);
+    }
 
     #[test]
     fn wrapped_stat_names_rejoin_without_the_card_border() {

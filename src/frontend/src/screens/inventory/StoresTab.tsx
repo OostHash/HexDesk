@@ -320,7 +320,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
   // Labs have no standing, so a Can buy now from a preset does not apply.
   const canBuyOnly = tab === "syndicates" && filters.canBuyOnly;
   const set = (patch: Partial<SyndicateFilters>) => {
-    setFilters({ ...filters, ...patch });
+    setFilters((previous) => ({ ...previous, ...patch }));
   };
   const { label, codec } = TAB[tab];
   const sorts = tab === "syndicates" ? SYNDICATE_SORTS : LAB_SORTS;
@@ -484,7 +484,7 @@ export function StoresTab({ tab }: { tab: StoreTab }) {
             stores={ordered}
             active={selected ?? active?.name ?? null}
             onSelect={(name) => {
-              setFilters({ ...filters, syndicate: name, merchant: null, rank: null, category: null, search: "" });
+              setFilters((previous) => ({ ...previous, syndicate: name, merchant: null, rank: null, category: null, search: "" }));
             }}
           />
           <CategoryNavigator

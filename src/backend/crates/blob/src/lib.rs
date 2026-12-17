@@ -19,7 +19,6 @@ mod inventory;
 mod parse;
 mod read;
 mod region_source;
-mod riven;
 mod scan;
 mod section_read;
 mod sections;
@@ -35,7 +34,6 @@ pub use inventory::{
 };
 pub use parse::{read_blob, BlobReject};
 pub use region_source::{RecordedRegions, RegionSource};
-pub use riven::compute_riven_mod_name;
 pub use scan::{read_cached_blob, scan_regions, BlobScan, BlobScanReport, ScannedBlob};
 pub use section_read::{BlobRead, ItemCounts, SectionContent, SectionRead, SectionState};
 pub use sections::{Scalar, Section, SectionKind, SECTIONS};

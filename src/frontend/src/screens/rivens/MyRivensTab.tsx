@@ -28,7 +28,6 @@ function Meta({ item: r }: { item: RivenView }) {
     r.category,
     `MR ${r.lvl_req === null ? "?" : String(r.lvl_req)}`,
     `Rank ${String(r.rank)}`,
-    `${r.disposition.toFixed(2)}x disposition`,
     `${String(r.rerolls)} roll${r.rerolls === 1 ? "" : "s"}`,
     ...(r.polarity ? [`${r.polarity} polarity`] : []),
   ];

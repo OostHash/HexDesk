@@ -11,6 +11,7 @@ use std::time::Duration;
 use hexdesk_model::{Method, RateLimit, Request, SourcePolicy, MIB};
 use serde_json::{json, Value};
 
+use crate::orders::OrderDetails;
 use crate::types::RivenAttribute;
 
 /// The REST API.
@@ -162,7 +163,7 @@ pub fn my_orders(auth: &str) -> Request {
     act(Method::Get, "/v2/orders/my", auth, None)
 }
 
-/// A new order. `mod_rank` must be set for mods: the API refuses one without.
+/// A new order. The API refuses one that leaves out a detail its item has.
 pub fn create_order(
     auth: &str,
     item_id: &str,
@@ -170,14 +171,23 @@ pub fn create_order(
     platinum: u32,
     quantity: u32,
     visible: bool,
-    mod_rank: Option<u32>,
+    details: &OrderDetails,
 ) -> Request {
     let mut body = json!({
         "itemId": item_id, "type": order_type, "platinum": platinum,
         "quantity": quantity, "visible": visible,
     });
-    if let Some(rank) = mod_rank {
-        body["rank"] = json!(rank);
+    for (key, value) in [
+        ("rank", json!(details.rank)),
+        ("subtype", json!(details.subtype)),
+        ("perTrade", json!(details.per_trade)),
+        ("amberStars", json!(details.amber_stars)),
+        ("cyanStars", json!(details.cyan_stars)),
+    ] {
+        // The API also refuses a detail the item does not have.
+        if !value.is_null() {
+            body[key] = value;
+        }
     }
     act(Method::Post, "/v2/order", auth, Some(&body))
 }
@@ -321,6 +331,21 @@ pub fn recreate_riven_auction(
     )
 }
 
+/// The same riven auction again on the terms it had, from the auction entry
+/// [`auction_entry`] answered.
+pub fn restore_riven_auction(auth: &str, entry: &Value) -> Request {
+    let auction = &entry["payload"]["auction"];
+    let platinum = |key: &str| auction[key].as_u64().and_then(|p| u32::try_from(p).ok());
+    recreate_riven_auction(
+        auth,
+        entry,
+        platinum("starting_price").unwrap_or(1),
+        platinum("buyout_price"),
+        auction["visible"].as_bool().unwrap_or(false),
+        auction["is_direct_sell"].as_bool().unwrap_or(false),
+    )
+}
+
 /// One auction with every field.
 pub fn auction_entry(auth: &str, auction_id: &str) -> Request {
     act(
@@ -408,9 +433,16 @@ mod tests {
 
     #[test]
     fn a_mod_order_carries_its_rank_and_an_auction_always_its_buyout() {
-        let order = create_order("Bearer t", "id1", "sell", 20, 1, true, Some(3));
+        let details = OrderDetails {
+            rank: Some(3),
+            ..OrderDetails::default()
+        };
+        let order = create_order("Bearer t", "id1", "sell", 20, 1, true, &details);
         let body: Value = serde_json::from_slice(order.body.as_deref().unwrap()).unwrap();
         assert_eq!(body["rank"], 3);
+        for key in ["subtype", "perTrade", "amberStars", "cyanStars"] {
+            assert!(body.get(key).is_none(), "{key}");
+        }
         assert_eq!(order.method, Method::Post);
 
         let listing = RivenListing {
@@ -438,6 +470,28 @@ mod tests {
     }
 
     #[test]
+    fn an_order_names_every_detail_it_has() {
+        let details = OrderDetails {
+            rank: None,
+            subtype: Some("radiant".into()),
+            per_trade: Some(6),
+            amber_stars: Some(0),
+            cyan_stars: Some(2),
+        };
+        let order = create_order("Bearer t", "id1", "sell", 20, 6, true, &details);
+        let body: Value = serde_json::from_slice(order.body.as_deref().unwrap()).unwrap();
+        assert_eq!(
+            (&body["subtype"], &body["perTrade"]),
+            (&json!("radiant"), &json!(6))
+        );
+        assert_eq!(
+            (&body["amberStars"], &body["cyanStars"]),
+            (&json!(0), &json!(2))
+        );
+        assert!(body.get("rank").is_none());
+    }
+
+    #[test]
     fn a_recreated_auction_keeps_the_item_note_and_reputation() {
         let entry = json!({ "payload": { "auction": {
             "note": "gl", "minimal_reputation": 5,
@@ -449,6 +503,28 @@ mod tests {
         assert_eq!(body["minimal_reputation"], 5);
         assert_eq!(body["item"]["weapon_url_name"], "braton");
         assert_eq!(body["buyout_price"], 90);
+    }
+
+    #[test]
+    fn a_restored_auction_has_the_terms_it_had() {
+        let entry = json!({ "payload": { "auction": {
+            "starting_price": 40, "buyout_price": 90, "visible": true, "is_direct_sell": false,
+            "note": "gl", "minimal_reputation": 5,
+            "item": { "weapon_url_name": "braton", "name": "x", "polarity": "naramon" }
+        }}});
+        let request = restore_riven_auction("JWT j", &entry);
+        let body: Value = serde_json::from_slice(request.body.as_deref().unwrap()).unwrap();
+        for key in [
+            "starting_price",
+            "buyout_price",
+            "visible",
+            "is_direct_sell",
+            "note",
+            "minimal_reputation",
+        ] {
+            assert_eq!(body[key], entry["payload"]["auction"][key], "{key}");
+        }
+        assert_eq!(body["item"]["weapon_url_name"], "braton");
     }
 
     #[test]

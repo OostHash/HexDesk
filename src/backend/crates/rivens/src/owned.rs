@@ -8,17 +8,22 @@
 //! curse = -cap * (1.5 * disposition * 10) * roll * CURSE[buffs] * BUFF[curses] * (rank + 1)
 //! ```
 //!
-//! where `roll` runs from 0.9 to 1.1 over the stat's raw value. Kitgun caps
-//! equal Pistol caps and Zaw caps equal Melee caps.
+//! where `roll` runs from 0.9 to 1.1 over the stat's raw value and `cap` is the
+//! value the game data gives the stat for the riven's type ([`RivenStats`]).
 
 use std::collections::HashMap;
 
+use hexdesk_model::{RivenStat, RivenStats};
 use serde::Serialize;
 
 /// The largest raw stat value; a roll of 1.1.
 const RAW_MAX: f64 = 0x3fff_ffff as f64;
 const BUFF_ATTEN: [f64; 6] = [0.0, 1.0, 0.66000003, 0.5, 0.40000001, 0.34999999];
 const CURSE_ATTEN: [f64; 6] = [0.0, 1.0, 0.33000001, 0.5, 1.25, 1.5];
+
+/// The disposition of a weapon the game data gives none. Since the game retired
+/// riven dispositions every weapon has this one.
+pub const DISPOSITION: f64 = 1.2;
 
 /// The highest rank a riven reaches.
 pub const RIVEN_MAX_RANK: u32 = 8;
@@ -52,7 +57,7 @@ pub struct OwnedRiven {
     pub stage: RivenStage,
     /// The weapon's display name; `None` when the riven has no weapon yet.
     pub weapon: Option<String>,
-    /// The weapon's riven disposition; 1 when unknown.
+    /// The weapon's riven disposition; [`DISPOSITION`] when unknown.
     pub disposition: f64,
     pub challenge_type: Option<String>,
     pub challenge_complication: Option<String>,
@@ -64,9 +69,6 @@ pub struct OwnedRiven {
     pub rank: u32,
     pub count: u32,
     pub rerolls: u32,
-    /// The riven's name in lower case, such as "critacron"; empty when not
-    /// known.
-    pub mod_name: String,
 }
 
 /// One stat as the screens show it.
@@ -82,7 +84,8 @@ pub struct StatView {
 pub struct WfmAttribute {
     pub url_name: &'static str,
     pub positive: bool,
-    /// A % stat signed (9.5, -6.0); a multiplier in full (1.07).
+    /// A % stat signed (9.5, -6.0); a multiplier in full (1.07, or 0.97 for a
+    /// curse).
     pub value: f64,
 }
 
@@ -92,7 +95,8 @@ pub struct RivenView {
     pub item_id: String,
     pub item_type: String,
     pub stage: RivenStage,
-    /// "Rifle", "Pistol", "Melee", "Shotgun", "Arch-gun", "Zaw" or "Riven".
+    /// "Rifle", "Pistol", "Melee", "Shotgun", "Arch-gun", "Kitgun", "Zaw",
+    /// "Companion" or "Riven".
     pub category: String,
     /// "Soma Critacron" for an unlocked riven, else "Rifle Riven Mod".
     pub name: String,
@@ -114,7 +118,6 @@ pub struct RivenView {
     pub incomplete: bool,
     pub rerolls: u32,
     pub count: u32,
-    pub disposition: f64,
     /// The challenge of a revealed riven.
     pub challenge: Option<String>,
     /// Buffs first, then curses.
@@ -190,21 +193,20 @@ impl OwnedRivens {
 
 /// The weapon class a riven type is for.
 pub fn riven_category(item_type: &str) -> &'static str {
-    if item_type.contains("Melee") {
-        "Melee"
-    } else if item_type.contains("Rifle") {
-        "Rifle"
-    } else if item_type.contains("Pistol") || item_type.contains("Kitgun") {
-        "Pistol"
-    } else if item_type.contains("Shotgun") {
-        "Shotgun"
-    } else if item_type.contains("Archgun") || item_type.contains("Archwing") {
-        "Arch-gun"
-    } else if item_type.contains("Zaw") {
-        "Zaw"
-    } else {
-        "Riven"
-    }
+    // Kitguns and Zaws first: their types also name the pistol and the melee.
+    [
+        ("ModularPistol", "Kitgun"),
+        ("ModularMelee", "Zaw"),
+        ("SentinelWeapon", "Companion"),
+        ("Archgun", "Arch-gun"),
+        ("Shotgun", "Shotgun"),
+        ("Melee", "Melee"),
+        ("Pistol", "Pistol"),
+        ("Rifle", "Rifle"),
+    ]
+    .into_iter()
+    .find(|(kind, _)| item_type.contains(kind))
+    .map_or("Riven", |(_, category)| category)
 }
 
 /// A weapon's name as warframe.market writes it in riven auctions:
@@ -225,8 +227,9 @@ pub fn riven_weapon_slug(name: &str) -> String {
     slug.trim_matches('_').to_string()
 }
 
-/// The rivens the player owns, unlocked first.
-pub fn owned_rivens(list: Vec<OwnedRiven>) -> OwnedRivens {
+/// The rivens the player owns, unlocked first, with their values and names
+/// worked out from the `stats` of the game data.
+pub fn owned_rivens(list: Vec<OwnedRiven>, stats: &RivenStats) -> OwnedRivens {
     let mut veiled: HashMap<String, VeiledRivens> = HashMap::new();
     let mut rivens: Vec<RivenView> = Vec::with_capacity(list.len());
     for stage in [
@@ -238,7 +241,8 @@ pub fn owned_rivens(list: Vec<OwnedRiven>) -> OwnedRivens {
             if stage == RivenStage::Unrevealed {
                 veiled.entry(riven.item_type.clone()).or_default().count += riven.count;
             }
-            rivens.push(riven_view(riven));
+            let known = stats.get(&riven.item_type).map_or(&[][..], Vec::as_slice);
+            rivens.push(riven_view(riven, known));
         }
     }
     let cards = rivens
@@ -261,19 +265,19 @@ pub fn owned_rivens(list: Vec<OwnedRiven>) -> OwnedRivens {
     }
 }
 
-fn riven_view(r: &OwnedRiven) -> RivenView {
+fn riven_view(r: &OwnedRiven, known: &[RivenStat]) -> RivenView {
     let category = riven_category(&r.item_type);
-    let kind = weapon_kind(category);
+    let mod_name = riven_name(&r.buffs, known);
     let ctx = Ctx {
+        known,
         disposition: r.disposition,
-        kind,
         buffs: r.buffs.len(),
         curses: r.curses.len(),
         rank: r.rank,
     };
     let unlocked = r.stage == RivenStage::Unlocked;
     let name = match (&r.weapon, unlocked) {
-        (Some(weapon), true) => format!("{weapon} {}", title_case(&r.mod_name))
+        (Some(weapon), true) => format!("{weapon} {}", title_case(&mod_name))
             .trim()
             .to_string(),
         _ => format!("{category} Riven Mod"),
@@ -292,10 +296,10 @@ fn riven_view(r: &OwnedRiven) -> RivenView {
         .collect();
     let all: Vec<Option<WfmAttribute>> = signed()
         .map(|(s, positive)| {
-            wfm_attribute(&s.tag).map(|url_name| WfmAttribute {
-                url_name,
+            Some(WfmAttribute {
+                url_name: wfm_attribute(&s.tag)?,
                 positive,
-                value: wfm_value(s, positive, &ctx),
+                value: wfm_value(s, positive, &ctx)?,
             })
         })
         .collect();
@@ -309,7 +313,7 @@ fn riven_view(r: &OwnedRiven) -> RivenView {
         name,
         weapon: r.weapon.clone(),
         weapon_slug: r.weapon.as_deref().map(riven_weapon_slug),
-        mod_name: r.mod_name.clone(),
+        mod_name,
         polarity: polarity.map(|(name, _)| name),
         wfm_polarity: polarity.map_or("madurai", |(_, wfm)| wfm),
         lvl_req: r.lvl_req,
@@ -318,7 +322,6 @@ fn riven_view(r: &OwnedRiven) -> RivenView {
         incomplete: r.stage != RivenStage::Unrevealed && r.rank < RIVEN_MAX_RANK,
         rerolls: r.rerolls,
         count: r.count,
-        disposition: r.disposition,
         challenge: (r.stage == RivenStage::Revealed).then(|| {
             challenge_text(
                 r.challenge_type.as_deref(),
@@ -328,7 +331,7 @@ fn riven_view(r: &OwnedRiven) -> RivenView {
         stats,
         unmapped: all.len() - attributes.len(),
         attributes,
-        veiled_slug: veiled_slug(category),
+        veiled_slug: veiled_slug(&r.item_type),
     }
 }
 
@@ -340,281 +343,112 @@ fn title_case(s: &str) -> String {
     }
 }
 
-/// The weapon kinds riven stat caps are given for, in the order of
-/// [`Stat::caps`].
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Kind {
-    ArchGun,
-    Melee,
-    Pistol,
-    Rifle,
-    Shotgun,
-}
+/// The card shows efficiency as a gain, while the game data gives it as ammo
+/// that is not used.
+const SHOWN_AS_GAIN: &str = "WeaponAmmoEfficiency";
 
-fn weapon_kind(category: &str) -> Kind {
-    match category {
-        "Arch-gun" => Kind::ArchGun,
-        "Melee" | "Zaw" => Kind::Melee,
-        "Shotgun" => Kind::Shotgun,
-        "Rifle" => Kind::Rifle,
-        _ => Kind::Pistol,
-    }
-}
-
-#[derive(Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 enum Unit {
     Percent,
     Multiplier,
-    Meters,
     Seconds,
-    Count,
+    Plain,
 }
 
-/// A stat's label, unit and cap per weapon kind: archgun, melee, pistol,
-/// rifle, shotgun. `None` where the stat does not roll on that kind.
-struct Stat {
-    label: &'static str,
-    unit: Unit,
-    caps: [Option<f64>; 5],
+/// How the card shows a stat: its unit and its name, from a text such as
+/// "|val|% Critical Chance" or "|val| Damage to Corpus". Notes such as
+/// "(x2 for Bows)" are left out of the name.
+fn shown_as(stat: &RivenStat) -> (Unit, &str) {
+    let text = stat.text.rsplit('|').next().unwrap_or(&stat.text);
+    let (unit, name) = if let Some(name) = text.strip_prefix("% ") {
+        (Unit::Percent, name)
+    } else if let Some(name) = text.strip_prefix("s ") {
+        (Unit::Seconds, name)
+    } else if text.trim_start().starts_with("Damage to") {
+        (Unit::Multiplier, text)
+    } else {
+        (Unit::Plain, text)
+    };
+    (unit, name.split(" (").next().unwrap_or(name).trim())
 }
 
-const fn melee(label: &'static str, unit: Unit, cap: f64) -> Stat {
-    Stat {
-        label,
-        unit,
-        caps: [None, Some(cap), None, None, None],
+/// The name the game gives a riven for its buffs, in lower case: the highest
+/// roll first and the lowest last, "magna-acrides". Empty without the stats.
+fn riven_name(buffs: &[RawStat], known: &[RivenStat]) -> String {
+    let mut sorted: Vec<&RawStat> = buffs.iter().collect();
+    sorted.sort_by_key(|buff| std::cmp::Reverse(buff.value));
+    let parts: Option<Vec<&RivenStat>> = sorted
+        .iter()
+        .map(|buff| {
+            known
+                .iter()
+                .find(|stat| stat.tag == buff.tag && !stat.prefix.is_empty())
+        })
+        .collect();
+    match parts.as_deref() {
+        Some([first, middle @ .., last]) => {
+            let middle: String = middle.iter().map(|s| format!("-{}", s.prefix)).collect();
+            format!("{}{middle}{}", first.prefix, last.suffix)
+        }
+        Some([only]) => format!("{}{}", only.prefix, only.suffix),
+        _ => String::new(),
     }
 }
 
-const fn all(label: &'static str, unit: Unit, caps: [Option<f64>; 5]) -> Stat {
-    Stat { label, unit, caps }
-}
-
-fn stat(tag: &str) -> Option<Stat> {
-    use Unit::*;
-    Some(match tag {
-        "WeaponMeleeDamageMod" => melee("Damage", Percent, 0.0183),
-        "WeaponMeleeRangeIncMod" => melee("Range", Meters, 0.02158),
-        "WeaponMeleeComboEfficiencyMod" => melee("Heavy Atk Efficiency", Percent, 0.00816),
-        "WeaponMeleeFinisherDamageMod" => melee("Finisher Damage", Percent, 0.0133),
-        "WeaponMeleeComboInitialBonusMod" => melee("Initial Combo", Count, 0.27224),
-        "WeaponMeleeComboBonusOnHitMod" => melee("Combo Count Chance", Percent, 0.00653),
-        "WeaponMeleeComboPointsOnHitMod" => melee("Combo Count Chance", Percent, -0.01165),
-        "SlideAttackCritChanceMod" => melee("Slide Crit Chance", Percent, 0.013334),
-        "ComboDurationMod" => melee("Combo Duration", Seconds, 0.09),
-        "WeaponMeleeFactionDamageCorpus" => melee("Damage to Corpus", Multiplier, 0.005),
-        "WeaponMeleeFactionDamageGrineer" => melee("Damage to Grineer", Multiplier, 0.005),
-        "WeaponMeleeFactionDamageInfested" => melee("Damage to Infested", Multiplier, 0.005),
-        "WeaponDamageAmountMod" => all(
-            "Damage",
-            Percent,
-            [
-                Some(0.0111),
-                None,
-                Some(0.0244),
-                Some(0.018333),
-                Some(0.0183),
-            ],
-        ),
-        "WeaponFireIterationsMod" => all(
-            "Multishot",
-            Percent,
-            [Some(0.0067), None, Some(0.0133), Some(0.01), Some(0.0133)],
-        ),
-        "WeaponAmmoMaxMod" => all(
-            "Ammo Maximum",
-            Percent,
-            [Some(0.0111), None, Some(0.01), Some(0.00555), Some(0.01)],
-        ),
-        "WeaponClipMaxMod" => all(
-            "Magazine Capacity",
-            Percent,
-            [
-                Some(0.0067),
-                None,
-                Some(0.005555),
-                Some(0.005555),
-                Some(0.005555),
-            ],
-        ),
-        "WeaponReloadSpeedMod" => all(
-            "Reload Speed",
-            Percent,
-            [
-                Some(0.0111),
-                None,
-                Some(0.005555),
-                Some(0.005555),
-                Some(0.005555),
-            ],
-        ),
-        "WeaponProjectileSpeedMod" => all(
-            "Projectile Speed",
-            Percent,
-            [None, None, Some(0.01), Some(0.01), Some(0.01)],
-        ),
-        "WeaponZoomFovMod" => all(
-            "Zoom",
-            Percent,
-            [Some(0.006666), None, Some(0.0089), Some(0.006666), None],
-        ),
-        "WeaponPunctureDepthMod" => all(
-            "Punch Through",
-            Meters,
-            [Some(0.03), None, Some(0.03), Some(0.03), Some(0.03)],
-        ),
-        "WeaponRecoilReductionMod" => all(
-            "Recoil",
-            Percent,
-            [Some(-0.01), None, Some(-0.01), Some(-0.01), Some(-0.01)],
-        ),
-        "WeaponFactionDamageCorpus" => all(
-            "Damage to Corpus",
-            Multiplier,
-            [Some(0.005), None, Some(0.005), Some(0.005), Some(0.005)],
-        ),
-        "WeaponFactionDamageGrineer" => all(
-            "Damage to Grineer",
-            Multiplier,
-            [Some(0.005), None, Some(0.005), Some(0.005), Some(0.005)],
-        ),
-        "WeaponFactionDamageInfested" => all(
-            "Damage to Infested",
-            Multiplier,
-            [None, None, Some(0.005), Some(0.005), Some(0.005)],
-        ),
-        "WeaponCritChanceMod" => all(
-            "Critical Chance",
-            Percent,
-            [
-                Some(0.0111),
-                Some(0.02),
-                Some(0.016666),
-                Some(0.016666),
-                Some(0.01),
-            ],
-        ),
-        "WeaponCritDamageMod" => all(
-            "Critical Damage",
-            Percent,
-            [
-                Some(0.0089),
-                Some(0.01),
-                Some(0.01),
-                Some(0.013333),
-                Some(0.01),
-            ],
-        ),
-        "WeaponArmorPiercingDamageMod" => all(
-            "Puncture",
-            Percent,
-            [
-                Some(0.01),
-                Some(0.0133),
-                Some(0.01333),
-                Some(0.01333),
-                Some(0.01333),
-            ],
-        ),
-        "WeaponImpactDamageMod" => all(
-            "Impact",
-            Percent,
-            [
-                Some(0.01),
-                Some(0.0133),
-                Some(0.013333),
-                Some(0.013333),
-                Some(0.013333),
-            ],
-        ),
-        "WeaponSlashDamageMod" => all(
-            "Slash",
-            Percent,
-            [
-                Some(0.01),
-                Some(0.0133),
-                Some(0.013333),
-                Some(0.013333),
-                Some(0.013333),
-            ],
-        ),
-        "WeaponElectricityDamageMod" => all(
-            "Electricity",
-            Percent,
-            [Some(0.0133), Some(0.01), Some(0.01), Some(0.01), Some(0.01)],
-        ),
-        "WeaponFireDamageMod" => all(
-            "Heat",
-            Percent,
-            [Some(0.0133), Some(0.01), Some(0.01), Some(0.01), Some(0.01)],
-        ),
-        "WeaponFreezeDamageMod" => all(
-            "Cold",
-            Percent,
-            [Some(0.0133), Some(0.01), Some(0.01), Some(0.01), Some(0.01)],
-        ),
-        "WeaponToxinDamageMod" => all(
-            "Toxin",
-            Percent,
-            [Some(0.0133), Some(0.01), Some(0.01), Some(0.01), Some(0.01)],
-        ),
-        "WeaponFireRateMod" => all(
-            "Fire Rate / Atk Spd",
-            Percent,
-            [
-                Some(0.00667),
-                Some(0.0061),
-                Some(0.0083),
-                Some(0.00667),
-                Some(0.01),
-            ],
-        ),
-        "WeaponProcTimeMod" => all("Status Duration", Percent, [Some(0.01111); 5]),
-        "WeaponStunChanceMod" => all(
-            "Status Chance",
-            Percent,
-            [Some(0.0067), Some(0.01), Some(0.01), Some(0.01), Some(0.01)],
-        ),
-        _ => return None,
-    })
-}
-
-/// The warframe.market attribute of a stat.
+/// The warframe.market attribute of a stat, as its list of riven attributes
+/// names it (<https://api.warframe.market/v2/riven/attributes>).
 fn wfm_attribute(tag: &str) -> Option<&'static str> {
     Some(match tag {
-        "WeaponMeleeDamageMod" | "WeaponDamageAmountMod" => "base_damage_/_melee_damage",
-        "WeaponMeleeRangeIncMod" => "range",
-        // warframe.market still calls heavy attack efficiency "channeling".
-        "WeaponMeleeComboEfficiencyMod" => "channeling_efficiency",
-        "WeaponMeleeFinisherDamageMod" => "finisher_damage",
-        "WeaponMeleeComboInitialBonusMod" => "initial_combo",
-        "WeaponMeleeComboBonusOnHitMod" => "chance_to_gain_extra_combo_count",
-        "WeaponMeleeComboPointsOnHitMod" => "chance_to_gain_combo_count",
-        "SlideAttackCritChanceMod" => "critical_chance_on_slide_attack",
-        "ComboDurationMod" => "combo_duration",
-        "WeaponMeleeFactionDamageCorpus" | "WeaponFactionDamageCorpus" => "damage_vs_corpus",
-        "WeaponMeleeFactionDamageGrineer" | "WeaponFactionDamageGrineer" => "damage_vs_grineer",
-        "WeaponMeleeFactionDamageInfested" | "WeaponFactionDamageInfested" => "damage_vs_infested",
-        "WeaponFireIterationsMod" => "multishot",
+        "WeaponAmmoEfficiency" => "ammo_efficiency",
         "WeaponAmmoMaxMod" => "ammo_maximum",
-        "WeaponClipMaxMod" => "magazine_capacity",
-        "WeaponReloadSpeedMod" => "reload_speed",
-        "WeaponProjectileSpeedMod" => "projectile_speed",
-        "WeaponZoomFovMod" => "zoom",
-        "WeaponPunctureDepthMod" => "punch_through",
-        "WeaponRecoilReductionMod" => "recoil",
-        "WeaponCritChanceMod" => "critical_chance",
-        "WeaponCritDamageMod" => "critical_damage",
-        "WeaponArmorPiercingDamageMod" => "puncture_damage",
-        "WeaponImpactDamageMod" => "impact_damage",
-        "WeaponSlashDamageMod" => "slash_damage",
-        "WeaponElectricityDamageMod" => "electricity_damage",
-        "WeaponFireDamageMod" => "heat_damage",
+        "WeaponDamageAmountMod" | "WeaponMeleeDamageMod" => "base_damage_/_melee_damage",
+        "WeaponBlastDamageMod" => "blast",
+        "WeaponMeleeComboPointsOnHitMod" => "chance_to_gain_combo_count",
+        "WeaponMeleeComboBonusOnHitMod" => "chance_to_gain_extra_combo_count",
+        "WeaponMeleeComboInitialBonusMod" => "channeling_damage",
+        "WeaponMeleeComboEfficiencyMod" => "channeling_efficiency",
         "WeaponFreezeDamageMod" => "cold_damage",
-        "WeaponToxinDamageMod" => "toxin_damage",
+        "ComboDurationMod" => "combo_duration",
+        "WeaponCorrosiveDamageMod" => "corrosive",
+        "WeaponCritChanceMod" => "critical_chance",
+        "SlideAttackCritChanceMod" => "critical_chance_on_slide_attack",
+        "WeaponCritDamageMod" => "critical_damage",
+        "WeaponFactionDamageOrokin" => "damage_to_orokin",
+        "WeaponFactionDamageScaldra" => "damage_to_scaldra",
+        "WeaponFactionDamageTechrot" => "damage_to_techrot",
+        "WeaponFactionDamageCorpus" | "WeaponMeleeFactionDamageCorpus" => "damage_vs_corpus",
+        "WeaponFactionDamageGrineer" | "WeaponMeleeFactionDamageGrineer" => "damage_vs_grineer",
+        "WeaponFactionDamageInfested" | "WeaponMeleeFactionDamageInfested" => "damage_vs_infested",
+        "WeaponElectricityDamageMod" => "electric_damage",
+        "WeaponMeleeFinisherDamageMod" => "finisher_damage",
         "WeaponFireRateMod" => "fire_rate_/_attack_speed",
-        "WeaponProcTimeMod" => "status_duration",
+        "WeaponGasDamageMod" => "gas",
+        "WeaponFireDamageMod" => "heat_damage",
+        "WeaponMeleeHeavyAttackChargeMod" => "heavy_attack_wind_up_speed",
+        "WeaponImpactDamageMod" => "impact_damage",
+        "WeaponClipMaxMod" => "magazine_capacity",
+        "WeaponMagazineReloadHolstered" => "magazine_reloaded_s_when_holstered",
+        "WeaponMagneticDamageMod" => "magnetic",
+        "WeaponMeleeHeavyAttackDamageMod" => "melee_damage_on_heavy_attack",
+        "WeaponFireIterationsMod" => "multishot",
+        "WeaponMeleeParryAngleMod" => "parry_angle",
+        "WeaponProjectileSpeedMod" => "projectile_speed",
+        "WeaponPunctureDepthMod" => "punch_through",
+        "WeaponArmorPiercingDamageMod" => "puncture_damage",
+        "WeaponRadiationDamageMod" => "radiation",
+        "WeaponMeleeRangeIncMod" => "range",
+        "WeaponRecoilReductionMod" => "recoil",
+        "WeaponReloadSpeedMod" => "reload_speed",
+        "WeaponMeleeSlamDamageMod" => "slam_attack_damage",
+        "WeaponSlashDamageMod" => "slash_damage",
         "WeaponStunChanceMod" => "status_chance",
+        "WeaponStatusDamage" => "status_damage",
+        "WeaponProcTimeMod" => "status_duration",
+        "WeaponToxinDamageMod" => "toxin_damage",
+        "WeaponViralDamageMod" => "viral",
+        "WeaponWeakpointCriticalChance" => "weak_point_critical_chance",
+        "WeaponWeakpointDamage" => "weak_point_damage",
+        "WeaponZoomFovMod" => "zoom",
         _ => return None,
     })
 }
@@ -633,16 +467,22 @@ fn polarity(game: &str) -> Option<(&'static str, &'static str)> {
     })
 }
 
-fn veiled_slug(category: &str) -> Option<&'static str> {
-    Some(match category {
-        "Rifle" => "rifle_riven_mod",
-        "Pistol" => "pistol_riven_mod",
-        "Melee" => "melee_riven_mod",
-        "Shotgun" => "shotgun_riven_mod",
-        "Arch-gun" => "archgun_riven_mod",
-        "Zaw" => "zaw_riven_mod",
-        _ => return None,
-    })
+/// The warframe.market item an unrevealed riven of this type is listed as.
+fn veiled_slug(item_type: &str) -> Option<&'static str> {
+    // Kitguns and Zaws first: their types also name the pistol and the melee.
+    [
+        ("ModularPistol", "kitgun_riven_mod_veiled"),
+        ("ModularMelee", "zaw_riven_mod_veiled"),
+        ("SentinelWeapon", "companion_weapon_riven_mod_veiled"),
+        ("Archgun", "archgun_riven_mod_veiled"),
+        ("Shotgun", "shotgun_riven_mod_veiled"),
+        ("Melee", "melee_riven_mod_veiled"),
+        ("Pistol", "pistol_riven_mod_veiled"),
+        ("Rifle", "rifle_riven_mod_veiled"),
+    ]
+    .into_iter()
+    .find(|(kind, _)| item_type.contains(kind))
+    .map(|(_, slug)| slug)
 }
 
 fn challenge(path: &str) -> Option<&'static str> {
@@ -745,36 +585,34 @@ pub fn challenge_text(kind: Option<&str>, complication_path: Option<&str>) -> St
     }
 }
 
-struct Ctx {
+struct Ctx<'a> {
+    known: &'a [RivenStat],
     disposition: f64,
-    kind: Kind,
     buffs: usize,
     curses: usize,
     rank: u32,
 }
 
-/// The stat's signed value in its unit (a fraction for % stats); `None`
-/// when the stat does not roll on this weapon kind.
-fn raw_value(stat_value: &RawStat, positive: bool, ctx: &Ctx) -> Option<(Stat, f64)> {
-    let entry = stat(&stat_value.tag)?;
-    let cap = entry.caps[ctx.kind as usize]?;
+/// The stat and its value as the card shows it, a fraction for a % stat;
+/// `None` for a stat the game data does not give this riven type.
+fn raw_value<'a>(
+    stat_value: &RawStat,
+    positive: bool,
+    ctx: &Ctx<'a>,
+) -> Option<(&'a RivenStat, f64)> {
+    let stat = ctx.known.iter().find(|stat| stat.tag == stat_value.tag)?;
     let roll = 0.9 + (stat_value.value as f64 / RAW_MAX) * 0.2;
     let buffs = ctx.buffs.min(BUFF_ATTEN.len() - 1);
     let curses = ctx.curses.min(BUFF_ATTEN.len() - 1);
     let atten = 1.5 * ctx.disposition * 10.0;
     let rank = f64::from(ctx.rank + 1);
     let value = if positive {
-        cap * atten * 1.25_f64.powi(ctx.curses as i32) * roll * BUFF_ATTEN[buffs] * rank
+        stat.value * atten * 1.25_f64.powi(ctx.curses as i32) * roll * BUFF_ATTEN[buffs] * rank
     } else {
-        -(cap * atten * roll * CURSE_ATTEN[buffs] * BUFF_ATTEN[curses] * rank)
+        -(stat.value * atten * roll * CURSE_ATTEN[buffs] * BUFF_ATTEN[curses] * rank)
     };
-    Some((entry, value))
-}
-
-/// The raw value as a share of its maximum, in percent, for a stat whose
-/// cap is not known.
-fn raw_percent(stat_value: &RawStat) -> f64 {
-    stat_value.value as f64 / RAW_MAX * 100.0
+    let reversed = stat.reversed || stat.tag == SHOWN_AS_GAIN;
+    Some((stat, if reversed { -value } else { value }))
 }
 
 /// A number rounded to `digits` decimals as text would show it.
@@ -783,34 +621,29 @@ fn rounded(value: f64, digits: usize) -> f64 {
 }
 
 fn stat_label(stat_value: &RawStat, positive: bool, ctx: &Ctx) -> String {
-    let Some((entry, v)) = raw_value(stat_value, positive, ctx) else {
-        let label = stat(&stat_value.tag).map_or(stat_value.tag.as_str(), |s| s.label);
+    let Some((stat, v)) = raw_value(stat_value, positive, ctx) else {
+        let tag = stat_value.tag.strip_prefix("Weapon");
+        let name = split_words(tag.unwrap_or(&stat_value.tag));
         let sign = if positive { "+" } else { "-" };
-        return format!("{sign}{:.1}% {label}", raw_percent(stat_value));
+        return format!("{sign}? {}", name.strip_suffix(" Mod").unwrap_or(&name));
     };
-    let sign = if v >= 0.0 { "+" } else { "" };
-    let label = entry.label;
-    match entry.unit {
-        Unit::Percent => format!("{sign}{:.1}% {label}", v * 100.0),
-        Unit::Multiplier => format!("x{:.2} {label}", 1.0 + v),
-        Unit::Meters => format!("{sign}{v:.1}m {label}"),
-        Unit::Seconds => format!("{sign}{v:.1}s {label}"),
-        Unit::Count => format!("{sign}{} {label}", v.round()),
+    let (unit, name) = shown_as(stat);
+    match unit {
+        Unit::Percent => format!("{:+.1}% {name}", v * 100.0),
+        Unit::Multiplier => format!("x{:.2} {name}", 1.0 + v),
+        Unit::Seconds => format!("{v:+.1}s {name}"),
+        Unit::Plain => format!("{v:+.1} {name}"),
     }
 }
 
-fn wfm_value(stat_value: &RawStat, positive: bool, ctx: &Ctx) -> f64 {
-    let Some((entry, v)) = raw_value(stat_value, positive, ctx) else {
-        let sign = if positive { 1.0 } else { -1.0 };
-        return rounded(raw_percent(stat_value) * sign, 1);
-    };
-    match entry.unit {
+/// The value as warframe.market lists it; `None` when it is not known.
+fn wfm_value(stat_value: &RawStat, positive: bool, ctx: &Ctx) -> Option<f64> {
+    let (stat, v) = raw_value(stat_value, positive, ctx)?;
+    Some(match shown_as(stat).0 {
         Unit::Percent => rounded(v * 100.0, 1),
-        Unit::Multiplier => rounded(1.0 + v.abs(), 2),
-        Unit::Meters => rounded(v, 2),
-        Unit::Seconds => rounded(v, 1),
-        Unit::Count => v.round(),
-    }
+        Unit::Multiplier => rounded(1.0 + v, 2),
+        Unit::Seconds | Unit::Plain => rounded(v, 1),
+    })
 }
 
 #[cfg(test)]
@@ -822,6 +655,151 @@ mod tests {
             tag: tag.to_string(),
             value,
         }
+    }
+
+    const RIFLE: &str = "/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare";
+    const PISTOL: &str = "/Lotus/Upgrades/Mods/Randomized/LotusPistolRandomModRare";
+    const MELEE: &str = "/Lotus/Upgrades/Mods/Randomized/PlayerMeleeWeaponRandomModRare";
+
+    /// The stats the tests use, as the game data of Update 45 gives them.
+    fn game_stats() -> RivenStats {
+        let stat = |tag: &str, text: &str, value: f64, prefix: &str, suffix: &str| RivenStat {
+            tag: tag.into(),
+            text: text.into(),
+            value,
+            reversed: tag == "WeaponMeleeComboPointsOnHitMod",
+            prefix: prefix.into(),
+            suffix: suffix.into(),
+        };
+        let ranged = |chance, damage, multishot, base, zoom| {
+            vec![
+                stat(
+                    "WeaponCritChanceMod",
+                    "|val|% Critical Chance",
+                    chance,
+                    "crita",
+                    "cron",
+                ),
+                stat(
+                    "WeaponCritDamageMod",
+                    "|val|% Critical Damage",
+                    damage,
+                    "acri",
+                    "tis",
+                ),
+                stat(
+                    "WeaponFireIterationsMod",
+                    "|val|% Multishot",
+                    multishot,
+                    "sati",
+                    "can",
+                ),
+                stat(
+                    "WeaponDamageAmountMod",
+                    "|val|% Damage",
+                    base,
+                    "visi",
+                    "ata",
+                ),
+                stat("WeaponZoomFovMod", "|val|% Zoom", zoom, "hera", "lis"),
+                stat(
+                    "WeaponImpactDamageMod",
+                    "|val|% Impact",
+                    0.02,
+                    "magna",
+                    "ton",
+                ),
+                stat(
+                    "WeaponProcTimeMod",
+                    "|val|% Status Duration",
+                    0.01111,
+                    "deci",
+                    "des",
+                ),
+                stat(
+                    "WeaponFireRateMod",
+                    "|val|% Fire Rate (x2 for Bows)",
+                    0.00667,
+                    "croni",
+                    "dra",
+                ),
+                stat(
+                    "WeaponRecoilReductionMod",
+                    "|val|% Weapon Recoil",
+                    -0.01,
+                    "zeti",
+                    "mag",
+                ),
+                stat(
+                    "WeaponAmmoEfficiency",
+                    "|val|% Ammo Efficiency",
+                    -0.005,
+                    "parci",
+                    "pia",
+                ),
+                stat(
+                    "WeaponFactionDamageGrineer",
+                    "|val| Damage to Grineer",
+                    0.005,
+                    "argi",
+                    "con",
+                ),
+                stat(
+                    "WeaponElectricityDamageMod",
+                    "|val|% Electricity",
+                    0.01,
+                    "vexi",
+                    "tio",
+                ),
+            ]
+        };
+        RivenStats::from([
+            (
+                RIFLE.into(),
+                ranged(0.016666, 0.013333, 0.01, 0.018333, 0.006666),
+            ),
+            (
+                PISTOL.into(),
+                ranged(0.016666, 0.01, 0.0133, 0.0244, 0.0089),
+            ),
+            (
+                MELEE.into(),
+                vec![
+                    stat(
+                        "WeaponMeleeFactionDamageGrineer",
+                        "|val| Damage to Grineer",
+                        0.005,
+                        "argi",
+                        "con",
+                    ),
+                    stat(
+                        "WeaponMeleeComboInitialBonusMod",
+                        "|val| Initial Combo",
+                        0.27224,
+                        "para",
+                        "um",
+                    ),
+                    stat(
+                        "WeaponMeleeComboPointsOnHitMod",
+                        "|val|% Chance to Gain Combo Count",
+                        -0.01165,
+                        "",
+                        "",
+                    ),
+                    stat(
+                        "ComboDurationMod",
+                        "|val|s Combo Duration",
+                        0.09,
+                        "tempi",
+                        "nem",
+                    ),
+                ],
+            ),
+        ])
+    }
+
+    fn rivens(list: Vec<OwnedRiven>) -> OwnedRivens {
+        owned_rivens(list, &game_stats())
     }
 
     fn soma() -> OwnedRiven {
@@ -846,8 +824,29 @@ mod tests {
             rank: 8,
             count: 1,
             rerolls: 3,
-            mod_name: "critacron".into(),
         }
+    }
+
+    #[test]
+    fn every_unrevealed_riven_type_has_its_market_item() {
+        for (kind, slug) in [
+            ("Rifle", "rifle"),
+            ("Shotgun", "shotgun"),
+            ("Pistol", "pistol"),
+            ("Melee", "melee"),
+            ("Archgun", "archgun"),
+            ("ModularPistol", "kitgun"),
+            ("ModularMelee", "zaw"),
+            ("SentinelWeapon", "companion_weapon"),
+        ] {
+            assert_eq!(
+                veiled_slug(&format!(
+                    "/Lotus/Upgrades/Mods/Randomized/Raw{kind}RandomMod"
+                )),
+                Some(format!("{slug}_riven_mod_veiled").as_str()),
+            );
+        }
+        assert_eq!(veiled_slug("/Lotus/Upgrades/Mods/Randomized/Other"), None);
     }
 
     #[test]
@@ -858,11 +857,15 @@ mod tests {
         );
         assert_eq!(
             riven_category("/Lotus/Upgrades/Mods/Randomized/LotusModularPistolRandomModRare"),
-            "Pistol"
+            "Kitgun"
         );
         assert_eq!(
             riven_category("/Lotus/Upgrades/Mods/Randomized/PlayerMeleeWeaponRandomModRare"),
             "Melee"
+        );
+        assert_eq!(
+            riven_category("/Lotus/Upgrades/Mods/Randomized/LotusModularMeleeRandomModRare"),
+            "Zaw"
         );
         assert_eq!(
             riven_category("/Lotus/Upgrades/Mods/Randomized/LotusArchgunRandomModRare"),
@@ -876,8 +879,8 @@ mod tests {
 
     #[test]
     fn an_unlocked_riven_has_its_stats_and_listing() {
-        let view = owned_rivens(vec![soma()]).rivens.remove(0);
-        assert_eq!(view.name, "Soma Critacron");
+        let view = rivens(vec![soma()]).rivens.remove(0);
+        assert_eq!(view.name, "Soma Critatis");
         assert_eq!(view.category, "Rifle");
         assert_eq!(view.weapon_slug.as_deref(), Some("soma"));
         assert_eq!(
@@ -889,7 +892,7 @@ mod tests {
         assert_eq!(labels[0], "+127.6% Critical Chance");
         assert_eq!(labels[1], "+83.5% Critical Damage");
         assert_eq!(labels[2], "-8.8% Zoom");
-        assert_eq!(labels[3], "-50.0% UnknownMod");
+        assert_eq!(labels[3], "-? Unknown");
         assert_eq!(view.unmapped, 1);
         let values: Vec<_> = view
             .attributes
@@ -921,7 +924,7 @@ mod tests {
             share("WeaponFireIterationsMod", 0.6),
         ];
         rifle.curses = vec![share("WeaponZoomFovMod", 0.4)];
-        let view = owned_rivens(vec![rifle]).rivens.remove(0);
+        let view = rivens(vec![rifle]).rivens.remove(0);
         let labels: Vec<_> = view.stats.iter().map(|s| s.label.as_str()).collect();
         assert_eq!(
             labels,
@@ -939,28 +942,118 @@ mod tests {
             share("WeaponFactionDamageGrineer", 0.3),
         ];
         pistol.curses = vec![];
-        let view = owned_rivens(vec![pistol]).rivens.remove(0);
+        let view = rivens(vec![pistol]).rivens.remove(0);
         assert_eq!(view.stats[2].label, "x1.47 Damage to Grineer");
         assert_eq!(view.attributes[2].value, 1.47);
     }
 
+    /// A Seer riven and what its card in the game says.
     #[test]
-    fn multipliers_list_in_full_and_count_stats_round() {
+    fn a_riven_reads_as_its_card_in_the_game() {
+        let mut seer = soma();
+        seer.weapon = Some("Seer".into());
+        seer.item_type = PISTOL.into();
+        seer.disposition = DISPOSITION;
+        seer.rank = 0;
+        // Rolls that give +19.5%, +9.3% and +9.6%.
+        seer.buffs = vec![
+            share("WeaponImpactDamageMod", 0.92),
+            share("WeaponProcTimeMod", 0.15),
+            share("WeaponCritDamageMod", 0.83),
+        ];
+        seer.curses = vec![];
+        let view = rivens(vec![seer]).rivens.remove(0);
+        assert_eq!(view.name, "Seer Magna-acrides");
+        let labels: Vec<_> = view.stats.iter().map(|s| s.label.as_str()).collect();
+        assert_eq!(
+            labels,
+            [
+                "+19.5% Impact",
+                "+9.3% Status Duration",
+                "+9.6% Critical Damage"
+            ]
+        );
+    }
+
+    #[test]
+    fn each_unit_is_shown_and_listed_its_own_way() {
         let mut melee = soma();
-        melee.item_type = "/Lotus/Upgrades/Mods/Randomized/PlayerMeleeWeaponRandomModRare".into();
+        melee.item_type = MELEE.into();
+        melee.disposition = DISPOSITION;
+        melee.rank = 0;
         melee.buffs = vec![
             stat_of("WeaponMeleeFactionDamageGrineer", 0),
             stat_of("WeaponMeleeComboInitialBonusMod", 0),
         ];
-        melee.curses = vec![];
-        melee.disposition = 1.0;
-        melee.rank = 0;
-        let view = owned_rivens(vec![melee]).rivens.remove(0);
-        // 0.005 × 15 × 0.9 × 0.66 = 0.04455.
-        assert_eq!(view.stats[0].label, "x1.04 Damage to Grineer");
-        assert_eq!(view.attributes[0].value, 1.04);
-        // 0.27224 × 15 × 0.9 × 0.66 = 2.43.
-        assert_eq!(view.stats[1].label, "+2 Initial Combo");
+        melee.curses = vec![
+            stat_of("WeaponMeleeComboPointsOnHitMod", 0),
+            stat_of("ComboDurationMod", 0),
+        ];
+        let view = rivens(vec![melee.clone()]).rivens.remove(0);
+        let labels: Vec<_> = view.stats.iter().map(|s| s.label.as_str()).collect();
+        assert_eq!(
+            labels,
+            [
+                "x1.08 Damage to Grineer",
+                "+4.5 Initial Combo",
+                "-4.1% Chance to Gain Combo Count",
+                "-0.3s Combo Duration",
+            ]
+        );
+        let listed: Vec<_> = view
+            .attributes
+            .iter()
+            .map(|a| (a.url_name, a.value))
+            .collect();
+        assert_eq!(
+            listed,
+            [
+                ("damage_vs_grineer", 1.08),
+                ("channeling_damage", 4.5),
+                ("chance_to_gain_combo_count", -4.1),
+                ("combo_duration", -0.3),
+            ]
+        );
+
+        // A multiplier that does harm is below 1.
+        melee.buffs = vec![stat_of("ComboDurationMod", 0)];
+        melee.curses = vec![stat_of("WeaponMeleeFactionDamageGrineer", 0)];
+        let view = rivens(vec![melee]).rivens.remove(0);
+        assert_eq!(view.stats[1].label, "x0.92 Damage to Grineer");
+        assert_eq!(view.attributes[1].value, 0.92);
+    }
+
+    #[test]
+    fn efficiency_is_a_gain_and_recoil_a_loss() {
+        let mut rifle = soma();
+        rifle.disposition = DISPOSITION;
+        rifle.buffs = vec![
+            stat_of("WeaponAmmoEfficiency", 0),
+            stat_of("WeaponRecoilReductionMod", 0),
+            stat_of("WeaponFireRateMod", 0),
+        ];
+        rifle.curses = vec![stat_of("WeaponElectricityDamageMod", 0)];
+        let view = rivens(vec![rifle]).rivens.remove(0);
+        let labels: Vec<_> = view.stats.iter().map(|s| s.label.as_str()).collect();
+        // The lowest roll of three buffs and a curse at the highest rank, as in
+        // <https://wiki.warframe.com/w/Riven_Mods>.
+        assert_eq!(labels[0], "+45.6% Ammo Efficiency");
+        assert_eq!(labels[1], "-91.1% Weapon Recoil");
+        assert_eq!(labels[2], "+60.8% Fire Rate");
+        assert_eq!(labels[3], "-72.9% Electricity");
+        assert_eq!(view.attributes[0].url_name, "ammo_efficiency");
+        assert_eq!(view.attributes[3].url_name, "electric_damage");
+    }
+
+    #[test]
+    fn without_the_game_data_a_riven_shows_its_stats_without_values() {
+        let view = owned_rivens(vec![soma()], &RivenStats::new())
+            .rivens
+            .remove(0);
+        assert_eq!(view.name, "Soma");
+        assert_eq!(view.stats[0].label, "+? Crit Chance");
+        assert!(view.attributes.is_empty());
+        assert_eq!(view.unmapped, 4);
     }
 
     #[test]
@@ -976,14 +1069,14 @@ mod tests {
         veiled.stage = RivenStage::Unrevealed;
         veiled.weapon = None;
         veiled.count = 3;
-        let owned = owned_rivens(vec![veiled.clone(), revealed, veiled]);
+        let owned = rivens(vec![veiled.clone(), revealed, veiled]);
         assert_eq!(owned.rivens[0].stage, RivenStage::Revealed);
         assert_eq!(owned.rivens[0].name, "Rifle Riven Mod");
         assert_eq!(
             owned.rivens[0].challenge.as_deref(),
             Some("Kill X enemies, while sliding")
         );
-        assert_eq!(owned.rivens[1].veiled_slug, Some("rifle_riven_mod"));
+        assert_eq!(owned.rivens[1].veiled_slug, Some("rifle_riven_mod_veiled"));
         assert_eq!(
             owned.veiled["/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare"].count,
             6
@@ -1002,7 +1095,7 @@ mod tests {
         maxed.rank = RIVEN_MAX_RANK;
         let mut ranking = soma();
         ranking.rank = 3;
-        let owned = owned_rivens(vec![maxed, ranking]);
+        let owned = rivens(vec![maxed, ranking]);
 
         assert_eq!(owned.rivens[0].max_rank, 8);
         assert!(!owned.rivens[0].incomplete);
@@ -1026,7 +1119,7 @@ mod tests {
         veiled_pistol.item_type = pistol.into();
         veiled_pistol.stage = RivenStage::Unrevealed;
         veiled_pistol.weapon = None;
-        let mut owned = owned_rivens(vec![unlocked, revealed, veiled_rifle, veiled_pistol]);
+        let mut owned = rivens(vec![unlocked, revealed, veiled_rifle, veiled_pistol]);
 
         owned.with_placeholders([(rifle, 0), (pistol, 0), (shotgun, 0)]);
 
@@ -1043,7 +1136,7 @@ mod tests {
         veiled_rifle.stage = RivenStage::Unrevealed;
         veiled_rifle.weapon = None;
         veiled_rifle.count = 3;
-        let mut owned = owned_rivens(vec![veiled_rifle]);
+        let mut owned = rivens(vec![veiled_rifle]);
 
         owned.with_placeholders([(rifle, 1), (shotgun, 2)]);
 

@@ -1,3 +1,4 @@
+import { NO_DETAILS } from "../../domain/market";
 import type { RevertInfo, WfmAuction, WfmManagedOrder, WfmSessionData, Whisper } from "../../domain/trading";
 import type { Fixture } from "./scenario";
 
@@ -10,7 +11,7 @@ import type { Fixture } from "./scenario";
 const order = (
   o: Pick<WfmManagedOrder, "id" | "itemId" | "type" | "platinum" | "quantity" | "visible" | "name"> & Partial<WfmManagedOrder>,
 ): WfmManagedOrder => ({
-  rank: null,
+  ...NO_DETAILS,
   slug: o.itemId,
   riven: false,
   ...o,

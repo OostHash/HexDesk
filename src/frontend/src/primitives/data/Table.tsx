@@ -43,7 +43,7 @@ type ColumnBase<T> = {
 export type ColumnWidth = "xs" | "sm" | "md" | "lg";
 
 /** Column widths in rem at 100%; they grow with the table size. */
-const COLUMN_REM: Readonly<Record<ColumnWidth, number>> = { xs: 3, sm: 6, md: 9, lg: 14 };
+const COLUMN_REM: Readonly<Record<ColumnWidth, number>> = { xs: 3.5, sm: 6, md: 9, lg: 14 };
 /** The least a column without a width gets, so the name column never shrinks to nothing. */
 const FLEXIBLE_MIN_REM = 10;
 

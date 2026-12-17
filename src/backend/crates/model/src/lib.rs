@@ -13,6 +13,8 @@
 //!   one place that resolves paths, aliases and display names to them.
 //! - [`NightwaveChallenge`] and [`BountyChallenge`]: challenges by name, as the
 //!   worldstate and the bounty cycle refer to them only by path.
+//! - [`RivenStats`]: the stats each riven type can roll, as the game data gives
+//!   them.
 //! - [`Standing`]: the player's standing with the syndicates.
 //! - [`CircuitRun`]: the player's progress in The Circuit.
 //!
@@ -27,6 +29,7 @@ mod fissure;
 mod frame;
 mod http;
 mod item;
+mod riven;
 mod standing;
 mod text;
 
@@ -38,5 +41,6 @@ pub use fissure::{fissure_accepts, FISSURE_TIERS};
 pub use frame::{bgra_to_bmp, bmp_to_rgb, Frame, Rect};
 pub use http::{host_and_path, Method, RateLimit, Request, Response, SourcePolicy, MIB};
 pub use item::{ItemId, ItemIndex, MarketSlug, NameMatch, PathMatch};
+pub use riven::{RivenStat, RivenStats};
 pub use standing::{Standing, SyndicateStanding};
 pub use text::{Line, TextRead, Word};

@@ -4,9 +4,9 @@
 use crate::section_read::{SectionContent, SectionState};
 use crate::sections::{Scalar, Section, SectionKind};
 use crate::{
-    compute_riven_mod_name, xp_to_rank, ArchonShard, BlobCircuitTier, BlobCircuitTrack,
-    BlobPendingRecipe, BlobRivenEntry, BlobRivenStat, BlobStackableEntry, BlobStanding,
-    BlobUniqueEntry, LeftOutEntry, ModCount, RivenState,
+    xp_to_rank, ArchonShard, BlobCircuitTier, BlobCircuitTrack, BlobPendingRecipe, BlobRivenEntry,
+    BlobRivenStat, BlobStackableEntry, BlobStanding, BlobUniqueEntry, LeftOutEntry, ModCount,
+    RivenState,
 };
 use serde_json::Value;
 use std::collections::HashMap;
@@ -476,7 +476,6 @@ fn read_raw_upgrades(
                 mod_rank: 0,
                 count: count as u32,
                 rerolls: 0,
-                mod_name: String::new(),
             });
             continue;
         }
@@ -518,7 +517,6 @@ fn read_riven(e: &Value, item_type: &str) -> Option<BlobRivenEntry> {
         // Unlocked: a weapon is assigned and the stats are visible.
         let buffs = riven_stats(&fp["buffs"]);
         let curses = riven_stats(&fp["curses"]);
-        let mod_name = compute_riven_mod_name(&buffs);
         return Some(BlobRivenEntry {
             item_id,
             item_type: item_type.to_string(),
@@ -531,7 +529,6 @@ fn read_riven(e: &Value, item_type: &str) -> Option<BlobRivenEntry> {
             mod_rank: fp["lvl"].as_u64().map(|v| v as u8).unwrap_or(0),
             count: 1,
             rerolls: fp["rerolls"].as_u64().unwrap_or(0) as u32,
-            mod_name,
             buffs,
             curses,
         });
@@ -552,7 +549,6 @@ fn read_riven(e: &Value, item_type: &str) -> Option<BlobRivenEntry> {
             mod_rank: 0,
             count: 1,
             rerolls: 0,
-            mod_name: String::new(),
         });
     }
     None

@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use hexdesk_model::{Bounds, Implausible};
 
+use crate::parse::{is_known_stat, Wanted};
 use crate::{api, parse_tab, RivenEntry};
 
 /// The recommendations for every weapon in the sheet, by lower-case name.
@@ -72,6 +73,24 @@ impl Database {
     /// The entry of a weapon, by name in any case.
     pub fn get(&self, weapon: &str) -> Option<&RivenEntry> {
         self.entries.get(&weapon.to_lowercase())
+    }
+
+    /// The stat names of the sheet that HexDesk does not know, sorted. No roll
+    /// can ever have one.
+    pub fn unknown_stats(&self) -> Vec<String> {
+        let mut unknown: Vec<String> = self
+            .entries
+            .values()
+            .flat_map(|entry| {
+                let wanted = entry.rolls.iter().flatten().flat_map(Wanted::options);
+                wanted.chain(&entry.harmless_negatives)
+            })
+            .filter(|stat| !is_known_stat(stat))
+            .cloned()
+            .collect();
+        unknown.sort();
+        unknown.dedup();
+        unknown
     }
 
     /// Every weapon name, sorted.

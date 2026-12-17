@@ -108,7 +108,6 @@ const SOMA: ItemDetails = {
     { damage_type: "Puncture", amount: 4.8 },
     { damage_type: "Slash", amount: 6 },
   ],
-  disposition: 2,
   tradable: false,
   crafting: {
     components: [

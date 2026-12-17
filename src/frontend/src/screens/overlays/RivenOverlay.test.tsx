@@ -60,10 +60,9 @@ const comparison: Extract<RivenView, { kind: "result" }> = {
   ],
   originalStats: [
     { name: "Toxin", value: "+90%", positive: true, class: "wanted" },
-    { name: "Damage to Corpus", value: "-15%", positive: false, class: "neutral" },
+    { name: "Damage to Corpus", value: "-15%", positive: false, class: "harmful" },
   ],
-  // One good stat on each side.
-  comparison: { verdict: "same", new_wanted: 1, original_wanted: 1 },
+  comparison: { verdict: "better", rolled: { level: "good", score: 0.67 }, original: { level: "mediocre", score: 0.67 } },
 };
 
 it("confirms a live view it drew, with its number", async () => {
@@ -123,6 +122,8 @@ it("leads with the combination the backend ranks first and lists the others unde
         label: "Option 2",
         matched: ["Critical Chance", "Damage to Grineer"],
         missing: [],
+        unneeded: [],
+        wanted: 2,
         score: 1,
         verdict: "GREAT ROLL — Consider keeping",
         level: "great" as const,
@@ -131,6 +132,8 @@ it("leads with the combination the backend ranks first and lists the others unde
         label: "Option 1",
         matched: ["Critical Chance"],
         missing: ["Toxin"],
+        unneeded: [],
+        wanted: 2,
         score: 0.5,
         verdict: "MEDIOCRE — Keep rolling",
         level: "mediocre" as const,
@@ -147,6 +150,17 @@ it("leads with the combination the backend ranks first and lists the others unde
   await expect.element(others.first()).toHaveTextContent("Critical Chance + Toxin1 of 2");
 });
 
+it("names the harmless negatives a roll without a negative can still get", async () => {
+  const { client } = setup();
+  await mount(client);
+  const negatives = page.getByText("And a harmless negative: Zoom, Recoil.");
+  if (PREVIEW_VIEW.kind !== "result" || !PREVIEW_VIEW.analysis) throw new Error("the preview shows an analysis");
+  await show({ ...PREVIEW_VIEW, analysis: { ...PREVIEW_VIEW.analysis, safe_negatives_present: [], harmful_negatives: [] } });
+  await expect.element(negatives).toBeVisible();
+  await show(PREVIEW_VIEW);
+  await expect.element(negatives).not.toBeInTheDocument();
+});
+
 it("shows the new and the original roll of a comparison", async () => {
   const { client } = setup();
   await mount(client);
@@ -156,9 +170,9 @@ it("shows the new and the original roll of a comparison", async () => {
   await expect.element(fresh.last()).toHaveTextContent("Zoom-25%harmless");
   const original = page.getByRole("region", { name: "Original roll" }).getByRole("listitem");
   await expect.element(original.first()).toHaveTextContent("Toxin+90%good");
-  await expect.element(original.last()).toHaveTextContent("Damage to Corpus-15%not needed");
-  // One good stat on each side.
-  await expect.element(page.getByText("Both rolls are even")).toBeVisible();
+  await expect.element(original.last()).toHaveTextContent("Damage to Corpus-15%harmful");
+  await expect.element(page.getByText("New roll is better")).toBeVisible();
+  await expect.element(page.getByText("New: good, 67%. Original: mediocre, 67%.")).toBeVisible();
 });
 
 it("says so when the card could not be read", async () => {
@@ -185,7 +199,13 @@ it("saves the roll and tells the other windows", async () => {
   await page.getByRole("button", { name: "Save this roll" }).click();
   await expect.element(page.getByRole("status")).toHaveTextContent("Roll saved.");
   const save = calls.find((c) => c.cmd === "save_riven_roll");
-  expect(save?.args).toMatchObject({ weapon: "Tenora Prime", verdict: "GOOD — usable", score: 0.78 });
+  expect(save?.args).toMatchObject({ weapon: "Tenora Prime" });
+  expect(JSON.parse((save?.args as { statsJson: string }).statsJson)).toMatchObject([
+    { name: "Critical Chance", value: "+180%", positive: true },
+    { name: "Damage to Grineer", value: "+145%", positive: true },
+    { name: "Multi-shot", value: "+85%", positive: true },
+    { name: "Damage to Corpus", value: "-20%", positive: false },
+  ]);
   expect((save?.args as { label: string }).label).toMatch(/^Tenora Prime · Roll #4 · \d+ \w+$/);
   await vi.waitFor(() => {
     expect(saved).toHaveBeenCalled();

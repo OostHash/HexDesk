@@ -50,14 +50,23 @@ export type CatalogueResult = { items: number; recipes: number };
 
 /**
  * Loads the item catalogue and refreshes everything built on it. With force
- * the catalogue is downloaded again; the scanner builds its own catalogue at
- * start, so a running scanner is stopped first and started again afterwards.
+ * the catalogue is downloaded again.
  */
-export async function refreshCatalogue(queryClient: QueryClient, force: boolean): Promise<CatalogueResult> {
-  const restart = force && (await invoke("get_monitor_status").catch(() => false));
+export const refreshCatalogue = (queryClient: QueryClient, force: boolean) =>
+  loadCatalogue(queryClient, force, () => invoke("fetch_item_list", { force }));
+
+/** Empties the catalogue and downloads all of it again; the inventory stays. A failure leaves the catalogue as it was. */
+export const clearCatalogue = (queryClient: QueryClient) => loadCatalogue(queryClient, true, () => invoke("clear_catalogue"));
+
+/**
+ * The scanner builds its own catalogue at start, so a running one is stopped
+ * first and started again afterwards.
+ */
+async function loadCatalogue(queryClient: QueryClient, pauseScanner: boolean, load: () => Promise<number>): Promise<CatalogueResult> {
+  const restart = pauseScanner && (await invoke("get_monitor_status").catch(() => false));
   if (restart) await setScanner(queryClient, false);
   try {
-    const items = await invoke("fetch_item_list", { force });
+    const items = await load();
     const status = await invoke("get_item_list_status");
     await Promise.all([queryClient.invalidateQueries({ queryKey: ["catalog"] }), queryClient.invalidateQueries({ queryKey: ["inventory"] })]);
     return { items, recipes: status.recipe_count };

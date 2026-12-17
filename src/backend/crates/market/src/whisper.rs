@@ -20,14 +20,10 @@ pub fn whisper(log_line: &str) -> Whisper {
         .and_then(|s| s.split(" :").next())
         .map(|s| s.trim().to_string())
         .unwrap_or_else(|| "Unknown".to_string());
-    let item = {
-        let prefix = "want to buy ";
-        let suffix = " for ";
-        raw.find(prefix).and_then(|i| {
-            let rest = &raw[i + prefix.len()..];
-            rest.find(suffix).map(|j| sanitize_item_name(&rest[..j]))
-        })
-    };
+    let item = raw.split_once("want to buy").and_then(|(_, rest)| {
+        let (item, _) = rest.split_once(" for ")?;
+        Some(sanitize_item_name(item)).filter(|item| !item.is_empty())
+    });
     let price: Option<u64> = raw.find(" for ").and_then(|i| {
         let rest = &raw[i + 5..];
         rest.find(" platinum")
@@ -36,8 +32,9 @@ pub fn whisper(log_line: &str) -> Whisper {
     Whisper { from, item, price }
 }
 
-/// Strip control and private-use glyphs from a chat item, keeping the mod rank
-/// the glyphs encode.
+/// The item of a buy request without the colon and quotes around it and
+/// without control and private-use glyphs. A rank, which the glyphs encode or
+/// "(rank 5)" spells out, becomes "(R5)".
 fn sanitize_item_name(value: &str) -> String {
     let rank = value
         .chars()
@@ -48,13 +45,19 @@ fn sanitize_item_name(value: &str) -> String {
         .filter(|&character| {
             !('\u{E000}'..='\u{F8FF}').contains(&character) && !character.is_control()
         })
-        .collect::<String>()
+        .collect::<String>();
+    let clean = clean
+        .trim_start_matches([':', ' '])
         .trim()
-        .to_string();
-    if rank > 0 {
-        format!("{clean} (R{rank})")
-    } else {
-        clean
+        .trim_matches('"');
+    let spelled = clean
+        .strip_suffix(')')
+        .and_then(|c| c.rsplit_once(" (rank "))
+        .and_then(|(name, rank)| Some((name, rank.trim().parse::<usize>().ok()?)));
+    match spelled {
+        Some((name, rank)) => format!("{name} (R{rank})"),
+        None if rank > 0 => format!("{clean} (R{rank})"),
+        None => clean.to_string(),
     }
 }
 
@@ -67,6 +70,22 @@ mod tests {
         assert_eq!(
             sanitize_item_name("Serration\u{E000}\u{E001}\r\n"),
             "Serration (R2)"
+        );
+    }
+
+    #[test]
+    fn a_warframe_market_whisper_names_the_item_without_its_quotes() {
+        let read = |item: &str| {
+            whisper(&format!(
+                "1.0 IRC [Info]: @From Buyer : Hi! I want to buy: \"{item}\" for 16 platinum. (warframe.market)"
+            ))
+        };
+        let set = read("Ash Prime Set");
+        assert_eq!(set.item.as_deref(), Some("Ash Prime Set"));
+        assert_eq!(set.price, Some(16));
+        assert_eq!(
+            read("Arcane Energize (rank 5)").item.as_deref(),
+            Some("Arcane Energize (R5)")
         );
     }
 

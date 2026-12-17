@@ -7,6 +7,66 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.1.4] - 2026-12-17
+
+### Added
+
+- `Clear catalogue` in Settings → Data empties the item database and downloads
+  all of it again. Your inventory stays.
+
+### Fixed
+
+- After a sale, only the warframe.market listing of the item and rank you sold
+  changes. Selling Primed Continuity no longer removes your listing of
+  Continuity.
+- Trade messages copied from warframe.market show the item in Trading, and a
+  sale of a set updates the listing of the set.
+- Arcanes show their rank in the trade log.
+- Changing a riven between auction and direct sale puts the old listing back
+  when the new one cannot be made.
+- Arcanes, relics, Ayatan sculptures, unrevealed rivens and other items that need
+  more than a price can be listed on warframe.market: the order form asks for the
+  type, the number per trade or the stars. Undoing a sale puts them back too.
+- A built prime, such as Alternox Prime, has a Market tab with the market of its
+  set, and its blueprint always opens with its own market.
+- The Market tab of an item shows your own listings of it, wherever you open the
+  item. Selling, buying and editing a listing are at the top, not below the list
+  of sellers.
+- `Wiki` opens the page of a relic. It searched for the relic with its refinement,
+  such as "Meso Y2 Intact", which the wiki does not have.
+- Rivens show the values and stat names of the game again, since Update 45 for
+  Impact, Puncture and Slash and with the spliced stats, such as Viral and
+  Status Damage. Their disposition is gone, as in the game.
+- Riven listings on warframe.market name Electricity and Initial Combo the way the
+  site does, and give the right value for a negative `Damage to` stat.
+- Kitgun, Zaw and companion rivens go by their own name.
+- The riven analyzer and the riven overlay rate a roll the way the riven sheet
+  means it. Harmless negatives such as Zoom no longer count as harmful, a good
+  roll needs its other stats too, and spliced stats such as Viral count. Both say
+  which harmless negative a roll can still use.
+- The riven overlay counts a multiplier below one, such as "x0.92 Damage to
+  Grineer", as a negative, and less recoil as a positive. The analyzer shows the
+  minus of less recoil too.
+- After a reroll, the riven overlay compares the ratings of both rolls, so a
+  harmless negative beats a harmful one. It counted good stats only. Names that
+  take two lines, such as Magazine Capacity, are read on the original card too.
+- Saved riven rolls show their values as the game does, also those saved from the
+  riven overlay, and always carry the rating the analyzer gives them now. An edit
+  that cannot be saved no longer loses the roll.
+- Typing in a search field no longer waits until the list is drawn, which was
+  slow in Items while Warframe runs. The browser's own suggestions no longer show
+  over a field.
+- In a narrow window the choice in a list such as `Sort` stays on one line, and the
+  details of a relic in the Planner show the whole `Value` column again.
+- The tray menu opens above the taskbar, so `Quit` is in view while Warframe runs.
+- HexDesk no longer freezes while it waits for warframe.market, such as when you
+  open the Market tab of an item or change a listing.
+
+### Removed
+
+- The Item report tab of Market, which only counted how many of an item you own.
+  A report on the price and volume of items comes back in its place.
+
 ## [2.1.3] - 2026-12-16
 
 ### Added

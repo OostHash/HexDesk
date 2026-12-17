@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { NO_DETAILS } from "../../src/domain/market";
 import type { Whisper } from "../../src/domain/trading";
 
 /** Market → Trading in browser mode: login, listings, auctions, whispers via real (mocked) events — with axe. */
@@ -97,7 +98,7 @@ test("whisper and finished sale arrive on another screen", async ({ page }) => {
     ...first,
     completedAt,
     expiresAt: completedAt + 5 * 60_000,
-    revertInfo: { orderId: "o1", itemId: "nova_prime_set", platinum: 180, originalQty: 2, newQty: 1, visible: true },
+    revertInfo: { orderId: "o1", itemId: "nova_prime_set", platinum: 180, originalQty: 2, newQty: 1, visible: true, ...NO_DETAILS },
   };
   await emit(page, "trade-completed", {
     withPlayer: "Buyer1",

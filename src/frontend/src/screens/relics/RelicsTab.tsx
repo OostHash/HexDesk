@@ -71,7 +71,7 @@ export function RelicsTab({ values }: Props) {
   };
   const presets = useFilterPresets(relicPresetCodec, filters, applyFilters, DEFAULT_RELIC_FILTERS);
   const update = (patch: Partial<RelicFilters>) => {
-    setFilters({ ...filters, ...patch });
+    setFilters((previous) => ({ ...previous, ...patch }));
     setPage(0);
   };
 

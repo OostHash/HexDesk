@@ -27,6 +27,20 @@ export type MarketEntry = { item: MarketItem | null; set: MarketItem | null };
 /** Market entries by catalogue unique name. */
 export type MarketMap = ReadonlyMap<string, MarketEntry>;
 
+/**
+ * The catalogue item that warframe.market lists as `slug`. A built item shares
+ * the entry of its blueprint (Alternox Prime and Alternox Prime Blueprint), so
+ * the item with the name of the entry wins, then one that builds no set.
+ */
+export function itemOfSlug(entries: MarketMap, catalog: readonly CatalogItem[], slug: string): CatalogItem | undefined {
+  const matches = catalog.filter((i) => entries.get(i.unique_name)?.item?.slug === slug);
+  return (
+    matches.find((i) => i.name === entries.get(i.unique_name)?.item?.name) ??
+    matches.find((i) => entries.get(i.unique_name)?.set === null) ??
+    matches[0]
+  );
+}
+
 export type LivePrice = { sell_median: number | null; tradeable?: boolean };
 export type PriceMap = ReadonlyMap<string, LivePrice>;
 export const priceOf = (prices: PriceMap, slug: string | null): number | null => (slug === null ? null : (prices.get(slug)?.sell_median ?? null));
@@ -513,7 +527,48 @@ export type ItemMarket = {
   /** The price the order form starts at: the best order on that side, else the 48h median. */
   prefill: { sell: number; buy: number };
 };
-export type WfmItemInfo = { id: string; modMaxRank?: number };
+
+/** A warframe.market item and what an order for it has to name (`ItemOptions` in src/backend/crates/market/src/item.rs). */
+export type WfmItemInfo = {
+  id: string;
+  maxRank: number | null;
+  /** Such as a relic's refinements; the usual one first. */
+  subtypes: string[];
+  /** One trade can hold several, so an order says how many. */
+  bulkTradable: boolean;
+  maxAmberStars: number | null;
+  maxCyanStars: number | null;
+};
+
+/** What an order says about its item besides price and quantity; null for what the item does not have. */
+export type OrderDetails = {
+  rank: number | null;
+  subtype: string | null;
+  perTrade: number | null;
+  amberStars: number | null;
+  cyanStars: number | null;
+};
+
+/** The details of an item that needs none. */
+export const NO_DETAILS: OrderDetails = { rank: null, subtype: null, perTrade: null, amberStars: null, cyanStars: null };
+
+/** The most copies of an item one trade can hold. */
+export const MAX_PER_TRADE = 6;
+
+/** The details a new order for `item` starts with: the usual subtype, one copy per trade and an empty sculpture. */
+export const defaultDetails = (item: WfmItemInfo, rank = 0): OrderDetails => ({
+  rank: item.maxRank === null ? null : Math.min(rank, item.maxRank),
+  subtype: item.subtypes[0] ?? null,
+  perTrade: item.bulkTradable ? 1 : null,
+  amberStars: item.maxAmberStars === null ? null : 0,
+  cyanStars: item.maxCyanStars === null ? null : 0,
+});
+
+/** warframe.market only takes a quantity that whole trades can hand over. */
+export const fillsTrades = (quantity: number, perTrade: number | null) => perTrade === null || quantity % perTrade === 0;
+
+/** What the forms say about a quantity that does not. */
+export const wholeTrades = (perTrade: number | null) => `The quantity must be a multiple of ${String(perTrade)}, the number per trade.`;
 
 export type Sparkline = { points: string; area: string; low: number; high: number; last: number };
 
@@ -552,6 +607,6 @@ export type MarketTarget = {
   slug: string;
   name: string;
   rank: number | null;
-  /** Set when editing one of my listings (Trading): the window saves instead of posting. */
-  edit?: { orderId: string; platinum: number; quantity: number; visible: boolean };
+  /** The id of one of my listings to open the form of (Trading). */
+  edit?: string;
 };

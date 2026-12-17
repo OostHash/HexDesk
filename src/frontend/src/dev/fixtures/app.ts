@@ -41,6 +41,7 @@ export const appFixtures = {
   } satisfies Fixture<null>,
   get_monitor_status: { alwaysDefault: true, default: () => monitoring } satisfies Fixture<boolean>,
   poke_scan: noResult(),
+  clear_catalogue: { default: () => 18_432 } satisfies Fixture<number>,
   fetch_item_list: { default: () => 18_432, empty: () => 0 } satisfies Fixture<number, { force: boolean }>,
   get_player_name: { default: () => "Tenno-Mock", empty: () => null } satisfies Fixture<string | null>,
   check_for_update: { alwaysDefault: true, default: () => null } satisfies Fixture<string | null>,

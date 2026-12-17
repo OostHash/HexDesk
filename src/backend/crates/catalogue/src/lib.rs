@@ -7,9 +7,9 @@
 //! syndicate offerings, vendor offerings, riven dispositions and item details.
 //!
 //! - [`sources`]: the upstream files, and one module per source that parses
-//!   it: WFCD items and relics, Public Export Plus, syndicates, vendors, the wiki
-//!   reward names and the ducat exceptions. [`sources::fetch_sources`] probes
-//!   them with I/O injected and resolves the bodies into one build.
+//!   it: WFCD items and relics, Public Export Plus, syndicates, vendors and the
+//!   ducat exceptions. [`sources::fetch_sources`] probes them with I/O injected
+//!   and resolves the bodies into one build.
 //! - [`build`]: the rules that join the sources into one catalogue.
 //! - [`rules`] and [`corrections`]: display categories, name patches, known
 //!   aliases and the curated per-path overrides.
