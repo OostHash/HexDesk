@@ -25,14 +25,20 @@ pub(crate) fn set_overlay_key_capture(enabled: bool) {
 
 /// Returns a saved capture as raw BMP bytes for the activity console.
 #[tauri::command]
-pub(crate) fn get_capture(name: String) -> Result<tauri::ipc::Response, DiagError> {
+pub(crate) async fn get_capture(name: String) -> Result<tauri::ipc::Response, DiagError> {
     if !hexdesk_capture::valid_capture_name(&name) {
         return Err(
             DiagError::new(Source::Overlay, Kind::Invalid, "Not a capture file name")
                 .with("file", &name),
         );
     }
-    runtime::captures::read(&name)
+    let file = name.clone();
+    tauri::async_runtime::spawn_blocking(move || runtime::captures::read(&file))
+        .await
+        .map_err(|error| {
+            DiagError::new(Source::Overlay, Kind::Internal, "Screen capture not read")
+                .caused_by(&error)
+        })?
         .map(tauri::ipc::Response::new)
         .map_err(|error| {
             DiagError::new(Source::Overlay, Kind::NotFound, "Screen capture not found")

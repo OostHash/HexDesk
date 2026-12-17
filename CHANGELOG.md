@@ -17,6 +17,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Arcanes show their rank in the trade log.
 - Changing a riven between auction and direct sale puts the old listing back
   when the new one cannot be made.
+- HexDesk no longer freezes while it waits for warframe.market, such as when you
+  open the Market tab of an item or change a listing.
 
 ## [2.1.3] - 2026-12-16
 

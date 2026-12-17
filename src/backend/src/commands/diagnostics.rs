@@ -20,12 +20,16 @@ pub(crate) fn get_recent_logs(limit: Option<usize>) -> Vec<Entry> {
 /// Removes local diagnostic history, captures and test data not yet saved as
 /// a report, while keeping logging active and leaving every setting unchanged.
 #[tauri::command]
-pub(crate) fn remove_logs() -> Result<(), String> {
-    crate::runtime::captures::remove_all()?;
-    crate::runtime::overlays::remove_testing_data()?;
-    let files = crate::app::logging::clear()?;
-    info!(app, files, "Diagnostic logs and captures removed");
-    Ok(())
+pub(crate) async fn remove_logs() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        crate::runtime::captures::remove_all()?;
+        crate::runtime::overlays::remove_testing_data()?;
+        let files = crate::app::logging::clear()?;
+        info!(app, files, "Diagnostic logs and captures removed");
+        Ok(())
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 thread_local! {

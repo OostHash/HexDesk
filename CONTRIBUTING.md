@@ -96,6 +96,8 @@ one of three kinds:
   never delays another.
 - Async Tauri commands hand blocking work to `spawn_blocking`. Tokio is used
   only where Tauri or a library requires it.
+- A command that uses the network or can take long is async, because Tauri runs
+  other commands on the thread that draws the window.
 
 ## Backend and frontend
 

@@ -38,6 +38,9 @@ pub use hexdesk_market::{
 
 pub struct Wfm {
     session: Mutex<Option<WfmSession>>,
+    /// Held while the session is refreshed: warframe.market can answer with a
+    /// new refresh token, which the next refresh has to use.
+    refreshing: Mutex<()>,
     /// Top-items-by-volume result, cached in memory for the session.
     top_cache: Mutex<Option<(Instant, Vec<WfmTopItem>)>>,
     /// Prime-set (name, slug) pairs, fetched once per session.
@@ -50,6 +53,7 @@ impl Default for Wfm {
     fn default() -> Self {
         Self {
             session: Mutex::new(None),
+            refreshing: Mutex::new(()),
             top_cache: Mutex::new(None),
             prime_sets_cache: Mutex::new(None),
             history_cache: Mutex::new(HashMap::new()),
@@ -190,6 +194,7 @@ impl Wfm {
 
     /// Use the stored refresh token to silently mint a new access token.
     pub fn refresh(&self) -> Result<(), DiagError> {
+        let _one_at_a_time = self.refreshing.lock().unwrap_or_else(|e| e.into_inner());
         let (refresh_token, client_id, device_id) = self.with_session(|s| {
             (
                 s.refresh_token.clone(),
