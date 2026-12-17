@@ -9,6 +9,7 @@ import { useRollActions } from "../../api/rivens";
 import {
   comboName,
   PREVIEW_VIEW,
+  ratingText,
   rivenSummary,
   savedRollLabel,
   STAT_LABEL,
@@ -60,7 +61,7 @@ const COMPARISON: Readonly<Record<"better" | "same" | "worse", { icon: LucideIco
   worse: { icon: ArrowDown, className: "border-danger text-danger", text: "Original roll is better" },
 };
 
-/** New against original roll, counted in good stats, as the backend compared them. */
+/** New against original roll, as the backend rated and compared them. */
 function RollComparison({ comparison }: { comparison: RollComparisonResult }) {
   const look = COMPARISON[comparison.verdict];
   return (
@@ -70,7 +71,7 @@ function RollComparison({ comparison }: { comparison: RollComparisonResult }) {
         {look.text}
       </p>
       <p className="text-xs text-muted">
-        Good stats: new {comparison.new_wanted}, original {comparison.original_wanted}
+        New: {ratingText(comparison.rolled)}. Original: {ratingText(comparison.original)}.
       </p>
     </div>
   );

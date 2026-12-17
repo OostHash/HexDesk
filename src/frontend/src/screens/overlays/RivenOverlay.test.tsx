@@ -60,10 +60,9 @@ const comparison: Extract<RivenView, { kind: "result" }> = {
   ],
   originalStats: [
     { name: "Toxin", value: "+90%", positive: true, class: "wanted" },
-    { name: "Damage to Corpus", value: "-15%", positive: false, class: "neutral" },
+    { name: "Damage to Corpus", value: "-15%", positive: false, class: "harmful" },
   ],
-  // One good stat on each side.
-  comparison: { verdict: "same", new_wanted: 1, original_wanted: 1 },
+  comparison: { verdict: "better", rolled: { level: "good", score: 0.67 }, original: { level: "mediocre", score: 0.67 } },
 };
 
 it("confirms a live view it drew, with its number", async () => {
@@ -171,9 +170,9 @@ it("shows the new and the original roll of a comparison", async () => {
   await expect.element(fresh.last()).toHaveTextContent("Zoom-25%harmless");
   const original = page.getByRole("region", { name: "Original roll" }).getByRole("listitem");
   await expect.element(original.first()).toHaveTextContent("Toxin+90%good");
-  await expect.element(original.last()).toHaveTextContent("Damage to Corpus-15%not needed");
-  // One good stat on each side.
-  await expect.element(page.getByText("Both rolls are even")).toBeVisible();
+  await expect.element(original.last()).toHaveTextContent("Damage to Corpus-15%harmful");
+  await expect.element(page.getByText("New roll is better")).toBeVisible();
+  await expect.element(page.getByText("New: good, 67%. Original: mediocre, 67%.")).toBeVisible();
 });
 
 it("says so when the card could not be read", async () => {

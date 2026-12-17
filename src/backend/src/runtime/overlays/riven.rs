@@ -194,8 +194,8 @@ async fn read_riven_card(visit: VisitId) -> Result<serde_json::Value, DiagError>
     info!(
         riven,
         weapon = %card.weapon,
-        positives = card.positives.len(),
-        negatives = card.negatives.len(),
+        positives = card.rolled_stats.iter().filter(|s| s.positive).count(),
+        negatives = card.rolled_stats.iter().filter(|s| !s.positive).count(),
         comparison = card.is_comparison,
         markers_seen = confirmed,
         elapsed_ms = started.elapsed().as_millis() as u64,
@@ -211,8 +211,6 @@ async fn read_riven_card(visit: VisitId) -> Result<serde_json::Value, DiagError>
     };
     Ok(serde_json::json!({
         "weapon": card.weapon,
-        "positives": card.positives,
-        "negatives": card.negatives,
         "rolled_stats": stats(&card.rolled_stats),
         "is_comparison": card.is_comparison,
         "original_rolled_stats": stats(&card.original_stats),
@@ -227,8 +225,9 @@ pub(super) fn check(visit: VisitId, roll: u32, op: Span) {
         async move {
             let view = match read_riven_card(visit).await {
                 Ok(card) => {
-                    let analysis = analyse(&card);
-                    result(&card, analysis, roll)
+                    let analysis = analyse(&card, "rolled_stats");
+                    let original = analyse(&card, "original_rolled_stats");
+                    result(&card, analysis, original, roll)
                 }
                 Err(error) => failed(&error.to_string(), roll),
             };
@@ -243,60 +242,36 @@ pub(super) fn scanning(roll: u32) -> Value {
     json!({ "kind": "scanning", "rollCount": roll })
 }
 
-/// The roll rated against the weapon's wanted and harmful stats, when the
-/// card named a weapon or a positive stat; None when it did not or the
-/// weapon is not in the riven database.
-fn analyse(card: &Value) -> Option<hexdesk_rivens::RivenAnalysis> {
-    let strings = |key: &str| -> Vec<String> {
-        card[key]
-            .as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(|v| v.as_str().map(str::to_string))
-                    .collect()
-            })
-            .unwrap_or_default()
+/// The roll in `card[stats]` rated against the recommendations for the weapon;
+/// None when the card has no such roll or the weapon is not in the riven
+/// database.
+fn analyse(card: &Value, stats: &str) -> Option<hexdesk_rivens::RivenAnalysis> {
+    let stats = card[stats].as_array().filter(|stats| !stats.is_empty())?;
+    let names = |positive: bool| -> Vec<String> {
+        stats
+            .iter()
+            .filter(|stat| stat["positive"].as_bool().unwrap_or(true) == positive)
+            .filter_map(|stat| stat["name"].as_str().map(str::to_string))
+            .collect()
     };
-    let weapon = card["weapon"].as_str().unwrap_or_default().to_string();
-    let positives = strings("positives");
-    if weapon.is_empty() && positives.is_empty() {
-        return None;
-    }
-    crate::runtime::rivens::analyze(&weapon, &positives, &strings("negatives"))
+    let weapon = card["weapon"].as_str().unwrap_or_default();
+    crate::runtime::rivens::analyze(weapon, &names(true), &names(false))
 }
 
 /// Each stat of `stats` (a card's rolled or original stats) with its class
-/// for the weapon, from `class`.
-fn judged(
-    stats: Option<&Value>,
-    class: impl Fn(&str, bool) -> hexdesk_rivens::StatClass,
-) -> Vec<Value> {
-    stats
-        .and_then(Value::as_array)
-        .map(|list| {
-            list.iter()
-                .map(|stat| {
-                    let name = stat["name"].as_str().unwrap_or_default();
-                    let positive = stat["positive"].as_bool().unwrap_or(true);
-                    let mut stat = stat.clone();
-                    stat["class"] = json!(class(name, positive));
-                    stat
-                })
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// A judged stat as the name and sign [`hexdesk_rivens::compare_rolls`]
-/// takes.
-fn signs(stats: &[Value]) -> Vec<(&str, bool)> {
+/// for the weapon, from the analysis of that roll.
+fn judged(stats: &Value, analysis: Option<&hexdesk_rivens::RivenAnalysis>) -> Vec<Value> {
+    let Some(stats) = stats.as_array() else {
+        return Vec::new();
+    };
     stats
         .iter()
-        .map(|s| {
-            (
-                s["name"].as_str().unwrap_or_default(),
-                s["positive"].as_bool().unwrap_or(true),
-            )
+        .map(|stat| {
+            let name = stat["name"].as_str().unwrap_or_default();
+            let positive = stat["positive"].as_bool().unwrap_or(true);
+            let mut stat = stat.clone();
+            stat["class"] = json!(hexdesk_rivens::stat_class(analysis, name, positive));
+            stat
         })
         .collect()
 }
@@ -304,25 +279,25 @@ fn signs(stats: &[Value]) -> Vec<(&str, bool)> {
 /// The view of a card that was read: what `src/frontend/src/domain/rivenOverlay.ts`
 /// calls a result. Each stat carries its class for the weapon, the
 /// alternatives come best fit first, and a reroll is compared with the
-/// original roll.
-fn result(card: &Value, analysis: Option<hexdesk_rivens::RivenAnalysis>, roll: u32) -> Value {
-    let mut analysis = analysis;
+/// original roll, which has an analysis of its own.
+fn result(
+    card: &Value,
+    mut analysis: Option<hexdesk_rivens::RivenAnalysis>,
+    original_analysis: Option<hexdesk_rivens::RivenAnalysis>,
+    roll: u32,
+) -> Value {
     if let Some(analysis) = analysis.as_mut() {
         hexdesk_rivens::rank_alternatives(&mut analysis.alternatives);
     }
     let analysis = analysis.as_ref();
-    let rolled = judged(card.get("rolled_stats"), |name, positive| {
-        hexdesk_rivens::rolled_stat_class(analysis, name, positive)
-    });
-    let original = judged(card.get("original_rolled_stats"), |name, positive| {
-        hexdesk_rivens::original_stat_class(analysis, name, positive)
-    });
+    let original_analysis = original_analysis.as_ref();
+    let rolled = judged(&card["rolled_stats"], analysis);
+    let original = judged(&card["original_rolled_stats"], original_analysis);
     let is_comparison = card["is_comparison"].as_bool().unwrap_or(false);
     let comparison = analysis
-        .filter(|_| is_comparison && !original.is_empty())
-        .map(|analysis| {
-            hexdesk_rivens::compare_rolls(analysis, &signs(&rolled), &signs(&original))
-        });
+        .zip(original_analysis)
+        .filter(|_| is_comparison)
+        .map(|(rolled, original)| hexdesk_rivens::compare_rolls(rolled, original));
     json!({
         "kind": "result",
         "preview": false,
@@ -469,14 +444,12 @@ mod tests {
     fn a_read_card_becomes_a_result_view() {
         let card = json!({
             "weapon": "Tenora Prime",
-            "positives": ["Critical Chance"],
-            "negatives": [],
             "rolled_stats": [{ "name": "Critical Chance", "value": "+120%", "positive": true }],
             "is_comparison": false,
             "original_rolled_stats": [],
             "raw": "TENORA PRIME",
         });
-        let view = result(&card, None, 3);
+        let view = result(&card, None, None, 3);
         assert_eq!(view["kind"], "result");
         assert_eq!(view["rollCount"], 3);
         assert_eq!(view["weapon"], "Tenora Prime");
@@ -497,7 +470,50 @@ mod tests {
     }
 
     #[test]
-    fn a_card_without_weapon_or_positives_is_not_analysed() {
-        assert!(analyse(&json!({ "weapon": "", "positives": [] })).is_none());
+    fn a_card_without_weapon_or_stats_is_not_analysed() {
+        let stats = json!([{ "name": "Critical Chance", "positive": true }]);
+        assert!(analyse(
+            &json!({ "weapon": "", "rolled_stats": stats }),
+            "rolled_stats"
+        )
+        .is_none());
+        let no_stats = json!({ "weapon": "soma", "rolled_stats": [] });
+        assert!(analyse(&no_stats, "rolled_stats").is_none());
+    }
+
+    /// Each roll has its own analysis, for the classes and the comparison.
+    #[test]
+    fn a_reroll_is_rated_like_the_original_roll() {
+        let csv = std::fs::read_to_string(format!(
+            "{}/tests/fixtures/baseline/rivens/tab-0.csv",
+            env!("CARGO_MANIFEST_DIR")
+        ))
+        .unwrap();
+        let weapons = hexdesk_rivens::parse_tab(&csv);
+        let rate = |negative: &str| {
+            let positives = ["Critical Damage".to_string(), "Multishot".to_string()];
+            let negatives = [negative.to_string()];
+            hexdesk_rivens::analyze(&weapons["acceltra"], &positives, &negatives)
+        };
+        let stats = |negative: &str| {
+            json!([
+                { "name": "Critical Damage", "value": "+90%", "positive": true },
+                { "name": "Multishot", "value": "+80%", "positive": true },
+                { "name": negative, "value": "-30%", "positive": false },
+            ])
+        };
+        let card = json!({
+            "weapon": "acceltra",
+            "rolled_stats": stats("Zoom"),
+            "is_comparison": true,
+            "original_rolled_stats": stats("Fire Rate"),
+            "raw": "",
+        });
+        let view = result(&card, Some(rate("Zoom")), Some(rate("Fire Rate")), 2);
+        assert_eq!(view["rolledStats"][2]["class"], "safe");
+        assert_eq!(view["originalStats"][2]["class"], "harmful");
+        assert_eq!(view["comparison"]["verdict"], "better");
+        assert_eq!(view["comparison"]["rolled"]["level"], "good");
+        assert_eq!(view["comparison"]["original"]["level"], "mediocre");
     }
 }

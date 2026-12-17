@@ -1,7 +1,7 @@
 import { Pencil, Scale, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useRollActions, useSavedRolls } from "../../api/rivens";
-import { filledStats, MAX_SAVED, parseRollStats, rollStatText, toggleCompare, type RollStat, type SavedRiven } from "../../domain/rivens";
+import { filledStats, MAX_SAVED, parseRollStats, rollStatText, shownSign, toggleCompare, type RollStat, type SavedRiven } from "../../domain/rivens";
 import { Button, IconButton } from "../../primitives/actions";
 import { Card } from "../../primitives/display";
 import { Input } from "../../primitives/forms";
@@ -117,7 +117,7 @@ function RollCard({ roll, selected, onCompare, onDelete }: { roll: SavedRiven; s
                     }}
                     className="w-7 justify-center"
                   >
-                    {s.positive ? "+" : "−"}
+                    {shownSign(s)}
                   </Button>
                   <Input
                     size="sm"

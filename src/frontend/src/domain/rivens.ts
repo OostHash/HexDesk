@@ -153,9 +153,13 @@ function bareStat({ name, value, positive, useMultiplier = false }: RollStat): R
   return { name, value: text && !number ? "?" : number, positive, useMultiplier: useMultiplier || /^[x×]/i.test(text) };
 }
 
+/** The sign the game shows for a stat. Less recoil is what a weapon wants, so there a positive has a minus. */
+export const shownSign = ({ name, positive }: RollStat): "+" | "-" => (positive === (name !== "Recoil") ? "+" : "-");
+
 /** A stat the way the game shows it: "+112% Critical Damage", "-34% Zoom", "x1.29 Damage to Corpus". */
-export function rollStatText({ name, value, positive, useMultiplier }: RollStat): string {
-  const sign = positive ? "+" : "-";
+export function rollStatText(stat: RollStat): string {
+  const { name, value, useMultiplier } = stat;
+  const sign = shownSign(stat);
   if (!value) return `${sign}${name}`;
   return useMultiplier ? `x${value} ${name}` : `${sign}${value}% ${name}`;
 }

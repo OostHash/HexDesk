@@ -147,9 +147,6 @@ pub struct RivenAnalysis {
     pub weapon: String,
     pub matched_positives: Vec<String>, // best alternative
     pub missing_positives: Vec<String>, // best alternative
-    /// Every stat the best alternative has a use for.
-    #[serde(skip)]
-    pub useful_positives: Vec<String>,
     pub safe_negatives_present: Vec<String>,
     pub harmful_negatives: Vec<String>,
     /// The negatives that do the weapon no harm, rolled or not.
@@ -188,17 +185,12 @@ pub fn analyze(entry: &RivenEntry, positives: &[String], negatives: &[String]) -
     let best = (0..alternatives.len())
         .rev()
         .max_by(|&a, &b| closer(&alternatives[a], &alternatives[b]));
-    let useful_positives = best.map_or_else(Vec::new, |best| {
-        let options = entry.rolls[best].iter().flat_map(Wanted::options);
-        options.cloned().collect()
-    });
     let best = best.map(|best| &alternatives[best]);
     let level = best.map_or(VerdictLevel::Bad, |best| best.level);
     RivenAnalysis {
         weapon: entry.weapon.clone(),
         matched_positives: best.map_or_else(Vec::new, |best| best.matched.clone()),
         missing_positives: best.map_or_else(Vec::new, |best| best.missing.clone()),
-        useful_positives,
         safe_negatives_present: safe,
         harmful_negatives: harmful,
         harmless_negatives: entry.harmless_negatives.clone(),

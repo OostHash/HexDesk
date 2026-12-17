@@ -8,6 +8,7 @@ import { useRivenAnalysis, useRivenWeapons, useRollActions, useRollStats } from 
 import {
   filledStats,
   rollLabel,
+  shownSign,
   splitSigns,
   titleCase,
   toggleRollStat,
@@ -37,7 +38,7 @@ function StatEditor({ stat, onChange }: { stat: RollStat; onChange: (s: RollStat
         }}
         className="w-8 justify-center"
       >
-        {stat.positive ? "+" : "−"}
+        {shownSign(stat)}
       </Button>
       <span className="min-w-40 flex-1 text-sm">{stat.name}</span>
       <Input

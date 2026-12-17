@@ -53,6 +53,9 @@ describe("analyzer helpers", () => {
     expect(text("x?")).toBe("x? Stat");
     expect(text("+%")).toBe("+?% Stat");
     expect(text("")).toBe("+Stat");
+    // Less recoil is the positive.
+    expect(rollStatText({ name: "Recoil", value: "91.1", positive: true })).toBe("-91.1% Recoil");
+    expect(rollStatText({ name: "Recoil", value: "45", positive: false })).toBe("+45% Recoil");
     expect(parseRollStats("{}")).toEqual([]);
     expect(parseRollStats("no json")).toEqual([]);
   });

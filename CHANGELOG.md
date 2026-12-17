@@ -42,6 +42,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   means it. Harmless negatives such as Zoom no longer count as harmful, a good
   roll needs its other stats too, and spliced stats such as Viral count. Both say
   which harmless negative a roll can still use.
+- The riven overlay counts a multiplier below one, such as "x0.92 Damage to
+  Grineer", as a negative, and less recoil as a positive. The analyzer shows the
+  minus of less recoil too.
+- After a reroll, the riven overlay compares the ratings of both rolls, so a
+  harmless negative beats a harmful one. It counted good stats only. Names that
+  take two lines, such as Magazine Capacity, are read on the original card too.
 - Saved riven rolls show their values as the game does, also those saved from the
   riven overlay, and always carry the rating the analyzer gives them now. An edit
   that cannot be saved no longer loses the roll.

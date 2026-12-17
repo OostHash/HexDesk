@@ -1,4 +1,4 @@
-import type { RivenAnalysis, RollStat } from "./rivens";
+import type { RivenAnalysis, RollStat, VerdictLevel } from "./rivens";
 
 /** Riven overlay rules. Pure functions. */
 
@@ -35,8 +35,12 @@ export function rivenSummary(view: RivenView): string {
 export type StatClass = "wanted" | "neutral" | "safe" | "harmful";
 /** A stat of a read card with its class for the weapon. */
 export type JudgedStat = RollStat & { class: StatClass };
-/** The new roll against the original one, counted in wanted stats. */
-export type RollComparison = { verdict: "better" | "same" | "worse"; new_wanted: number; original_wanted: number };
+/** How good one roll of a comparison is. */
+export type RollRating = { level: VerdictLevel; score: number };
+/** The new roll against the original one, each with the rating the analyzer gives it. */
+export type RollComparison = { verdict: "better" | "same" | "worse"; rolled: RollRating; original: RollRating };
+/** "good, 67%". */
+export const ratingText = ({ level, score }: RollRating) => `${level}, ${String(Math.round(score * 100))}%`;
 /** What a stat means for this weapon, in words: a negative that does no harm is harmless. */
 export const STAT_LABEL: Readonly<Record<StatClass, string>> = { wanted: "good", neutral: "not needed", safe: "harmless", harmful: "harmful" };
 
