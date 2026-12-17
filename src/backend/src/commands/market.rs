@@ -10,7 +10,7 @@ use crate::app::state::AppState;
 use crate::runtime::market::client::{to_wfm_slug, WfmItem, WfmRivenAttribute, WfmTopItem};
 use hexdesk_diag::{DiagError, Kind, Source};
 use hexdesk_market::{check_auction_prices, entries, entry_of, MarketEntry};
-use hexdesk_model::{ItemId, NameMatch};
+use hexdesk_model::NameMatch;
 use hexdesk_persist::atomic_write;
 
 #[tauri::command]
@@ -249,38 +249,20 @@ pub(crate) async fn wfm_set_keep_status(
     .map_err(internal_error)?
 }
 
-/// Get the internal WFM item ID for a URL slug (needed to create orders).
-/// Also returns `modMaxRank` from the local WFCD item cache when the item is a mod,
-/// so the frontend never needs a second network request to detect this.
+/// The id of a warframe.market item, which an order needs, and what else an
+/// order for it has to name.
 #[tauri::command]
 pub(crate) async fn wfm_get_item_info(
     app: tauri::AppHandle,
     url_name: String,
-) -> Result<serde_json::Value, DiagError> {
+) -> Result<hexdesk_market::ItemOptions, DiagError> {
     on_worker(app, move |state| {
-        let mut data = state.market.client.item_info(&url_name)?;
-
-        // The highest rank of a mod or arcane, from the catalogue item the slug
-        // belongs to. Orders for these need a rank.
-        if let Some(id) = state.market.index().id_of_slug(&url_name).cloned() {
-            let max_rank = state
-                .catalogue
-                .current()
-                .items
-                .iter()
-                .find(|item| ItemId::from_path(&item.unique_name) == id)
-                .and_then(|item| item.fusion_limit);
-            if let Some(max_rank) = max_rank {
-                data["modMaxRank"] = serde_json::json!(max_rank);
-            }
-        }
-
-        Ok(data)
+        state.market.client.item_options(&url_name)
     })
     .await
 }
 
-/// Create a new buy or sell order. `mod_rank` must be set for mods — WFM returns 400 without it.
+/// Create a new buy or sell order, with the details `wfm_get_item_info` asks for.
 #[tauri::command]
 pub(crate) async fn wfm_create_order(
     app: tauri::AppHandle,
@@ -289,7 +271,7 @@ pub(crate) async fn wfm_create_order(
     platinum: u32,
     quantity: u32,
     visible: bool,
-    mod_rank: Option<u32>,
+    details: hexdesk_market::orders::OrderDetails,
 ) -> Result<serde_json::Value, DiagError> {
     on_worker(app, move |state| {
         state.market.client.create_order(
@@ -298,7 +280,7 @@ pub(crate) async fn wfm_create_order(
             platinum,
             quantity,
             visible,
-            mod_rank,
+            &details,
         )
     })
     .await

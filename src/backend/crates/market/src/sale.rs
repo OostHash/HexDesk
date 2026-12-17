@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-pub use crate::orders::MyOrder;
+pub use crate::orders::{MyOrder, OrderDetails};
 
 /// A sell order a finished sale touches.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,11 +106,11 @@ impl TradedItem {
         let listed = without_note(&listed);
         let blueprint = |name: &str| name.strip_suffix(" blueprint").unwrap_or(name).to_string();
         blueprint(&self.name) == blueprint(listed)
-            && (order.rank.is_none() || order.rank == self.rank)
+            && (order.details.rank.is_none() || order.details.rank == self.rank)
             && order
-                .refinement
-                .as_ref()
-                .is_none_or(|refinement| *refinement == self.refinement)
+                .details
+                .refinement()
+                .is_none_or(|refinement| refinement == self.refinement)
     }
 }
 
@@ -131,8 +131,8 @@ pub struct RevertInfo {
     pub original_qty: u32,
     pub new_qty: u32,
     pub visible: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub mod_rank: Option<u32>,
+    #[serde(flatten)]
+    pub details: OrderDetails,
 }
 
 /// One change to send to warframe.market.
@@ -157,7 +157,7 @@ pub enum OrderChange {
         platinum: u32,
         quantity: u32,
         visible: bool,
-        mod_rank: Option<u32>,
+        details: OrderDetails,
     },
 }
 
@@ -183,7 +183,7 @@ pub fn sale_change(sale: &SaleMatch, record_sales: bool) -> (OrderChange, u32, O
         original_qty: order.quantity,
         new_qty: left,
         visible: order.visible,
-        mod_rank: order.rank,
+        details: order.details.clone(),
     };
     let change = if left > 0 {
         OrderChange::Update {
@@ -216,7 +216,7 @@ pub fn revert_change(revert: &RevertInfo) -> OrderChange {
             platinum: revert.platinum,
             quantity: revert.original_qty,
             visible: revert.visible,
-            mod_rank: revert.mod_rank,
+            details: revert.details.clone(),
         }
     }
 }
@@ -233,8 +233,7 @@ mod tests {
             side: Side::Sell,
             platinum: 20,
             quantity,
-            rank: None,
-            refinement: None,
+            details: OrderDetails::default(),
             visible: true,
             name: name.into(),
             slug: None,
@@ -261,6 +260,14 @@ mod tests {
         assert!(match_sale(&orders, Some("Lex Prime Set"), &other).is_empty());
     }
 
+    fn with_rank(order: MyOrder, rank: u32) -> MyOrder {
+        let details = OrderDetails {
+            rank: Some(rank),
+            ..OrderDetails::default()
+        };
+        MyOrder { details, ..order }
+    }
+
     /// The ids of the orders a sale of one `item` changes.
     fn changed(orders: &[MyOrder], item: &str) -> Vec<String> {
         match_sale(orders, None, &[(item.to_string(), 1)])
@@ -271,10 +278,7 @@ mod tests {
 
     #[test]
     fn an_item_with_a_longer_or_shorter_name_is_another_item() {
-        let ranked = |id: &str, name: &str, rank| MyOrder {
-            rank: Some(rank),
-            ..order(id, name, 1)
-        };
+        let ranked = |id: &str, name: &str, rank| with_rank(order(id, name, 1), rank);
         let orders = [ranked("plain", "Continuity", 0)];
         assert!(changed(&orders, "Primed Continuity (R0)").is_empty());
         let orders = [
@@ -287,10 +291,8 @@ mod tests {
 
     #[test]
     fn only_the_rank_that_was_sold_changes() {
-        let orders = [(5, "r5"), (0, "r0")].map(|(rank, id)| MyOrder {
-            rank: Some(rank),
-            ..order(id, "Arcane Energize", 1)
-        });
+        let orders = [(5, "r5"), (0, "r0")]
+            .map(|(rank, id)| with_rank(order(id, "Arcane Energize", 1), rank));
         assert_eq!(changed(&orders, "Arcane Energize (R0)"), ["r0"]);
         assert_eq!(changed(&orders, "Arcane Energize (R5)"), ["r5"]);
         assert!(changed(&orders, "Arcane Energize (R3)").is_empty());
@@ -301,7 +303,10 @@ mod tests {
     #[test]
     fn only_the_refinement_that_was_sold_changes() {
         let orders = ["intact", "radiant"].map(|refinement| MyOrder {
-            refinement: Some(refinement.to_string()),
+            details: OrderDetails {
+                subtype: Some(refinement.to_string()),
+                ..OrderDetails::default()
+            },
             ..order(refinement, "Axi A1 Relic", 1)
         });
         assert_eq!(changed(&orders, "Axi A1 Relic"), ["intact"]);
@@ -391,10 +396,38 @@ mod tests {
             original_qty: 3,
             new_qty: 2,
             visible: true,
-            mod_rank: None,
+            details: OrderDetails {
+                per_trade: Some(6),
+                ..OrderDetails::default()
+            },
         };
         let json = serde_json::to_value(&revert).unwrap();
-        assert_eq!(json["originalQty"], 3);
-        assert!(json.get("modRank").is_none());
+        assert_eq!(
+            (&json["originalQty"], &json["perTrade"]),
+            (&3.into(), &6.into())
+        );
+        assert_eq!(serde_json::from_value::<RevertInfo>(json).unwrap(), revert);
+    }
+
+    #[test]
+    fn a_sold_out_order_is_made_again_with_everything_it_had() {
+        let details = OrderDetails {
+            subtype: Some("radiant".into()),
+            per_trade: Some(1),
+            ..OrderDetails::default()
+        };
+        let sale = SaleMatch {
+            order: MyOrder {
+                details: details.clone(),
+                ..order("a", "Axi A1 Relic", 1)
+            },
+            sold: 1,
+            item_name: "Axi A1 Relic [RADIANT]".into(),
+        };
+        let (_, _, revert) = sale_change(&sale, false);
+        assert!(matches!(
+            revert_change(&revert.unwrap()),
+            OrderChange::Create { details: again, .. } if again == details
+        ));
     }
 }

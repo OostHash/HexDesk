@@ -11,6 +11,7 @@ use std::time::Duration;
 use hexdesk_model::{Method, RateLimit, Request, SourcePolicy, MIB};
 use serde_json::{json, Value};
 
+use crate::orders::OrderDetails;
 use crate::types::RivenAttribute;
 
 /// The REST API.
@@ -162,7 +163,7 @@ pub fn my_orders(auth: &str) -> Request {
     act(Method::Get, "/v2/orders/my", auth, None)
 }
 
-/// A new order. `mod_rank` must be set for mods: the API refuses one without.
+/// A new order. The API refuses one that leaves out a detail its item has.
 pub fn create_order(
     auth: &str,
     item_id: &str,
@@ -170,14 +171,23 @@ pub fn create_order(
     platinum: u32,
     quantity: u32,
     visible: bool,
-    mod_rank: Option<u32>,
+    details: &OrderDetails,
 ) -> Request {
     let mut body = json!({
         "itemId": item_id, "type": order_type, "platinum": platinum,
         "quantity": quantity, "visible": visible,
     });
-    if let Some(rank) = mod_rank {
-        body["rank"] = json!(rank);
+    for (key, value) in [
+        ("rank", json!(details.rank)),
+        ("subtype", json!(details.subtype)),
+        ("perTrade", json!(details.per_trade)),
+        ("amberStars", json!(details.amber_stars)),
+        ("cyanStars", json!(details.cyan_stars)),
+    ] {
+        // The API also refuses a detail the item does not have.
+        if !value.is_null() {
+            body[key] = value;
+        }
     }
     act(Method::Post, "/v2/order", auth, Some(&body))
 }
@@ -423,9 +433,16 @@ mod tests {
 
     #[test]
     fn a_mod_order_carries_its_rank_and_an_auction_always_its_buyout() {
-        let order = create_order("Bearer t", "id1", "sell", 20, 1, true, Some(3));
+        let details = OrderDetails {
+            rank: Some(3),
+            ..OrderDetails::default()
+        };
+        let order = create_order("Bearer t", "id1", "sell", 20, 1, true, &details);
         let body: Value = serde_json::from_slice(order.body.as_deref().unwrap()).unwrap();
         assert_eq!(body["rank"], 3);
+        for key in ["subtype", "perTrade", "amberStars", "cyanStars"] {
+            assert!(body.get(key).is_none(), "{key}");
+        }
         assert_eq!(order.method, Method::Post);
 
         let listing = RivenListing {
@@ -450,6 +467,28 @@ mod tests {
         assert!(body.as_object().unwrap().contains_key("buyout_price"));
         assert_eq!(body["buyout_price"], Value::Null);
         assert!(auction.url.contains(AUCTIONS_PATH));
+    }
+
+    #[test]
+    fn an_order_names_every_detail_it_has() {
+        let details = OrderDetails {
+            rank: None,
+            subtype: Some("radiant".into()),
+            per_trade: Some(6),
+            amber_stars: Some(0),
+            cyan_stars: Some(2),
+        };
+        let order = create_order("Bearer t", "id1", "sell", 20, 6, true, &details);
+        let body: Value = serde_json::from_slice(order.body.as_deref().unwrap()).unwrap();
+        assert_eq!(
+            (&body["subtype"], &body["perTrade"]),
+            (&json!("radiant"), &json!(6))
+        );
+        assert_eq!(
+            (&body["amberStars"], &body["cyanStars"]),
+            (&json!(0), &json!(2))
+        );
+        assert!(body.get("rank").is_none());
     }
 
     #[test]

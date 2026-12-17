@@ -111,7 +111,7 @@ export function ListingsPanel({ onEdit }: { onEdit: (target: MarketTarget) => vo
       slug: o.slug,
       name: o.name,
       rank: o.rank,
-      edit: { orderId: o.id, platinum: o.platinum, quantity: o.quantity, visible: o.visible },
+      edit: { orderId: o.id, platinum: o.platinum, quantity: o.quantity, visible: o.visible, perTrade: o.perTrade },
     });
   };
 

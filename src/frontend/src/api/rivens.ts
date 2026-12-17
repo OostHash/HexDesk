@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { defaultDetails } from "../domain/market";
 import type { RollStat, RollStatInfo } from "../domain/rivens";
 import type { CommandArgs } from "./commands";
 import { invoke } from "./invoke";
@@ -103,8 +104,8 @@ export function usePostVeiled() {
   return useMutation({
     mutationFn: async ({ slug, platinum, quantity, visible }: { slug: string; platinum: number; quantity: number; visible: boolean }) => {
       const info = await invoke("wfm_get_item_info", { urlName: slug });
-      if (!info?.id) throw new Error("Could not find the warframe.market item for this riven type.");
-      return invokeWfm("wfm_create_order", { itemId: info.id, orderType: "sell", platinum, quantity, visible, modRank: null });
+      const details = { ...defaultDetails(info), subtype: "unrevealed" };
+      return invokeWfm("wfm_create_order", { itemId: info.id, orderType: "sell", platinum, quantity, visible, details });
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: tradingKeys.orders });

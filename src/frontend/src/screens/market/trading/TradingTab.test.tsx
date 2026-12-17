@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import "../../../theme/index.css";
+import { NO_DETAILS } from "../../../domain/market";
 import { applyListingChanges, applyWhispers, handleTradeCompleted, whisperArrived } from "../../../api/trading";
 import { addMockOrder, patchMockSession, resetMockTrading, setMockWhispers } from "../../../dev/fixtures/trading";
 import type { WfmManagedOrder, WfmSessionData, Whisper } from "../../../domain/trading";
@@ -123,7 +124,7 @@ describe("Trading", () => {
       type: "sell",
       platinum: 5,
       quantity: 1,
-      rank: null,
+      ...NO_DETAILS,
       visible: true,
       name: "Unknown item",
       slug: null,
@@ -206,7 +207,7 @@ describe("Trading", () => {
     handleTradeCompleted({ withPlayer: "buyer1", tradeType: "sale", offeredItems: [{ name: "Nova Prime Blueprint", qty: 1 }], whisper: answered });
     await expect.element(card.getByText("Completed in game · closes in 5 min")).toBeVisible();
     // What the backend reports after lowering the Nova Prime Set listing.
-    const revertInfo = { orderId: "o1", itemId: "nova_prime_set", platinum: 180, originalQty: 2, newQty: 1, visible: true };
+    const revertInfo = { orderId: "o1", itemId: "nova_prime_set", platinum: 180, originalQty: 2, newQty: 1, visible: true, ...NO_DETAILS };
     applyListingChanges(client, {
       withPlayer: "buyer1",
       changes: [

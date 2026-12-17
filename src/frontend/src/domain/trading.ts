@@ -4,6 +4,7 @@
 
 import { formatClockTime } from "./changelog.ts";
 import { decodeFields, isString, type PresetCodec } from "./filterPresets.ts";
+import type { OrderDetails } from "./market.ts";
 import type { ClockFormat } from "./statistics.ts";
 
 export type WfmStatus = "online" | "ingame" | "invisible" | "offline";
@@ -50,7 +51,6 @@ export type WfmManagedOrder = {
   type: "sell" | "buy";
   platinum: number;
   quantity: number;
-  rank: number | null;
   visible: boolean;
   /** The item's name, or "Unknown item" when the backend does not know the item. */
   name: string;
@@ -58,7 +58,7 @@ export type WfmManagedOrder = {
   slug: string | null;
   /** Whether the item is a riven mod; riven orders are listed with the riven auctions. */
   riven: boolean;
-};
+} & OrderDetails;
 
 export type WfmAuction = {
   id: string;
@@ -79,8 +79,7 @@ export type RevertInfo = {
   originalQty: number;
   newQty: number;
   visible: boolean;
-  modRank?: number;
-};
+} & OrderDetails;
 
 /** One trade whisper in the backend's inbox (`TradeWhisper` in src/backend/crates/market/src/inbox.rs). */
 export type Whisper = {

@@ -4,8 +4,8 @@ use hexdesk_diag::{DiagError, Kind, Source};
 use std::time::{Duration, Instant};
 
 use hexdesk_market::book::{self, ItemMarket, StatPoint};
-use hexdesk_market::orders::{self, MyOrder};
-use hexdesk_market::{api, parse, MarketIndex};
+use hexdesk_market::orders::{self, MyOrder, OrderDetails};
+use hexdesk_market::{api, parse, ItemOptions, MarketIndex};
 use tracing::warn;
 
 use super::http::{fail, send, unreadable, ReadBody};
@@ -113,15 +113,23 @@ impl Wfm {
         history.points
     }
 
-    /// The internal WFM item detail for a slug (needed to create orders). The
-    /// caller enriches it further; `Wfm` returns only what the wire gives.
-    pub fn item_info(&self, url_name: &str) -> Result<serde_json::Value, DiagError> {
+    /// The id of an item and what an order for it has to name.
+    pub fn item_options(&self, url_name: &str) -> Result<ItemOptions, DiagError> {
         let auth = self.auth_opt().unwrap_or_default();
-        self.call(api::item_info(url_name, &auth))
+        let json: serde_json::Value = self
+            .call(api::item_info(url_name, &auth))
             .map_err(fail("Item info could not be loaded"))?
-            .into_json::<serde_json::Value>()
-            .map_err(unreadable)
-            .map(|j| j["data"].clone())
+            .into_json()
+            .map_err(unreadable)?;
+        ItemOptions::read(&json["data"]).ok_or_else(|| {
+            DiagError::new(
+                Source::Market,
+                Kind::Parse,
+                "Item info could not be loaded: warframe.market sent no item",
+            )
+            .with("slug", url_name)
+            .log()
+        })
     }
 
     /// The player's own buy and sell orders, named by `index`, under the
@@ -161,7 +169,7 @@ impl Wfm {
         Ok(read.orders)
     }
 
-    /// Create a buy or sell order. `mod_rank` must be set for mods — WFM 400s without it.
+    /// Create a buy or sell order, with the details its item needs.
     pub fn create_order(
         &self,
         item_id: &str,
@@ -169,11 +177,11 @@ impl Wfm {
         platinum: u32,
         quantity: u32,
         visible: bool,
-        mod_rank: Option<u32>,
+        details: &OrderDetails,
     ) -> Result<serde_json::Value, DiagError> {
         let auth = self.auth()?;
         self.call(api::create_order(
-            &auth, item_id, order_type, platinum, quantity, visible, mod_rank,
+            &auth, item_id, order_type, platinum, quantity, visible, details,
         ))
         .map_err(fail("Order could not be created"))?
         .into_json::<serde_json::Value>()

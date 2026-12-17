@@ -2,11 +2,22 @@ import { MessageSquare, ShoppingCart } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useCreateOrder, useItemInfo, useItemMarket, useWfmUser } from "../../api/market";
 import { updateOrder, useTradingAction } from "../../api/trading";
-import { sparkline, statusLabel, whisper, type WfmPublicOrder, type WfmStatPoint } from "../../domain/market";
+import {
+  defaultDetails,
+  fillsTrades,
+  MAX_PER_TRADE,
+  sparkline,
+  statusLabel,
+  whisper,
+  type OrderDetails,
+  type WfmItemInfo,
+  type WfmPublicOrder,
+  type WfmStatPoint,
+} from "../../domain/market";
 import { Button, IconButton } from "../../primitives/actions";
 import { Table, type TableColumn } from "../../primitives/data";
 import { Alert } from "../../primitives/display";
-import { FormField, Input, RadioGroup } from "../../primitives/forms";
+import { FormField, Input, RadioGroup, Select } from "../../primitives/forms";
 import { Tab, TabList, TabPanel, Tabs } from "../../primitives/navigation";
 import { toast } from "../../primitives/overlay";
 import { fmt, type MarketTarget } from "./shared";
@@ -182,22 +193,115 @@ function OrderTable({
   );
 }
 
+/** A whole number from `min` to `max`. */
+function CountField({
+  label,
+  value,
+  min = 0,
+  max,
+  className,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min?: number;
+  max: number;
+  className: string;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <FormField label={label} className={className}>
+      <Input
+        type="number"
+        size="sm"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(e) => {
+          onChange(Math.max(min, Math.min(max, Math.round(Number(e.target.value)))));
+        }}
+      />
+    </FormField>
+  );
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** What warframe.market wants to know about this item besides its rank; nothing for most items. */
+function DetailFields({ item, details, onChange }: { item: WfmItemInfo; details: OrderDetails; onChange: (patch: Partial<OrderDetails>) => void }) {
+  return (
+    <>
+      {details.subtype !== null && (
+        <FormField label="Type" className="w-36">
+          <Select
+            size="sm"
+            value={details.subtype}
+            onChange={(e) => {
+              onChange({ subtype: e.target.value });
+            }}
+          >
+            {item.subtypes.map((subtype) => (
+              <option key={subtype} value={subtype}>
+                {capitalize(subtype)}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      )}
+      {details.perTrade !== null && (
+        <CountField
+          label="Per trade"
+          className="w-24"
+          min={1}
+          max={MAX_PER_TRADE}
+          value={details.perTrade}
+          onChange={(perTrade) => {
+            onChange({ perTrade });
+          }}
+        />
+      )}
+      {details.amberStars !== null && item.maxAmberStars !== null && (
+        <CountField
+          label={`Amber stars (0–${String(item.maxAmberStars)})`}
+          className="w-32"
+          max={item.maxAmberStars}
+          value={details.amberStars}
+          onChange={(amberStars) => {
+            onChange({ amberStars });
+          }}
+        />
+      )}
+      {details.cyanStars !== null && item.maxCyanStars !== null && (
+        <CountField
+          label={`Cyan stars (0–${String(item.maxCyanStars)})`}
+          className="w-32"
+          max={item.maxCyanStars}
+          value={details.cyanStars}
+          onChange={(cyanStars) => {
+            onChange({ cyanStars });
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+const wholeTrades = (perTrade: number | null) => `The quantity must be a multiple of ${String(perTrade)}, the number per trade.`;
+
 function OrderForm({
   slug,
-  itemId,
+  item,
   side,
   price,
   rank,
-  maxRank,
   onRankChange,
   onDone,
 }: {
   slug: string;
-  itemId: string | null;
+  item: WfmItemInfo;
   side: Side;
   price: number;
   rank: number;
-  maxRank: number | null;
   onRankChange: (rank: number) => void;
   onDone: () => void;
 }) {
@@ -205,7 +309,10 @@ function OrderForm({
   const [platinum, setPlatinum] = useState(price);
   const [quantity, setQuantity] = useState(1);
   const [visible, setVisible] = useState<"visible" | "hidden">("visible");
+  const [details, setDetails] = useState(() => defaultDetails(item, rank));
   const create = useCreateOrder(slug);
+  const { maxRank } = item;
+  const whole = fillsTrades(quantity, details.perTrade);
 
   return (
     <form
@@ -214,7 +321,14 @@ function OrderForm({
       onSubmit={(event) => {
         event.preventDefault();
         create.mutate(
-          { itemId, orderType: type, platinum, quantity, visible: visible === "visible", modRank: maxRank !== null ? rank : null },
+          {
+            itemId: item.id,
+            orderType: type,
+            platinum,
+            quantity,
+            visible: visible === "visible",
+            details: { ...details, rank: maxRank !== null ? rank : null },
+          },
           {
             onSuccess: () => {
               toast({ title: `Order posted${visible === "hidden" ? " as hidden" : ""}`, tone: "success" });
@@ -259,20 +373,14 @@ function OrderForm({
             }}
           />
         </FormField>
-        {maxRank !== null && (
-          <FormField label={`Rank (0–${String(maxRank)})`} className="w-24">
-            <Input
-              type="number"
-              size="sm"
-              min={0}
-              max={maxRank}
-              value={rank}
-              onChange={(e) => {
-                onRankChange(Math.max(0, Math.min(maxRank, Math.round(Number(e.target.value)))));
-              }}
-            />
-          </FormField>
-        )}
+        {maxRank !== null && <CountField label={`Rank (0–${String(maxRank)})`} className="w-24" max={maxRank} value={rank} onChange={onRankChange} />}
+        <DetailFields
+          item={item}
+          details={details}
+          onChange={(patch) => {
+            setDetails({ ...details, ...patch });
+          }}
+        />
         <RadioGroup
           legend="Visibility"
           appearance="segmented"
@@ -284,6 +392,7 @@ function OrderForm({
           ]}
         />
       </div>
+      {!whole && <Alert tone="warning">{wholeTrades(details.perTrade)}</Alert>}
       {create.isError && (
         <Alert tone="danger" title="The order was not posted.">
           {create.error.message || String(create.error)}
@@ -293,7 +402,7 @@ function OrderForm({
         <Button variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" variant="primary" loading={create.isPending} disabled={platinum < 1}>
+        <Button type="submit" variant="primary" loading={create.isPending} disabled={platinum < 1 || !whole}>
           Post order
         </Button>
       </div>
@@ -307,6 +416,7 @@ function EditListingForm({ edit, onDone }: { edit: NonNullable<MarketTarget["edi
   const [quantity, setQuantity] = useState(edit.quantity);
   const [visible, setVisible] = useState<"visible" | "hidden">(edit.visible ? "visible" : "hidden");
   const action = useTradingAction();
+  const whole = fillsTrades(quantity, edit.perTrade);
   return (
     <form
       aria-label="Edit listing"
@@ -355,6 +465,7 @@ function EditListingForm({ edit, onDone }: { edit: NonNullable<MarketTarget["edi
           ]}
         />
       </div>
+      {!whole && <Alert tone="warning">{wholeTrades(edit.perTrade)}</Alert>}
       {action.isError && (
         <Alert tone="danger" title="The listing was not saved.">
           {action.error.message || String(action.error)}
@@ -364,7 +475,7 @@ function EditListingForm({ edit, onDone }: { edit: NonNullable<MarketTarget["edi
         <Button variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" variant="primary" loading={action.isPending}>
+        <Button type="submit" variant="primary" loading={action.isPending} disabled={!whole}>
           Save listing
         </Button>
       </div>
@@ -382,7 +493,8 @@ const NO_HISTORY: readonly WfmStatPoint[] = [];
 export function MarketPanel({ target, onClose }: { target: MarketTarget; onClose: () => void }) {
   const user = useWfmUser();
   const info = useItemInfo(target.slug);
-  const maxRank = info.data?.modMaxRank !== undefined && info.data.modMaxRank > 0 ? info.data.modMaxRank : null;
+  const item = info.data ?? null;
+  const maxRank = item?.maxRank ?? null;
   const [rankInput, setRankInput] = useState(target.rank ?? 0);
   const [rank, setRank] = useState(target.rank ?? 0);
   useEffect(() => {
@@ -445,7 +557,7 @@ export function MarketPanel({ target, onClose }: { target: MarketTarget; onClose
               error={orders.isError}
               showRank={maxRank !== null}
               onMatch={
-                user && !target.edit
+                user && item && !target.edit
                   ? (p) => {
                       openForm(side, p);
                     }
@@ -459,15 +571,16 @@ export function MarketPanel({ target, onClose }: { target: MarketTarget; onClose
         <EditListingForm edit={target.edit} onDone={onClose} />
       ) : !user ? (
         <p className="text-sm text-muted">Log in to warframe.market in the Trading tab to place orders.</p>
+      ) : info.isPending ? null : !item ? (
+        <p className="text-sm text-danger">warframe.market did not say what a listing of this item needs, so you cannot place orders for it now.</p>
       ) : form ? (
         <OrderForm
           key={`${form.side}-${String(form.price)}`}
           slug={target.slug}
-          itemId={info.data?.id ?? null}
+          item={item}
           side={form.side}
           price={form.price}
           rank={rankInput}
-          maxRank={maxRank}
           onRankChange={setRankInput}
           onDone={() => {
             setForm(null);

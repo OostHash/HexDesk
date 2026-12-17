@@ -52,8 +52,24 @@ const hash = (s: string) => {
 };
 const isMod = (urlName: string) => MOD_NAMES.some((n) => slug(n) === urlName);
 
-export const itemInfo: Fixture<WfmItemInfo | null, { urlName: string }> = {
-  default: ({ urlName }) => ({ id: urlName, ...(isMod(urlName) ? { modMaxRank: urlName.startsWith("arcane") ? 5 : 10 } : {}) }),
+const subtypesOf = (urlName: string) => {
+  if (urlName.endsWith("_relic")) return ["intact", "exceptional", "flawless", "radiant"];
+  return urlName.endsWith("_riven_mod_veiled") ? ["unrevealed", "revealed"] : [];
+};
+
+export const itemInfo: Fixture<WfmItemInfo, { urlName: string }> = {
+  default: ({ urlName }) => {
+    const arcane = urlName.startsWith("arcane");
+    const sculpture = urlName.endsWith("_sculpture");
+    return {
+      id: urlName,
+      maxRank: isMod(urlName) ? (arcane ? 5 : 10) : null,
+      subtypes: subtypesOf(urlName),
+      bulkTradable: arcane || sculpture || urlName.endsWith("_relic"),
+      maxAmberStars: sculpture ? 1 : null,
+      maxCyanStars: sculpture ? 2 : null,
+    };
+  },
 };
 
 const history = (urlName: string): WfmStatPoint[] => {

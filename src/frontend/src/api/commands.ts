@@ -6,7 +6,7 @@ import type { LogEntry } from "../domain/console";
 import type { RelicRewards } from "./events";
 import type { ChangeEntry, InventoryCounts, ItemSummary, ModGroupCounts, RecentChange } from "../domain/inventory";
 import type { CardMeta, ItemView } from "../domain/items";
-import type { ItemMarket, MarketEntry, PrimeSet, SetCounts, SetValue, WfmItemInfo } from "../domain/market";
+import type { ItemMarket, MarketEntry, OrderDetails, PrimeSet, SetCounts, SetValue, WfmItemInfo } from "../domain/market";
 import type { SellFromTable } from "../domain/inventory";
 import type { CatalogItem, DropRates, RelicDrop, RelicSource, RelicValue } from "../domain/relics";
 import type { BackendCard, OverlayPriority, RewardPick } from "../domain/relicReward";
@@ -123,12 +123,12 @@ export interface CommandMap {
   wfm_queue_price_priority: { args: { urlName: string }; result: null };
   /** The warframe.market session, or null when logged out. */
   wfm_get_session: { args: undefined; result: WfmSessionData | null };
-  wfm_get_item_info: { args: { urlName: string }; result: WfmItemInfo | null };
+  wfm_get_item_info: { args: { urlName: string }; result: WfmItemInfo };
   /** The item window's market: order book (only `modRank` when set), history, 48h median and form prices. */
   wfm_get_item_market: { args: { urlName: string; modRank: number | null }; result: ItemMarket };
   /** Writes to warframe.market. */
   wfm_create_order: {
-    args: { itemId: string; orderType: "sell" | "buy"; platinum: number; quantity: number; visible: boolean; modRank: number | null };
+    args: { itemId: string; orderType: "sell" | "buy"; platinum: number; quantity: number; visible: boolean; details: OrderDetails };
     result: unknown;
   };
   wfm_refresh_token: { args: undefined; result: null };

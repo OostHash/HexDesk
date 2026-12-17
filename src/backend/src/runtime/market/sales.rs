@@ -76,9 +76,9 @@ fn send(wfm: &Wfm, change: &OrderChange) -> Result<(), DiagError> {
             platinum,
             quantity,
             visible,
-            mod_rank,
+            details,
         } => wfm
-            .create_order(item_id, "sell", *platinum, *quantity, *visible, *mod_rank)
+            .create_order(item_id, "sell", *platinum, *quantity, *visible, details)
             .map(drop),
     })
 }

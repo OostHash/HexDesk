@@ -208,11 +208,7 @@ async function createOrder(args: CreateOrderArgs) {
 export function useCreateOrder(slug: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (order: Omit<CreateOrderArgs, "itemId"> & { itemId: string | null }) => {
-      const itemId = order.itemId ?? (await invoke("wfm_get_item_info", { urlName: slug }).catch(() => null))?.id;
-      if (!itemId) throw new Error("This item isn't individually listed on warframe.market. Try listing the full set instead.");
-      return createOrder({ ...order, itemId });
-    },
+    mutationFn: createOrder,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: marketKeys.item(slug) });
     },

@@ -19,7 +19,7 @@
 use std::fmt;
 
 use hexdesk_catalogue::rules::is_riven;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::MarketIndex;
@@ -36,6 +36,12 @@ pub const MAX_RANK: u64 = 60;
 /// The longest id accepted. warframe.market ids are 24 hexadecimal digits.
 const MAX_ID_CHARS: usize = 64;
 
+/// The most stars of one colour a sculpture may have. The game stops at four.
+pub const MAX_STARS: u64 = 20;
+/// The most copies one trade may hold. The game stops at six.
+const MAX_PER_TRADE: u64 = 100;
+/// The longest subtype accepted.
+const MAX_SUBTYPE_CHARS: usize = 32;
 /// The refinements a relic order can have, as warframe.market writes them.
 const REFINEMENTS: [&str; 4] = ["intact", "exceptional", "flawless", "radiant"];
 
@@ -50,6 +56,31 @@ pub enum Side {
     Buy,
 }
 
+/// What an order says about its item besides the price and the quantity.
+/// Which of these it has depends on the item ([`crate::ItemOptions`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct OrderDetails {
+    /// The rank of a mod or arcane.
+    pub rank: Option<u32>,
+    /// Such as "radiant" for a relic or "unrevealed" for a riven.
+    pub subtype: Option<String>,
+    /// How many copies one trade holds, for an item traded in bulk.
+    pub per_trade: Option<u32>,
+    /// The stars in an Ayatan sculpture.
+    pub amber_stars: Option<u32>,
+    pub cyan_stars: Option<u32>,
+}
+
+impl OrderDetails {
+    /// A relic's refinement, one of [`REFINEMENTS`].
+    pub fn refinement(&self) -> Option<&str> {
+        self.subtype
+            .as_deref()
+            .filter(|subtype| REFINEMENTS.contains(subtype))
+    }
+}
+
 /// One of the player's own orders.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -61,10 +92,8 @@ pub struct MyOrder {
     pub side: Side,
     pub platinum: u32,
     pub quantity: u32,
-    pub rank: Option<u32>,
-    /// A relic's refinement, one of [`REFINEMENTS`].
-    #[serde(skip)]
-    pub refinement: Option<String>,
+    #[serde(flatten)]
+    pub details: OrderDetails,
     pub visible: bool,
     /// The item's name as the player would know it, or [`UNKNOWN_ITEM`].
     pub name: String,
@@ -152,8 +181,7 @@ pub fn my_orders(answer: &Value, index: &MarketIndex) -> Result<MyOrders, Orders
             side: read.side,
             platinum: read.platinum,
             quantity: read.quantity,
-            rank: read.rank,
-            refinement: read.refinement,
+            details: read.details,
             visible: read.visible,
             name,
             slug,
@@ -170,8 +198,7 @@ struct Entry {
     side: Side,
     platinum: u32,
     quantity: u32,
-    rank: Option<u32>,
-    refinement: Option<String>,
+    details: OrderDetails,
     visible: bool,
 }
 
@@ -191,11 +218,17 @@ fn read_entry(entry: &Value) -> Result<Entry, (Option<String>, String)> {
         Value::Null => None,
         _ => Some(number(entry, "rank", 0, MAX_RANK).map_err(fail)?),
     };
-    // Other items have subtypes too, such as a fish's size.
-    let refinement = entry["subtype"]
-        .as_str()
-        .filter(|subtype| REFINEMENTS.contains(subtype))
-        .map(str::to_string);
+    let optional = |key: &str, max: u64| number(entry, key, 0, max).ok();
+    let details = OrderDetails {
+        rank,
+        subtype: entry["subtype"]
+            .as_str()
+            .filter(|subtype| is_subtype(subtype))
+            .map(str::to_string),
+        per_trade: optional("perTrade", MAX_PER_TRADE),
+        amber_stars: optional("amberStars", MAX_STARS),
+        cyan_stars: optional("cyanStars", MAX_STARS),
+    };
     let visible = entry["visible"]
         .as_bool()
         .ok_or_else(|| fail("visible is not true or false".to_string()))?;
@@ -205,24 +238,35 @@ fn read_entry(entry: &Value) -> Result<Entry, (Option<String>, String)> {
         side,
         platinum,
         quantity,
-        rank,
-        refinement,
+        details,
         visible,
     })
 }
 
-/// A warframe.market id: letters, digits, `-` and `_`, at most
-/// [`MAX_ID_CHARS`] long. Nothing else may reach the log or a request path.
+/// Whether `text` is a warframe.market id: letters, digits, `-` and `_`, at
+/// most [`MAX_ID_CHARS`] long. Nothing else may reach the log or a request.
+pub(crate) fn is_market_id(text: &str) -> bool {
+    is_word(text, MAX_ID_CHARS)
+}
+
+/// Whether `text` can be a subtype, such as "radiant".
+pub(crate) fn is_subtype(text: &str) -> bool {
+    is_word(text, MAX_SUBTYPE_CHARS)
+}
+
+fn is_word(text: &str, max: usize) -> bool {
+    !text.is_empty()
+        && text.len() <= max
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
 fn id_field(entry: &Value, key: &str) -> Result<String, String> {
     let text = entry[key]
         .as_str()
         .ok_or_else(|| format!("{key} is missing or not text"))?;
-    let valid = !text.is_empty()
-        && text.len() <= MAX_ID_CHARS
-        && text
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
-    if valid {
+    if is_market_id(text) {
         Ok(text.to_string())
     } else {
         Err(format!("{key} is not a warframe.market id"))
@@ -278,11 +322,14 @@ mod tests {
             ("Nova Prime Set", Some("nova_prime_set"), false)
         );
         assert_eq!(
-            (a.side, a.platinum, a.quantity, a.rank, a.visible),
+            (a.side, a.platinum, a.quantity, a.details.rank, a.visible),
             (Side::Sell, 20, 2, None, true)
         );
         let b = &read.orders[1];
-        assert_eq!((b.side, b.rank, b.visible), (Side::Buy, Some(10), false));
+        assert_eq!(
+            (b.side, b.details.rank, b.visible),
+            (Side::Buy, Some(10), false)
+        );
         let c = &read.orders[2];
         assert_eq!(
             (c.name.as_str(), c.riven),
@@ -301,12 +348,28 @@ mod tests {
             with_subtype("a", "radiant"), with_subtype("b", "revealed"), order("c", "i-set"),
         ]});
         let read = my_orders(&answer, &index()).expect("the answer is accepted");
-        let refinements: Vec<_> = read
-            .orders
-            .iter()
-            .map(|o| o.refinement.as_deref())
-            .collect();
+        let refinements: Vec<_> = read.orders.iter().map(|o| o.details.refinement()).collect();
         assert_eq!(refinements, [Some("radiant"), None, None]);
+    }
+
+    #[test]
+    fn an_order_keeps_what_sets_it_apart() {
+        let mut sculpture = order("a", "i-set");
+        sculpture["perTrade"] = json!(6);
+        sculpture["amberStars"] = json!(0);
+        sculpture["cyanStars"] = json!(2);
+        sculpture["subtype"] = json!("<script>");
+        let answer = json!({ "data": [sculpture] });
+        let read = my_orders(&answer, &index()).expect("the answer is accepted");
+        assert_eq!(
+            read.orders[0].details,
+            OrderDetails {
+                per_trade: Some(6),
+                amber_stars: Some(0),
+                cyan_stars: Some(2),
+                ..OrderDetails::default()
+            }
+        );
     }
 
     #[test]

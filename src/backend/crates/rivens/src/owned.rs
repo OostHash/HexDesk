@@ -328,7 +328,7 @@ fn riven_view(r: &OwnedRiven) -> RivenView {
         stats,
         unmapped: all.len() - attributes.len(),
         attributes,
-        veiled_slug: veiled_slug(category),
+        veiled_slug: veiled_slug(&r.item_type),
     }
 }
 
@@ -633,16 +633,22 @@ fn polarity(game: &str) -> Option<(&'static str, &'static str)> {
     })
 }
 
-fn veiled_slug(category: &str) -> Option<&'static str> {
-    Some(match category {
-        "Rifle" => "rifle_riven_mod",
-        "Pistol" => "pistol_riven_mod",
-        "Melee" => "melee_riven_mod",
-        "Shotgun" => "shotgun_riven_mod",
-        "Arch-gun" => "archgun_riven_mod",
-        "Zaw" => "zaw_riven_mod",
-        _ => return None,
-    })
+/// The warframe.market item an unrevealed riven of this type is listed as.
+fn veiled_slug(item_type: &str) -> Option<&'static str> {
+    // Kitguns and Zaws first: their types also name the pistol and the melee.
+    [
+        ("ModularPistol", "kitgun_riven_mod_veiled"),
+        ("ModularMelee", "zaw_riven_mod_veiled"),
+        ("SentinelWeapon", "companion_weapon_riven_mod_veiled"),
+        ("Archgun", "archgun_riven_mod_veiled"),
+        ("Shotgun", "shotgun_riven_mod_veiled"),
+        ("Melee", "melee_riven_mod_veiled"),
+        ("Pistol", "pistol_riven_mod_veiled"),
+        ("Rifle", "rifle_riven_mod_veiled"),
+    ]
+    .into_iter()
+    .find(|(kind, _)| item_type.contains(kind))
+    .map(|(_, slug)| slug)
 }
 
 fn challenge(path: &str) -> Option<&'static str> {
@@ -851,6 +857,28 @@ mod tests {
     }
 
     #[test]
+    fn every_unrevealed_riven_type_has_its_market_item() {
+        for (kind, slug) in [
+            ("Rifle", "rifle"),
+            ("Shotgun", "shotgun"),
+            ("Pistol", "pistol"),
+            ("Melee", "melee"),
+            ("Archgun", "archgun"),
+            ("ModularPistol", "kitgun"),
+            ("ModularMelee", "zaw"),
+            ("SentinelWeapon", "companion_weapon"),
+        ] {
+            assert_eq!(
+                veiled_slug(&format!(
+                    "/Lotus/Upgrades/Mods/Randomized/Raw{kind}RandomMod"
+                )),
+                Some(format!("{slug}_riven_mod_veiled").as_str()),
+            );
+        }
+        assert_eq!(veiled_slug("/Lotus/Upgrades/Mods/Randomized/Other"), None);
+    }
+
+    #[test]
     fn categories_follow_the_riven_type() {
         assert_eq!(
             riven_category("/Lotus/Upgrades/Mods/Randomized/LotusPistolRandomModRare"),
@@ -983,7 +1011,7 @@ mod tests {
             owned.rivens[0].challenge.as_deref(),
             Some("Kill X enemies, while sliding")
         );
-        assert_eq!(owned.rivens[1].veiled_slug, Some("rifle_riven_mod"));
+        assert_eq!(owned.rivens[1].veiled_slug, Some("rifle_riven_mod_veiled"));
         assert_eq!(
             owned.veiled["/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare"].count,
             6

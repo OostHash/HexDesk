@@ -169,7 +169,7 @@ export const OWNED_RIVENS: OwnedRivens = {
         },
       ],
       unmapped: 0,
-      veiled_slug: "rifle_riven_mod",
+      veiled_slug: "rifle_riven_mod_veiled",
     },
     {
       item_id: "riv2",
@@ -222,7 +222,7 @@ export const OWNED_RIVENS: OwnedRivens = {
         },
       ],
       unmapped: 0,
-      veiled_slug: "pistol_riven_mod",
+      veiled_slug: "pistol_riven_mod_veiled",
     },
     {
       item_id: "riv3",
@@ -246,7 +246,7 @@ export const OWNED_RIVENS: OwnedRivens = {
       stats: [],
       attributes: [],
       unmapped: 0,
-      veiled_slug: "melee_riven_mod",
+      veiled_slug: "melee_riven_mod_veiled",
     },
     {
       item_id: "",
@@ -270,7 +270,7 @@ export const OWNED_RIVENS: OwnedRivens = {
       stats: [],
       attributes: [],
       unmapped: 0,
-      veiled_slug: "shotgun_riven_mod",
+      veiled_slug: "shotgun_riven_mod_veiled",
     },
   ],
   veiled: {

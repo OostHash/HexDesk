@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { clearMocks } from "@tauri-apps/api/mocks";
+import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import "../../theme/index.css";
+import { handleCommand } from "../../dev/fixtures";
 import { resetMockRivens } from "../../dev/fixtures/rivens";
 import { resetMockTrading } from "../../dev/fixtures/trading";
 import { installMocks } from "../../dev/installMocks";
@@ -110,6 +111,23 @@ describe("RivensScreen", () => {
     await userEvent.fill(dialog.getByRole("spinbutton", { name: "Selling price (platinum)" }), "250");
     await userEvent.click(dialog.getByRole("button", { name: "Post direct sale" }));
     await expect.element(page.getByText("Direct sale posted")).toBeVisible();
+  });
+
+  it("lists an unrevealed riven as unrevealed, under the name warframe.market uses", async () => {
+    const screen = await renderScreen();
+    const orders: unknown[] = [];
+    mockIPC(
+      (cmd, args) => {
+        if (cmd === "wfm_create_order") orders.push(args);
+        return handleCommand(cmd, args, "default");
+      },
+      { shouldMockEvents: true },
+    );
+    await userEvent.click(screen.getByRole("tab", { name: "My rivens" }));
+    await userEvent.click(screen.getByRole("button", { name: "Sell unrevealed Shotgun riven" }));
+    await userEvent.click(page.getByRole("dialog").getByRole("button", { name: "Create sell order" }));
+    await expect.element(page.getByText("Sell order created")).toBeVisible();
+    expect(orders).toMatchObject([{ itemId: "shotgun_riven_mod_veiled", details: { subtype: "unrevealed", rank: null } }]);
   });
 
   it("asks to log in before selling", async () => {
