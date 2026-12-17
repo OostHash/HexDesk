@@ -707,7 +707,6 @@ mod tests {
                     ("Teshin Arms Blueprint".to_string(), None),
                 )]),
                 blueprint_results: HashMap::from([(ARMS_BP.to_string(), ARMS.to_string())]),
-                wiki_reward_names: Default::default(),
                 syndicate_catalog: HashMap::new(),
                 vendors: vec![Vendor {
                     id: "teshin".into(),

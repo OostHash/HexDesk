@@ -49,8 +49,7 @@ pub struct Bodies<'a> {
 }
 
 /// Builds the catalogue from the source bodies. Fails only when the WFCD
-/// categories hold no usable item. `wiki_reward_names` is left empty: the
-/// caller fills it from [`crate::sources::wiki`].
+/// categories hold no usable item.
 #[tracing::instrument(target = "hexdesk::catalogue", level = "debug", skip_all)]
 pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
     let all_items_raw: Vec<&serde_json::Value> = bodies
@@ -917,7 +916,6 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         blueprint_names,
         blueprint_results: bp_to_result,
         // Filled in by the caller, which fetches them separately.
-        wiki_reward_names: HashSet::new(),
         syndicate_catalog,
         vendors,
         weapon_dispositions,

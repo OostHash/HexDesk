@@ -1504,7 +1504,6 @@ dependencies = [
  "jiff",
  "memchr",
  "raw-window-handle",
- "regex",
  "serde",
  "serde_json",
  "sha2",
@@ -1552,7 +1551,6 @@ version = "2.1.3"
 dependencies = [
  "hexdesk-items",
  "hexdesk-model",
- "regex",
  "serde",
  "serde_json",
  "tracing",

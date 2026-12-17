@@ -14,7 +14,6 @@ mod shop_metadata;
 pub(crate) mod syndicates;
 pub(crate) mod vendors;
 pub(crate) mod wfcd_items;
-pub mod wiki;
 
 pub use check::{BodyError, Shape};
 pub use fetch::{fetch_sources, BodyStore, FetchFn};
@@ -164,12 +163,6 @@ pub fn source_policies() -> Vec<hexdesk_model::SourcePolicy> {
             Some("/OostHash/HexDeskPricing/main/ducat_exceptions.json"),
             MIB,
         ),
-        SourcePolicy::new(
-            "Warframe Wiki",
-            "wiki.warframe.com",
-            Some("/api.php"),
-            16 * MIB,
-        ),
     ]
 }
 
@@ -231,8 +224,7 @@ fn typical_items(category: &str) -> usize {
     }
 }
 
-/// Every JSON source a catalogue build reads. The wiki answers are separate:
-/// see [`wiki`].
+/// Every JSON source a catalogue build reads.
 pub fn sources() -> Vec<Source> {
     let mut specs: Vec<Source> = CATEGORIES
         .iter()
@@ -368,8 +360,6 @@ mod tests {
         urls.push(DROP_TABLES_URL.to_string());
         urls.push(SYNDICATES_URL.to_string());
         urls.push(DUCAT_EXCEPTIONS_URL.to_string());
-        urls.push(wiki::VOID_MODULE_URL.to_string());
-        urls.push(wiki::BY_RELIC_URL.to_string());
         for url in urls {
             assert!(policies.iter().any(|p| p.covers(&url)), "{url}");
         }

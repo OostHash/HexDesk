@@ -4,7 +4,7 @@
 //! without any I/O: it decides which sources to ask about, which stored copy
 //! to fall back to, and whether anything changed.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 use hexdesk_items::Index;
@@ -213,14 +213,12 @@ fn probe_all(
 ///
 /// `prev_etags` is what the last successful build stored; `force` asks for the
 /// bodies regardless of it, and still uses it to tell an outage apart from a
-/// source that was never there. `wiki_reward_names` is fetched by the caller,
-/// so the builder runs on its inputs alone.
+/// source that was never there.
 /// A new build comes with the details index of the same category files. The
 /// new bodies reach the store only when the whole build succeeds.
 pub fn fetch_sources(
     prev_etags: Option<&str>,
     force: bool,
-    wiki_reward_names: HashSet<String>,
     fetch: &FetchFn<'_>,
     store: &dyn BodyStore,
 ) -> Result<Fetched<(crate::FetchResult, Index)>, String> {
@@ -229,7 +227,6 @@ pub fn fetch_sources(
         &BUILD_LIMITS,
         prev_etags,
         force,
-        wiki_reward_names,
         fetch,
         store,
     )
@@ -277,7 +274,6 @@ fn fetch_checked(
     limits: &BuildLimits,
     prev_etags: Option<&str>,
     force: bool,
-    wiki_reward_names: HashSet<String>,
     fetch: &FetchFn<'_>,
     store: &dyn BodyStore,
 ) -> Result<Fetched<(crate::FetchResult, Index)>, String> {
@@ -347,7 +343,7 @@ fn fetch_checked(
         .iter()
         .filter_map(|&(key, _, _, _)| bodies.get(key))
         .collect();
-    let mut result = crate::build(crate::Bodies {
+    let result = crate::build(crate::Bodies {
         categories: &categories,
         recipes: bodies.get(EXPORT_RECIPES),
         syndicates: bodies.get(SYNDICATES),
@@ -369,7 +365,6 @@ fn fetch_checked(
         warn!(reason = %e, "Catalogue build rejected");
         return Err(e.to_string());
     }
-    result.wiki_reward_names = wiki_reward_names;
     info!(
         items = result.items.len(),
         recipes = result.recipes.len(),
@@ -578,7 +573,7 @@ mod tests {
         store: &MemStore,
         fetch: &FetchFn<'_>,
     ) -> Result<Fetched<(crate::FetchResult, Index)>, String> {
-        fetch_checked(specs, limits, None, false, HashSet::new(), fetch, store)
+        fetch_checked(specs, limits, None, false, fetch, store)
     }
 
     #[test]

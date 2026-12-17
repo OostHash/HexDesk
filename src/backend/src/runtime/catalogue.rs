@@ -1,11 +1,11 @@
 //! Catalogue source storage and the network adapter for catalogue builds.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 
-use hexdesk_catalogue::sources::{wiki, BodyStore};
+use hexdesk_catalogue::sources::BodyStore;
 use hexdesk_catalogue::{Catalogue, CorrectionEntry, FetchResult};
 use hexdesk_data::Fetched;
 use hexdesk_items::Index;
@@ -116,16 +116,6 @@ impl Catalogues {
 
 const SOURCE_TIMEOUT: Duration = Duration::from_secs(300);
 
-fn get_text(url: &str) -> Result<String, String> {
-    let response = crate::app::net::client()
-        .send(&hexdesk_net::Request::get(url))
-        .map_err(|error| error.to_string())?;
-    if !response.is_success() {
-        return Err(format!("{url}: HTTP {}", response.status));
-    }
-    String::from_utf8(response.body).map_err(|error| error.to_string())
-}
-
 fn get_conditional(url: &str, etag: Option<&str>) -> Result<Fetched<String>, String> {
     let response = crate::app::net::client()
         .get_conditional(url, etag, Some(SOURCE_TIMEOUT))
@@ -158,15 +148,6 @@ pub(crate) fn stored_details() -> Index {
         .map(|(category, value)| (*category, value))
         .collect();
     hexdesk_catalogue::details_index(&refs)
-}
-
-/// The relic reward names on the wiki. An unreachable page adds nothing.
-#[tracing::instrument(target = "hexdesk::catalogue", level = "debug", skip_all)]
-fn fetch_wiki_reward_names() -> HashSet<String> {
-    wiki::parse_reward_names(
-        get_text(wiki::VOID_MODULE_URL).ok().as_deref(),
-        get_text(wiki::BY_RELIC_URL).ok().as_deref(),
-    )
 }
 
 /// Where the raw upstream bodies live between builds.
@@ -235,13 +216,8 @@ pub(crate) fn fetch_items(
     let _guard = FETCH_LOCK.lock().unwrap_or_else(|error| error.into_inner());
     let persisted_etags = DiskStore::read_etags();
     let etags = prev_etags.or(persisted_etags.as_deref());
-    let fetched = hexdesk_catalogue::sources::fetch_sources(
-        etags,
-        force,
-        fetch_wiki_reward_names(),
-        &get_conditional,
-        &DiskStore,
-    )?;
+    let fetched =
+        hexdesk_catalogue::sources::fetch_sources(etags, force, &get_conditional, &DiskStore)?;
     if let Fetched::New(_, Some(etags)) = &fetched {
         DiskStore::write_etags(etags);
     }
@@ -310,9 +286,6 @@ fn apply_catalogue(
     if result.bounty_challenges.is_empty() {
         result.bounty_challenges = previous.bounty_challenges.clone();
     }
-    if result.wiki_reward_names.is_empty() {
-        result.wiki_reward_names = previous.wiki_reward_names.clone();
-    }
     if result.syndicate_catalog.is_empty() {
         result.syndicate_catalog = previous.syndicate_catalog.clone();
     }
@@ -371,7 +344,6 @@ fn load_catalogue(path: &Path, corrections: HashMap<String, CorrectionEntry>) ->
                 relic_rewards: HashMap::new(),
                 blueprint_names: HashMap::new(),
                 blueprint_results: HashMap::new(),
-                wiki_reward_names: Default::default(),
                 syndicate_catalog: HashMap::new(),
                 vendors: Vec::new(),
                 weapon_dispositions: HashMap::new(),
@@ -448,7 +420,6 @@ mod tests {
     fn a_stored_catalogue_loads_whole_after_a_restart() {
         let mut result = load_catalogue(Path::new("no stored catalogue"), HashMap::new()).stored();
         result.recipes.insert("/Lotus/Built".into(), Vec::new());
-        result.wiki_reward_names.insert("forma blueprint".into());
         let catalogue =
             Catalogue::from_parts(result, hexdesk_items::Index::default(), HashMap::new());
         let path = temp_path("catalogue-roundtrip");
@@ -457,7 +428,24 @@ mod tests {
         let loaded = load_catalogue(&path, HashMap::new());
         assert_eq!(loaded.items.len(), catalogue.items.len());
         assert!(loaded.recipes.contains_key("/Lotus/Built"));
-        assert!(loaded.wiki_reward_names.contains("forma blueprint"));
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn a_stored_catalogue_with_a_field_hexdesk_does_not_know_still_loads() {
+        let mut result = load_catalogue(Path::new("no stored catalogue"), HashMap::new()).stored();
+        result.recipes.insert("/Lotus/Built".into(), Vec::new());
+        let catalogue =
+            Catalogue::from_parts(result, hexdesk_items::Index::default(), HashMap::new());
+        let path = temp_path("catalogue-unknown-field");
+        store_catalogue(&path, &catalogue);
+        let mut stored: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        stored["result"]["wiki_reward_names"] = serde_json::json!(["forma blueprint"]);
+        std::fs::write(&path, stored.to_string()).unwrap();
+
+        let loaded = load_catalogue(&path, HashMap::new());
+        assert!(loaded.recipes.contains_key("/Lotus/Built"));
         let _ = std::fs::remove_file(path);
     }
 

@@ -298,7 +298,6 @@ mod tests {
                 relic_rewards: HashMap::new(),
                 blueprint_names: HashMap::new(),
                 blueprint_results: HashMap::new(),
-                wiki_reward_names: Default::default(),
                 syndicate_catalog: HashMap::new(),
                 vendors: Vec::new(),
                 weapon_dispositions: HashMap::new(),

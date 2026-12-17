@@ -187,29 +187,6 @@ for (const name of ["Steel Meridian", "Cephalon Simaris"]) {
 write("wfcd/syndicates.json", { syndicates: keptSyndicates });
 write("wfcd/DucatExceptions.json", read("DucatExceptions.json"));
 
-// ── Warframe Wiki ───────────────────────────────────────────────────────────
-
-// The start of Module:Void; the table rows of Void_Relic/ByRelic for the kept
-// relics only.
-const voidModule = read("wiki-void-module.json");
-write("wiki/void-module.json", {
-  parse: {
-    wikitext: {
-      "*": (voidModule.parse.wikitext["*"] as string).slice(0, 4000),
-    },
-  },
-});
-const byRelic = read("wiki-by-relic.json");
-const rows = (byRelic.parse.text["*"] as string)
-  .split("<tr")
-  .slice(1)
-  .filter((row) => relicBases.some((base) => row.includes(`>${base}</a>`)));
-write("wiki/by-relic.json", {
-  parse: {
-    text: { "*": `<table>${rows.map((row) => `<tr${row}`).join("")}</table>` },
-  },
-});
-
 // ── Drop data ───────────────────────────────────────────────────────────────
 
 const dropData = read("drop-data.json");

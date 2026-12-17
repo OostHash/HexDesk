@@ -57,8 +57,6 @@ pub struct Catalogue {
     pub blueprint_names: HashMap<String, (String, Option<u32>)>,
     /// blueprint unique_name → what it crafts.
     pub blueprint_results: HashMap<String, String>,
-    /// Lower-cased relic reward names from the wiki.
-    pub wiki_reward_names: HashSet<String>,
     /// syndicate name → what its store sells.
     pub syndicate_catalog: HashMap<String, Vec<SyndicateOffer>>,
     /// The vendors HexDesk shows, and what they sell.
@@ -81,15 +79,13 @@ pub struct Catalogue {
 }
 
 impl Catalogue {
-    /// Builds the snapshot from the source bodies, the wiki reward names and
-    /// the corrections. Fails when the WFCD categories hold no usable item.
+    /// Builds the snapshot from the source bodies and the corrections. Fails
+    /// when the WFCD categories hold no usable item.
     pub fn build(
         bodies: Bodies<'_>,
-        wiki_reward_names: HashSet<String>,
         corrections: HashMap<String, CorrectionEntry>,
     ) -> Result<Catalogue, String> {
-        let mut result = build(bodies)?;
-        result.wiki_reward_names = wiki_reward_names;
+        let result = build(bodies)?;
         let details = details_index(bodies.categories);
         Ok(Catalogue::from_parts(result, details, corrections))
     }
@@ -110,7 +106,6 @@ impl Catalogue {
             relic_rewards: result.relic_rewards,
             blueprint_names: result.blueprint_names,
             blueprint_results: result.blueprint_results,
-            wiki_reward_names: result.wiki_reward_names,
             syndicate_catalog: result.syndicate_catalog,
             vendors: result.vendors,
             weapon_dispositions: result.weapon_dispositions,
@@ -134,7 +129,6 @@ impl Catalogue {
             relic_rewards: self.relic_rewards.clone(),
             blueprint_names: self.blueprint_names.clone(),
             blueprint_results: self.blueprint_results.clone(),
-            wiki_reward_names: self.wiki_reward_names.clone(),
             syndicate_catalog: self.syndicate_catalog.clone(),
             vendors: self.vendors.clone(),
             weapon_dispositions: self.weapon_dispositions.clone(),
