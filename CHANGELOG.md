@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [2.1.4] - 2026-12-17
+
 ### Added
 
 - `Clear catalogue` in Settings → Data empties the item database and downloads
