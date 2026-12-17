@@ -442,3 +442,37 @@ it("refreshes the catalogue and reports the result", async () => {
   await page.getByRole("button", { name: "Refresh catalogue" }).click();
   await expect.element(page.getByText("Loaded 1,250 items, 310 recipes.")).toBeVisible();
 });
+
+it("clears the catalogue with the scanner stopped and leaves the inventory alone", async () => {
+  const { client } = setup();
+  const commands: string[] = [];
+  let failing = false;
+  mockIPC((cmd) => {
+    commands.push(cmd);
+    if (cmd === "get_monitor_status") return true;
+    if (cmd === "clear_catalogue") {
+      if (failing) throw new Error("no connection");
+      return 1250;
+    }
+    if (cmd === "get_item_list_status") return { count: 1250, recipe_count: 310 };
+    if (cmd === "load_settings") return "{}";
+    return null;
+  });
+  await mount(client, "data");
+  const button = page.getByRole("button", { name: "Clear catalogue" });
+  await button.click();
+  await expect.element(page.getByText("Loaded 1,250 items, 310 recipes.")).toBeVisible();
+  expect(commands.filter((c) => ["stop_monitor", "clear_catalogue", "start_monitor", "clear_cache"].includes(c))).toEqual([
+    "stop_monitor",
+    "clear_catalogue",
+    "start_monitor",
+  ]);
+
+  failing = true;
+  await button.click();
+  await expect.element(page.getByText(/no connection/)).toBeVisible();
+  // The scanner runs again after a failure too.
+  await vi.waitFor(() => {
+    expect(commands.filter((c) => c === "start_monitor")).toHaveLength(2);
+  });
+});

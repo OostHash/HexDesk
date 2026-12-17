@@ -7,6 +7,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- `Clear catalogue` in Settings → Data empties the item database and downloads
+  all of it again. Your inventory stays.
+
 ### Fixed
 
 - After a sale, only the warframe.market listing of the item and rank you sold

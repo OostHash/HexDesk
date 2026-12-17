@@ -58,6 +58,7 @@ pub(crate) fn run() {
             commands::player::get_player_name,
             commands::items::get_item_list_status,
             commands::catalogue::fetch_item_list,
+            commands::catalogue::clear_catalogue,
             commands::stats::get_change_log,
             commands::stats::get_tracked_items,
             commands::stats::add_tracked_item,

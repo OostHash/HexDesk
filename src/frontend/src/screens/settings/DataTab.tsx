@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { factoryReset, refreshCatalogue } from "../../api/app";
+import { clearCatalogue, factoryReset, refreshCatalogue, type CatalogueResult } from "../../api/app";
 import { clearImages } from "../../api/catalog";
 import { clearInventoryCache, useItemListStatus } from "../../api/inventory";
 import { Button } from "../../primitives/actions";
@@ -13,8 +13,24 @@ type Result = { ok: boolean; text: string } | null;
 function CatalogueRefresh() {
   const queryClient = useQueryClient();
   const status = useItemListStatus();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"refresh" | "clear" | null>(null);
   const [result, setResult] = useState<Result>(null);
+  const run = (kind: "refresh" | "clear", load: () => Promise<CatalogueResult>) => {
+    setBusy(kind);
+    setResult(null);
+    load()
+      .then(
+        ({ items, recipes }) => {
+          setResult({ ok: true, text: `Loaded ${fmt(items)} items, ${fmt(recipes)} recipes.` });
+        },
+        (error: unknown) => {
+          setResult({ ok: false, text: `Error: ${String(error)}` });
+        },
+      )
+      .finally(() => {
+        setBusy(null);
+      });
+  };
   return (
     <SettingRow
       label="Item database"
@@ -23,25 +39,24 @@ function CatalogueRefresh() {
     >
       <Button
         size="sm"
-        loading={busy}
+        loading={busy === "refresh"}
+        disabled={busy !== null}
         onClick={() => {
-          setBusy(true);
-          setResult(null);
-          refreshCatalogue(queryClient, true)
-            .then(
-              ({ items, recipes }) => {
-                setResult({ ok: true, text: `Loaded ${fmt(items)} items, ${fmt(recipes)} recipes.` });
-              },
-              (error: unknown) => {
-                setResult({ ok: false, text: `Error: ${String(error)}` });
-              },
-            )
-            .finally(() => {
-              setBusy(false);
-            });
+          run("refresh", () => refreshCatalogue(queryClient, true));
         }}
       >
-        {busy ? "Fetching…" : "Refresh catalogue"}
+        {busy === "refresh" ? "Fetching…" : "Refresh catalogue"}
+      </Button>
+      <Button
+        size="sm"
+        title="Empty the item database and download all of it again. Your inventory stays."
+        loading={busy === "clear"}
+        disabled={busy !== null}
+        onClick={() => {
+          run("clear", () => clearCatalogue(queryClient));
+        }}
+      >
+        {busy === "clear" ? "Fetching…" : "Clear catalogue"}
       </Button>
     </SettingRow>
   );
