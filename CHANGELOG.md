@@ -54,6 +54,11 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - HexDesk no longer freezes while it waits for warframe.market, such as when you
   open the Market tab of an item or change a listing.
 
+### Removed
+
+- The Item report tab of Market, which only counted how many of an item you own.
+  A report on the price and volume of items comes back in its place.
+
 ## [2.1.3] - 2026-12-16
 
 ### Added

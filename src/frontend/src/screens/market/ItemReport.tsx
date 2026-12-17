@@ -108,7 +108,7 @@ function ItemCard({
   );
 }
 
-/** Daily quantities of items you choose to follow. */
+/** Daily quantities of items you choose to follow. No screen shows it. */
 export function ItemReport() {
   const tracked = useTrackedItems();
   const catalog = useCatalogList();
