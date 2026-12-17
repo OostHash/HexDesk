@@ -161,7 +161,12 @@ describe("Trading", () => {
   it("edits a listing in the item window", async () => {
     const screen = await renderScreen();
     await userEvent.click(screen.getByRole("button", { name: "Edit Nova Prime Set" }));
-    const form = page.getByRole("form", { name: "Edit listing" });
+    const form = page.getByRole("form", { name: "Edit listing: Sell" });
+    // Above the order book, which fills the window, so it shows without scrolling.
+    const book = page.getByRole("table", { name: "Sellers of Nova Prime Set" });
+    await expect.element(book).toBeInTheDocument();
+    await expect.element(form).toBeVisible();
+    expect(form.element().compareDocumentPosition(book.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.fill(form.getByRole("spinbutton", { name: "Price (platinum)" }), "199");
     await userEvent.click(form.getByRole("button", { name: "Save listing" }));
     await expect.element(page.getByText("Listing saved")).toBeVisible();

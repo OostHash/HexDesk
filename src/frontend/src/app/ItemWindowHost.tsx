@@ -6,7 +6,7 @@ import { openExternal } from "../api/links";
 import { prioritisePrice, useCatalogList, useMarketItems } from "../api/market";
 import { CREDITS } from "../domain/credits";
 import { craftingOf } from "../domain/items";
-import { marketUrl, type MarketTarget } from "../domain/market";
+import { itemOfSlug, marketUrl, type MarketTarget } from "../domain/market";
 import { wikiUrl } from "../domain/wiki";
 import { ItemImage } from "../patterns/ItemImage";
 import { TableScaleProvider, TableScaleStepper, useTableScale } from "../patterns/TableScale";
@@ -20,6 +20,7 @@ import { CreditsSelect } from "../screens/iteminfo/CreditsSelect";
 import { FoundryTrackingControl, ItemCrafting } from "../screens/iteminfo/ItemCrafting";
 import { ItemInfoTab, useItemInfo, type ItemInfoData } from "../screens/iteminfo/ItemInfo";
 import { MarketPanel } from "../screens/market/MarketPanel";
+import { OwnListings } from "../screens/market/OwnListings";
 import type { InfoSection, ItemInfoTarget } from "../state/itemInfo";
 import {
   closeItemWindow,
@@ -44,29 +45,31 @@ const TAB_LABEL: Readonly<Record<ItemWindowTab, string>> = {
  * The catalogue item and the warframe.market item of a request. A request
  * from the market names only the market item, and one from a card only the
  * catalogue item; the other is found through the market entries of the
- * catalogue (get_market_items).
+ * catalogue (get_market_items). A built prime, which nobody can trade, gets
+ * the market of its set: `asSet`.
  */
-function useResolved(request: ItemWindowRequest | null): { item: ItemInfoTarget | null; market: MarketTarget | null } {
+function useResolved(request: ItemWindowRequest | null): { item: ItemInfoTarget | null; market: MarketTarget | null; asSet: boolean } {
   const catalog = useCatalogList();
   const { sets } = useSetData();
   const entries = useMarketItems();
   return useMemo(() => {
-    if (!request) return { item: null, market: null };
+    if (!request) return { item: null, market: null, asSet: false };
     let item = request.item;
     if (!item && request.market) {
       const slug = request.market.slug;
       const set = sets.find((s) => entries.get(s.parent.unique_name)?.set?.slug === slug);
-      const unique = set ? undefined : [...entries].find(([, entry]) => entry.item?.slug === slug)?.[0];
-      const found = unique === undefined ? undefined : catalog.data?.find((i) => i.unique_name === unique);
+      const found = set ? undefined : itemOfSlug(entries, catalog.data ?? [], slug);
       item = set ? setTarget(set) : found ? { uniqueName: found.unique_name, name: found.name, category: found.category } : null;
     }
     let market = request.market;
+    let asSet = false;
     if (!market && item) {
       const entry = entries.get(item.uniqueName);
-      const slug = (item.set === undefined ? entry?.item?.slug : entry?.set?.slug) ?? null;
-      market = slug ? { slug, name: item.name, rank: null } : null;
+      const sold = entry?.set ?? (item.set === undefined ? entry?.item : null) ?? null;
+      asSet = item.set === undefined && sold !== null && sold === entry?.set;
+      market = sold ? { slug: sold.slug, name: asSet ? sold.name : item.name, rank: null } : null;
     }
-    return { item, market };
+    return { item, market, asSet };
   }, [request, catalog.data, sets, entries]);
 }
 
@@ -78,18 +81,20 @@ const Empty = ({ children }: { children: ReactNode }) => <p className="text-sm t
 function WindowTabs({
   info,
   market,
+  asSet = false,
   requested,
   name,
 }: {
   info: ItemInfoData | null;
   market: MarketTarget | null;
+  asSet?: boolean;
   requested: ItemWindowTab | null;
   name: string;
 }) {
   const [chosen, setChosen] = useState<ItemWindowTab>(() => requested ?? lastItemWindowTab());
   // A ranked mod's market follows a rank picked on the Info tab; until then it shows the rank it was opened at.
   const marketTarget = market && info?.rankPicked && info.maxRank > 0 ? { ...market, rank: info.ctx.rank } : market;
-  const tradableTarget = (info?.tradable ?? true) ? marketTarget : null;
+  const tradableTarget = asSet || (info?.tradable ?? true) ? marketTarget : null;
   useEffect(() => {
     if (market) prioritisePrice(market.slug);
   }, [market]);
@@ -97,7 +102,7 @@ function WindowTabs({
 
   const hasContent = (tab: ItemWindowTab): boolean => {
     if (tab === "crafting") return info !== null && (info.foundry !== null || craftingOf(info.ctx.details) !== null);
-    if (tab === "market" && tradableTarget) return true;
+    if (tab === "market" && (tradableTarget || market?.edit)) return true;
     if (tab === "info" && (info?.maxRank ?? 0) > 0) return true;
     return (info?.byTab[tab].length ?? 0) > 0;
   };
@@ -110,13 +115,23 @@ function WindowTabs({
   const panel = (tab: ItemWindowTab): ReactNode => {
     if (tab === "crafting") return info && <ItemCrafting foundry={info.foundry} ctx={info.ctx} />;
     if (tab !== "market") return info && <ItemInfoTab data={info} tab={tab} />;
+    const facts = (
+      <>
+        {asSet && market && <Empty>{`${name} itself cannot be traded. This is the market of ${market.name}.`}</Empty>}
+        {info && info.byTab.market.length > 0 && <ItemInfoTab data={info} tab="market" />}
+      </>
+    );
     return (
       <div className="flex flex-col gap-4">
-        {info && info.byTab.market.length > 0 && <ItemInfoTab data={info} tab="market" />}
+        {/* First, so it is in view: the order book below it is long. */}
+        {market && <OwnListings key={market.slug} slug={market.slug} editing={market.edit ?? null} onEdited={closeItemWindow} />}
         {tradableTarget ? (
-          <MarketPanel key={`${tradableTarget.slug}-${String(tradableTarget.rank)}`} target={tradableTarget} onClose={closeItemWindow} />
+          <MarketPanel key={`${tradableTarget.slug}-${String(tradableTarget.rank)}`} target={tradableTarget} facts={facts} />
         ) : (
-          <Empty>{`${name} is not traded on warframe.market.`}</Empty>
+          <>
+            {facts}
+            <Empty>{`${name} is not traded on warframe.market.`}</Empty>
+          </>
         )}
       </div>
     );
@@ -152,11 +167,12 @@ type TableSize = { tableScale: number; onTableScaleChange: (scale: number) => vo
 function Header({
   info,
   market,
+  asSet = false,
   name,
   image,
   tableScale,
   onTableScaleChange,
-}: { info: ItemInfoData | null; market: MarketTarget | null; name: string; image: readonly string[] } & TableSize) {
+}: { info: ItemInfoData | null; market: MarketTarget | null; asSet?: boolean; name: string; image: readonly string[] } & TableSize) {
   return (
     <div className="flex flex-wrap items-start gap-4">
       <ItemImage size="xl" sources={image} name={name} className="bg-surface-sunken p-1" />
@@ -166,14 +182,14 @@ function Header({
           {info && info.owned !== null && (
             <Badge tone={info.owned > 0 ? "success" : "neutral"}>{info.owned > 0 ? `${fmt(info.owned)} owned` : "Not owned"}</Badge>
           )}
-          {info && !info.tradable && <Badge>Not tradable</Badge>}
+          {info && !info.tradable && <Badge>{asSet ? "Traded as a set" : "Not tradable"}</Badge>}
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {info?.ctx.target.uniqueName === CREDITS && <CreditsSelect />}
         <TableScaleStepper value={tableScale} onChange={onTableScaleChange} />
         {info?.foundry && <FoundryTrackingControl id={info.ctx.target.uniqueName} name={info.ctx.target.set ?? name} />}
-        {market && (info?.tradable ?? true) && (
+        {market && (asSet || (info?.tradable ?? true)) && (
           <Button size="sm" variant="ghost" leadingIcon={Store} onClick={() => void openExternal(marketUrl(market.slug))}>
             warframe.market
           </Button>
@@ -189,6 +205,7 @@ function Header({
 function CatalogItemBody({
   item,
   market,
+  asSet,
   requested,
   extraSections,
   image,
@@ -197,6 +214,7 @@ function CatalogItemBody({
 }: {
   item: ItemInfoTarget;
   market: MarketTarget | null;
+  asSet: boolean;
   requested: ItemWindowTab | null;
   extraSections: readonly InfoSection[];
   image: readonly string[];
@@ -206,9 +224,17 @@ function CatalogItemBody({
   const info = useItemInfo(item, extraSections, set ? { uniqueName: set.parent.unique_name, name: set.name } : null);
   return (
     <div className="flex flex-col gap-4">
-      <Header info={info} market={market} name={item.name} image={image} tableScale={tableScale} onTableScaleChange={onTableScaleChange} />
+      <Header
+        info={info}
+        market={market}
+        asSet={asSet}
+        name={item.name}
+        image={image}
+        tableScale={tableScale}
+        onTableScaleChange={onTableScaleChange}
+      />
       <SetPartStrip target={item} />
-      <WindowTabs info={info} market={market} requested={requested} name={item.name} />
+      <WindowTabs info={info} market={market} asSet={asSet} requested={requested} name={item.name} />
     </div>
   );
 }
@@ -222,7 +248,7 @@ const NO_SECTIONS: readonly InfoSection[] = [];
  */
 export function ItemWindowHost({ extraSections = NO_SECTIONS }: { extraSections?: readonly InfoSection[] | undefined }) {
   const request = useItemWindow();
-  const { item: resolved, market } = useResolved(request);
+  const { item: resolved, market, asSet } = useResolved(request);
   const { name: creditsName } = useCreditsStyle();
   // A request keeps the name it was opened with; the choice can change while the window is open.
   const item = resolved?.uniqueName === CREDITS ? { ...resolved, name: creditsName } : resolved;
@@ -239,6 +265,7 @@ export function ItemWindowHost({ extraSections = NO_SECTIONS }: { extraSections?
               key={`${item.uniqueName}-${market?.slug ?? ""}-${String(market?.rank ?? "")}`}
               item={item}
               market={market}
+              asSet={asSet}
               requested={request.tab}
               extraSections={extraSections}
               image={image}

@@ -136,6 +136,17 @@ export function auctionName(a: WfmAuction): { weapon: string; mod: string } {
   return { weapon: titleCase(a.item.weapon_url_name), mod };
 }
 
+/** "Sell · Rank 5" and "Buy · Radiant": which listing of an item an order is. */
+export const orderSummary = (o: WfmManagedOrder): string =>
+  [
+    o.type === "sell" ? "Sell" : "Buy",
+    o.rank === null ? null : `Rank ${String(o.rank)}`,
+    o.subtype === null ? null : o.subtype.charAt(0).toUpperCase() + o.subtype.slice(1),
+    o.amberStars === null && o.cyanStars === null ? null : `${String(o.amberStars ?? 0)} amber, ${String(o.cyanStars ?? 0)} cyan stars`,
+  ]
+    .filter((part) => part !== null)
+    .join(" · ");
+
 /** Open auctions, visible first. */
 export const activeAuctions = (list: readonly WfmAuction[]) => list.filter((a) => !a.is_closed).sort((a, b) => Number(b.visible) - Number(a.visible));
 

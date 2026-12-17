@@ -1,7 +1,6 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { LivePrice, MarketEntry, MarketMap, PriceMap, SetCounts, SetValue } from "../domain/market";
-import type { CommandArgs } from "./commands";
 import type { EventMap } from "./events";
 import { useNameCredits } from "./credits";
 import { invoke } from "./invoke";
@@ -185,32 +184,5 @@ export function useItemMarket(slug: string, rank: number | null, enabled = true)
     placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === slug ? previous : undefined),
     staleTime: 30_000,
     enabled,
-  });
-}
-
-type CreateOrderArgs = CommandArgs<"wfm_create_order">;
-
-/** A 401 refreshes the token once and retries. */
-async function createOrder(args: CreateOrderArgs) {
-  try {
-    return await invoke("wfm_create_order", args);
-  } catch (error) {
-    if (!String(error).includes("401")) throw error;
-    const refreshed = await invoke("wfm_refresh_token")
-      .then(() => true)
-      .catch(() => false);
-    if (!refreshed) throw new Error("Session expired. Please log in again in the Trading tab.", { cause: error });
-    return invoke("wfm_create_order", args);
-  }
-}
-
-/** Posts an order on warframe.market. */
-export function useCreateOrder(slug: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: createOrder,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: marketKeys.item(slug) });
-    },
   });
 }

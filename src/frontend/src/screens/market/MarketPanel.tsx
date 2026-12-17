@@ -1,7 +1,7 @@
 import { MessageSquare, ShoppingCart } from "lucide-react";
-import { useEffect, useId, useState } from "react";
-import { useCreateOrder, useItemInfo, useItemMarket, useWfmUser } from "../../api/market";
-import { updateOrder, useTradingAction } from "../../api/trading";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useItemInfo, useItemMarket, useWfmUser } from "../../api/market";
+import { useCreateOrder } from "../../api/trading";
 import {
   defaultDetails,
   fillsTrades,
@@ -9,6 +9,7 @@ import {
   sparkline,
   statusLabel,
   whisper,
+  wholeTrades,
   type OrderDetails,
   type WfmItemInfo,
   type WfmPublicOrder,
@@ -286,8 +287,6 @@ function DetailFields({ item, details, onChange }: { item: WfmItemInfo; details:
   );
 }
 
-const wholeTrades = (perTrade: number | null) => `The quantity must be a multiple of ${String(perTrade)}, the number per trade.`;
-
 function OrderForm({
   slug,
   item,
@@ -311,11 +310,17 @@ function OrderForm({
   const [visible, setVisible] = useState<"visible" | "hidden">("visible");
   const [details, setDetails] = useState(() => defaultDetails(item, rank));
   const create = useCreateOrder(slug);
+  const formRef = useRef<HTMLFormElement>(null);
+  // A price matched in the order book opens the form above it, out of view.
+  useEffect(() => {
+    formRef.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   const { maxRank } = item;
   const whole = fillsTrades(quantity, details.perTrade);
 
   return (
     <form
+      ref={formRef}
       aria-label="New order"
       className="flex flex-col gap-3 rounded-lg border border-border p-3"
       onSubmit={(event) => {
@@ -410,87 +415,15 @@ function OrderForm({
   );
 }
 
-/** Edit one of my listings (from Trading → Listings). */
-function EditListingForm({ edit, onDone }: { edit: NonNullable<MarketTarget["edit"]>; onDone: () => void }) {
-  const [platinum, setPlatinum] = useState(edit.platinum);
-  const [quantity, setQuantity] = useState(edit.quantity);
-  const [visible, setVisible] = useState<"visible" | "hidden">(edit.visible ? "visible" : "hidden");
-  const action = useTradingAction();
-  const whole = fillsTrades(quantity, edit.perTrade);
-  return (
-    <form
-      aria-label="Edit listing"
-      className="flex flex-col gap-3 rounded-lg border border-border p-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        action.mutate(() => updateOrder({ orderId: edit.orderId, platinum, quantity, visible: visible === "visible" }), {
-          onSuccess: () => {
-            toast({ title: "Listing saved", tone: "success" });
-            onDone();
-          },
-        });
-      }}
-    >
-      <div className="flex flex-wrap items-end gap-3">
-        <FormField label="Price (platinum)" className="w-28">
-          <Input
-            type="number"
-            size="sm"
-            min={1}
-            value={platinum}
-            onChange={(e) => {
-              setPlatinum(Math.max(1, Math.round(Number(e.target.value))));
-            }}
-          />
-        </FormField>
-        <FormField label="Quantity" className="w-20">
-          <Input
-            type="number"
-            size="sm"
-            min={1}
-            value={quantity}
-            onChange={(e) => {
-              setQuantity(Math.max(1, Math.round(Number(e.target.value))));
-            }}
-          />
-        </FormField>
-        <RadioGroup
-          legend="Visibility"
-          appearance="segmented"
-          value={visible}
-          onValueChange={setVisible}
-          options={[
-            { value: "visible", label: "Visible" },
-            { value: "hidden", label: "Hidden" },
-          ]}
-        />
-      </div>
-      {!whole && <Alert tone="warning">{wholeTrades(edit.perTrade)}</Alert>}
-      {action.isError && (
-        <Alert tone="danger" title="The listing was not saved.">
-          {action.error.message || String(action.error)}
-        </Alert>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={onDone}>
-          Cancel
-        </Button>
-        <Button type="submit" variant="primary" loading={action.isPending} disabled={!whole}>
-          Save listing
-        </Button>
-      </div>
-    </form>
-  );
-}
-
 const NO_ORDERS: readonly WfmPublicOrder[] = [];
 const NO_HISTORY: readonly WfmStatPoint[] = [];
 
 /**
- * The Market tab of the item window: price history, the order book and
- * posting or editing an order. `onClose` runs after an edited listing is saved.
+ * The Market tab of the item window: posting an order, what is known about
+ * selling the item (`facts`), price history and the order book. Your own
+ * listings of the item are above it (OwnListings).
  */
-export function MarketPanel({ target, onClose }: { target: MarketTarget; onClose: () => void }) {
+export function MarketPanel({ target, facts }: { target: MarketTarget; facts?: ReactNode }) {
   const user = useWfmUser();
   const info = useItemInfo(target.slug);
   const item = info.data ?? null;
@@ -507,18 +440,56 @@ export function MarketPanel({ target, onClose }: { target: MarketTarget; onClose
   }, [rankInput]);
   const orders = useItemMarket(target.slug, maxRank !== null ? rank : null, !info.isPending);
   const [shownSide, setShownSide] = useState<Side>("sell");
-  const [form, setForm] = useState<{ side: Side; price: number } | null>(null);
+  const [form, setForm] = useState<{ id: number; side: Side; price: number } | null>(null);
   // While another rank loads, the previous answer is a placeholder: its history still holds, its book does not.
   const market = orders.isPlaceholderData ? undefined : orders.data;
   const median = market?.median48h ?? null;
   const book = { sell: market?.sell ?? NO_ORDERS, buy: market?.buy ?? NO_ORDERS };
   const openForm = (side: Side, price?: number) => {
-    setForm({ side, price: Math.round(price ?? market?.prefill[side] ?? 0) });
+    // A new id each time, so matching the same price again shows the form again too.
+    setForm((open) => ({ id: (open?.id ?? 0) + 1, side, price: Math.round(price ?? market?.prefill[side] ?? 0) }));
   };
   const loading = info.isPending || orders.isPending || orders.isPlaceholderData;
 
   return (
     <div className="flex flex-col gap-4">
+      {/* First, so it is in view: the order book below it is long. */}
+      {!user ? (
+        <p className="text-sm text-muted">Log in to warframe.market in the Trading tab to place orders.</p>
+      ) : info.isPending ? null : !item ? (
+        <p className="text-sm text-danger">warframe.market did not say what a listing of this item needs, so you cannot place orders for it now.</p>
+      ) : form ? (
+        <OrderForm
+          key={form.id}
+          slug={target.slug}
+          item={item}
+          side={form.side}
+          price={form.price}
+          rank={rankInput}
+          onRankChange={setRankInput}
+          onDone={() => {
+            setForm(null);
+          }}
+        />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() => {
+              openForm("sell");
+            }}
+          >
+            Sell{book.sell[0] ? ` at ${fmt(book.sell[0].platinum)}p` : ""}
+          </Button>
+          <Button
+            onClick={() => {
+              openForm("buy");
+            }}
+          >
+            Buy{book.buy[0] ? ` at ${fmt(book.buy[0].platinum)}p` : ""}
+          </Button>
+        </div>
+      )}
+      {facts}
       {median !== null && (
         <p className="text-sm text-muted">
           48h median <span className="font-semibold text-text tabular-nums">{fmt(median)}p</span>
@@ -557,7 +528,7 @@ export function MarketPanel({ target, onClose }: { target: MarketTarget; onClose
               error={orders.isError}
               showRank={maxRank !== null}
               onMatch={
-                user && item && !target.edit
+                user && item
                   ? (p) => {
                       openForm(side, p);
                     }
@@ -567,43 +538,6 @@ export function MarketPanel({ target, onClose }: { target: MarketTarget; onClose
           </TabPanel>
         ))}
       </Tabs>
-      {target.edit ? (
-        <EditListingForm edit={target.edit} onDone={onClose} />
-      ) : !user ? (
-        <p className="text-sm text-muted">Log in to warframe.market in the Trading tab to place orders.</p>
-      ) : info.isPending ? null : !item ? (
-        <p className="text-sm text-danger">warframe.market did not say what a listing of this item needs, so you cannot place orders for it now.</p>
-      ) : form ? (
-        <OrderForm
-          key={`${form.side}-${String(form.price)}`}
-          slug={target.slug}
-          item={item}
-          side={form.side}
-          price={form.price}
-          rank={rankInput}
-          onRankChange={setRankInput}
-          onDone={() => {
-            setForm(null);
-          }}
-        />
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            onClick={() => {
-              openForm("sell");
-            }}
-          >
-            Sell{book.sell[0] ? ` at ${fmt(book.sell[0].platinum)}p` : ""}
-          </Button>
-          <Button
-            onClick={() => {
-              openForm("buy");
-            }}
-          >
-            Buy{book.buy[0] ? ` at ${fmt(book.buy[0].platinum)}p` : ""}
-          </Button>
-        </div>
-      )}
     </div>
   );
 }

@@ -1,20 +1,22 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { clearMocks, mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { cleanup, render } from "vitest-browser-react";
 import "../../theme/index.css";
 import { handleCommand } from "../../dev/fixtures";
-import { resetMockTrading } from "../../dev/fixtures/trading";
-import { NO_DETAILS, type MarketTarget } from "../../domain/market";
+import { addMockOrder, resetMockTrading } from "../../dev/fixtures/trading";
+import { NO_DETAILS } from "../../domain/market";
+import type { WfmManagedOrder } from "../../domain/trading";
 import { MarketPanel } from "./MarketPanel";
+import { OwnListings } from "./OwnListings";
 
 afterEach(async () => {
   await cleanup();
   clearMocks();
 });
 
-async function setup(slug: string, name: string, target: Partial<MarketTarget> = {}) {
+async function setup(slug: string, name: string, panel = <MarketPanel target={{ slug, name, rank: null }} />, mine: WfmManagedOrder[] = []) {
   const orders: unknown[] = [];
   mockWindows("main");
   mockIPC(
@@ -25,12 +27,9 @@ async function setup(slug: string, name: string, target: Partial<MarketTarget> =
     { shouldMockEvents: true },
   );
   resetMockTrading(true);
+  mine.forEach(addMockOrder);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const screen = await render(
-    <QueryClientProvider client={client}>
-      <MarketPanel target={{ slug, name, rank: null, ...target }} onClose={() => undefined} />
-    </QueryClientProvider>,
-  );
+  const screen = await render(<QueryClientProvider client={client}>{panel}</QueryClientProvider>);
   return { orders, screen };
 }
 
@@ -84,10 +83,70 @@ it("asks nothing more for an item that needs nothing more", async () => {
   expect(orders[0]).toMatchObject({ details: NO_DETAILS });
 });
 
-it("keeps a listing at whole trades when it is edited", async () => {
-  await setup("arcane_energize", "Arcane Energize", { edit: { orderId: "o", platinum: 40, quantity: 6, visible: true, perTrade: 6 } });
-  const edit = page.getByRole("form", { name: "Edit listing" });
-  await expect.element(edit.getByRole("button", { name: "Save listing" })).toBeEnabled();
+/** An order as the backend sends it, for an arcane. */
+const arcane = (id: string, order: Partial<WfmManagedOrder>): WfmManagedOrder => ({
+  id,
+  itemId: "arcane_guardian",
+  type: "sell",
+  platinum: 40,
+  quantity: 6,
+  visible: true,
+  name: "Arcane Guardian",
+  slug: "arcane_guardian",
+  riven: false,
+  ...NO_DETAILS,
+  rank: 0,
+  perTrade: 6,
+  ...order,
+});
+
+async function own(editing: string | null, orders: WfmManagedOrder[]) {
+  const edited = vi.fn();
+  await setup("arcane_guardian", "Arcane Guardian", <OwnListings slug="arcane_guardian" editing={editing} onEdited={edited} />, orders);
+  return edited;
+}
+
+it("shows every listing you have of the item and edits the one you choose", async () => {
+  const edited = await own(null, [arcane("a0", {}), arcane("a5", { rank: 5, platinum: 300, visible: false })]);
+  const listings = page.getByRole("region", { name: "Your listings" });
+  await expect.element(listings.getByText("Sell · Rank 0")).toBeVisible();
+  await expect.element(listings.getByText("Sell · Rank 5 · Hidden")).toBeVisible();
+  await expect.element(page.getByRole("form")).not.toBeInTheDocument();
+
+  await userEvent.click(listings.getByRole("button", { name: "Edit listing: Sell · Rank 5" }));
+  const edit = page.getByRole("form", { name: "Edit listing: Sell · Rank 5" });
+  await expect.element(edit.getByRole("spinbutton", { name: "Price (platinum)" })).toHaveValue(300);
   await userEvent.fill(edit.getByRole("spinbutton", { name: "Quantity" }), "5");
   await expect.element(edit.getByRole("button", { name: "Save listing" })).toBeDisabled();
+  await userEvent.fill(edit.getByRole("spinbutton", { name: "Quantity" }), "12");
+  await userEvent.click(edit.getByRole("button", { name: "Save listing" }));
+  await expect.element(edit).not.toBeInTheDocument();
+  await expect.element(listings.getByText("×12")).toBeVisible();
+  // Only the listing opened from Trading goes back there.
+  expect(edited).not.toHaveBeenCalled();
+});
+
+it("opens the form of the listing that Trading asked for", async () => {
+  const edited = await own("a5", [arcane("a0", {}), arcane("a5", { rank: 5 })]);
+  const edit = page.getByRole("form", { name: "Edit listing: Sell · Rank 5" });
+  await expect.element(edit).toBeVisible();
+  await userEvent.click(edit.getByRole("button", { name: "Cancel" }));
+  expect(edited).toHaveBeenCalledOnce();
+});
+
+it("shows the form in view when a price far down the list is matched", async () => {
+  await page.viewport(800, 400);
+  await setup("nova_prime_barrel", "Nova Prime Barrel");
+  const book = page.getByRole("table", { name: "Sellers of Nova Prime Barrel" });
+  const match = book.getByRole("button", { name: /^Match/ }).last();
+  await expect.element(match).toBeInTheDocument();
+  expect(
+    page.getByRole("button", { name: /^Sell/ }).first().element().compareDocumentPosition(book.element()) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  for (let i = 0; i < 2; i++) {
+    match.element().scrollIntoView();
+    await userEvent.click(match);
+    await expect.element(form()).toBeInViewport({ ratio: 1 });
+  }
+  await page.viewport(1280, 800);
 });

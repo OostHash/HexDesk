@@ -27,6 +27,20 @@ export type MarketEntry = { item: MarketItem | null; set: MarketItem | null };
 /** Market entries by catalogue unique name. */
 export type MarketMap = ReadonlyMap<string, MarketEntry>;
 
+/**
+ * The catalogue item that warframe.market lists as `slug`. A built item shares
+ * the entry of its blueprint (Alternox Prime and Alternox Prime Blueprint), so
+ * the item with the name of the entry wins, then one that builds no set.
+ */
+export function itemOfSlug(entries: MarketMap, catalog: readonly CatalogItem[], slug: string): CatalogItem | undefined {
+  const matches = catalog.filter((i) => entries.get(i.unique_name)?.item?.slug === slug);
+  return (
+    matches.find((i) => i.name === entries.get(i.unique_name)?.item?.name) ??
+    matches.find((i) => entries.get(i.unique_name)?.set === null) ??
+    matches[0]
+  );
+}
+
 export type LivePrice = { sell_median: number | null; tradeable?: boolean };
 export type PriceMap = ReadonlyMap<string, LivePrice>;
 export const priceOf = (prices: PriceMap, slug: string | null): number | null => (slug === null ? null : (prices.get(slug)?.sell_median ?? null));
@@ -553,6 +567,9 @@ export const defaultDetails = (item: WfmItemInfo, rank = 0): OrderDetails => ({
 /** warframe.market only takes a quantity that whole trades can hand over. */
 export const fillsTrades = (quantity: number, perTrade: number | null) => perTrade === null || quantity % perTrade === 0;
 
+/** What the forms say about a quantity that does not. */
+export const wholeTrades = (perTrade: number | null) => `The quantity must be a multiple of ${String(perTrade)}, the number per trade.`;
+
 export type Sparkline = { points: string; area: string; low: number; high: number; last: number };
 
 /** Last 21 points (three weeks) as SVG coordinates in a 320×56 box. */
@@ -590,6 +607,6 @@ export type MarketTarget = {
   slug: string;
   name: string;
   rank: number | null;
-  /** Set when editing one of my listings (Trading): the window saves instead of posting. */
-  edit?: { orderId: string; platinum: number; quantity: number; visible: boolean; perTrade: number | null };
+  /** The id of one of my listings to open the form of (Trading). */
+  edit?: string;
 };

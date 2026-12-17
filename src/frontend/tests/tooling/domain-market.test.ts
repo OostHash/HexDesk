@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SET_FILTERS,
   DEFAULT_MOD_FILTERS,
+  itemOfSlug,
   matchSet,
   setParts,
   sparkline,
@@ -353,5 +354,26 @@ describe("item window", () => {
   it("writes the whisper from the other side", () => {
     expect(whisper(order, "sell", "Ash Prime Set")).toBe('/w Tenno Hi! I want to buy: "Ash Prime Set" for 25 platinum. (warframe.market)');
     expect(whisper(order, "buy", "X")).toContain("I want to sell");
+  });
+});
+
+describe("the item of a market entry", () => {
+  const entry = (slug: string, name: string) => ({ id: slug, slug, name });
+  const blueprint = entry("alternox_prime_blueprint", "Alternox Prime Blueprint");
+  const weapon: CatalogItem = { unique_name: "/weapon", name: "Alternox Prime", category: "Primary" };
+  const part: CatalogItem = { unique_name: "/blueprint", name: "Alternox Prime Blueprint", category: "Blueprints" };
+  const entries: MarketMap = new Map([
+    ["/weapon", { item: blueprint, set: entry("alternox_prime_set", "Alternox Prime Set") }],
+    ["/blueprint", { item: blueprint, set: null }],
+  ]);
+
+  it("is the blueprint itself, not what it builds, in any order", () => {
+    expect(itemOfSlug(entries, [weapon, part], blueprint.slug)).toBe(part);
+    expect(itemOfSlug(entries, [part, weapon], blueprint.slug)).toBe(part);
+    // The catalogue can name it otherwise; then the one that builds no set.
+    const renamed = { ...part, name: "Alternox Prime BP" };
+    expect(itemOfSlug(entries, [weapon, renamed], blueprint.slug)).toBe(renamed);
+    expect(itemOfSlug(entries, [weapon], blueprint.slug)).toBe(weapon);
+    expect(itemOfSlug(entries, [weapon, part], "nothing")).toBeUndefined();
   });
 });
