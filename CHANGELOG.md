@@ -25,6 +25,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Arcanes, relics, Ayatan sculptures, unrevealed rivens and other items that need
   more than a price can be listed on warframe.market: the order form asks for the
   type, the number per trade or the stars. Undoing a sale puts them back too.
+- `Wiki` opens the page of a relic. It searched for the relic with its refinement,
+  such as "Meso Y2 Intact", which the wiki does not have.
 - HexDesk no longer freezes while it waits for warframe.market, such as when you
   open the Market tab of an item or change a listing.
 
