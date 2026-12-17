@@ -39,7 +39,7 @@ export function FoundryScreen() {
         </span>
       ),
       onSelect: () => {
-        if (filters.activeCat !== category) setFilters(patchFilters(filters, { activeCat: category }));
+        if (filters.activeCat !== category) setFilters((previous) => patchFilters(previous, { activeCat: category }));
       },
     };
   };

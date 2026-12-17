@@ -30,7 +30,7 @@ import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/Pag
 import { fmt } from "../../patterns/MarketBadges";
 import type { MarketTarget } from "../../domain/market";
 import { useRecentChanges } from "../../api/inventory";
-import { createFilterStore } from "../../state/filterStore";
+import { createFilterStore, type Update } from "../../state/filterStore";
 import { createRecentSort } from "../../state/recentSort";
 import { useMinuteNow } from "../../state/useNow";
 
@@ -75,12 +75,12 @@ export function ModsTab({ onOpen }: { onOpen: (target: MarketTarget) => void }) 
   const [pageSize, setPageSize] = usePageSize("mods");
   const [cardScale, setCardScale] = useCardScale("mods");
   const [showImages, setShowImages] = useShowImages("mods");
-  const replaceFilters = (next: ModFilters) => {
+  const replaceFilters = (next: Update<ModFilters>) => {
     setFilters(next);
     setPage(0);
   };
   const set = (patch: Partial<ModFilters>) => {
-    replaceFilters({ ...filters, ...patch });
+    replaceFilters((previous) => ({ ...previous, ...patch }));
   };
   const presets = useFilterPresets(modPresetCodec, filters, replaceFilters, DEFAULT_MOD_FILTERS);
 

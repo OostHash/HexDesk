@@ -8,8 +8,12 @@ type Props = Omit<ComponentProps<"input">, "size"> & {
   invalid?: boolean;
 };
 
-/** Native <input>. Inside a FormField it picks up id, description and error wiring. */
+/**
+ * Native <input>. Inside a FormField it picks up id, description and error
+ * wiring. Autofill is off unless `autoComplete` asks for it: the browser would
+ * keep what is typed and offer it in a window of its own over the field.
+ */
 export function Input({ size, invalid, id, required, className, ...rest }: Props) {
   const field = useFieldControl({ id, invalid, required });
-  return <input className={cn(fieldVariants({ size }), "border-border", className)} {...field} {...rest} />;
+  return <input autoComplete="off" className={cn(fieldVariants({ size }), "border-border", className)} {...field} {...rest} />;
 }

@@ -52,6 +52,21 @@ describe("FormField", () => {
   });
 });
 
+describe("Text fields", () => {
+  it("keep the suggestions of the browser off unless a field asks for them", async () => {
+    const screen = await render(
+      <>
+        <SearchInput label="Search" value="" onValueChange={() => undefined} />
+        <Input aria-label="Name" />
+        <Input aria-label="Email" autoComplete="email" />
+      </>,
+    );
+    await expect.element(screen.getByRole("searchbox", { name: "Search" })).toHaveAttribute("autocomplete", "off");
+    await expect.element(screen.getByRole("textbox", { name: "Name" })).toHaveAttribute("autocomplete", "off");
+    await expect.element(screen.getByRole("textbox", { name: "Email" })).toHaveAttribute("autocomplete", "email");
+  });
+});
+
 function ControlledSearch({ initial = "" }: { initial?: string }) {
   const [value, setValue] = useState(initial);
   return <SearchInput label="Search" value={value} onValueChange={setValue} />;

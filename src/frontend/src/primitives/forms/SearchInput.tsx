@@ -1,5 +1,5 @@
 import { Search, X } from "lucide-react";
-import { useRef, type ComponentProps, type KeyboardEvent } from "react";
+import { startTransition, useOptimistic, useRef, type ComponentProps, type KeyboardEvent } from "react";
 import { mergeRefs } from "../../lib/mergeRefs";
 import { cn } from "../cn";
 import { Icon } from "../display/Icon";
@@ -18,17 +18,29 @@ type Props = Omit<ComponentProps<"input">, "size" | "value" | "onChange" | "type
 /**
  * Search field with icon and clear button. Escape clears the text, or leaves
  * the field when it is already empty.
+ *
+ * The text shows at once and `onValueChange` runs in a transition: drawing the
+ * results does not hold up the typing, and results that are overtaken by the
+ * next letter are skipped. Autofill is off, because the browser would keep
+ * every search and offer it in a window of its own over the field.
  */
 export function SearchInput({ value, onValueChange, size = "md", label, id, className, onKeyDown, ref, ...rest }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const field = useFieldControl({ id });
+  const [text, setText] = useOptimistic(value);
+  const change = (next: string) => {
+    startTransition(() => {
+      setText(next);
+      onValueChange(next);
+    });
+  };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(event);
     if (event.defaultPrevented || event.key !== "Escape") return;
     event.preventDefault();
     event.stopPropagation();
-    if (value) onValueChange("");
+    if (text) change("");
     else event.currentTarget.blur();
   };
 
@@ -39,22 +51,23 @@ export function SearchInput({ value, onValueChange, size = "md", label, id, clas
         ref={mergeRefs(inputRef, ref)}
         type="search"
         aria-label={label}
-        value={value}
+        autoComplete="off"
+        value={text}
         onChange={(event) => {
-          onValueChange(event.target.value);
+          change(event.target.value);
         }}
         onKeyDown={handleKeyDown}
         className={cn(fieldVariants({ size }), "border-border ps-8 pe-8 [&::-webkit-search-cancel-button]:appearance-none")}
         {...field}
         {...rest}
       />
-      {value && (
+      {text && (
         <button
           type="button"
           aria-label={strings.clearSearch}
           className="absolute end-1 inline-flex size-6 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-text"
           onClick={() => {
-            onValueChange("");
+            change("");
             inputRef.current?.focus();
           }}
         >

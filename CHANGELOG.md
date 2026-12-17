@@ -51,6 +51,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Saved riven rolls show their values as the game does, also those saved from the
   riven overlay, and always carry the rating the analyzer gives them now. An edit
   that cannot be saved no longer loses the roll.
+- Typing in a search field no longer waits until the list is drawn, which was
+  slow in Items while Warframe runs. The browser's own suggestions no longer show
+  over a field.
 - HexDesk no longer freezes while it waits for warframe.market, such as when you
   open the Market tab of an item or change a listing.
 

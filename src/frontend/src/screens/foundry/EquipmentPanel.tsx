@@ -29,6 +29,7 @@ import { CARD_GRID, cardGridStyle, useCardScale } from "../../patterns/CardScale
 import { TableScaleProvider, useTableScale } from "../../patterns/TableScale";
 import { ItemImage, ItemImagesContext } from "../../patterns/ItemImage";
 import { pageAfterResize, usePageSize, useScrollTopOn } from "../../patterns/PageSize";
+import type { Update } from "../../state/filterStore";
 import { PresetBar } from "../../patterns/PresetBar";
 import { FilterSearch } from "../../patterns/FilterControls";
 import { RankFilter } from "../../patterns/RankFilter";
@@ -57,7 +58,7 @@ const EMPTY_ITEMS: FoundryItem[] = [];
 
 type Props = {
   filters: FoundryFilters;
-  onFiltersChange: (next: FoundryFilters) => void;
+  onFiltersChange: (next: Update<FoundryFilters>) => void;
   onOpen: (item: FoundryItem) => void;
 };
 
@@ -79,12 +80,12 @@ export function EquipmentPanel({ filters, onFiltersChange, onOpen }: Props) {
     setPage(0);
   }
   const set = (patch: Partial<FoundryFilters>) => {
-    onFiltersChange(patchFilters(filters, patch));
+    onFiltersChange((previous) => patchFilters(previous, patch));
   };
   const status = statusOf(filters);
   const setStatus = (next: FoundryStatus) => {
     setPage(0);
-    onFiltersChange(withStatus(filters, next));
+    onFiltersChange((previous) => withStatus(previous, next));
   };
   const codec = useMemo(() => foundryPresetCodec(filters.activeCat), [filters.activeCat]);
   const presets = useFilterPresets(codec, filters, onFiltersChange, DEFAULT_FOUNDRY_FILTERS);

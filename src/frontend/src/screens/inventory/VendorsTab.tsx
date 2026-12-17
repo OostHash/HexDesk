@@ -301,7 +301,7 @@ export function VendorsTab() {
   }, [focus, setFilters]);
   const { vendor: selected, category, search, sort, missingOnly, affordableOnly } = filters;
   const set = (patch: Partial<VendorFilters>) => {
-    setFilters({ ...filters, ...patch });
+    setFilters((previous) => ({ ...previous, ...patch }));
   };
 
   const summaryById = useMemo(() => new Map(summariesOf(summaries.data).map((i) => [i.unique_name, i])), [summaries.data]);

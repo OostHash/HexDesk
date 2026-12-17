@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 
-type Update<F> = F | ((previous: F) => F);
+export type Update<F> = F | ((previous: F) => F);
 
 const resets: Array<() => void> = [];
 
@@ -10,17 +10,26 @@ const resets: Array<() => void> = [];
  */
 export function createFilterStore<F extends object>(defaults: F) {
   let current = defaults;
-  const listeners = new Set<() => void>();
+  const listeners = new Set<(next: F) => void>();
   const get = () => current;
   const set = (next: Update<F>) => {
     current = typeof next === "function" ? next(current) : next;
-    for (const listener of listeners) listener();
+    for (const listener of listeners) listener(current);
   };
-  const subscribe = (listener: () => void) => {
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
+  // State of the component rather than useSyncExternalStore, which cannot take
+  // part in a transition: a search field hands its text over in one, so typing
+  // does not wait until the list is drawn (src/frontend/src/primitives/forms/SearchInput.tsx).
+  const useFilters = (): [F, typeof set] => {
+    const [filters, setFilters] = useState(current);
+    useEffect(() => {
+      // The filters can have changed between the first render and this effect.
+      setFilters(current);
+      listeners.add(setFilters);
+      return () => {
+        listeners.delete(setFilters);
+      };
+    }, []);
+    return [filters, set];
   };
   resets.push(() => {
     set(defaults);
@@ -28,7 +37,7 @@ export function createFilterStore<F extends object>(defaults: F) {
   return {
     get,
     set,
-    useFilters: (): [F, typeof set] => [useSyncExternalStore(subscribe, get), set],
+    useFilters,
   };
 }
 

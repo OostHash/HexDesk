@@ -129,7 +129,7 @@ export function SetsTab() {
   const pager = usePage(rows.length, pageSize, filters);
   const scroller = useScrollTopOn(pager.page);
   const set = (patch: Partial<SetFilters>) => {
-    setFilters({ ...filters, ...patch });
+    setFilters((previous) => ({ ...previous, ...patch }));
   };
   const building = (s: PrimeSet) =>
     crafting.some((c) => c.unique_name === s.parent.unique_name || s.parts.some((p) => p.unique_name === c.unique_name));
