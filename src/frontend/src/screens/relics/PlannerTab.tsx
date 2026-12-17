@@ -64,7 +64,7 @@ function Details({ row, metric, onClose }: { row: PlannerRow | null; metric: Pla
               {
                 id: "rarity",
                 header: "Rarity",
-                width: "md",
+                width: "sm",
                 sortValue: (r) => RARITIES.indexOf(r.rarity),
                 cell: (r) => <RarityBadge rarity={r.rarity} />,
               },

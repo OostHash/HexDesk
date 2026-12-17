@@ -54,6 +54,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Typing in a search field no longer waits until the list is drawn, which was
   slow in Items while Warframe runs. The browser's own suggestions no longer show
   over a field.
+- In a narrow window the choice in a list such as `Sort` stays on one line, and the
+  details of a relic in the Planner show the whole `Value` column again.
 - The tray menu opens above the taskbar, so `Quit` is in view while Warframe runs.
 - HexDesk no longer freezes while it waits for warframe.market, such as when you
   open the Market tab of an item or change a listing.
