@@ -18,6 +18,7 @@ use crate::sources::relics::{
     parse_relics_rewards,
 };
 use crate::sources::rewards::{currency_bundles, parse_reward_tables};
+use crate::sources::riven_stats::parse_riven_stats;
 use crate::sources::syndicates::{apply_syndicate_export, parse_syndicate_store_catalog};
 use crate::sources::vendors::{parse_vendor_catalog, VendorNames};
 use crate::sources::wfcd_items::{strip_tags, wfcd_category_to_display};
@@ -915,9 +916,9 @@ pub fn build(bodies: Bodies<'_>) -> Result<FetchResult, String> {
         relic_rewards,
         blueprint_names,
         blueprint_results: bp_to_result,
-        // Filled in by the caller, which fetches them separately.
         syndicate_catalog,
         vendors,
+        riven_stats: parse_riven_stats(all_items_raw.iter().copied()),
         weapon_dispositions,
         nightwave_challenges: parse_challenges(nightwave, dict_json),
         reward_tables,

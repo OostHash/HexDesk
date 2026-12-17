@@ -135,7 +135,6 @@ export const OWNED_RIVENS: OwnedRivens = {
       incomplete: false,
       rerolls: 14,
       count: 1,
-      disposition: 0.65,
       challenge: null,
       stats: [
         {
@@ -188,7 +187,6 @@ export const OWNED_RIVENS: OwnedRivens = {
       incomplete: false,
       rerolls: 0,
       count: 1,
-      disposition: 1.45,
       challenge: null,
       stats: [
         {
@@ -241,7 +239,6 @@ export const OWNED_RIVENS: OwnedRivens = {
       incomplete: true,
       rerolls: 0,
       count: 1,
-      disposition: 1.0,
       challenge: "Kill X enemies with Headshots, while sliding",
       stats: [],
       attributes: [],
@@ -265,7 +262,6 @@ export const OWNED_RIVENS: OwnedRivens = {
       incomplete: false,
       rerolls: 0,
       count: 3,
-      disposition: 1.0,
       challenge: null,
       stats: [],
       attributes: [],

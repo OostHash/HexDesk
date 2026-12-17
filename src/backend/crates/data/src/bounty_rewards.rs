@@ -284,6 +284,7 @@ pub(crate) mod tests {
             blueprint_results: HashMap::new(),
             syndicate_catalog: HashMap::new(),
             vendors: Vec::new(),
+            riven_stats: Default::default(),
             weapon_dispositions: HashMap::new(),
             nightwave_challenges: HashMap::new(),
             reward_tables: HashMap::new(),

@@ -225,11 +225,12 @@ pub(crate) fn fetch_items(
 }
 
 /// Whether `catalogue` lacks what a build always has: more than the fallback
-/// items, recipes and relic rewards.
+/// items, recipes, relic rewards and the stats of rivens.
 fn is_incomplete(catalogue: &Catalogue) -> bool {
     catalogue.items.len() <= 15
         || catalogue.recipes.is_empty()
         || catalogue.relic_rewards.is_empty()
+        || catalogue.riven_stats.is_empty()
 }
 
 /// Records how a catalogue refresh went, for the source status the UI shows.
@@ -263,6 +264,9 @@ fn apply_catalogue(
     details: hexdesk_items::Index,
 ) -> usize {
     let previous = state.catalogue.current();
+    if result.riven_stats.is_empty() {
+        result.riven_stats = previous.riven_stats.clone();
+    }
     if result.weapon_dispositions.is_empty() {
         result.weapon_dispositions = previous.weapon_dispositions.clone();
     }
@@ -353,6 +357,7 @@ fn fallback_catalogue(corrections: HashMap<String, CorrectionEntry>) -> Catalogu
         blueprint_results: HashMap::new(),
         syndicate_catalog: HashMap::new(),
         vendors: Vec::new(),
+        riven_stats: HashMap::new(),
         weapon_dispositions: HashMap::new(),
         nightwave_challenges: HashMap::new(),
         reward_tables: HashMap::new(),

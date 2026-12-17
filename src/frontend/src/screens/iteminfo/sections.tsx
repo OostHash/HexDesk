@@ -79,7 +79,6 @@ const keyFacts: InfoSection = {
           ["Type", details.type_name],
           ["Mastery rank", masteryText(details.mastery_req)],
           ["Trigger", details.kind === "weapon" ? details.trigger : null],
-          ["Riven disposition", details.kind === "weapon" ? maybe(details.disposition, (d) => `${String(d)} of 5`) : null],
           ["Aura", details.kind === "frame" ? polarityList(details.aura) : null],
           ["Polarities", polarityList(details.polarities)],
           ["Exilus polarity", details.kind === "weapon" ? maybe(details.exilus_polarity, polarityName) : null],

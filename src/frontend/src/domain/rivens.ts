@@ -16,7 +16,7 @@ export type RivenView = {
   item_id: string;
   item_type: string;
   stage: RivenStage;
-  /** "Rifle", "Pistol", "Melee", "Shotgun", "Arch-gun", "Zaw" or "Riven". */
+  /** "Rifle", "Pistol", "Melee", "Shotgun", "Arch-gun", "Kitgun", "Zaw", "Companion" or "Riven". */
   category: string;
   /** "Soma Critacron" for an unlocked riven, else "Rifle Riven Mod". */
   name: string;
@@ -37,7 +37,6 @@ export type RivenView = {
   incomplete: boolean;
   rerolls: number;
   count: number;
-  disposition: number;
   /** The challenge of a revealed riven. */
   challenge: string | null;
   /** Buffs first, then curses: "+85.3% Critical Chance". */

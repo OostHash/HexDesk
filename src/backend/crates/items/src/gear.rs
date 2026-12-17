@@ -63,8 +63,6 @@ pub struct WeaponDetails {
     pub total_damage: Option<f64>,
     /// Base damage per type, physical first; types without damage left out.
     pub damage: Vec<DamageShare>,
-    /// Riven disposition, 1 to 5.
-    pub disposition: Option<u32>,
     pub tradable: bool,
     pub crafting: Option<Crafting>,
     pub wiki_url: Option<String>,
@@ -188,7 +186,6 @@ pub(crate) struct RawGear {
     trigger: Option<String>,
     total_damage: Option<f64>,
     damage: Option<serde_json::Map<String, serde_json::Value>>,
-    disposition: Option<u32>,
     health: Option<f64>,
     shield: Option<f64>,
     armor: Option<f64>,
@@ -323,7 +320,6 @@ impl RawGear {
             multishot: self.multishot,
             trigger: self.trigger,
             total_damage: self.total_damage,
-            disposition: self.disposition,
             tradable: self.tradable,
             wiki_url: self.wikia_url,
         }
@@ -412,7 +408,6 @@ mod tests {
             "trigger": "Auto",
             "totalDamage": 12,
             "damage": {"total": 12, "impact": 1.2, "puncture": 4.8, "slash": 6, "heat": 0, "true": 0},
-            "disposition": 1,
             "components": [
                 {"uniqueName": "/Lotus/Types/Recipes/Weapons/SomaPrimeBlueprint", "itemCount": 1},
                 {"uniqueName": "/Lotus/Types/Items/MiscItems/OrokinCell", "itemCount": 10}

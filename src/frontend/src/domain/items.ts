@@ -151,8 +151,6 @@ export type WeaponDetails = {
   total_damage: number | null;
   /** Base damage per type, physical first. */
   damage: DamageShare[];
-  /** Riven disposition, 1 to 5. */
-  disposition: number | null;
   tradable: boolean;
   crafting: Crafting | null;
   wiki_url: string | null;

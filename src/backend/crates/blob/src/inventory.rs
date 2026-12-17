@@ -62,9 +62,6 @@ pub struct BlobRivenEntry {
     /// Number of times this riven has been re-rolled (Kuva spent). 0 = never rolled.
     #[serde(default)]
     pub rerolls: u32,
-    /// Generated riven mod name (e.g. "cronitron"). Computed from buffs at parse time.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub mod_name: String,
 }
 
 /// One Archon Shard socketed into a Warframe.

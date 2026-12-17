@@ -61,6 +61,8 @@ pub struct Catalogue {
     pub syndicate_catalog: HashMap<String, Vec<SyndicateOffer>>,
     /// The vendors HexDesk shows, and what they sell.
     pub vendors: Vec<Vendor>,
+    /// The stats each riven type can roll.
+    pub riven_stats: hexdesk_model::RivenStats,
     /// weapon unique_name → riven disposition.
     pub weapon_dispositions: HashMap<String, f32>,
     /// challenge path → its name, task and standing.
@@ -108,6 +110,7 @@ impl Catalogue {
             blueprint_results: result.blueprint_results,
             syndicate_catalog: result.syndicate_catalog,
             vendors: result.vendors,
+            riven_stats: result.riven_stats,
             weapon_dispositions: result.weapon_dispositions,
             nightwave_challenges: result.nightwave_challenges,
             reward_tables: result.reward_tables,
@@ -131,6 +134,7 @@ impl Catalogue {
             blueprint_results: self.blueprint_results.clone(),
             syndicate_catalog: self.syndicate_catalog.clone(),
             vendors: self.vendors.clone(),
+            riven_stats: self.riven_stats.clone(),
             weapon_dispositions: self.weapon_dispositions.clone(),
             nightwave_challenges: self.nightwave_challenges.clone(),
             reward_tables: self.reward_tables.clone(),

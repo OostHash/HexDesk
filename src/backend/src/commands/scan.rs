@@ -66,7 +66,7 @@ pub(crate) async fn get_rivens(
             .into_iter()
             .map(|r| owned_riven(r, &names, &catalogue.weapon_dispositions))
             .collect();
-        let mut owned = hexdesk_rivens::owned_rivens(rivens);
+        let mut owned = hexdesk_rivens::owned_rivens(rivens, &catalogue.riven_stats);
         owned.with_placeholders(veiled_placeholders.into_iter().map(|name| {
             let quantity = u32::try_from(holdings.owned(name)).unwrap_or(0);
             (name, quantity)
@@ -97,11 +97,6 @@ fn owned_riven(
         tag: s.tag,
         value: s.value,
     };
-    let mod_name = if r.mod_name.is_empty() {
-        hexdesk_blob::compute_riven_mod_name(&r.buffs)
-    } else {
-        r.mod_name
-    };
     hexdesk_rivens::OwnedRiven {
         item_id: r.item_id,
         item_type: r.item_type,
@@ -120,7 +115,7 @@ fn owned_riven(
             .compat
             .as_deref()
             .and_then(|compat| dispositions.get(compat))
-            .map_or(1.0, |d| f64::from(*d)),
+            .map_or(hexdesk_rivens::DISPOSITION, |d| f64::from(*d)),
         challenge_type: r.challenge_type,
         challenge_complication: r.challenge_complication,
         lvl_req: r.lvl_req,
@@ -130,7 +125,6 @@ fn owned_riven(
         rank: u32::from(r.mod_rank),
         count: r.count,
         rerolls: r.rerolls,
-        mod_name,
     }
 }
 

@@ -201,6 +201,9 @@ pub struct FetchResult {
     /// The vendors HexDesk shows, from ExportVendors.
     #[serde(default)]
     pub vendors: Vec<Vendor>,
+    /// The stats each riven type can roll, from WFCD's `Mods.json`.
+    #[serde(default)]
+    pub riven_stats: hexdesk_model::RivenStats,
     /// weapon unique_name → omegaAttenuation (riven disposition), from the
     /// WFCD item data.
     pub weapon_dispositions: HashMap<String, f32>,

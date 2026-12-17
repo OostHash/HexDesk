@@ -10,6 +10,7 @@ mod fetch;
 pub(crate) mod nightwave;
 pub(crate) mod relics;
 pub(crate) mod rewards;
+pub(crate) mod riven_stats;
 mod shop_metadata;
 pub(crate) mod syndicates;
 pub(crate) mod vendors;

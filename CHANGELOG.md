@@ -32,6 +32,12 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   of sellers.
 - `Wiki` opens the page of a relic. It searched for the relic with its refinement,
   such as "Meso Y2 Intact", which the wiki does not have.
+- Rivens show the values and stat names of the game again, since Update 45 for
+  Impact, Puncture and Slash and with the spliced stats, such as Viral and
+  Status Damage. Their disposition is gone, as in the game.
+- Riven listings on warframe.market name Electricity and Initial Combo the way the
+  site does, and give the right value for a negative `Damage to` stat.
+- Kitgun, Zaw and companion rivens go by their own name.
 - HexDesk no longer freezes while it waits for warframe.market, such as when you
   open the Market tab of an item or change a listing.
 

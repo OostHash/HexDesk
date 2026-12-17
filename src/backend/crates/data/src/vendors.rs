@@ -719,6 +719,7 @@ mod tests {
                     season: None,
                     offers,
                 }],
+                riven_stats: Default::default(),
                 weapon_dispositions: HashMap::new(),
                 nightwave_challenges: HashMap::new(),
                 reward_tables: HashMap::new(),
