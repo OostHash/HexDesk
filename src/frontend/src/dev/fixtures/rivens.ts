@@ -1,5 +1,14 @@
 import type { CommandArgs } from "../../api/commands";
-import type { OwnedRivens, RivenAlternative, RivenAnalysis, RollStatInfo, SavedRiven, VerdictLevel } from "../../domain/rivens";
+import {
+  parseRollStats,
+  splitSigns,
+  type OwnedRivens,
+  type RivenAlternative,
+  type RivenAnalysis,
+  type RollStatInfo,
+  type SavedRiven,
+  type VerdictLevel,
+} from "../../domain/rivens";
 import type { Fixture } from "./scenario";
 
 /**
@@ -311,6 +320,13 @@ export const OWNED_RIVENS: OwnedRivens = {
   unrevealed: 3,
 };
 
+/** Rated when asked for, as the backend does. */
+function rated(roll: SavedRiven): SavedRiven {
+  const { positives, negatives } = splitSigns(parseRollStats(roll.stats_json));
+  const { verdict, level, score } = analyze({ weapon: roll.weapon, positives, negatives });
+  return { ...roll, verdict, level, score };
+}
+
 export const rivenFixtures = {
   get_riven_weapons: { default: () => WEAPONS, empty: () => [] } satisfies Fixture<string[]>,
   get_riven_roll_stats: { default: () => ROLL_STATS, empty: () => [] } satisfies Fixture<RollStatInfo[]>,
@@ -319,17 +335,22 @@ export const rivenFixtures = {
     RivenAnalysis | null,
     { weapon: string; positives: string[]; negatives: string[] }
   >,
-  get_saved_riven_rolls: { default: () => saved, empty: () => [] } satisfies Fixture<SavedRiven[]>,
+  get_saved_riven_rolls: { default: () => saved.map(rated), empty: () => [] } satisfies Fixture<SavedRiven[]>,
   save_riven_roll: {
     alwaysDefault: true,
-    default: ({ weapon, label, statsJson, verdict, score }) => {
+    default: ({ weapon, label, statsJson }) => {
       const id = `r${String(seq++)}`;
-      // The backend reads the level back from the saved verdict text (`VerdictLevel::from_text`).
-      const level = verdict.startsWith("GREAT") ? "great" : verdict.startsWith("GOOD") ? "good" : verdict.startsWith("MED") ? "mediocre" : "bad";
-      saved = [...saved, { id, weapon, label, stats_json: statsJson, verdict, level, score, saved_at: "2026-11-12T12:00:00Z" }];
+      saved = [...saved, { id, weapon, label, stats_json: statsJson, verdict: "", level: "bad", score: 0, saved_at: "2026-11-12T12:00:00Z" }];
       return id;
     },
-  } satisfies Fixture<string, { weapon: string; label: string; statsJson: string; verdict: string; score: number }>,
+  } satisfies Fixture<string, { weapon: string; label: string; statsJson: string }>,
+  update_saved_riven_roll: {
+    alwaysDefault: true,
+    default: ({ id, label, statsJson }) => {
+      saved = saved.map((r) => (r.id === id ? { ...r, label, stats_json: statsJson } : r));
+      return null;
+    },
+  } satisfies Fixture<null, { id: string; label: string; statsJson: string }>,
   delete_saved_riven_roll: {
     alwaysDefault: true,
     default: ({ id }) => {

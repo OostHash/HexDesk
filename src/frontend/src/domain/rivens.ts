@@ -111,6 +111,7 @@ export type SavedRiven = {
   score: number;
   saved_at: string;
 };
+/** One stat of a roll. The analyzer keeps the bare number; the overlay has the text of the card: "+180%", "x1.29", or "x?" when it could not read it. */
 export type RollStat = { name: string; value: string; positive: boolean; useMultiplier?: boolean };
 // ── Analyzer ────────────────────────────────────────────────────────────────
 
@@ -145,10 +146,25 @@ export function rollLabel(weapon: string, now: Date): string {
   return `${titleCase(weapon)} · ${String(now.getDate())} ${now.toLocaleString("en", { month: "short" })} ${String(now.getFullYear())}`;
 }
 
+/** The stat with its value as a bare number and the unit apart; "?" for a value the overlay could not read. */
+function bareStat({ name, value, positive, useMultiplier = false }: RollStat): RollStat {
+  const text = value.trim();
+  const number = text.replace(/^[+\-−x×]\s*/i, "").replace(/\s*%$/, "");
+  return { name, value: text && !number ? "?" : number, positive, useMultiplier: useMultiplier || /^[x×]/i.test(text) };
+}
+
+/** A stat the way the game shows it: "+112% Critical Damage", "-34% Zoom", "x1.29 Damage to Corpus". */
+export function rollStatText({ name, value, positive, useMultiplier }: RollStat): string {
+  const sign = positive ? "+" : "-";
+  if (!value) return `${sign}${name}`;
+  return useMultiplier ? `x${value} ${name}` : `${sign}${value}% ${name}`;
+}
+
+/** The stats of a saved roll, from the analyzer or the overlay, with bare values. */
 export function parseRollStats(json: string): RollStat[] {
   try {
     const v: unknown = JSON.parse(json);
-    return Array.isArray(v) ? (v as RollStat[]) : [];
+    return Array.isArray(v) ? (v as RollStat[]).map(bareStat) : [];
   } catch {
     return [];
   }

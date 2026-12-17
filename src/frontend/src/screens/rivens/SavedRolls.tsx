@@ -1,21 +1,19 @@
 import { Pencil, Scale, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useRollActions, useSavedRolls } from "../../api/rivens";
-import { filledStats, MAX_SAVED, parseRollStats, toggleCompare, type RollStat, type SavedRiven } from "../../domain/rivens";
+import { filledStats, MAX_SAVED, parseRollStats, rollStatText, toggleCompare, type RollStat, type SavedRiven } from "../../domain/rivens";
 import { Button, IconButton } from "../../primitives/actions";
 import { Card } from "../../primitives/display";
 import { Input } from "../../primitives/forms";
 import { ConfirmDialog, toast } from "../../primitives/overlay";
 import { VerdictBadge } from "./verdict";
 
-const statText = (s: RollStat) => `${s.positive ? "+" : "−"}${s.value ? `${s.value.replace(/^-/, "")}% ` : ""}${s.name}`;
-
 function StatList({ stats }: { stats: readonly RollStat[] }) {
   return (
     <ul className="flex flex-col gap-0.5 text-xs">
       {stats.map((s) => (
         <li key={s.name} className={s.positive ? "text-muted" : "text-danger"}>
-          {statText(s)}
+          {rollStatText(s)}
         </li>
       ))}
     </ul>
@@ -93,17 +91,12 @@ function RollCard({ roll, selected, onCompare, onDelete }: { roll: SavedRiven; s
             className="flex flex-col gap-2"
             onSubmit={(event) => {
               event.preventDefault();
-              actions.save.mutate(
-                {
-                  replaceId: roll.id,
-                  weapon: roll.weapon,
-                  label: editing.label.trim() || roll.label,
-                  stats: filledStats(editing.stats),
-                  verdict: roll.verdict,
-                  score: roll.score,
-                },
+              const next = editing.label.trim() || roll.label;
+              actions.update.mutate(
+                { id: roll.id, weapon: roll.weapon, label: next, stats: filledStats(editing.stats) },
                 {
                   onSuccess: () => {
+                    setLabel(next);
                     setEditing(null);
                     toast({ title: "Roll updated", tone: "success" });
                   },
@@ -135,12 +128,14 @@ function RollCard({ roll, selected, onCompare, onDelete }: { roll: SavedRiven; s
                     }}
                     className="w-16 text-end"
                   />
-                  <span className="text-muted">% {s.name}</span>
+                  <span className="text-muted">
+                    {s.useMultiplier ? "×" : "%"} {s.name}
+                  </span>
                 </li>
               ))}
             </ul>
             <div className="flex gap-2">
-              <Button size="sm" type="submit" variant="primary" loading={actions.save.isPending}>
+              <Button size="sm" type="submit" variant="primary" loading={actions.update.isPending}>
                 Save changes
               </Button>
               <Button
@@ -189,7 +184,7 @@ export function SavedRolls() {
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(13rem,100%),1fr))] gap-3">
         {rolls.map((r) => (
           <RollCard
-            key={`${r.id}-${r.label}`}
+            key={r.id}
             roll={r}
             selected={compare.has(r.id)}
             onCompare={() => {

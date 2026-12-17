@@ -267,14 +267,7 @@ export function RivenOverlay() {
             disabled={save.isPending}
             onClick={() => {
               save.mutate(
-                {
-                  replaceId: null,
-                  weapon,
-                  label: savedRollLabel(weapon, result.rollCount, new Date()),
-                  stats,
-                  verdict: analysis?.verdict ?? "",
-                  score: analysis?.score ?? 0,
-                },
+                { weapon, label: savedRollLabel(weapon, result.rollCount, new Date()), stats },
                 {
                   onSuccess: () => {
                     setSaved(true);

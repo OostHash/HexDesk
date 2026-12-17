@@ -288,6 +288,24 @@ impl Database {
         Ok(())
     }
 
+    /// Replaces the name, stats and rating of a saved riven in one statement;
+    /// whether there is one with this id.
+    pub fn update_saved_riven(
+        &self,
+        id: &str,
+        label: &str,
+        stats_json: &str,
+        verdict: &str,
+        score: f64,
+    ) -> rusqlite::Result<bool> {
+        let changed = self.connection.execute(
+            "UPDATE saved_rivens SET label = ?1, stats_json = ?2, verdict = ?3, score = ?4
+             WHERE id = ?5",
+            params![label, stats_json, verdict, score, id],
+        )?;
+        Ok(changed > 0)
+    }
+
     pub fn rename_saved_riven(&self, id: &str, label: &str) -> rusqlite::Result<()> {
         self.connection.execute(
             "UPDATE saved_rivens SET label = ?1 WHERE id = ?2",
@@ -480,6 +498,37 @@ mod tests {
         assert_eq!(database.snapshots("/Item", None).unwrap()[1].change, 3);
         assert_eq!(database.quantity_changes().unwrap()[0].delta, 3);
         assert_eq!(database.trades().unwrap()[0].session_id, "session");
+    }
+
+    #[test]
+    fn an_edited_riven_is_replaced_and_keeps_its_id_and_date() {
+        let database = database("update-riven");
+        let riven = SavedRiven {
+            id: "1".into(),
+            weapon: "soma".into(),
+            label: "Soma".into(),
+            stats_json: "[1]".into(),
+            verdict: "GREAT".into(),
+            score: 1.0,
+            saved_at: "2026-12-01T10:00:00".into(),
+        };
+        database.save_riven(&riven).unwrap();
+
+        assert!(database
+            .update_saved_riven("1", "Keeper", "[2]", "BAD", 0.0)
+            .unwrap());
+        assert!(!database
+            .update_saved_riven("2", "Other", "[3]", "BAD", 0.0)
+            .unwrap());
+
+        let edited = SavedRiven {
+            label: "Keeper".into(),
+            stats_json: "[2]".into(),
+            verdict: "BAD".into(),
+            score: 0.0,
+            ..riven
+        };
+        assert_eq!(database.saved_rivens().unwrap(), [edited]);
     }
 
     #[test]

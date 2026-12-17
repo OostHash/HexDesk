@@ -169,7 +169,8 @@ export interface CommandMap {
   analyze_riven: { args: { weapon: string; positives: string[]; negatives: string[] }; result: RivenAnalysis | null };
   get_saved_riven_rolls: { args: undefined; result: SavedRiven[] };
   /** Returns the new id. */
-  save_riven_roll: { args: { weapon: string; label: string; statsJson: string; verdict: string; score: number }; result: string };
+  save_riven_roll: { args: { weapon: string; label: string; statsJson: string }; result: string };
+  update_saved_riven_roll: { args: { id: string; weapon: string; label: string; statsJson: string }; result: null };
   delete_saved_riven_roll: { args: { id: string }; result: null };
   rename_saved_riven_roll: { args: { id: string; label: string }; result: null };
   /** Rivens from the inventory blob. */

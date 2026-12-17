@@ -200,7 +200,13 @@ it("saves the roll and tells the other windows", async () => {
   await page.getByRole("button", { name: "Save this roll" }).click();
   await expect.element(page.getByRole("status")).toHaveTextContent("Roll saved.");
   const save = calls.find((c) => c.cmd === "save_riven_roll");
-  expect(save?.args).toMatchObject({ weapon: "Tenora Prime", verdict: "GOOD — usable", score: 0.78 });
+  expect(save?.args).toMatchObject({ weapon: "Tenora Prime" });
+  expect(JSON.parse((save?.args as { statsJson: string }).statsJson)).toMatchObject([
+    { name: "Critical Chance", value: "+180%", positive: true },
+    { name: "Damage to Grineer", value: "+145%", positive: true },
+    { name: "Multi-shot", value: "+85%", positive: true },
+    { name: "Damage to Corpus", value: "-20%", positive: false },
+  ]);
   expect((save?.args as { label: string }).label).toMatch(/^Tenora Prime · Roll #4 · \d+ \w+$/);
   await vi.waitFor(() => {
     expect(saved).toHaveBeenCalled();

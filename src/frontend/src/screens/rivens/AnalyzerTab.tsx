@@ -186,12 +186,12 @@ export function AnalyzerTab() {
 
   const save = () => {
     const filled = filledStats(stats);
-    if (filled.length === 0) {
-      toast({ title: "Add stat values before saving.", tone: "warning" });
+    if (filled.length < stats.length) {
+      toast({ title: "Add a value to every stat before saving.", tone: "warning" });
       return;
     }
     actions.save.mutate(
-      { replaceId: null, weapon, label: rollLabel(weapon, new Date()), stats: filled, verdict: result?.verdict ?? "", score: result?.score ?? 0 },
+      { weapon, label: rollLabel(weapon, new Date()), stats },
       {
         onSuccess: () => toast({ title: "Roll saved", tone: "success" }),
         onError: (e) => toast({ title: "Could not save the roll", description: e.message, tone: "danger" }),

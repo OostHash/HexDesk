@@ -42,6 +42,9 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
   means it. Harmless negatives such as Zoom no longer count as harmful, a good
   roll needs its other stats too, and spliced stats such as Viral count. Both say
   which harmless negative a roll can still use.
+- Saved riven rolls show their values as the game does, also those saved from the
+  riven overlay, and always carry the rating the analyzer gives them now. An edit
+  that cannot be saved no longer loses the roll.
 - HexDesk no longer freezes while it waits for warframe.market, such as when you
   open the Market tab of an item or change a listing.
 

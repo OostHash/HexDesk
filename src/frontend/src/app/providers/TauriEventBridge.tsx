@@ -32,6 +32,8 @@ export const EVENT_INVALIDATIONS: Partial<Record<EventName, readonly QueryKey[]>
   "riven-db-updated": [
     ["rivens", "weapons"],
     ["rivens", "analysis"],
+    // Saved rolls carry the rating the database gives them.
+    ["rivens", "saved"],
   ],
   // The item lists carry each item's price, and the best relics are ranked by it.
   "bulk-prices-updated": [["prices"], marketKeys.prices, itemKeys.listed, itemKeys.summaries, relicKeys.fissures],

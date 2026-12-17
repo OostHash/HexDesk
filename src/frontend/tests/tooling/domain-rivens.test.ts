@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { auctionPrices, rollLabel, splitSigns, toggleCompare, toggleRollStat, verdictShort, weaponSuggestions } from "../../src/domain/rivens.ts";
+import {
+  auctionPrices,
+  parseRollStats,
+  rollLabel,
+  rollStatText,
+  splitSigns,
+  toggleCompare,
+  toggleRollStat,
+  verdictShort,
+  weaponSuggestions,
+} from "../../src/domain/rivens.ts";
 
 describe("analyzer helpers", () => {
   it("suggests up to eight weapons containing the text", () => {
@@ -26,6 +36,25 @@ describe("analyzer helpers", () => {
   it("shortens verdicts and labels rolls", () => {
     expect(verdictShort("GOOD — usable")).toBe("GOOD");
     expect(rollLabel("soma prime", new Date(2026, 10, 13))).toBe("Soma prime · 13 Nov 2026");
+  });
+
+  it("shows a saved stat as the game does, from the analyzer and the overlay", () => {
+    const text = (value: string, positive = true, useMultiplier?: boolean) =>
+      parseRollStats(JSON.stringify([{ name: "Stat", value, positive, useMultiplier }])).map(rollStatText)[0];
+    // Typed in the analyzer.
+    expect(text("112", true, false)).toBe("+112% Stat");
+    expect(text("34", false)).toBe("-34% Stat");
+    expect(text("-34", false)).toBe("-34% Stat");
+    expect(text("0.88", false, true)).toBe("x0.88 Stat");
+    // Read by the overlay.
+    expect(text("+180%")).toBe("+180% Stat");
+    expect(text("-20.5%", false)).toBe("-20.5% Stat");
+    expect(text("x1.29")).toBe("x1.29 Stat");
+    expect(text("x?")).toBe("x? Stat");
+    expect(text("+%")).toBe("+?% Stat");
+    expect(text("")).toBe("+Stat");
+    expect(parseRollStats("{}")).toEqual([]);
+    expect(parseRollStats("no json")).toEqual([]);
   });
 
   it("compares at most two rolls", () => {

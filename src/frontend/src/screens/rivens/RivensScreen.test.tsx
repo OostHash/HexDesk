@@ -77,7 +77,7 @@ describe("RivensScreen", () => {
     await pick("Lato", "lat");
     await userEvent.click(screen.getByRole("button", { name: "Heat", exact: true }));
     await userEvent.click(screen.getByRole("button", { name: "Save roll" }));
-    await expect.element(page.getByText("Add stat values before saving.")).toBeVisible();
+    await expect.element(page.getByText("Add a value to every stat before saving.")).toBeVisible();
     await userEvent.fill(screen.getByRole("textbox", { name: "Heat value" }), "90");
     await userEvent.click(screen.getByRole("button", { name: "Save roll" }));
     await expect.element(page.getByText("Roll saved")).toBeVisible();
@@ -105,6 +105,41 @@ describe("RivensScreen", () => {
     await userEvent.click(page.getByRole("dialog").getByRole("button", { name: "Delete" }));
     await expect.element(screen.getByRole("heading", { name: /Saved rolls \(1\/50\)/ })).toBeVisible();
     await expect.element(screen.getByRole("region", { name: "Comparison" })).not.toBeInTheDocument();
+  });
+
+  it("rates a saved roll again when a stat changes", async () => {
+    const screen = await renderScreen();
+    const card = page.getByRole("article").filter({ has: page.getByRole("button", { name: "Compare Soma · 2 Nov 2026" }) });
+    await expect.element(card.getByText("GOOD · 67%")).toBeVisible();
+    await expect.element(card.getByText("-34% Zoom")).toBeVisible();
+
+    await userEvent.click(screen.getByRole("button", { name: "Edit Soma · 2 Nov 2026" }));
+    await userEvent.click(screen.getByRole("button", { name: "Multishot is positive; make it negative" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await expect.element(card.getByText("-88% Multishot")).toBeVisible();
+    await expect.element(card.getByText("BAD · 33%")).toBeVisible();
+  });
+
+  it("keeps the saved roll when an edit fails", async () => {
+    const screen = await renderScreen();
+    const commands: string[] = [];
+    mockIPC(
+      (cmd, args) => {
+        commands.push(cmd);
+        if (cmd === "update_saved_riven_roll") throw new Error("disk full");
+        return handleCommand(cmd, args, "default");
+      },
+      { shouldMockEvents: true },
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Edit Soma · 2 Nov 2026" }));
+    await userEvent.fill(screen.getByRole("textbox", { name: "Multishot value" }), "95");
+    await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await expect.element(page.getByText("Could not update the roll")).toBeVisible();
+    // What was typed stays in the form, and the saved roll is untouched.
+    await expect.element(screen.getByRole("textbox", { name: "Multishot value" })).toHaveValue("95");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await expect.element(screen.getByText("+88% Multishot")).toBeVisible();
+    expect(commands).not.toContain("delete_saved_riven_roll");
   });
 
   it("lists owned rivens with computed stats and posts an auction", async () => {
