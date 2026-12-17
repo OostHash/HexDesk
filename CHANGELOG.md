@@ -7,6 +7,17 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Fixed
+
+- After a sale, only the warframe.market listing of the item and rank you sold
+  changes. Selling Primed Continuity no longer removes your listing of
+  Continuity.
+- Trade messages copied from warframe.market show the item in Trading, and a
+  sale of a set updates the listing of the set.
+- Arcanes show their rank in the trade log.
+- Changing a riven between auction and direct sale puts the old listing back
+  when the new one cannot be made.
+
 ## [2.1.3] - 2026-12-16
 
 ### Added

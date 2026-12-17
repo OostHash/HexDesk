@@ -429,7 +429,8 @@ fn record_new_auction_id(state: &State<AppState>, json: &serde_json::Value) {
 
 /// Switch a riven auction between Auction and Direct Sale types.
 /// The close-and-recreate lives in `Wfm`; here we reconcile the stored auction
-/// ids — drop the closed one, record its replacement.
+/// ids — drop the closed one, record its replacement, or the old listing made
+/// again when the switch failed.
 #[tauri::command]
 pub(crate) fn wfm_switch_riven_type(
     state: State<AppState>,
@@ -440,23 +441,30 @@ pub(crate) fn wfm_switch_riven_type(
     visible: bool,
 ) -> Result<serde_json::Value, DiagError> {
     auction_prices(starting_price, buyout_price, new_is_direct_sell)?;
-    let json = state.market.client.switch_riven_type(
+    let switched = state.market.client.switch_riven_type(
         &auction_id,
         new_is_direct_sell,
         starting_price,
         buyout_price,
         visible,
-    )?;
-    // The old listing is now closed; drop its id and record the replacement.
-    state
-        .market
-        .auction_ids
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .retain(|id| id != &auction_id);
-    save_auction_ids(&state);
-    record_new_auction_id(&state, &json);
-    Ok(json)
+    );
+    let (closed, listed) = match &switched {
+        Ok(json) => (true, Some(json)),
+        Err(failed) => (failed.closed, failed.restored.as_ref()),
+    };
+    if closed {
+        state
+            .market
+            .auction_ids
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .retain(|id| id != &auction_id);
+        save_auction_ids(&state);
+    }
+    if let Some(json) = listed {
+        record_new_auction_id(&state, json);
+    }
+    switched.map_err(|failed| failed.error)
 }
 
 /// Delete a riven auction via the /close endpoint.

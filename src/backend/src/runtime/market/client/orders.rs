@@ -24,6 +24,25 @@ fn log_left_out(slug: &str, what: &str, rejected: &[String]) {
     }
 }
 
+/// Why an auction could not be switched to another type.
+pub struct SwitchFailed {
+    pub error: DiagError,
+    /// The old listing is closed.
+    pub closed: bool,
+    /// The answer for the old listing made again.
+    pub restored: Option<serde_json::Value>,
+}
+
+impl From<DiagError> for SwitchFailed {
+    fn from(error: DiagError) -> SwitchFailed {
+        SwitchFailed {
+            error,
+            closed: false,
+            restored: None,
+        }
+    }
+}
+
 impl Wfm {
     // ── Orders ────────────────────────────────────────────────────────────────
 
@@ -252,6 +271,7 @@ impl Wfm {
     /// (WFM's update endpoint won't change is_direct_sell). Fetches the full
     /// entry first so attributes and polarity carry over. Returns the new
     /// auction JSON; the caller already holds the now-closed id it passed in.
+    /// When the new listing cannot be made, the old one is made again.
     pub fn switch_riven_type(
         &self,
         auction_id: &str,
@@ -259,26 +279,56 @@ impl Wfm {
         starting_price: u32,
         buyout_price: Option<u32>,
         visible: bool,
-    ) -> Result<serde_json::Value, DiagError> {
+    ) -> Result<serde_json::Value, SwitchFailed> {
         let auth = self.v1_auth()?;
         let entry: serde_json::Value = self
             .call(api::auction_entry(&auth, auction_id))
             .map_err(fail("Riven auction could not be loaded"))?
             .into_json()
             .map_err(unreadable)?;
+        // Without the riven itself there is nothing to list again.
+        if !entry["payload"]["auction"]["item"].is_object() {
+            return Err(DiagError::new(
+                Source::Market,
+                Kind::Parse,
+                "Riven auction could not be loaded: warframe.market sent no riven",
+            )
+            .log()
+            .into());
+        }
         self.call(api::close_auction(&auth, auction_id))
             .map_err(fail("Riven auction could not be deleted"))?;
-        self.call(api::recreate_riven_auction(
-            &auth,
-            &entry,
-            starting_price,
-            buyout_price,
-            visible,
-            new_is_direct_sell,
-        ))
-        .map_err(fail("Riven auction could not be created"))?
-        .into_json()
-        .map_err(unreadable)
+        let created = self
+            .call(api::recreate_riven_auction(
+                &auth,
+                &entry,
+                starting_price,
+                buyout_price,
+                visible,
+                new_is_direct_sell,
+            ))
+            .map_err(fail("Riven auction could not be created"));
+        let error = match created {
+            // The listing exists, whatever the answer says about it.
+            Ok(response) => return Ok(response.into_json().unwrap_or_default()),
+            Err(error) => error,
+        };
+        let restored = self
+            .call(api::restore_riven_auction(&auth, &entry))
+            .map_err(fail("The old riven auction could not be listed again"));
+        let message = if restored.is_ok() {
+            "The type could not be changed. The old listing is back: open it again to retry."
+        } else {
+            "The type could not be changed and the old listing is gone. Post the riven again from the Rivens screen."
+        };
+        Err(SwitchFailed {
+            error: DiagError::new(Source::Market, Kind::Unavailable, message)
+                .caused_by_text(error.message()),
+            closed: true,
+            restored: restored
+                .ok()
+                .map(|response| response.into_json().unwrap_or_default()),
+        })
     }
 
     /// Close (delete) a riven auction.

@@ -21,20 +21,19 @@ const MAX_TRADE_BUFFER_BYTES: usize = 256 * 1024;
 const TRADE_SUCCESS_MARKER: &str = "the trade was successful";
 const LOGGED_IN_MARKER: &str = "]: Logged in ";
 
-/// Clean a single item line from a trade dialog: strips Warframe PUA rank-dot
-/// characters and normalises mod rank suffixes.
+/// The glyphs for a reached rank: of a mod and of an arcane.
+const RANK_REACHED: [char; 2] = ['\u{E114}', '\u{E0AB}'];
+/// The glyphs for a rank still to reach: of a mod and of an arcane.
+const RANK_OPEN: [char; 2] = ['\u{E112}', '\u{E0AC}'];
+
+/// Clean a single item line from a trade dialog: the glyphs for its rank
+/// become "(R3)", as does a rank the game spells out.
 fn clean_trade_item(raw: &str) -> String {
     let raw = raw.trim();
-    let filled = raw.chars().filter(|&c| c == '\u{E114}').count();
-    let total = raw
-        .chars()
-        .filter(|&c| c == '\u{E114}' || c == '\u{E112}')
-        .count();
-    if total > 0 {
-        let base: String = raw
-            .chars()
-            .take_while(|&c| c != '\u{E114}' && c != '\u{E112}')
-            .collect();
+    let is_rank = |c: char| RANK_REACHED.contains(&c) || RANK_OPEN.contains(&c);
+    let filled = raw.chars().filter(|c| RANK_REACHED.contains(c)).count();
+    if raw.contains(is_rank) {
+        let base: String = raw.chars().take_while(|&c| !is_rank(c)).collect();
         let base = base.trim();
         return if filled == 0 {
             format!("{} (R0)", base)
@@ -279,6 +278,22 @@ mod tests {
                 ("Sevagoth Prime Systems Blueprint".to_string(), 1),
                 ("Sevagoth Prime Blueprint".to_string(), 1),
             ]
+        );
+    }
+
+    #[test]
+    fn a_traded_mod_or_arcane_keeps_its_rank() {
+        assert_eq!(
+            clean_trade_item("Primed Continuity \u{E114}\u{E114}\u{E112}"),
+            "Primed Continuity (R2)"
+        );
+        assert_eq!(
+            clean_trade_item("Secondary Deadhead \u{E0AB}\u{E0AB}\u{E0AB}\u{E0AC}\u{E0AC}"),
+            "Secondary Deadhead (R3)"
+        );
+        assert_eq!(
+            clean_trade_item("Arcane Energize \u{E0AC}\u{E0AC}\u{E0AC}\u{E0AC}\u{E0AC}"),
+            "Arcane Energize (R0)"
         );
     }
 

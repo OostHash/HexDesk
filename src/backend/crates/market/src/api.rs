@@ -321,6 +321,21 @@ pub fn recreate_riven_auction(
     )
 }
 
+/// The same riven auction again on the terms it had, from the auction entry
+/// [`auction_entry`] answered.
+pub fn restore_riven_auction(auth: &str, entry: &Value) -> Request {
+    let auction = &entry["payload"]["auction"];
+    let platinum = |key: &str| auction[key].as_u64().and_then(|p| u32::try_from(p).ok());
+    recreate_riven_auction(
+        auth,
+        entry,
+        platinum("starting_price").unwrap_or(1),
+        platinum("buyout_price"),
+        auction["visible"].as_bool().unwrap_or(false),
+        auction["is_direct_sell"].as_bool().unwrap_or(false),
+    )
+}
+
 /// One auction with every field.
 pub fn auction_entry(auth: &str, auction_id: &str) -> Request {
     act(
@@ -449,6 +464,28 @@ mod tests {
         assert_eq!(body["minimal_reputation"], 5);
         assert_eq!(body["item"]["weapon_url_name"], "braton");
         assert_eq!(body["buyout_price"], 90);
+    }
+
+    #[test]
+    fn a_restored_auction_has_the_terms_it_had() {
+        let entry = json!({ "payload": { "auction": {
+            "starting_price": 40, "buyout_price": 90, "visible": true, "is_direct_sell": false,
+            "note": "gl", "minimal_reputation": 5,
+            "item": { "weapon_url_name": "braton", "name": "x", "polarity": "naramon" }
+        }}});
+        let request = restore_riven_auction("JWT j", &entry);
+        let body: Value = serde_json::from_slice(request.body.as_deref().unwrap()).unwrap();
+        for key in [
+            "starting_price",
+            "buyout_price",
+            "visible",
+            "is_direct_sell",
+            "note",
+            "minimal_reputation",
+        ] {
+            assert_eq!(body[key], entry["payload"]["auction"][key], "{key}");
+        }
+        assert_eq!(body["item"]["weapon_url_name"], "braton");
     }
 
     #[test]

@@ -36,6 +36,9 @@ pub const MAX_RANK: u64 = 60;
 /// The longest id accepted. warframe.market ids are 24 hexadecimal digits.
 const MAX_ID_CHARS: usize = 64;
 
+/// The refinements a relic order can have, as warframe.market writes them.
+const REFINEMENTS: [&str; 4] = ["intact", "exceptional", "flawless", "radiant"];
+
 /// The name shown for an item the market index does not know.
 pub const UNKNOWN_ITEM: &str = "Unknown item";
 
@@ -59,6 +62,9 @@ pub struct MyOrder {
     pub platinum: u32,
     pub quantity: u32,
     pub rank: Option<u32>,
+    /// A relic's refinement, one of [`REFINEMENTS`].
+    #[serde(skip)]
+    pub refinement: Option<String>,
     pub visible: bool,
     /// The item's name as the player would know it, or [`UNKNOWN_ITEM`].
     pub name: String,
@@ -147,6 +153,7 @@ pub fn my_orders(answer: &Value, index: &MarketIndex) -> Result<MyOrders, Orders
             platinum: read.platinum,
             quantity: read.quantity,
             rank: read.rank,
+            refinement: read.refinement,
             visible: read.visible,
             name,
             slug,
@@ -164,6 +171,7 @@ struct Entry {
     platinum: u32,
     quantity: u32,
     rank: Option<u32>,
+    refinement: Option<String>,
     visible: bool,
 }
 
@@ -183,6 +191,11 @@ fn read_entry(entry: &Value) -> Result<Entry, (Option<String>, String)> {
         Value::Null => None,
         _ => Some(number(entry, "rank", 0, MAX_RANK).map_err(fail)?),
     };
+    // Other items have subtypes too, such as a fish's size.
+    let refinement = entry["subtype"]
+        .as_str()
+        .filter(|subtype| REFINEMENTS.contains(subtype))
+        .map(str::to_string);
     let visible = entry["visible"]
         .as_bool()
         .ok_or_else(|| fail("visible is not true or false".to_string()))?;
@@ -193,6 +206,7 @@ fn read_entry(entry: &Value) -> Result<Entry, (Option<String>, String)> {
         platinum,
         quantity,
         rank,
+        refinement,
         visible,
     })
 }
@@ -274,6 +288,25 @@ mod tests {
             (c.name.as_str(), c.riven),
             ("Rifle Riven Mod (Veiled)", true)
         );
+    }
+
+    #[test]
+    fn only_a_relic_subtype_is_a_refinement() {
+        let with_subtype = |id: &str, subtype: &str| {
+            let mut entry = order(id, "i-set");
+            entry["subtype"] = json!(subtype);
+            entry
+        };
+        let answer = json!({ "data": [
+            with_subtype("a", "radiant"), with_subtype("b", "revealed"), order("c", "i-set"),
+        ]});
+        let read = my_orders(&answer, &index()).expect("the answer is accepted");
+        let refinements: Vec<_> = read
+            .orders
+            .iter()
+            .map(|o| o.refinement.as_deref())
+            .collect();
+        assert_eq!(refinements, [Some("radiant"), None, None]);
     }
 
     #[test]

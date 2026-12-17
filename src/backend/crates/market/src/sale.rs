@@ -14,44 +14,111 @@ pub struct SaleMatch {
     pub item_name: String,
 }
 
-/// Which of the player's sell orders a finished sale touches. A full set
-/// shows up in EE.log as its parts, so the item the buyer whispered for
-/// wins, one copy of it. Otherwise each item traded away counts: an order
-/// with the same name first, then one whose name contains it or is
-/// contained in it.
+/// Which of the player's sell orders a finished sale touches. EE.log lists a
+/// full set as its parts, so the set the buyer whispered for wins, one copy
+/// of it. Otherwise each item traded away lowers the one order that sells
+/// exactly that item at that rank. An item no order sells, or more than one
+/// does, changes nothing: a listing left as it was is easy to correct, one
+/// removed by mistake is not.
 pub fn match_sale(
     sell_orders: &[MyOrder],
     whispered: Option<&str>,
     offered: &[(String, i64)],
 ) -> Vec<SaleMatch> {
-    let name = |o: &MyOrder| o.name.to_lowercase();
-    if let Some(requested) = whispered.map(str::trim).filter(|s| !s.is_empty()) {
-        let wanted = requested.to_lowercase();
-        if let Some(order) = sell_orders.iter().find(|o| name(o) == wanted) {
-            return vec![SaleMatch {
-                order: order.clone(),
-                sold: 1,
-                item_name: requested.to_string(),
-            }];
-        }
+    if let Some(sale) = whispered.and_then(|item| whispered_set(sell_orders, item, offered)) {
+        return vec![sale];
     }
     offered
         .iter()
         .filter_map(|(item, qty)| {
-            let lower = item.to_lowercase();
-            let order = sell_orders.iter().find(|o| name(o) == lower).or_else(|| {
-                sell_orders.iter().find(|o| {
-                    let n = name(o);
-                    n.contains(&lower) || lower.contains(&n)
-                })
-            })?;
             Some(SaleMatch {
-                order: order.clone(),
+                order: order_for(sell_orders, item)?.clone(),
                 sold: u32::try_from(*qty).unwrap_or(0),
                 item_name: item.clone(),
             })
         })
         .collect()
+}
+
+/// The sale of the set the buyer whispered for, when the player sells it and
+/// parts of it changed hands.
+fn whispered_set(
+    sell_orders: &[MyOrder],
+    whispered: &str,
+    offered: &[(String, i64)],
+) -> Option<SaleMatch> {
+    let wanted = whispered.trim().to_lowercase();
+    let first_word = wanted.strip_suffix(" set")?.split_whitespace().next()?;
+    let has_parts = offered.iter().any(|(item, _)| {
+        item.to_lowercase()
+            .split_whitespace()
+            .next()
+            .is_some_and(|word| word == first_word)
+    });
+    let order = order_for(sell_orders, whispered).filter(|_| has_parts)?;
+    Some(SaleMatch {
+        order: order.clone(),
+        sold: 1,
+        item_name: whispered.trim().to_string(),
+    })
+}
+
+/// The one order that sells `item`; `None` when there is none or several.
+fn order_for<'a>(sell_orders: &'a [MyOrder], item: &str) -> Option<&'a MyOrder> {
+    let item = TradedItem::read(item);
+    let mut matches = sell_orders.iter().filter(|order| item.is_sold_by(order));
+    matches.next().filter(|_| matches.next().is_none())
+}
+
+/// An item as a trade or whisper names it, taken apart.
+struct TradedItem {
+    /// Lower case, without rank, refinement or note.
+    name: String,
+    rank: Option<u32>,
+    /// A relic's refinement, "intact" when the name gives none.
+    refinement: String,
+}
+
+impl TradedItem {
+    /// Reads "Primed Continuity (R10)" and "Axi A1 Relic [RADIANT]".
+    fn read(text: &str) -> TradedItem {
+        let mut name = text.trim().to_lowercase();
+        let mut refinement = "intact".to_string();
+        if let Some((base, bracket)) = name.strip_suffix(']').and_then(|n| n.rsplit_once(" [")) {
+            refinement = bracket.to_string();
+            name = base.trim().to_string();
+        }
+        let rank = name
+            .strip_suffix(')')
+            .and_then(|n| n.rsplit_once(" (r"))
+            .and_then(|(_, rank)| rank.parse().ok());
+        TradedItem {
+            name: without_note(&name).to_string(),
+            rank,
+            refinement,
+        }
+    }
+
+    /// Whether `order` sells this item at this rank and refinement. The game
+    /// and warframe.market do not always agree on "Blueprint" in a name.
+    fn is_sold_by(&self, order: &MyOrder) -> bool {
+        let listed = order.name.trim().to_lowercase();
+        let listed = without_note(&listed);
+        let blueprint = |name: &str| name.strip_suffix(" blueprint").unwrap_or(name).to_string();
+        blueprint(&self.name) == blueprint(listed)
+            && (order.rank.is_none() || order.rank == self.rank)
+            && order
+                .refinement
+                .as_ref()
+                .is_none_or(|refinement| *refinement == self.refinement)
+    }
+}
+
+/// `name` without a note at its end, such as "(Veiled)".
+fn without_note(name: &str) -> &str {
+    name.strip_suffix(')')
+        .and_then(|n| n.rsplit_once(" ("))
+        .map_or(name, |(base, _)| base.trim())
 }
 
 /// What to undo an automatic order change with.
@@ -167,6 +234,7 @@ mod tests {
             platinum: 20,
             quantity,
             rank: None,
+            refinement: None,
             visible: true,
             name: name.into(),
             slug: None,
@@ -175,7 +243,7 @@ mod tests {
     }
 
     #[test]
-    fn the_whispered_item_wins_one_copy() {
+    fn a_whispered_set_wins_one_copy() {
         let orders = [
             order("set", "Lex Prime Set", 2),
             order("bp", "Lex Prime Blueprint", 1),
@@ -187,10 +255,73 @@ mod tests {
         let matches = match_sale(&orders, Some("lex prime set"), &offered);
         assert_eq!(matches.len(), 1);
         assert_eq!((matches[0].order.id.as_str(), matches[0].sold), ("set", 1));
+
+        // The buyer took something else than the set they asked for.
+        let other = [("Serration (R0)".to_string(), 1)];
+        assert!(match_sale(&orders, Some("Lex Prime Set"), &other).is_empty());
+    }
+
+    /// The ids of the orders a sale of one `item` changes.
+    fn changed(orders: &[MyOrder], item: &str) -> Vec<String> {
+        match_sale(orders, None, &[(item.to_string(), 1)])
+            .into_iter()
+            .map(|m| m.order.id)
+            .collect()
     }
 
     #[test]
-    fn traded_items_match_by_name_then_by_part_of_it() {
+    fn an_item_with_a_longer_or_shorter_name_is_another_item() {
+        let ranked = |id: &str, name: &str, rank| MyOrder {
+            rank: Some(rank),
+            ..order(id, name, 1)
+        };
+        let orders = [ranked("plain", "Continuity", 0)];
+        assert!(changed(&orders, "Primed Continuity (R0)").is_empty());
+        let orders = [
+            ranked("plain", "Continuity", 0),
+            ranked("primed", "Primed Continuity", 10),
+        ];
+        assert_eq!(changed(&orders, "Primed Continuity (R10)"), ["primed"]);
+        assert_eq!(changed(&orders, "Continuity (R0)"), ["plain"]);
+    }
+
+    #[test]
+    fn only_the_rank_that_was_sold_changes() {
+        let orders = [(5, "r5"), (0, "r0")].map(|(rank, id)| MyOrder {
+            rank: Some(rank),
+            ..order(id, "Arcane Energize", 1)
+        });
+        assert_eq!(changed(&orders, "Arcane Energize (R0)"), ["r0"]);
+        assert_eq!(changed(&orders, "Arcane Energize (R5)"), ["r5"]);
+        assert!(changed(&orders, "Arcane Energize (R3)").is_empty());
+        // A name without a rank does not say which of the two it was.
+        assert!(changed(&orders, "Arcane Energize").is_empty());
+    }
+
+    #[test]
+    fn only_the_refinement_that_was_sold_changes() {
+        let orders = ["intact", "radiant"].map(|refinement| MyOrder {
+            refinement: Some(refinement.to_string()),
+            ..order(refinement, "Axi A1 Relic", 1)
+        });
+        assert_eq!(changed(&orders, "Axi A1 Relic"), ["intact"]);
+        assert_eq!(changed(&orders, "Axi A1 Relic [RADIANT]"), ["radiant"]);
+    }
+
+    #[test]
+    fn a_veiled_riven_matches_without_its_note() {
+        let one = order("a", "Rifle Riven Mod (Veiled)", 2);
+        assert_eq!(
+            changed(std::slice::from_ref(&one), "Rifle Riven Mod"),
+            ["a"]
+        );
+        // Two orders for the same item: neither is known to be the one sold.
+        let two = [one, order("b", "Rifle Riven Mod (Veiled)", 1)];
+        assert!(changed(&two, "Rifle Riven Mod").is_empty());
+    }
+
+    #[test]
+    fn traded_items_match_by_name_with_or_without_blueprint() {
         let orders = [
             order("a", "Ash Prime Systems Blueprint", 3),
             order("b", "Serration", 1),
