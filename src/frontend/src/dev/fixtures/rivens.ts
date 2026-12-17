@@ -1,5 +1,5 @@
 import type { CommandArgs } from "../../api/commands";
-import type { OwnedRivens, RivenAnalysis, RollStatInfo, SavedRiven } from "../../domain/rivens";
+import type { OwnedRivens, RivenAlternative, RivenAnalysis, RollStatInfo, SavedRiven, VerdictLevel } from "../../domain/rivens";
 import type { Fixture } from "./scenario";
 
 /**
@@ -18,12 +18,24 @@ const HARMFUL = new Set(["Critical Damage", "Critical Chance", "Multishot", "Bas
 
 function analyze({ weapon, positives, negatives }: { weapon: string; positives: string[]; negatives: string[] }): RivenAnalysis {
   const wanted = WANTED[weapon] ?? ["Critical Chance", "Base Damage", "Status Chance"];
-  const alt = (label: string, list: readonly string[]) => {
+  const alt = (label: string, list: readonly string[]): RivenAlternative => {
     const matched = list.filter((w) => positives.includes(w));
-    const score = Math.min(1, matched.length / list.length - (negatives.some((n) => HARMFUL.has(n)) ? 0.25 : 0));
-    const level = score >= 0.8 ? "great" : score >= 0.6 ? "good" : score >= 0.3 ? "mediocre" : "bad";
+    const unneeded = positives.filter((p) => !list.includes(p));
+    // As the backend: two wanted stats, a harmless negative and no dead weight make a good roll.
+    const harmless = negatives.length > 0 && !negatives.some((n) => HARMFUL.has(n));
+    const level: VerdictLevel =
+      matched.length < 2 ? "bad" : !harmless || unneeded.length > 0 ? "mediocre" : matched.length === list.length ? "great" : "good";
     const verdict = { great: "GREAT — sell it", good: "GOOD — usable", mediocre: "MEDIOCRE — reroll", bad: "BAD — reroll" }[level];
-    return { label, matched, missing: list.filter((w) => !positives.includes(w)), score: Math.max(0, score), verdict, level } as const;
+    return {
+      label,
+      matched: [...matched],
+      missing: list.filter((w) => !positives.includes(w)),
+      unneeded,
+      wanted: list.length,
+      score: matched.length / list.length,
+      verdict,
+      level,
+    };
   };
   const alternatives =
     weapon.includes("prime") || weapon === "soma"
@@ -34,10 +46,11 @@ function analyze({ weapon, positives, negatives }: { weapon: string; positives: 
     weapon,
     safe_negatives_present: negatives.filter((n) => !HARMFUL.has(n)),
     harmful_negatives: negatives.filter((n) => HARMFUL.has(n)),
+    harmless_negatives: ["Zoom", "Recoil", "Impact"],
     score: first.score,
     verdict: first.verdict,
     level: first.level,
-    notes: negatives.length === 0 ? "A negative stat you do not use makes a roll better." : "",
+    notes: weapon === "soma" ? "Puncture helps." : "",
     alternatives,
   };
 }
@@ -89,30 +102,50 @@ const ROLL_STATS: RollStatInfo[] = [
   { name: "Base Damage", multiplier: false },
   { name: "Fire Rate", multiplier: false },
   { name: "Status Chance", multiplier: false },
+  { name: "Status Damage", multiplier: false },
+  { name: "Status Duration", multiplier: false },
   { name: "Toxicity", multiplier: false },
   { name: "Heat", multiplier: false },
   { name: "Electricity", multiplier: false },
   { name: "Cold", multiplier: false },
+  { name: "Corrosive", multiplier: false },
+  { name: "Viral", multiplier: false },
+  { name: "Blast", multiplier: false },
+  { name: "Gas", multiplier: false },
+  { name: "Magnetic", multiplier: false },
+  { name: "Radiation", multiplier: false },
+  { name: "Weak Point Damage", multiplier: false },
+  { name: "Weak Point Critical Chance", multiplier: false },
   { name: "Punch Through", multiplier: false },
   { name: "Reload Speed", multiplier: false },
+  { name: "Magazine Reloaded when Holstered", multiplier: false },
   { name: "Magazine Size", multiplier: false },
+  { name: "Ammo Maximum", multiplier: false },
+  { name: "Ammo Efficiency", multiplier: false },
   { name: "Projectile Flight Speed", multiplier: false },
-  { name: "Status Duration", multiplier: false },
   { name: "Damage to Infested", multiplier: true },
   { name: "Damage to Grineer", multiplier: true },
   { name: "Damage to Corpus", multiplier: true },
+  { name: "Damage to Orokin", multiplier: true },
+  { name: "Damage to Scaldra", multiplier: true },
+  { name: "Damage to Techrot", multiplier: true },
   { name: "Attack Speed", multiplier: false },
   { name: "Range", multiplier: false },
   { name: "Combo Count Chance", multiplier: false },
+  { name: "Combo Duration", multiplier: false },
   { name: "Initial Combo", multiplier: false },
   { name: "Heavy Attack Efficiency", multiplier: false },
+  { name: "Heavy Attack Damage", multiplier: false },
+  { name: "Heavy Attack Wind Up Speed", multiplier: false },
+  { name: "Slam Attack Damage", multiplier: false },
+  { name: "Finisher Damage", multiplier: false },
   { name: "Slide Critical Chance", multiplier: false },
+  { name: "Parry Angle", multiplier: false },
   { name: "Zoom", multiplier: false },
   { name: "Recoil", multiplier: false },
   { name: "Puncture", multiplier: false },
   { name: "Impact", multiplier: false },
   { name: "Slash", multiplier: false },
-  { name: "Ammo Maximum", multiplier: false },
 ];
 
 /** The rivens as get_rivens gives them; the stats as `hexdesk-rivens` works them out for these rolls. */

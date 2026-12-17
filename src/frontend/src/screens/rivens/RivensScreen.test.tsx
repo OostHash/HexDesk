@@ -60,7 +60,14 @@ describe("RivensScreen", () => {
     await userEvent.click(screen.getByRole("button", { name: "Critical Chance", exact: true }));
     await userEvent.click(screen.getByRole("button", { name: "Multishot", exact: true }));
     const analysis = screen.getByRole("region", { name: "Analysis" });
+    // Every wanted stat, but no negative: a harmless one is still to come.
+    await expect.element(analysis.getByText("MEDIOCRE — reroll").first()).toBeVisible();
+    await expect.element(analysis.getByText(/^A harmless negative: Zoom \/ Recoil \/ Impact/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Zoom", exact: true }));
+    await expect.element(analysis.getByText("Not needed").first()).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Zoom is positive; make it negative" }));
     await expect.element(analysis.getByText("GREAT — sell it")).toBeVisible();
+    await expect.element(analysis.getByText("Safe negative")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Multishot is positive; make it negative" }));
     await expect.element(analysis.getByText("Harmful").first()).toBeVisible();
   });

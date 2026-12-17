@@ -70,17 +70,36 @@ export type OwnedRivens = {
 /** How good a roll is (`VerdictLevel` in src/backend/crates/rivens/src/analysis.rs). */
 export type VerdictLevel = "great" | "good" | "mediocre" | "bad";
 
-export type RivenAlternative = { label: string; matched: string[]; missing: string[]; score: number; verdict: string; level: VerdictLevel };
+/** How a roll compares with one good roll for its weapon (`AlternativeResult` in src/backend/crates/rivens/src/analysis.rs). */
+export type RivenAlternative = {
+  label: string;
+  matched: string[];
+  /** Each a stat, a choice ("Multishot / Heat") or a number of choices ("2 of Multishot / Heat / Cold"). */
+  missing: string[];
+  /** Positives the good roll has no use for. */
+  unneeded: string[];
+  /** How many positives the good roll has. */
+  wanted: number;
+  score: number;
+  verdict: string;
+  level: VerdictLevel;
+};
 export type RivenAnalysis = {
   weapon: string;
   safe_negatives_present: string[];
   harmful_negatives: string[];
+  /** The negatives that do the weapon no harm, rolled or not. */
+  harmless_negatives: string[];
   score: number;
   verdict: string;
   level: VerdictLevel;
   notes: string;
   alternatives: RivenAlternative[];
 };
+
+/** The harmless negatives a roll without any negative can still get: a good riven has one. Empty when it has a negative. */
+export const wantedNegatives = (a: RivenAnalysis): readonly string[] =>
+  a.safe_negatives_present.length + a.harmful_negatives.length > 0 ? [] : a.harmless_negatives;
 
 export type SavedRiven = {
   id: string;

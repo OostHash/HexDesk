@@ -123,6 +123,8 @@ it("leads with the combination the backend ranks first and lists the others unde
         label: "Option 2",
         matched: ["Critical Chance", "Damage to Grineer"],
         missing: [],
+        unneeded: [],
+        wanted: 2,
         score: 1,
         verdict: "GREAT ROLL — Consider keeping",
         level: "great" as const,
@@ -131,6 +133,8 @@ it("leads with the combination the backend ranks first and lists the others unde
         label: "Option 1",
         matched: ["Critical Chance"],
         missing: ["Toxin"],
+        unneeded: [],
+        wanted: 2,
         score: 0.5,
         verdict: "MEDIOCRE — Keep rolling",
         level: "mediocre" as const,
@@ -145,6 +149,17 @@ it("leads with the combination the backend ranks first and lists the others unde
   const others = page.getByRole("list", { name: "Other good combinations" }).getByRole("listitem");
   await expect.element(others).toHaveLength(1);
   await expect.element(others.first()).toHaveTextContent("Critical Chance + Toxin1 of 2");
+});
+
+it("names the harmless negatives a roll without a negative can still get", async () => {
+  const { client } = setup();
+  await mount(client);
+  const negatives = page.getByText("And a harmless negative: Zoom, Recoil.");
+  if (PREVIEW_VIEW.kind !== "result" || !PREVIEW_VIEW.analysis) throw new Error("the preview shows an analysis");
+  await show({ ...PREVIEW_VIEW, analysis: { ...PREVIEW_VIEW.analysis, safe_negatives_present: [], harmful_negatives: [] } });
+  await expect.element(negatives).toBeVisible();
+  await show(PREVIEW_VIEW);
+  await expect.element(negatives).not.toBeInTheDocument();
 });
 
 it("shows the new and the original roll of a comparison", async () => {

@@ -441,6 +441,9 @@ fn ocr_stat_to_full(ocr_name: &str) -> String {
         {
             "Slide Critical Chance"
         }
+        s if s.contains("weak point") && s.contains("critical chance") => {
+            "Weak Point Critical Chance"
+        }
         s if s.contains("critical chance") && s.contains("aerial") => "Aerial Critical Chance",
         s if s.contains("critical chance") && s.contains("wall") => "Wall Critical Chance",
         s if s.contains("critical damage")
@@ -458,6 +461,26 @@ fn ocr_stat_to_full(ocr_name: &str) -> String {
         s if s.contains("multishot") => "Multishot",
         s if s.contains("fire rate") => "Fire Rate",
         s if s.contains("status chance") => "Status Chance",
+        // Stats with "damage" or "reload" in their name, before the plain ones.
+        s if s.contains("weak point") => "Weak Point Damage",
+        s if s.contains("status damage") => "Status Damage",
+        s if s.contains("orokin") => "Damage to Orokin",
+        s if s.contains("scaldra") => "Damage to Scaldra",
+        s if s.contains("techrot") => "Damage to Techrot",
+        s if s.contains("slam") => "Slam Attack Damage",
+        s if s.contains("finisher") => "Finisher Damage",
+        s if s.contains("wind up") => "Heavy Attack Wind Up Speed",
+        s if s.contains("heavy attack") && s.contains("damage") => "Heavy Attack Damage",
+        s if s.contains("holstered") => "Magazine Reloaded when Holstered",
+        s if s.contains("ammo efficiency") => "Ammo Efficiency",
+        s if s.contains("parry angle") => "Parry Angle",
+        // Combined elements; their icon may eat the first letter.
+        s if s.contains("orrosive") => "Corrosive",
+        s if s.contains("iral") => "Viral",
+        s if s.contains("agnetic") => "Magnetic",
+        s if s.contains("adiation") => "Radiation",
+        s if s == "blast" || s == "last" => "Blast",
+        s if s == "gas" || s == "as" => "Gas",
         s if s.contains("base damage")
             || (s.contains("damage")
                 && !s.contains("critical")
@@ -511,7 +534,6 @@ fn ocr_stat_to_full(ocr_name: &str) -> String {
         s if s.contains("combo count") => "Combo Count Chance",
         s if s.contains("heavy attack") && s.contains("efficiency") => "Heavy Attack Efficiency",
         s if s.contains("heavy attack") => "Heavy Attack Damage",
-        s if s.contains("slam") => "Slam Attack",
         s if s.contains("slide") && s.contains("crit") => "Slide Critical Chance",
         s if s.contains("range") => "Range",
         _ => return ocr_name.to_string(),
@@ -621,6 +643,38 @@ K Y
 S
 e
 ";
+
+    #[test]
+    fn spliced_stats_are_not_read_as_plain_damage() {
+        for (card, name) in [
+            ("Weak Point Damage", "Weak Point Damage"),
+            ("Weak Point Critical Chance", "Weak Point Critical Chance"),
+            ("Status Damage", "Status Damage"),
+            ("Damage to Orokin", "Damage to Orokin"),
+            ("Damage to Scaldra", "Damage to Scaldra"),
+            ("Damage to Techrot", "Damage to Techrot"),
+            ("Slam Attack Damage", "Slam Attack Damage"),
+            ("Melee Damage on Heavy Attack", "Heavy Attack Damage"),
+            ("Heavy Attack Wind Up Speed", "Heavy Attack Wind Up Speed"),
+            (
+                "Magazine Reloaded/s when Holstered",
+                "Magazine Reloaded when Holstered",
+            ),
+            ("Ammo Efficiency", "Ammo Efficiency"),
+            ("orrosive", "Corrosive"),
+            ("Viral", "Viral"),
+            ("last", "Blast"),
+            ("Gas", "Gas"),
+            // The plain ones stay as they are.
+            ("Damage", "Base Damage"),
+            ("Melee Damage", "Base Damage"),
+            ("Reload Speed", "Reload Speed"),
+            ("Critical Damage", "Critical Damage"),
+            ("Heavy Attack Efficiency", "Heavy Attack Efficiency"),
+        ] {
+            assert_eq!(ocr_stat_to_full_with_condition(card), name, "{card}");
+        }
+    }
 
     #[test]
     fn wrapped_stat_names_rejoin_without_the_card_border() {

@@ -1,4 +1,4 @@
-import { CircleCheck, CircleDashed, ExternalLink, Info, RefreshCw, ScanSearch, ShieldCheck, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleMinus, ExternalLink, Info, RefreshCw, ScanSearch, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isTauri } from "../../api/env";
 import { onEvent } from "../../api/events";
@@ -11,6 +11,7 @@ import {
   splitSigns,
   titleCase,
   toggleRollStat,
+  wantedNegatives,
   weaponSuggestions,
   type RivenAnalysis,
   type RollStat,
@@ -67,6 +68,7 @@ function StatEditor({ stat, onChange }: { stat: RollStat; onChange: (s: RollStat
 
 function AnalysisView({ analysis }: { analysis: RivenAnalysis }) {
   const several = analysis.alternatives.length > 1;
+  const negatives = wantedNegatives(analysis);
   return (
     <section aria-label="Analysis" className="flex flex-col gap-2">
       {analysis.alternatives.map((alt, i) => (
@@ -99,6 +101,19 @@ function AnalysisView({ analysis }: { analysis: RivenAnalysis }) {
                 <Badge className="ms-auto">Not rolled</Badge>
               </li>
             ))}
+            {alt.unneeded.map((s) => (
+              <li key={`u-${s}`} className="flex items-center gap-2 text-muted">
+                <CircleMinus aria-hidden="true" className="size-4" />
+                {s}
+                <Badge className="ms-auto">Not needed</Badge>
+              </li>
+            ))}
+            {i === 0 && negatives.length > 0 && (
+              <li className="flex items-center gap-2 text-muted">
+                <CircleDashed aria-hidden="true" className="size-4" />A harmless negative: {negatives.join(" / ")}
+                <Badge className="ms-auto">Not rolled</Badge>
+              </li>
+            )}
             {i === 0 &&
               analysis.safe_negatives_present.map((s) => (
                 <li key={`s-${s}`} className="flex items-center gap-2 text-info">

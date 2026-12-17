@@ -38,6 +38,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Riven listings on warframe.market name Electricity and Initial Combo the way the
   site does, and give the right value for a negative `Damage to` stat.
 - Kitgun, Zaw and companion rivens go by their own name.
+- The riven analyzer and the riven overlay rate a roll the way the riven sheet
+  means it. Harmless negatives such as Zoom no longer count as harmful, a good
+  roll needs its other stats too, and spliced stats such as Viral count. Both say
+  which harmless negative a roll can still use.
 - HexDesk no longer freezes while it waits for warframe.market, such as when you
   open the Market tab of an item or change a listing.
 

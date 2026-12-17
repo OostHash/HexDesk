@@ -1,10 +1,9 @@
 //! What the riven overlay says about each stat of a read card, and whether a
 //! reroll beat the original roll, from the roll's [`RivenAnalysis`].
 
-use std::collections::BTreeSet;
-
 use serde::Serialize;
 
+use crate::analysis::closer;
 use crate::{AlternativeResult, RivenAnalysis};
 
 /// What a stat means for the weapon.
@@ -45,22 +44,6 @@ pub fn rolled_stat_class(
     }
 }
 
-/// Every stat the best alternative wants: the matched ones and each name of
-/// a missing choice ("Multishot / Toxin").
-fn wanted_names(analysis: &RivenAnalysis) -> BTreeSet<&str> {
-    analysis
-        .matched_positives
-        .iter()
-        .map(String::as_str)
-        .chain(
-            analysis
-                .missing_positives
-                .iter()
-                .flat_map(|group| group.split(" / ").map(str::trim)),
-        )
-        .collect()
-}
-
 /// A stat of the original roll in a comparison. The analysis is of the new
 /// roll, so a positive is wanted when the recommendations want it at all,
 /// and a negative the new roll does not have is neutral rather than harmful.
@@ -79,7 +62,7 @@ pub fn original_stat_class(
             StatClass::Neutral
         };
     }
-    if wanted_names(analysis).contains(name) {
+    if analysis.useful_positives.iter().any(|s| s == name) {
         StatClass::Wanted
     } else {
         StatClass::Neutral
@@ -130,14 +113,10 @@ pub fn compare_rolls(
     }
 }
 
-/// Orders a weapon's stat alternatives best fit first; equal scores keep the
+/// Orders a weapon's stat alternatives best fit first; equals keep the
 /// database order. A roll only needs to fit one of them.
 pub fn rank_alternatives(alternatives: &mut [AlternativeResult]) {
-    alternatives.sort_by(|a, b| {
-        b.score
-            .partial_cmp(&a.score)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
+    alternatives.sort_by(|a, b| closer(b, a));
 }
 
 #[cfg(test)]
@@ -150,9 +129,10 @@ mod tests {
             weapon: "Tenora Prime".into(),
             matched_positives: vec!["Critical Chance".into()],
             missing_positives: vec!["Multishot / Toxin".into()],
+            useful_positives: vec!["Critical Chance".into(), "Multishot".into(), "Toxin".into()],
             safe_negatives_present: vec!["Zoom".into()],
             harmful_negatives: vec!["Damage to Corpus".into()],
-            total_wanted: 2,
+            harmless_negatives: vec!["Zoom".into()],
             score: 0.5,
             verdict: VerdictLevel::Mediocre.text().into(),
             level: VerdictLevel::Mediocre,
@@ -227,6 +207,8 @@ mod tests {
             label: label.into(),
             matched: Vec::new(),
             missing: Vec::new(),
+            unneeded: Vec::new(),
+            wanted: 2,
             score,
             verdict: String::new(),
             level: VerdictLevel::Bad,
